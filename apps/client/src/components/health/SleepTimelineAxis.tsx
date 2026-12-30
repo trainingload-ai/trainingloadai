@@ -9,7 +9,7 @@ export type SleepAxisMarker = {
   edge?: "start" | "end";
   timezone?: string;
 };
-type LabelPosition = { left: number; row: number };
+type LabelPosition = { left: number; hidden: boolean };
 
 export function SleepTimelineAxis({
   markers,
@@ -30,39 +30,29 @@ export function SleepTimelineAxis({
     const measure = () => {
       const width = axis.getBoundingClientRect().width;
       if (width <= 0) return;
-      const candidates = labels
-        .map((label, index) => {
-          const labelWidth = label.getBoundingClientRect().width;
-          const marker = markers[index];
-          const anchor = (marker.x / 1000) * width;
-          const preferred =
-            anchor -
-            (marker.edge === "start"
-              ? 0
-              : marker.edge === "end"
-                ? labelWidth
-                : labelWidth / 2);
-          return {
-            index,
-            width: labelWidth,
-            left: Math.max(0, Math.min(width - labelWidth, preferred)),
-          };
-        })
-        .sort((a, b) => a.left - b.left || a.index - b.index);
-      const rowEnds: number[] = [];
+      // Keep the outside endpoints first, followed by interior endpoints
+      // (split sleep) and finally optional midpoints on the same line.
+      const candidates = labels.map((label, index) => {
+        const marker = markers[index];
+        const w = label.getBoundingClientRect().width;
+        const x = marker.x / 1000 * width;
+        const offset = marker.edge === "start" ? 0 : marker.edge === "end" ? w : w / 2;
+        const left = Math.max(0, Math.min(width-w, x-offset));
+        return {index, left, right: left+w, priority: !marker.edge ? 2 : index === 0 || index === labels.length-1 ? 0 : 1};
+      }).sort((a,b)=>a.priority-b.priority);
+      const shown: typeof candidates = [];
       const next: LabelPosition[] = [];
-      for (const label of candidates) {
-        let row = rowEnds.findIndex((end) => end + 6 <= label.left);
-        if (row < 0) row = rowEnds.length;
-        rowEnds[row] = label.left + label.width;
-        next[label.index] = { left: label.left, row };
+      for (const item of candidates) {
+        const hidden = shown.some(old => old.left < item.right+5 && item.left < old.right+5);
+        next[item.index] = {left:item.left, hidden};
+        if (!hidden) shown.push(item);
       }
       setPositions((previous) =>
         previous.length === next.length &&
         next.every(
           (position, index) =>
             position.left === previous[index].left &&
-            position.row === previous[index].row,
+            position.hidden === previous[index].hidden,
         )
           ? previous
           : next,
@@ -74,20 +64,18 @@ export function SleepTimelineAxis({
     labels.forEach((label) => observer.observe(label));
     return () => observer.disconnect();
   }, [markers, locale]);
-  const rowCount =
-    Math.max(0, ...positions.map((position) => position.row)) + 1;
   return (
     <div
       ref={axisRef}
-      className="relative col-start-2 shadow-[inset_0_1px_0_0_var(--chart-grid)] text-caption text-muted-foreground"
-      style={{ height: rowCount * 18 + 6 }}
+      className="relative shadow-[inset_0_1px_0_0_var(--chart-grid)] text-caption text-muted-foreground"
+      style={{ height: 24 }}
     >
       {markers.map((marker, index) => {
         const position = positions[index];
         const value = new Intl.DateTimeFormat(locale, {
           hour: "numeric",
           minute: "2-digit",
-          ...(marker.edge ? { hour12: true, dayPeriod: "short" as const } : {}),
+          ...(marker.edge && locale.startsWith("zh") ? { hour12: true, dayPeriod: "short" as const } : {}),
           timeZone: marker.timezone,
         }).format(marker.timestamp);
         return (
@@ -96,7 +84,8 @@ export function SleepTimelineAxis({
             data-sleep-time-label="true"
             className="absolute whitespace-nowrap tabular-nums"
             style={{
-              top: 4 + (position?.row ?? 0) * 18,
+              top: 4,
+              visibility: position?.hidden ? "hidden" : undefined,
               left: position ? position.left : `${marker.x / 10}%`,
               transform: position
                 ? undefined
@@ -108,7 +97,7 @@ export function SleepTimelineAxis({
             }}
           >
             {marker.edge ? (
-              <span className="rounded-control bg-muted px-1 py-1">
+              <span>
                 {t(marker.edge === "start" ? "chart.start" : "chart.end")}{" "}
                 {value}
               </span>

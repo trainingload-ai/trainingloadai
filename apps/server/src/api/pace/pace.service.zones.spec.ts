@@ -1,3 +1,4 @@
+import { HeartRateService } from '@/heart-rate/heart-rate.service';
 import { SportType } from '@prisma/client';
 import { PaceService } from './pace.service';
 import { powerService } from '@/power/power.service';
@@ -47,5 +48,66 @@ describe('Zone endpoints without sportType query parameter (BUG-API-013)', () =>
       'user-1',
       SportType.CYCLING,
     );
+  });
+});
+
+describe('time in intensity bands in the zone distribution endpoints', () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 10, n));
+  const activity = (sportType: SportType, n: number) => ({ sportType, startTime: day(n) });
+  const metric = (sport: SportType, type: string, value: number, n = 1, source = 'MANUAL') =>
+    ({ sport, type, value, recordedAt: day(n), source });
+  const { RUN, CYCLING } = SportType;
+  const ranges = [{}];
+  const user = { getHeartRateZoneSetting: async () => ({ benchmark: 'CUSTOM' }) } as never;
+  function fixture(rows: unknown[], metrics: unknown[]) {
+    const findMany = jest.fn().mockResolvedValue(metrics);
+    const prisma = {
+      userFitnessMetric: { findMany },
+      userZoneSetting: { findFirst: async () => null },
+    } as never;
+    const zones = jest.fn().mockResolvedValue(rows);
+    const read = { zones: () => ({ findMany: zones }) } as never;
+    return { prisma, read, findMany, zones };
+  }
+
+  it('classifies before merging identical zone numbers, using only metrics in effect at the activity start', async () => {
+    const { prisma, read, findMany, zones } = fixture([
+      { order: 2, duration: 30, avg: 150, activity: activity(RUN, 5) },
+      { order: 2, duration: 20, avg: 150, activity: activity(CYCLING, 3) },
+      { order: 2, duration: 10, avg: 150, activity: activity(RUN, 2) },
+    ], [
+      metric(RUN, 'AET_HR', 155), metric(RUN, 'LTHR', 175),
+      metric(CYCLING, 'AET_HR', 130), metric(CYCLING, 'LTHR', 150),
+      metric(RUN, 'AET_HR', 155, 4, 'AUTO'), metric(RUN, 'AET_HR', 145, 4),
+    ]);
+    const hr = new HeartRateService(read, prisma, {} as never, user, {} as never);
+    const [report] = await hr.getHeartRateZonesDistribution(ranges, 'owner', 'all');
+    expect(report.zones[0].duration).toBe(60);
+    expect(report.intensity).toEqual({ low: 10, mid: 30, high: 20, basis: null });
+    expect(zones.mock.calls[0][0].select.activity.select).toMatchObject({ sportType: true, startTime: true });
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany.mock.calls[0][0].where).toMatchObject({
+      userId: 'owner', recordedAt: { lte: day(5) }, source: { in: ['MANUAL', 'AUTO'] },
+    });
+  });
+
+  it('uses persisted seconds per metre and watts even if the displayed zones are sparse', async () => {
+    const pace = fixture([{ order: 6, duration: 80, avg: 0.28, activity: activity(RUN, 2) }],
+      [metric(RUN, 'TP', 4), metric(RUN, 'AET_PACE', 300)]);
+    // Today's three-zone layout must not drop time from the historical sixth zone.
+    Object.assign(pace.prisma, { userZoneSetting: { findFirst: async () => ({
+      benchmark: 'CUSTOM',
+      zones: [1, 2, 3].map(order => ({ order, name: 'Z' + order, min: 300 - order * 10, max: 310 - order * 10 })),
+    }) } });
+    const paceService = new PaceService(pace.prisma, {} as never, pace.read, user);
+    const [report] = await paceService.getPaceZonesDistribution(ranges, 'owner', RUN);
+    expect(report.intensity).toMatchObject({ low: 0, mid: 80, high: 0 });
+    expect(report.zones.map(z => z.order)).toEqual([1, 2, 3, 6]);
+    expect(report.zones.reduce((total, z) => total + z.duration!, 0)).toBe(80);
+    const power = fixture([{ order: 1, duration: 90, avg: 260, activity: activity(CYCLING, 2) }],
+      [metric(CYCLING, 'FTP', 250)]);
+    const bike = new powerService({} as never, power.prisma, user, power.read);
+    expect((await bike.getPowerZonesDistribution(ranges, 'owner', CYCLING))[0].intensity)
+      .toMatchObject({ low: 0, mid: 0, high: 90 });
   });
 });

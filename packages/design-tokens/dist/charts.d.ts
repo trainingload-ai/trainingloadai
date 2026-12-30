@@ -1,3 +1,4 @@
+export declare const overviewBars: Readonly<Record<"barMaxWidth" | "zoneBarMaxWidth" | "pairedWidthFactor" | "pairedOffsetFactor" | "barWidthFactor" | "barRadius" | "fillOpacity" | "gradientBottomOpacity", number>>;
 export type ChartColorScheme = 'light' | 'dark';
 export type ProgressColorRole = 'fitness' | 'fatigue' | 'optimal' | 'warning' | 'danger' | 'neutral';
 export type MetricProgressColorRole =

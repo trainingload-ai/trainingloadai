@@ -1,5 +1,7 @@
 "use client";
 
+import { Suspense } from "react";
+import MainRouteLoading from "@/components/layout/MainRouteLoading";
 import { usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +45,8 @@ export function MainContentContainer({
                   : "mx-auto flex min-h-0 w-full flex-1 flex-col px-safe-or-3 py-3 pc:max-w-[1100px] pc:px-safe-or-2",
       )}
     >
-      {children}
+      {/* The streamed route can still be pending when React hydrates this container. */}
+      <Suspense fallback={<MainRouteLoading />}>{children}</Suspense>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import type { ZoneIntensity } from '@shared/zone-intensity';
+import { readZoneIntensity } from '@/api/user/persistence/zone-intensity.query';
 import { Injectable, Logger } from '@nestjs/common';
 import { ActivityReadService } from '../api/activity/activity-read.service';
 import {
@@ -460,6 +462,7 @@ export class HeartRateService {
     {
       timeRange: { start?: string; end?: string };
       zones: UserZoneValue[];
+      intensity?: ZoneIntensity;
       benchmark?: ZoneBase;
     }[]
   > {
@@ -485,6 +488,7 @@ export class HeartRateService {
     const results: {
       timeRange: { start?: string; end?: string };
       zones: UserZoneValue[];
+      intensity?: ZoneIntensity;
       benchmark?: ZoneBase;
     }[] = [];
     for (const range of timeRanges) {
@@ -512,6 +516,7 @@ export class HeartRateService {
       const rows = await this.activityRead.zones().findMany({
         where: where,
         select: {
+          activity: { select: { sportType: true, startTime: true } },
           order: true,
           name: true,
           color: true,
@@ -600,6 +605,7 @@ export class HeartRateService {
       results.push({
         timeRange: { start: range?.start, end: range?.end },
         zones,
+        intensity: await readZoneIntensity(this.prisma, userId, 'HEART_RATE', rows),
         benchmark: effectiveSetting?.benchmark ?? undefined,
       });
     }

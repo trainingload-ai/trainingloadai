@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { chartReadDenied, chartRetryAction, fetchChartData } from "./chart-read";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import dayjs from "dayjs";
@@ -133,15 +134,19 @@ function getSharedRecentPmcWindow() {
  * FitnessStatus 专用：获取 PMC 概览数据 + 相关派生状态
  * 把 /pmc/status、/pmc/extremes 以及一些百分比/区间判断集中在一个 hook 里
  */
-export function useDashboardPMC() {
-  const fitnessQuery = useQuery({
+export function useFitnessStatus(enabled = true) {
+  return useQuery({
+    enabled,
     queryKey: queryKeys.pmc.fitnessStatus(),
-    queryFn: () => apiFetch<FitnessStatusData>("/pmc/status"),
+    queryFn: async ({ signal }) => (await fetchChartData<FitnessStatusData>("/pmc/status", { signal })) ?? null,
     staleTime: PMC_STALE_TIME_MS,
     gcTime: PMC_GC_TIME_MS,
     placeholderData: keepPreviousData,
   });
+}
 
+export function useDashboardPMC() {
+  const fitnessQuery = useFitnessStatus();
   const extremesQuery = useQuery({
     queryKey: queryKeys.pmc.extremes(),
     queryFn: () => apiFetch<PMCExtremes>("/pmc/extremes"),
@@ -158,14 +163,16 @@ export function useDashboardPMC() {
     [],
   );
 
-  const recentPmcQuery = usePMCData(trendRange);
+  const recentPmcQuery = usePMCData(trendRange, { chartRead: true });
 
-  const fitnessData = fitnessQuery.data;
-  const pmcExtremes = extremesQuery.data;
-  const recentPmcSeries = recentPmcQuery.data;
+  const fitnessDenied = chartReadDenied(fitnessQuery.error);
+  const fitnessData = fitnessDenied ? undefined : fitnessQuery.data ?? undefined;
+  const fitnessPending = fitnessQuery.isPending;
+  const pmcExtremes = chartReadDenied(extremesQuery.error) ? undefined : extremesQuery.data;
+  const recentPmcSeries = chartReadDenied(recentPmcQuery.error) ? undefined : recentPmcQuery.data;
   const isPending = fitnessQuery.isPending || extremesQuery.isPending;
 
-  return useMemo(() => {
+  const metrics = useMemo(() => {
     const atlPercent = calcClampedPercent(fitnessData?.atl, pmcExtremes?.atl);
     const ctlPercent = calcClampedPercent(fitnessData?.ctl, pmcExtremes?.ctl);
 
@@ -212,6 +219,7 @@ export function useDashboardPMC() {
 
     return {
       fitnessData,
+      fitnessPending,
       pmcExtremes,
       isPending,
       atlPercent,
@@ -233,7 +241,13 @@ export function useDashboardPMC() {
       monotonyZone,
       intensityZone,
     };
-  }, [fitnessData, isPending, pmcExtremes, recentPmcSeries]);
+  }, [fitnessData, fitnessPending, isPending, pmcExtremes, recentPmcSeries]);
+
+  return {
+    ...metrics,
+    fitnessRetry: chartRetryAction([fitnessQuery]),
+    trendRetry: chartRetryAction([fitnessQuery, extremesQuery, recentPmcQuery]),
+  };
 }
 
 /**
@@ -259,7 +273,7 @@ export function useSmartCalculatePMC() {
  */
 export function usePMCData(
   params?: PMCDataParams,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; chartRead?: boolean },
 ) {
   const normalizedStart = normalizePmcDateOnly(params?.startDate);
   const normalizedEnd = normalizePmcDateOnly(params?.endDate);
@@ -287,7 +301,7 @@ export function usePMCData(
 
   return useQuery<PMCData[] | undefined>({
     queryKey: queryKeys.pmc.series(fetchParams),
-    queryFn: async () => {
+    queryFn: async (context) => {
       const searchParams = new URLSearchParams();
 
       if (fetchParams?.startDate) {
@@ -302,8 +316,15 @@ export function usePMCData(
 
       const qs = searchParams.toString();
       const url = qs ? `/pmc/data?${qs}` : "/pmc/data";
-      const data = await apiFetch<PMCData[]>(url);
-      return data;
+      // Calendar hydration also uses this series. Keep non-chart requests
+      // independent of the overview queue and its local error handling.
+      const data = options?.chartRead
+        ? await fetchChartData<PMCData[]>(url, { signal: context.signal })
+        : await apiFetch<PMCData[]>(url);
+      if (data != null && (!Array.isArray(data) || data.some((row) => typeof row?.date !== "string"))) {
+        throw new Error("Invalid PMC series");
+      }
+      return data ?? [];
     },
     select: canShareRecentWindow
       ? (rows) => slicePmcSeries(rows, normalizedStart, normalizedEnd)

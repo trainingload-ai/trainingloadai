@@ -2,11 +2,7 @@ import React from "react";
 import dayjs from "dayjs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  buildSportZonesTimeRange,
-  computeZonePolarization,
-  SportZonesWidget,
-} from "./SportZonesWidget";
+import { buildSportZonesTimeRange, SportZonesWidget } from "./SportZonesWidget";
 
 const mockHrDist = vi.fn();
 const mockResolvedHr = vi.fn();
@@ -60,12 +56,12 @@ vi.mock("@/hooks/useUserZones", async () => {
   );
   return {
     ...actual,
-    useUserZones: () => mockUserZones(),
+    useUserZones: (enabled: boolean) => mockUserZones(enabled),
   };
 });
 
 vi.mock("@/api/usePMC", () => ({
-  useDashboardPMC: () => ({ fitnessData: undefined }),
+  useFitnessStatus: () => ({ data: undefined }),
 }));
 
 vi.mock("@/hooks/useChartPalette", () => ({
@@ -289,13 +285,61 @@ describe("HOME-07 & HOME-08: 7-zone conservation and error/fallback gating", () 
       data: [
         {
           zones: [
-            { name: "Z1", order: 1, min: 0, max: 140, duration: 60, percent: 10 },
-            { name: "Z2", order: 2, min: 140, max: 190, duration: 60, percent: 10 },
-            { name: "Z3", order: 3, min: 190, max: 230, duration: 60, percent: 10 },
-            { name: "Z4", order: 4, min: 230, max: 265, duration: 60, percent: 10 },
-            { name: "Z5", order: 5, min: 265, max: 300, duration: 60, percent: 10 },
-            { name: "Z6", order: 6, min: 300, max: 380, duration: 60, percent: 10 },
-            { name: "Z7 Neuromuscular", order: 7, min: 380, duration: 240, percent: 40 },
+            {
+              name: "Z1",
+              order: 1,
+              min: 0,
+              max: 140,
+              duration: 60,
+              percent: 10,
+            },
+            {
+              name: "Z2",
+              order: 2,
+              min: 140,
+              max: 190,
+              duration: 60,
+              percent: 10,
+            },
+            {
+              name: "Z3",
+              order: 3,
+              min: 190,
+              max: 230,
+              duration: 60,
+              percent: 10,
+            },
+            {
+              name: "Z4",
+              order: 4,
+              min: 230,
+              max: 265,
+              duration: 60,
+              percent: 10,
+            },
+            {
+              name: "Z5",
+              order: 5,
+              min: 265,
+              max: 300,
+              duration: 60,
+              percent: 10,
+            },
+            {
+              name: "Z6",
+              order: 6,
+              min: 300,
+              max: 380,
+              duration: 60,
+              percent: 10,
+            },
+            {
+              name: "Z7 Neuromuscular",
+              order: 7,
+              min: 380,
+              duration: 240,
+              percent: 40,
+            },
           ],
         },
       ],
@@ -343,48 +387,44 @@ describe("HOME-07 & HOME-08: 7-zone conservation and error/fallback gating", () 
   });
 });
 
-describe("SportZonesWidget 90d/YTD range expansion and 3-band intensity polarization", () => {
-  it("computes 3-band polarization percentages summing to 100 and returns null for < 3 zones or zero duration", () => {
-    expect(computeZonePolarization([{ durationSec: 600 }, { durationSec: 600 }])).toBeNull();
-    expect(
-      computeZonePolarization([
-        { durationSec: 0 },
-        { durationSec: 0 },
-        { durationSec: 0 },
-      ]),
-    ).toBeNull();
-
-    const fiveZone = computeZonePolarization([
-      { durationSec: 300 },
-      { durationSec: 500 },
-      { durationSec: 100 },
-      { durationSec: 60 },
-      { durationSec: 40 },
-    ]);
-    expect(fiveZone).toMatchObject({
-      lowPct: 80,
-      midPct: 10,
-      highPct: 10,
-      lowZoneTag: "Z1–Z2",
-      midZoneTag: "Z3",
-      highZoneTag: "Z4–Z5",
+describe("SportZonesWidget period comparisons and 3-band intensity", () => {
+  it.each([3, 5, 8])("overlaps periods with capped responsive bars for %i zones", (count) => {
+    const zones = Array.from({ length: count }, (_, i) => ({
+      name: "Z" + (i + 1), min: 100 + 10 * i, max: 110 + 10 * i,
+      duration: 100, percent: 100 / count,
+    }));
+    mockHrDist.mockReturnValue({
+      data: [{ zones }, { zones: [...zones].reverse() }],
+      isLoading: false, isSuccess: true,
     });
-
-    const sevenZone = computeZonePolarization([
-      { durationSec: 100 },
-      { durationSec: 200 },
-      { durationSec: 100 },
-      { durationSec: 50 },
-      { durationSec: 50 },
-      { durationSec: 50 },
-      { durationSec: 50 },
-    ]);
-    expect(sevenZone).not.toBeNull();
-    expect(sevenZone!.lowPct + sevenZone!.midPct + sevenZone!.highPct).toBe(100);
-    expect(sevenZone!.highZoneTag).toBe("Z4+");
+    render(<SportZonesWidget metricKey="hrZonesRun" />);
+    fireEvent.click(screen.getByRole("button", { name: "跑步心率区间" }));
+    const dialog = screen.getByRole("dialog");
+    const current = dialog.querySelector<SVGPathElement>('path[fill^="url"]')!;
+    const plot = current.ownerSVGElement!;
+    const previous = plot.querySelector("path")!;
+    const bounds = (bar: SVGPathElement) => {
+      const xs = Array.from(bar.getAttribute("d")!.matchAll(/([\d.]+),/g), ([, x]) => Number(x));
+      return { x: Math.min(...xs), width: Math.max(...xs) - Math.min(...xs) };
+    };
+    // Grid lines now extend under the internal ticks. Each bar pair is
+    // centered on its own pointer target within the usable data range.
+    const first = dialog.querySelector<HTMLElement>("[data-chart-point]")!;
+    const inset = parseFloat(first.parentElement!.style.right);
+    const viewWidth = Number(plot.getAttribute("viewBox")!.split(" ")[2]);
+    const slot = (viewWidth - inset) / count;
+    expect(slot).toBeGreaterThan(0);
+    expect(slot * count).toBeGreaterThan(viewWidth * 0.8);
+    expect(Number(plot.querySelector("line")!.getAttribute("x2"))).toBe(viewWidth);
+    const front = bounds(current);
+    const back = bounds(previous);
+    expect((front.x + front.width + back.x) / 2).toBeCloseTo(slot / 2, 1);
+    expect(front.width).toBeCloseTo(Math.min(slot / 2, 36), 1);
+    expect(front.x - bounds(previous).x).toBeCloseTo(front.width / 2, 1);
+    expect(dialog.querySelectorAll("[data-chart-point]")).toHaveLength(count);
   });
 
-  it("renders 7天/14天/30天/90天/今年 ranges (default 7天), queries 90d/YTD windows, and shows polarization bar", () => {
+  it("offers rolling days on the card and longer intervals in details, queries 90d/YTD windows, and shows polarization bar", () => {
     const range90 = buildSportZonesTimeRange("90d", "2026-12-18");
     const rangeYtd = buildSportZonesTimeRange("ytd", "2026-12-18");
     expect(range90.mode).toBe("range");
@@ -401,6 +441,18 @@ describe("SportZonesWidget 90d/YTD range expansion and 3-band intensity polariza
     mockHrDist.mockReturnValue({
       data: [
         {
+          intensity: {
+            low: 750,
+            mid: 220,
+            high: 30,
+            basis: {
+              metric: "HEART_RATE",
+              sport: "RUN",
+              lower: 140,
+              upper: 170,
+              method: "AeT / LTHR",
+            },
+          },
           zones: [
             { name: "Z1", min: 100, max: 120, duration: 200, percent: 20 },
             { name: "Z2", min: 120, max: 140, duration: 550, percent: 55 },
@@ -416,23 +468,25 @@ describe("SportZonesWidget 90d/YTD range expansion and 3-band intensity polariza
 
     render(<SportZonesWidget metricKey="hrZonesRun" />);
 
-    expect(screen.getByRole("button", { name: "7天" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "7天" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByRole("button", { name: "14天" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "30天" })).toBeInTheDocument();
-    const btn90 = screen.getByRole("button", { name: "90天" });
-    const btnYtd = screen.getByRole("button", { name: "今年" });
-    expect(btn90).toBeInTheDocument();
-    expect(btnYtd).toBeInTheDocument();
-
-    expect(screen.getByTestId("zone-polarization-strip")).toBeInTheDocument();
-    expect(screen.getByText("75%")).toBeInTheDocument();
-    expect(screen.getByText("15%")).toBeInTheDocument();
-    expect(screen.getByText("10%")).toBeInTheDocument();
-
-    fireEvent.click(btn90);
-    expect(btn90).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(btnYtd);
-    expect(btnYtd).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "90天" })).toBeNull();
+    expect(screen.queryByTestId("zone-polarization-strip")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "跑步心率区间" }));
+    const strip = screen.getByTestId("zone-polarization-strip");
+    expect(strip).toHaveTextContent("75%");
+    expect(strip).toHaveTextContent("22%");
+    expect(strip).toHaveTextContent("3%");
+    expect(screen.queryByText(/AeT|LTHR/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "rangeSixMonths" }));
+    expect(mockHrDist.mock.lastCall?.[0]).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "rangeOneYear" }));
+    const [now, before] = mockHrDist.mock.lastCall?.[0];
+    expect(Date.parse(now.startDate) - Date.parse(before.endDate)).toBe(1);
   });
 
   it("hides polarization bar when fewer than 3 zones or zero duration fallback is rendered", () => {
@@ -453,4 +507,30 @@ describe("SportZonesWidget 90d/YTD range expansion and 3-band intensity polariza
     render(<SportZonesWidget metricKey="hrZonesRun" />);
     expect(screen.queryByTestId("zone-polarization-strip")).toBeNull();
   });
+});
+
+it("shares zone comparison settings between the inline card and the detail period", () => {
+  const zone = { name: "Z1", min: 100, max: 125, duration: 720, percent: 100 };
+  mockHrDist.mockReturnValue({ data: [{ zones: [zone] }, { zones: [zone] }] });
+  render(<SportZonesWidget metricKey="hrZonesSwim" sportType="SWIM" />);
+  expect(mockHrDist.mock.calls.at(-1)?.[0]).toHaveLength(2);
+  fireEvent.contextMenu(screen.getByText("游泳心率区间"));
+  fireEvent.click(screen.getByRole("switch"));
+  expect(mockHrDist.mock.calls.at(-1)?.[0]).toHaveLength(1);
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  fireEvent.click(screen.getByText("游泳心率区间"));
+  fireEvent.click(screen.getByText("rangeOneYear"));
+  expect(mockHrDist.mock.calls.at(-1)?.[0]).toHaveLength(1);
+  expect(screen.queryByText("previousPeriod")).toBeNull();
+});
+
+it("keeps the configured zones but shows an empty detail when neither period has activity", () => {
+  mockHrDist.mockReturnValue({
+    data: [{ zones: [{ name: "Z2", min: 120, max: 140, duration: 0, percent: 0 }] }],
+    isLoading: false,
+  });
+  render(<SportZonesWidget metricKey="hrZones" />);
+  expect(screen.getByText("120–140 bpm")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "心率区间" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("所选时间范围内暂无数据");
 });

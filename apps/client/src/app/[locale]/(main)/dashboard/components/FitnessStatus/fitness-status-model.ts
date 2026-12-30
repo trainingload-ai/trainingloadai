@@ -19,6 +19,7 @@ import { formatValue, getUnit } from "@/hooks/useFormatterBySettings";
 import {
   EMPTY_METRIC_VALUE,
   formatMetricValue,
+  formatRestEstimate,
   type UnifiedMetricKey,
 } from "@/lib/metric-display";
 import type { MetricKey } from "./metric-history-chart-types";
@@ -370,8 +371,13 @@ export function buildFitnessStatusStats(args: {
   // UI 渲染所需的标题、单位、图标、点击行为都在模型层组装，组件保持纯展示。
   const baseStats = BASE_METRIC_CONFIGS.map((config) => {
     const unifiedKey = FITNESS_UNIFIED_KEY[config.key];
+    const rest =
+      config.key === "restDays"
+        ? formatRestEstimate(args.fitnessData?.restDays, args.t)
+        : null;
     const value =
-      config.key === "paceZones"
+      rest?.value ??
+      (config.key === "paceZones"
         ? formatPaceSecPerKm(
             args.fitnessData?.thresholdPaceSecPerKm,
             args.systemUnit,
@@ -383,14 +389,13 @@ export function buildFitnessStatusStats(args: {
             )
           : args.fitnessData?.[config.key] != null
             ? String(args.fitnessData[config.key])
-            : EMPTY_METRIC_VALUE;
+            : EMPTY_METRIC_VALUE);
     const title = args.t(`${config.key}.title`);
     const unit =
-      config.key === "restDays"
-        ? args.t("restDays.unit")
-        : config.key === "paceZones"
-          ? getUnit("paceSeconds", args.systemUnit)
-          : "";
+      rest?.unit ??
+      (config.key === "paceZones"
+        ? getUnit("paceSeconds", args.systemUnit)
+        : "");
     const details =
       config.key === "paceZones"
         ? buildPaceZoneDetails(args.t, args.fitnessData, args.systemUnit)

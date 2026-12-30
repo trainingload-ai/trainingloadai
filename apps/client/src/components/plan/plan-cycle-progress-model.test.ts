@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { summarizePlanCycleProgress } from "./plan-cycle-progress-model";
 
 describe("summarizePlanCycleProgress", () => {

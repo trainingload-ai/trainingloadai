@@ -78,6 +78,7 @@ describe("health daily records", () => {
         <CoachHealthCard payload={spo2Payload} />
       </NextIntlClientProvider>,
     );
+    expect(spo2View.container.textContent).toContain("血氧");
     expect(spo2View.container.textContent).toContain("98%");
     expect(spo2View.container.textContent).not.toContain("bpm");
     spo2View.unmount();
@@ -95,6 +96,7 @@ describe("health daily records", () => {
         <CoachHealthCard payload={stepsPayload} />
       </NextIntlClientProvider>,
     );
+    expect(stepsView.container.textContent).toContain("步数");
     expect(stepsView.container.textContent).toContain("10,542 steps");
     expect(stepsView.container.textContent).not.toContain("bpm");
     stepsView.unmount();
@@ -112,8 +114,22 @@ describe("health daily records", () => {
         <CoachHealthCard payload={stressPayload} />
       </NextIntlClientProvider>,
     );
+    expect(stressView.container.textContent).toContain("压力");
     expect(stressView.container.textContent).toContain("32");
     expect(stressView.container.textContent).not.toContain("bpm");
     stressView.unmount();
+
+    const battery = render(
+      <NextIntlClientProvider locale="zh" messages={zh} timeZone="Asia/Shanghai">
+        <CoachHealthCard
+          payload={{
+            ...stressPayload,
+            scope: { ...stressPayload.scope, metric: "bodyBattery" },
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(battery.container.textContent).toContain("身体电量");
+    battery.unmount();
   });
 });

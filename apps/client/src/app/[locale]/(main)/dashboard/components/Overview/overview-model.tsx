@@ -1,5 +1,6 @@
 "use client";
 
+import { formatRestEstimate } from "@/lib/metric-display";
 import type { ReactNode } from "react";
 import {
   Activity01Icon,
@@ -214,34 +215,18 @@ export function getOverviewFitnessMetricPresentation(args: {
   weeklySummaryPair: WeeklySummaryPair;
   tFitness: TranslateFn;
 }) {
-  // 体能类卡片的值来源不一致：PMC、restDays、weekPressure 分别来自不同接口。
-  const unit =
-    args.metricKey === "vo2Max"
-      ? "ml/kg/min"
-      : args.metricKey === "restDays"
-        ? args.tFitness("restDays.unit")
-        : args.metricKey === "weekPressure"
-          ? args.tFitness("weekPressure.unit")
-          : "";
+  if (args.metricKey === "restDays") {
+    return formatRestEstimate(args.fitnessData?.restDays, args.tFitness);
+  }
+  if (args.metricKey === "weekPressure") {
+    return {
+      value: args.weeklySummaryPair?.weekPressure?.current?.toString() || "-",
+      unit: args.tFitness("weekPressure.unit"),
+    };
+  }
 
-  const value =
-    args.metricKey === "vo2Max"
-      ? args.fitnessData?.vo2Max?.toString() || "-"
-      : args.metricKey === "atl"
-        ? args.fitnessData?.atl?.toString() || "-"
-        : args.metricKey === "ctl"
-          ? args.fitnessData?.ctl?.toString() || "-"
-          : args.metricKey === "tsb"
-            ? args.fitnessData?.tsb?.toString() || "-"
-            : args.metricKey === "acRatio"
-              ? args.fitnessData?.acRatio?.toString() || "-"
-              : args.metricKey === "monotony"
-                ? args.fitnessData?.monotony?.toString() || "-"
-                : args.metricKey === "restDays"
-                  ? args.fitnessData?.restDays?.toString() || "-"
-                  : args.metricKey === "weekPressure"
-                    ? args.weeklySummaryPair?.weekPressure?.current?.toString() || "-"
-                    : "-";
-
-  return { value, unit };
+  return {
+    value: args.fitnessData?.[args.metricKey]?.toString() || "-",
+    unit: args.metricKey === "vo2Max" ? "ml/kg/min" : "",
+  };
 }

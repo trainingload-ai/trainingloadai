@@ -338,6 +338,7 @@ export class ChartsController {
     @Query('timezone') timezone?: string,
     @Query('endDate') endDate?: string,
     @I18n() i18n?: I18nContext,
+    @Query('earlierDays') earlierDays?: string,
   ) {
     if (!userId) {
       throw new BusinessException({
@@ -348,6 +349,7 @@ export class ChartsController {
     const parsed = Number(daysParam);
     const days = parsed === 14 || parsed === 30 ? parsed : 7;
     return await this.chartsService.getStrengthSummary(userId, days, {
+      earlierDays: Number(earlierDays),
       timezone,
       endDate,
     });

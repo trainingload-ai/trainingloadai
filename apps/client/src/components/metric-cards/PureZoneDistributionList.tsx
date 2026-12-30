@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { formatZoneIntensity, type ZoneIntensity } from "@shared/zone-intensity";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { ZoneProgressBar } from "@/components/charts/zone-progress-bar";
 import { useChartPalette } from "@/hooks/useChartPalette";
@@ -18,95 +18,18 @@ export interface PureZoneRow {
   comparisonPercent?: number;
 }
 
-export interface ZonePolarizationBreakdown {
-  lowPct: number;
-  midPct: number;
-  highPct: number;
-  lowWidth: number;
-  midWidth: number;
-  highWidth: number;
-  lowZoneTag: string;
-  midZoneTag: string;
-  highZoneTag: string;
-}
-
 export interface ZonePolarizationLabels {
   title: string;
+  estimated?: string;
+  variable?: string;
   low: string;
   mid: string;
   high: string;
 }
 
-/**
- * Compute 3-band intensity polarization (Low / Moderate / High) when there are
- * at least 3 zones and positive accumulated duration.
- */
-export function computeZonePolarization(
-  rows: ReadonlyArray<{ durationSec?: number }>,
-): ZonePolarizationBreakdown | null {
-  if (rows.length < 3) return null;
-  const safeDurations = rows.map((r) =>
-    r.durationSec != null && Number.isFinite(r.durationSec) && r.durationSec > 0
-      ? r.durationSec
-      : 0,
-  );
-  const totalSec = safeDurations.reduce((sum, d) => sum + d, 0);
-  if (totalSec <= 0) return null;
-
-  let lowSec: number;
-  let midSec: number;
-  let highSec: number;
-  let lowZoneTag: string;
-  let midZoneTag: string;
-  let highZoneTag: string;
-
-  if (rows.length === 3) {
-    lowSec = safeDurations[0]!;
-    midSec = safeDurations[1]!;
-    highSec = safeDurations[2]!;
-    lowZoneTag = "Z1";
-    midZoneTag = "Z2";
-    highZoneTag = "Z3";
-  } else {
-    lowSec = safeDurations[0]! + safeDurations[1]!;
-    midSec = safeDurations[2]!;
-    highSec = safeDurations.slice(3).reduce((sum, d) => sum + d, 0);
-    lowZoneTag = "Z1–Z2";
-    midZoneTag = "Z3";
-    highZoneTag = rows.length > 5 ? "Z4+" : "Z4–Z5";
-  }
-
-  const raw = [
-    (lowSec / totalSec) * 100,
-    (midSec / totalSec) * 100,
-    (highSec / totalSec) * 100,
-  ];
-  // Largest-remainder rounding so displayed integers always sum to 100.
-  const floors = raw.map((v) => Math.floor(v));
-  const remainder = 100 - floors.reduce((s, v) => s + v, 0);
-  const order = raw
-    .map((v, idx) => ({ idx, frac: v - floors[idx]! }))
-    .sort((a, b) => b.frac - a.frac);
-  for (let i = 0; i < remainder; i++) {
-    floors[order[i % order.length]!.idx]! += 1;
-  }
-
-  return {
-    lowPct: floors[0]!,
-    midPct: floors[1]!,
-    highPct: floors[2]!,
-    lowWidth: raw[0]!,
-    midWidth: raw[1]!,
-    highWidth: raw[2]!,
-    lowZoneTag,
-    midZoneTag,
-    highZoneTag,
-  };
-}
-
-export function resolvePrimaryZoneKey(
-  rows: readonly PureZoneRow[],
-): string | null {
+export function resolvePrimaryZoneKey<
+  T extends Pick<PureZoneRow, "key" | "percent">,
+>(rows: readonly T[]): string | null {
   let maxPercent = 0;
   let winnerKey: string | null = null;
   let tie = false;
@@ -135,16 +58,20 @@ export function PureZoneDistributionList({
   mode,
   rows,
   density = "page",
-  showPolarization = true,
+  intensity,
+  systemUnit,
   polarizationLabels,
+  comparisonLabel,
   labels,
   className,
 }: {
   mode: "distribution" | "ranges";
   rows: PureZoneRow[];
   density?: "page" | "embedded";
-  showPolarization?: boolean;
+  intensity?: ZoneIntensity;
+  systemUnit?: "metric" | "imperial";
   polarizationLabels?: ZonePolarizationLabels;
+  comparisonLabel?: string;
   labels: {
     zone: string;
     distribution: string;
@@ -155,14 +82,13 @@ export function PureZoneDistributionList({
 }) {
   const palette = useChartPalette();
   const isCompact = density === "embedded";
+  const distributionColumns = isCompact
+    ? "grid-cols-[minmax(68px,92px)_minmax(0,1fr)_minmax(56px,auto)]"
+    : "grid-cols-[minmax(84px,128px)_minmax(64px,1fr)_minmax(64px,auto)]";
 
-  const polarization = useMemo(
-    () =>
-      mode === "distribution" && showPolarization && polarizationLabels
-        ? computeZonePolarization(rows)
-        : null,
-    [mode, polarizationLabels, rows, showPolarization],
-  );
+  const polarization = mode === "distribution" && polarizationLabels
+    ? formatZoneIntensity(intensity, rows.reduce((sum, row) => sum + (row.durationSec ?? 0), 0), systemUnit)
+    : null;
 
   if (mode === "ranges") {
     return (
@@ -216,9 +142,11 @@ export function PureZoneDistributionList({
   }
 
   const primaryZoneKey = resolvePrimaryZoneKey(rows);
-  const lowColor = palette.progressColors?.fitness?.fill ?? tokenPalette["sky-400"];
-  const midColor = palette.progressColors?.warning?.fill ?? tokenPalette["amber-500"];
-  const highColor = palette.progressColors?.danger?.fill ?? tokenPalette["red-500"];
+  const colors = {
+    low: palette.progressColors?.fitness?.fill ?? tokenPalette["sky-400"],
+    mid: palette.progressColors?.warning?.fill ?? tokenPalette["amber-500"],
+    high: palette.progressColors?.danger?.fill ?? tokenPalette["red-500"],
+  };
 
   return (
     <div
@@ -229,106 +157,51 @@ export function PureZoneDistributionList({
       )}
     >
       {polarization && polarizationLabels ? (
-        <div
+        <figure
           data-testid="zone-polarization-strip"
+          aria-label={polarizationLabels.title}
           className={cn("shrink-0 pb-2", isCompact ? "px-2" : "px-3")}
         >
-          <div
-            role="img"
-            aria-label={`${polarizationLabels.title}: ${polarization.lowZoneTag} ${polarization.lowPct}%, ${polarization.midZoneTag} ${polarization.midPct}%, ${polarization.highZoneTag} ${polarization.highPct}%`}
-            className="flex h-2 w-full overflow-hidden rounded-full bg-track"
-          >
-            {polarization.lowWidth > 0 ? (
+          <div aria-hidden="true" className="flex h-2 w-full overflow-hidden rounded-full bg-track">
+            {polarization.bands.map(({ level, width }) => width > 0 && (
               <span
-                data-polarization-band="low"
+                key={level}
+                data-polarization-band={level}
                 className="h-full transition-all duration-200"
-                style={{
-                  width: `${polarization.lowWidth}%`,
-                  backgroundColor: lowColor,
-                }}
+                style={{ width: `${width}%`, backgroundColor: colors[level] }}
               />
-            ) : null}
-            {polarization.midWidth > 0 ? (
-              <span
-                data-polarization-band="mid"
-                className="h-full transition-all duration-200"
-                style={{
-                  width: `${polarization.midWidth}%`,
-                  backgroundColor: midColor,
-                }}
-              />
-            ) : null}
-            {polarization.highWidth > 0 ? (
-              <span
-                data-polarization-band="high"
-                className="h-full transition-all duration-200"
-                style={{
-                  width: `${polarization.highWidth}%`,
-                  backgroundColor: highColor,
-                }}
-              />
-            ) : null}
+            ))}
           </div>
-          <div
-            className={cn(
-              "mt-2 flex flex-wrap items-center justify-between gap-y-1 text-caption tabular-nums",
-              isCompact ? "gap-x-2" : "gap-x-3",
-            )}
-          >
-            <div className="flex items-center gap-1">
-              <span
-                aria-hidden="true"
-                className="inline-block h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: lowColor }}
-              />
-              <span className="text-muted-foreground">
-                {polarizationLabels.low} {polarization.lowZoneTag}
-              </span>
-              <span className="font-semibold text-foreground">
-                {polarization.lowPct}%
-              </span>
+          <figcaption className="mt-2 text-caption tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              {polarization.bands.map(({ level, percent }) => (
+                <div key={level} className="flex items-center gap-1">
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: colors[level] }}
+                  />
+                  <span className="text-muted-foreground">{polarizationLabels[level]}</span>
+                  <span className="font-semibold text-foreground">{percent}%</span>
+                </div>
+              ))}
             </div>
-            <div className="flex items-center gap-1">
-              <span
-                aria-hidden="true"
-                className="inline-block h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: midColor }}
-              />
-              <span className="text-muted-foreground">
-                {polarizationLabels.mid} {polarization.midZoneTag}
-              </span>
-              <span className="font-semibold text-foreground">
-                {polarization.midPct}%
-              </span>
-            </div>
-            <div className="flex items-center gap-1">
-              <span
-                aria-hidden="true"
-                className="inline-block h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: highColor }}
-              />
-              <span className="text-muted-foreground">
-                {polarizationLabels.high} {polarization.highZoneTag}
-              </span>
-              <span className="font-semibold text-foreground">
-                {polarization.highPct}%
-              </span>
-            </div>
-          </div>
-        </div>
+            {polarizationLabels.estimated && <div className="mt-1 text-muted-foreground">
+              {polarizationLabels.estimated} · {polarization.basis ?? polarizationLabels.variable}
+            </div>}
+          </figcaption>
+        </figure>
       ) : null}
 
       <div
         className={cn(
           "grid shrink-0 items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground",
-          isCompact
-            ? "grid-cols-[minmax(68px,92px)_minmax(0,1fr)_minmax(56px,auto)]"
-            : "grid-cols-[minmax(84px,112px)_minmax(0,1fr)_minmax(64px,auto)]",
+          distributionColumns,
         )}
       >
         <div>{labels.zone}</div>
-        <div>{labels.distribution}</div>
-        <div className="text-right">{labels.time}</div>
+        <div className={comparisonLabel ? "pe-4 text-end" : undefined}>{labels.distribution}</div>
+        <div className="text-right">{comparisonLabel ?? labels.time}</div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
         {rows.map((row) => {
@@ -341,11 +214,9 @@ export function PureZoneDistributionList({
               key={row.key}
               data-primary-zone={isPrimary ? "true" : undefined}
               className={cn(
-                "relative grid min-h-0 flex-1 items-center px-2 text-caption",
+                "relative grid min-h-0 flex-1 items-center px-2 py-1 text-caption",
                 isPrimary ? "bg-surface/60" : "bg-card",
-                isCompact
-                  ? "grid-cols-[minmax(68px,92px)_minmax(0,1fr)_minmax(56px,auto)] py-1"
-                  : "grid-cols-[minmax(84px,112px)_minmax(0,1fr)_minmax(64px,auto)] py-1",
+                distributionColumns,
               )}
             >
               <span
@@ -391,17 +262,19 @@ export function PureZoneDistributionList({
                 <ZoneProgressBar
                   percent={safePercent}
                   color={color}
-                  ariaLabel={`${row.name} ${safePercent.toFixed(1)}%`}
-                  valueLabel={`${safePercent.toFixed(1)}%`}
+                  ariaLabel={`${row.name} ${Number(safePercent.toFixed(1))}%`}
+                  valueLabel={`${Number(safePercent.toFixed(1))}%`}
                 />
               </div>
               <div
                 className={cn(
                   "relative z-[1] whitespace-nowrap text-right text-caption tabular-nums text-foreground",
-                  isPrimary && "font-semibold",
+                  comparisonLabel && "text-muted-foreground",
+                  isPrimary && !comparisonLabel && "font-semibold",
                 )}
               >
-                {row.durationSec && row.durationSec > 0
+                {comparisonLabel ? (row.comparisonPercent == null ? "—" : Number(row.comparisonPercent.toFixed(1)) + "%") :
+                  row.durationSec && row.durationSec > 0
                   ? formatDurationShort(row.durationSec)
                   : "–"}
               </div>

@@ -11,6 +11,7 @@ import {
   aggregateHistoryByDay,
   computeNonOverlappingZoneLabelPositions,
   computeUniqueDateAxisSplits,
+  vo2TimeAxis,
   formatMetricRangeLabel,
   formatUniqueAxisTickLabels,
   formatWeeklyMetricValue,
@@ -104,6 +105,24 @@ describe("metric history chart model", () => {
     expect(deduped).toEqual(["12月8日", "", ""]);
   });
 
+  it("uses the selected VO2 window even when the readings cluster near its end", () => {
+    const start = dayjs("2026-10-31").valueOf() / 1000;
+    const end = dayjs("2027-01-26").endOf("day").valueOf() / 1000;
+    const axis = vo2TimeAxis(start, end, 5);
+    expect(axis[0]).toBe(start);
+    expect(axis.at(-1)).toBe(end);
+    expect(axis).toHaveLength(5);
+    for (let i = 1; i < axis.length; i++) {
+      expect(axis[i] - axis[i - 1]).toBeCloseTo((end - start) / 4);
+    }
+  });
+
+  it("keeps four distinct one-decimal VO2 ticks for a small change without predictions", () => {
+    const [low, high] = getMetricYRange({ metricKey: "vo2Max", min: 54.5, max: 54.6 });
+    const labels = [0, 1, 2, 3].map(i => (low + (i * (high - low)) / 3).toFixed(1));
+    expect(new Set(labels).size).toBe(4);
+  });
+
   it("prevents narrow ACWR zone band labels from overlapping vertically", () => {
     const placed = computeNonOverlappingZoneLabelPositions(
       [
@@ -119,6 +138,11 @@ describe("metric history chart model", () => {
     for (let i = 1; i < placed.length; i += 1) {
       expect(Math.abs(placed[i].y - placed[i - 1].y)).toBeGreaterThanOrEqual(16);
     }
+  });
+
+  it("plots normalized monotony against 0–1 independently of ACWR", () => {
+    expect(getMetricYRange({ metricKey: "monotony", min: 0.52, max: 0.69 })).toEqual([0, 1]);
+    expect(getMetricYRange({ metricKey: "acRatio", min: 1, max: 1.1 })).toEqual([0, 2]);
   });
 
   it("adds balanced Y-axis padding for flat weight/W' series and formats 1-year range label", () => {
@@ -148,13 +172,13 @@ describe("metric history chart model", () => {
     ).toBe("1y");
   });
 
-  it("reserves safe horizontal padding and dedicated left Y-axis gutter so edge date labels never clip or overlap", () => {
+  it("keeps endpoint dates readable without an additional axis gutter", () => {
     const [top, right, bottom, left] = resolveMetricHistoryChartPadding(true);
     expect(top).toBeGreaterThanOrEqual(10);
     expect(right).toBeGreaterThanOrEqual(28);
     expect(bottom).toBeGreaterThanOrEqual(6);
-    expect(left).toBeGreaterThanOrEqual(6);
-    expect(METRIC_HISTORY_CANVAS_Y_AXIS_SIZE).toBeGreaterThanOrEqual(44);
+    expect(left).toBeGreaterThanOrEqual(24);
+    expect(METRIC_HISTORY_CANVAS_Y_AXIS_SIZE).toBe(0);
 
     const [, softRight, , softLeft] = resolveMetricHistoryChartPadding(false);
     expect(softRight).toBeGreaterThanOrEqual(24);

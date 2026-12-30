@@ -197,6 +197,19 @@ export const chartColorsByScheme = {
 
 export const chartColors = chartColorsByScheme.light;
 
+// Shared by the canvas peak-power series and the SVG overview plots.
+export const overviewBars = {
+  barMaxWidth: 16,
+  zoneBarMaxWidth: 36,
+  pairedWidthFactor: 0.5,
+  // Shift each period from the centre by a quarter of the column width.
+  pairedOffsetFactor: 0.25,
+  barWidthFactor: 0.62,
+  barRadius: 4,
+  fillOpacity: 0.9,
+  gradientBottomOpacity: 0.35,
+};
+
 /**
  * Scheme A calibrated progress bar fill & track tokens for solid-fill bars.
  * - Light mode: airy, mid-bright fills with whisper-soft tinted tracks (no muddy dark strokes).

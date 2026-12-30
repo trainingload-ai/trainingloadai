@@ -1,4 +1,3 @@
-import React from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -9,11 +8,21 @@ import {
   HomeEditModeContentGuard,
   HomeWorkbenchSections,
 } from "./HomeWorkbenchLeftSections";
-import { HomeWorkbenchEditableSections as HomeWorkbenchEditableSectionsForTest } from "./HomeWorkbenchEditableSections";
+import { ChartTitle } from "./HomeChartControls";
 
 vi.mock("next-intl", () => ({
   useLocale: () => "zh",
-  useTranslations: (ns?: string) => (key: string) => {
+  useTranslations: (ns?: string) => (key: string, values?: { title: string }) => {
+    if (ns === "V2HomePage.workbenchConfigurator") {
+      if (key === "addMetricAction") return "添加指标";
+      if (key === "addMetricShort") return "添加";
+      if (key === "addMetricAria") return `添加指标 ${values?.title}`;
+      if (key === "deleteSectionAria") return `删除区块 ${values?.title}`;
+      if (key === "shrinkSectionAria") return "缩小区块至半宽";
+      if (key === "widenSectionAria") return "放大区块至满宽";
+      if (key === "collapseSectionAria") return `收起区块 ${values?.title}`;
+      if (key === "expandSectionAria") return `展开区块 ${values?.title}`;
+    }
     if (ns === "V2HomePage.workbenchWidgets") {
       const map: Record<string, string> = {
         paceZonesRun: "跑步配速区间",
@@ -40,23 +49,7 @@ vi.mock("next-intl", () => ({
   },
 }));
 
-vi.mock("next/dynamic", () => ({
-  default: (loader: () => Promise<unknown>) => {
-    const source = String(loader);
-    if (source.includes("HomeWorkbenchEditableSections")) {
-      return function DynamicEditableSections(props: Record<string, unknown>) {
-        // Resolve synchronously via eager import in test environment.
-        return React.createElement(
-          HomeWorkbenchEditableSectionsForTest as React.ComponentType<
-            Record<string, unknown>
-          >,
-          props,
-        );
-      };
-    }
-    return () => null;
-  },
-}));
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
 const useHealthOverviewMock = vi.fn(() => ({ data: null, isLoading: false }));
 
@@ -67,9 +60,12 @@ vi.mock("@/api/health-data", () => ({
 
 vi.mock("@/components/health/HealthOverviewSection", () => ({
   HealthMetricCard: () => null,
-  HealthMetricCardEmpty: () => null,
-  HealthMetricCardLoading: () => null,
-  useHealthOverviewCopy: () => ({}),
+  useHealthOverviewCopy: () => ({
+    rangeDays: (days: number) => `${days}天`,
+    latest: "最近",
+    sleep: "睡眠",
+    noPeriodData: "所选时段暂无数据",
+  }),
 }));
 
 const onStrengthWidgetClick = vi.fn();
@@ -139,6 +135,29 @@ function createMockWorkbench(
 }
 
 describe("HomeEditModeContentGuard", () => {
+  it("keeps a single live chart title above the glass without re-enabling it", () => {
+    const open = vi.fn();
+    const card = (title: string, editing: boolean) => (
+      <HomeEditModeContentGuard isEditing={editing} draggable>
+        <ChartTitle title={title} onClick={open} />
+      </HomeEditModeContentGuard>
+    );
+    const { container, rerender } = render(card("骑行心率区间", true));
+    const title = screen.getByText("骑行心率区间");
+    expect(title.closest("[data-home-widget-title]")).not.toBeNull();
+    expect(title.closest("[inert]")?.className).not.toContain("opacity-");
+    expect(container.querySelector("[data-home-edit-shield]")).toBeInTheDocument();
+    fireEvent.click(title);
+    expect(open).not.toHaveBeenCalled();
+
+    rerender(card("游泳心率区间", true));
+    expect(screen.queryByText("骑行心率区间")).toBeNull();
+    expect(screen.getByText("游泳心率区间").closest("[inert]")).not.toBeNull();
+    rerender(card("游泳心率区间", false));
+    fireEvent.click(screen.getByText("游泳心率区间"));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
   it("makes wrapped content inert and blocks inner button clicks in edit mode", () => {
     const onAskAi = vi.fn();
 
@@ -182,6 +201,8 @@ describe("HomeEditModeContentGuard", () => {
 
     const shield = container.querySelector('[data-home-edit-shield="true"]');
     expect(shield?.className).toContain("cursor-grab");
+    expect(shield?.className).toContain("backdrop-blur");
+    expect(screen.getByText("切换 7天").closest("[inert]")).not.toBeNull();
 
     fireEvent.click(screen.getByText("切换 7天"));
     expect(onAction).not.toHaveBeenCalled();
@@ -230,7 +251,7 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     },
   ];
 
-  it("blocks widget button clicks while keeping edit controls active and renders compact add buttons", () => {
+  it("blocks widget button clicks while keeping edit controls active and renders compact add buttons", async () => {
     onStrengthWidgetClick.mockClear();
     const onWeeklyChartClick = vi.fn();
     const removeWidget = vi.fn();
@@ -250,6 +271,7 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
       />,
     );
 
+    await screen.findByRole("button", { name: "添加指标 训练概览" });
     const weeklyButton = screen.getByText("14天");
     const strengthButton = screen.getByText("查看力量详情");
 
@@ -268,7 +290,7 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     expect(removeBtn.className).not.toContain("-right-");
     expect(removeBtn.className).not.toContain("-top-");
 
-    const deleteSectionBtn = screen.getByRole("button", { name: "删除区块" });
+    const deleteSectionBtn = screen.getByRole("button", { name: "删除区块 训练概览" });
     expect(deleteSectionBtn.closest("[inert]")).toBeNull();
     expect(deleteSectionBtn.className).not.toContain("-right-");
     expect(deleteSectionBtn.className).not.toContain("-top-");
@@ -276,8 +298,8 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     fireEvent.click(removeBtn);
     expect(removeWidget).toHaveBeenCalledWith("left", "sec-custom", "w-strength");
 
-    // Compact "添加指标" & "添加区块" button specs (h-7, px-2, 14px icon, 12px caption medium)
-    const addMetricBtn = screen.getByRole("button", { name: "添加指标" });
+    // Keep the compact desktop actions distinct from the touch targets.
+    const addMetricBtn = screen.getByRole("button", { name: "添加指标 训练概览" });
     expect(addMetricBtn.closest("[inert]")).toBeNull();
     expect(addMetricBtn.className).toContain("h-7");
     expect(addMetricBtn.className).toContain("px-2");
@@ -292,6 +314,104 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     expect(addSectionBtn.className).toContain("text-caption");
     expect(addSectionBtn.className).toContain("font-medium");
     expect(addSectionBtn.className).toContain("[&_svg]:size-3.5");
+  });
+
+  it("offers just the next width after the handle, even when folded, only for resizable sections", async () => {
+    const workbench = createMockWorkbench(true);
+    const view = (span: 1 | 2, singleColumn = false) => (
+      <HomeWorkbenchSections
+        column="left"
+        sections={[sections[0], { ...sections[1], span }]}
+        singleColumn={singleColumn}
+        workbench={workbench}
+      />
+    );
+    const { rerender } = render(view(2));
+    const shrink = await screen.findByRole("button", { name: "缩小区块至半宽" });
+    expect(shrink.previousElementSibling).toHaveAttribute("aria-label", "拖拽排序区块");
+    expect(screen.queryByRole("button", { name: "放大区块至满宽" })).toBeNull();
+    fireEvent.click(shrink);
+    expect(workbench.setSectionSpan).toHaveBeenCalledWith("left", "sec-custom", 1);
+    rerender(view(1));
+    fireEvent.click(screen.getByRole("button", { name: "收起区块 训练概览" }));
+    fireEvent.click(screen.getByRole("button", { name: "放大区块至满宽" }));
+    expect(workbench.setSectionSpan).toHaveBeenCalledWith("left", "sec-custom", 2);
+    expect(screen.getByRole("button", { name: "展开区块 训练概览" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "添加指标 训练概览" })).toHaveTextContent(/^添加$/);
+    rerender(view(2, true));
+    expect(screen.queryByRole("button", { name: /区块至/ })).toBeNull();
+  });
+
+  it("retains edit targets while mounting offscreen previews on intersection", async () => {
+    const observers = new Map<Element, () => void>();
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(private callback: IntersectionObserverCallback) {}
+      observe(node: Element) {
+        observers.set(node, () => this.callback(
+          [{ isIntersecting: true, target: node } as IntersectionObserverEntry],
+          this as unknown as IntersectionObserver,
+        ));
+      }
+      disconnect() {}
+    });
+    try {
+      const group = {
+        ...sections[1],
+        widgets: Array.from({ length: 4 }, (_, i) => ({
+          ...sections[1].widgets[0], id: "x" + i,
+        })),
+      };
+      const { container } = render(
+        <HomeWorkbenchSections
+          column="left"
+          sections={[sections[0], group]}
+          workbench={createMockWorkbench(true)}
+          renderWeeklyLoad={() => null}
+        />,
+      );
+      await screen.findByRole("button", { name: "添加指标 训练概览" });
+      expect(screen.getAllByRole("button", { name: "移除指标" })).toHaveLength(4);
+      expect(screen.getAllByText("查看力量详情")).toHaveLength(2);
+      const target = container.querySelector('[data-widget-id="x2"]')!;
+      const boundary = target.querySelector("[data-edit-preview]")!.parentElement!;
+      act(() => observers.get(boundary)!());
+      expect(screen.getAllByText("查看力量详情")).toHaveLength(3);
+      expect(container.querySelector('[data-widget-id="x2"]')).toBe(target);
+      expect(container.querySelectorAll("[data-edit-preview]")).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps the fold on the same editable section across reorder and rename, only for this edit session", async () => {
+    const workbench = createMockWorkbench(true);
+    const extra = { id: "empty", title: "空组", widgets: [] };
+    const view = (list: HomeWorkbenchSection[], editing = true) => (
+      <HomeWorkbenchSections
+        column="left"
+        sections={list}
+        workbench={{ ...workbench, isEditing: editing }}
+      />
+    );
+    const { rerender } = render(view([...sections, extra]));
+    await screen.findByRole("button", { name: "收起区块 训练概览" });
+    expect(screen.getAllByRole("button", { name: /^收起区块/ })).toHaveLength(2);
+    const toggle = screen.getByRole("button", { name: "收起区块 训练概览", expanded: true });
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("button", { name: "移除指标" })).toBeNull();
+    expect(screen.queryByText("查看力量详情")).toBeNull();
+    const moved = [sections[0], extra, { ...sections[1], title: "力量" }];
+    rerender(view(moved));
+    expect(screen.getByRole("button", { name: "展开区块 力量", expanded: false })).toBe(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "收起区块 空组" }));
+    expect(screen.queryByText(/向该区块添加指标卡/)).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByText("查看力量详情").closest("[inert]")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "展开区块 空组" })).toBeInTheDocument();
+    rerender(view(moved, false));
+    expect(screen.queryByRole("button", { name: /^(展开|收起)区块/ })).toBeNull();
+    rerender(view(moved));
+    expect(screen.getAllByRole("button", { name: /^收起区块/ })).toHaveLength(2);
   });
 
   it("allows widget button clicks when not in edit mode", () => {
@@ -313,7 +433,7 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     expect(onStrengthWidgetClick).toHaveBeenCalledTimes(1);
   });
 
-  it("lists general and sport-specific heart rate zone options in the add-metric dialog and strips hardcoded (kg) from strength volume", () => {
+  it("lists general and sport-specific heart rate zone options in the add-metric dialog and strips hardcoded (kg) from strength volume", async () => {
     const addWidgetToSection = vi.fn();
     const workbench = createMockWorkbench(true, { addWidgetToSection });
 
@@ -325,7 +445,7 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "添加指标" }));
+    fireEvent.click(await screen.findByRole("button", { name: "添加指标 训练概览" }));
 
     expect(screen.getByRole("button", { name: "心率区间" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "跑步心率区间" })).toBeInTheDocument();
@@ -355,7 +475,7 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     );
   });
 
-  it("splits pace/speed and weekly speed/pace by sport in the add-metric dialog without generic speed options", () => {
+  it("splits pace/speed and weekly speed/pace by sport in the add-metric dialog without generic speed options", async () => {
     const addWidgetToSection = vi.fn();
     const workbench = createMockWorkbench(true, { addWidgetToSection });
 
@@ -367,7 +487,7 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "添加指标" }));
+    fireEvent.click(await screen.findByRole("button", { name: "添加指标 训练概览" }));
 
     // Generic unscoped pace/speed options must not appear
     expect(screen.queryByRole("button", { name: "配速/速度" })).toBeNull();
@@ -405,7 +525,7 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     );
 
     // Re-open and add Running Pace under Running tab
-    fireEvent.click(screen.getByRole("button", { name: "添加指标" }));
+    fireEvent.click(screen.getByRole("button", { name: "添加指标 训练概览" }));
     const runTab = screen.getByRole("tab", { name: "跑步" });
     fireEvent.mouseDown(runTab, { button: 0 });
     fireEvent.click(runTab);

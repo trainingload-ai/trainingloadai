@@ -1,12 +1,16 @@
 "use client";
 
+import { comparisonClass } from "@/lib/overview-comparison";
+
+import { ChartRetry } from "@/components/charts/ChartRetry";
+import { chartReadDenied } from "@/api/chart-read";
 import { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useStore, type SportType } from "@/lib/store";
 import { resolveUserZoneSetting, useUserZones } from "@/hooks/useUserZones";
-import { useDashboardPMC } from "@/api/usePMC";
+import { useFitnessStatus } from "@/api/usePMC";
 import { usePaceZonesDistribution } from "@/api/use-pace";
 import { usePowerZonesDistribution } from "@/api/use-power";
 import {
@@ -20,16 +24,28 @@ import {
   SmoothChartFrame,
   useRetainedData,
 } from "@/components/charts/ChartSkeleton";
-import {
-  PureZoneDistributionList,
-  computeZonePolarization,
-  type ZonePolarizationBreakdown,
-} from "@/components/metric-cards/PureZoneDistributionList";
-export { computeZonePolarization, type ZonePolarizationBreakdown };
+import { PureZoneDistributionList } from "@/components/metric-cards/PureZoneDistributionList";
+import { overviewBars } from "@trainingloadai/design-tokens/charts";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
-import { cn } from "@/lib/utils";
+import {
+  ChartSettings,
+  ChartTitle,
+  HomeChartDialog,
+  useChartPreference,
+  useChartSettings,
+} from "./HomeChartControls";
+import { PeriodTabs } from "./HomePeriodTrend";
+import { HomeComparisonPlot, HomeComparisonPlaceholder } from "./HomeComparisonPlot";
+import { formatZoneIntensity } from "@shared/zone-intensity";
 
-export type SportZonesRangeId = "7d" | "14d" | "30d" | "90d" | "ytd";
+export type SportZonesRangeId =
+  | "6m"
+  | "1y"
+  | "7d"
+  | "14d"
+  | "30d"
+  | "90d"
+  | "ytd";
 
 export const SPORT_ZONES_RANGE_OPTIONS: ReadonlyArray<{
   readonly id: SportZonesRangeId;
@@ -52,6 +68,17 @@ export function buildSportZonesTimeRange(
   today: string,
 ): Time {
   const end = dayjs(today).endOf("day");
+  if (range === "6m" || range === "1y") {
+    return {
+      mode: "range",
+      startDate: end
+        .subtract(range === "6m" ? 6 : 12, "month")
+        .add(1, "day")
+        .startOf("day")
+        .toISOString(),
+      endDate: end.toISOString(),
+    };
+  }
   if (range === "ytd") {
     return {
       mode: "range",
@@ -63,7 +90,10 @@ export function buildSportZonesTimeRange(
     range === "90d" ? 90 : range === "30d" ? 30 : range === "14d" ? 14 : 7;
   return {
     mode: "range",
-    startDate: end.subtract(days - 1, "day").startOf("day").toISOString(),
+    startDate: end
+      .subtract(days - 1, "day")
+      .startOf("day")
+      .toISOString(),
     endDate: end.toISOString(),
   };
 }
@@ -124,8 +154,10 @@ export function formatZoneRange(
   let loNum = min;
   let hiNum = max;
   if (zoneType === "PACE" && boundUnit === "SEC_PER_M") {
-    const loGap = loNum != null && Number.isFinite(loNum) && loNum > 0 ? loNum : undefined;
-    const hiGap = hiNum != null && Number.isFinite(hiNum) && hiNum > 0 ? hiNum : undefined;
+    const loGap =
+      loNum != null && Number.isFinite(loNum) && loNum > 0 ? loNum : undefined;
+    const hiGap =
+      hiNum != null && Number.isFinite(hiNum) && hiNum > 0 ? hiNum : undefined;
     if (sportType === "CYCLING") {
       const sLow = hiGap != null ? 3.6 / hiGap : undefined;
       const sHigh = loGap != null ? 3.6 / loGap : undefined;
@@ -180,88 +212,8 @@ function toApiSport(sport: string): SportType {
   return "RUN";
 }
 
-export function resolveSportZonesMeta(
-  metricKey: string,
-  sportType?: HomeWidgetSportFilter,
-): {
-  titleKey:
-    | "paceZonesRun"
-    | "paceZonesCycling"
-    | "paceZonesSwim"
-    | "powerZonesCycling"
-    | "hrZones"
-    | "hrZonesRun"
-    | "hrZonesCycling"
-    | "hrZonesSwim";
-  sport: "all" | "RUN" | "CYCLING" | "SWIM";
-  zoneType: "PACE" | "POWER" | "HEART_RATE";
-} {
-  switch (metricKey) {
-    case "paceZonesCycling":
-      return {
-        titleKey: "paceZonesCycling",
-        sport: "CYCLING",
-        zoneType: "PACE",
-      };
-    case "paceZonesSwim":
-      return {
-        titleKey: "paceZonesSwim",
-        sport: "SWIM",
-        zoneType: "PACE",
-      };
-    case "powerZonesCycling":
-      return {
-        titleKey: "powerZonesCycling",
-        sport: "CYCLING",
-        zoneType: "POWER",
-      };
-    case "hrZonesRun":
-    case "runningHrZones":
-      return {
-        titleKey: "hrZonesRun",
-        sport: "RUN",
-        zoneType: "HEART_RATE",
-      };
-    case "hrZonesCycling":
-    case "cyclingHrZones":
-      return {
-        titleKey: "hrZonesCycling",
-        sport: "CYCLING",
-        zoneType: "HEART_RATE",
-      };
-    case "hrZonesSwim":
-    case "swimmingHrZones":
-      return {
-        titleKey: "hrZonesSwim",
-        sport: "SWIM",
-        zoneType: "HEART_RATE",
-      };
-    case "hrZones": {
-      const effectiveSport =
-        sportType && sportType !== "all" ? sportType : "all";
-      const titleKey =
-        effectiveSport === "RUN"
-          ? "hrZonesRun"
-          : effectiveSport === "CYCLING"
-            ? "hrZonesCycling"
-            : effectiveSport === "SWIM"
-              ? "hrZonesSwim"
-              : "hrZones";
-      return {
-        titleKey,
-        sport: effectiveSport,
-        zoneType: "HEART_RATE",
-      };
-    }
-    case "paceZonesRun":
-    default:
-      return {
-        titleKey: "paceZonesRun",
-        sport: "RUN",
-        zoneType: "PACE",
-      };
-  }
-}
+import { resolveSportZonesMeta, sportZoneOptions } from "./home-chart-options";
+export { resolveSportZonesMeta } from "./home-chart-options";
 
 export function SportZonesWidget({
   metricKey,
@@ -274,21 +226,35 @@ export function SportZonesWidget({
   const zh = locale.startsWith("zh");
   const tWidgets = useTranslations("V2HomePage.workbenchWidgets");
   const tAnalytics = useTranslations("V2HomePage.deepAnalytics");
-  const tError = useTranslations("ErrorBoundary");
   const { systemUnit } = useStore();
-  const [range, setRange] = useState<SportZonesRangeId>("7d");
-
-  const meta = useMemo(
-    () => resolveSportZonesMeta(metricKey, sportType),
-    [metricKey, sportType],
+  const t = useTranslations("V2HomePage.overviewChart");
+  const [days, setDays] = useState<SportZonesRangeId>("7d");
+  const [detail, setDetail] = useState<SportZonesRangeId>();
+  const range = detail ?? days;
+  const base = resolveSportZonesMeta(metricKey, sportType);
+  const options = sportZoneOptions(base);
+  const pref = useChartPreference(
+    base.titleKey,
+    options.map((item) => item.titleKey),
   );
+  const settings = useChartSettings();
+  const meta = resolveSportZonesMeta(pref.metric);
   const title = tWidgets(meta.titleKey);
-
   const today = dayjs().format("YYYY-MM-DD");
-  const timeRanges = useMemo<Time[]>(
-    () => [buildSportZonesTimeRange(range, today)],
-    [range, today],
-  );
+  const timeRanges = useMemo<Time[]>(() => {
+    const current = buildSportZonesTimeRange(range, today);
+    if (!pref.compare || current.mode !== "range") return [current];
+    const end = dayjs(current.startDate).subtract(1, "millisecond");
+    const previous = buildSportZonesTimeRange(range, end.format("YYYY-MM-DD"));
+    if (previous.mode === "range" && (range === "6m" || range === "1y")) {
+      previous.startDate = dayjs(today)
+        .subtract(range === "6m" ? 12 : 24, "month")
+        .add(1, "day")
+        .startOf("day")
+        .toISOString();
+    }
+    return [current, previous];
+  }, [range, today, pref.compare]);
 
   const paceDist = usePaceZonesDistribution(
     meta.zoneType === "PACE" ? timeRanges : null,
@@ -318,27 +284,37 @@ export function SportZonesWidget({
       !activeDist.isLoading &&
       !activeDist.isError &&
       activeDist.data !== undefined);
-  const needsFallback = activeDistSucceeded && !distZones?.length;
+  const needsFallback = activeDistSucceeded && !activeDist.isPlaceholderData && !distZones?.length;
+  const needsHr = needsFallback && meta.zoneType === "HEART_RATE";
+  const needsPace = needsFallback && meta.zoneType === "PACE" && meta.sport === "RUN";
   const resolvedHrQuery = useHeartRateZones(
     undefined,
     meta.sport === "all" ? "UNKNOWN" : toApiSport(meta.sport),
-    needsFallback && meta.zoneType === "HEART_RATE",
+    needsHr,
   );
-  const { data: allZones } = useUserZones();
-  const { fitnessData } = useDashboardPMC();
+  const zonesQuery = useUserZones(needsFallback);
+  const fitnessQuery = useFitnessStatus(needsPace);
+  const allZones = zonesQuery.data;
+  const fitnessData = fitnessQuery.data;
+  const sources = [
+    activeDist,
+    ...(needsFallback ? [zonesQuery] : []),
+    ...(needsHr ? [resolvedHrQuery] : []),
+    ...(needsPace ? [fitnessQuery] : []),
+  ];
+  const isLoading = sources.some((q) => q.isLoading);
+  const isFetching = sources.some((q) => q.isFetching);
+  const failures = sources.filter((q) => q.isError || q.isPaused);
 
-  const isLoading =
-    activeDist.isLoading ||
-    (needsFallback && meta.zoneType === "HEART_RATE" && resolvedHrQuery.isLoading);
-  const isFetching =
-    activeDist.isFetching ||
-    (needsFallback && meta.zoneType === "HEART_RATE" && resolvedHrQuery.isFetching);
-  const isDistError = activeDist.isError && !distZones?.length;
-
-  const zoneColorFor = (zone: { color?: string; order?: number }, idx: number) => {
+  const zoneColorFor = (
+    zone: { color?: string; order?: number },
+    idx: number,
+  ) => {
     if (zone.color) return zone.color;
     const orderIdx =
-      typeof zone.order === "number" && Number.isFinite(zone.order) && zone.order > 0
+      typeof zone.order === "number" &&
+      Number.isFinite(zone.order) &&
+      zone.order > 0
         ? Math.floor(zone.order) - 1
         : idx;
     return DEFAULT_ZONE_COLORS[orderIdx % DEFAULT_ZONE_COLORS.length];
@@ -363,7 +339,8 @@ export function SportZonesWidget({
           "boundUnit" in z
             ? (z.boundUnit as ZoneRangeBoundUnit | undefined)
             : undefined;
-        const order = "order" in z ? (z.order as number | undefined) : undefined;
+        const order =
+          "order" in z ? (z.order as number | undefined) : undefined;
         return {
           name: z.name || `Z${order ?? idx + 1}`,
           range: formatZoneRange(
@@ -482,15 +459,41 @@ export function SportZonesWidget({
     systemUnit,
   ]);
 
-  const retainedRows = useRetainedData(
-    rows,
+  const isDistError = failures.some((q) => chartReadDenied(q.error)) ||
+    (failures.length > 0 && !distZones?.length &&
+      (!rows.length || activeDist.isError || activeDist.isPaused));
+  const snapshot = useRetainedData(
+    {
+      rows,
+      intensity: activeDist.data?.[0]?.intensity,
+      previous: activeDist.data?.[1]?.zones,
+      metric: meta.titleKey,
+    },
     (isLoading || isFetching) && rows.length === 0 && !isDistError,
   );
-  const displayRows =
-    !isDistError && (isLoading || isFetching) && retainedRows.length > 0
-      ? retainedRows
-      : rows;
-  const isInitialLoading = isLoading && displayRows.length === 0;
+  const displayRows = snapshot.metric === meta.titleKey ? snapshot.rows : [];
+  const previous =
+    pref.compare && snapshot.metric === meta.titleKey
+      ? snapshot.previous
+      : undefined;
+  const priorTotal =
+    previous?.reduce((sum, z) => sum + (z.duration ?? 0), 0) ?? 0;
+  const total = displayRows.reduce((sum, z) => sum + z.durationSec, 0);
+  const intensity = formatZoneIntensity(snapshot.intensity, total, systemUnit);
+  const compared = displayRows.map((row, i) => {
+    const before = previous?.find((z) =>
+      z.name ? z.name === row.name : "order" in z && z.order === i + 1,
+    );
+    return {
+      ...row,
+      comparisonPercent:
+        before?.percent ??
+        (before?.duration != null && priorTotal > 0
+          ? (before.duration / priorTotal) * 100
+          : undefined),
+    };
+  });
+  const isInitialLoading = !isDistError && (activeDist.isPlaceholderData || isLoading);
   const isRefetching = isFetching && displayRows.length > 0;
 
   const translateOrFallback = (
@@ -502,117 +505,248 @@ export function SportZonesWidget({
     return value && value !== key ? value : zh ? zhFallback : enFallback;
   };
 
-  return (
-    <article className="flex h-full min-h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card">
-      {/* Card Header */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 p-2">
-        <span className="min-w-0 truncate text-xs font-semibold text-foreground sm:text-sm">
-          {title}
-        </span>
-        <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
-          {SPORT_ZONES_RANGE_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={range === option.id}
-              onClick={() => setRange(option.id)}
-              className={cn(
-                "rounded-control px-2 py-1 transition-all",
-                range === option.id
-                  ? "bg-card font-medium text-foreground shadow-card"
-                  : "text-muted-foreground hover:text-foreground",
+  const periods = SPORT_ZONES_RANGE_OPTIONS.slice(0, 3).map((option) => ({
+    key: option.id,
+    label: translateOrFallback(
+      option.labelKey,
+      option.id.replace("d", "天"),
+      option.id,
+    ),
+  }));
+  const detailPeriods = [
+    ...periods,
+    { key: "6m" as const, label: t("rangeSixMonths") },
+    { key: "1y" as const, label: t("rangeOneYear") },
+  ];
+  const format = (sec: number) =>
+    [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, Math.round(sec) % 60]
+      .map((v, i) => (i ? String(v).padStart(2, "0") : String(v)))
+      .join(":");
+  const delta = priorTotal ? Math.round((total / priorTotal - 1) * 100) : null;
+  // Zone definitions alone do not make a distribution. Keep their ranges on
+  // the card and plot the detail only when at least one series has readings.
+  const emptyDistribution = displayRows.length > 0 && !compared.some(
+    (row) => row.durationSec > 0 || row.percent > 0 || (row.comparisonPercent ?? 0) > 0,
+  );
+  const zoneCount = meta.zoneType === "POWER" ? 7 : 5;
+  const blank = isDistError || (!isLoading && !displayRows.length);
+  const message = (expanded: boolean) =>
+    isDistError ? (
+          <ChartRetry
+            role="alert"
+            className="h-full min-h-48"
+            offline={failures.every((query) => query.isPaused)}
+            retrying={failures.some((query) => query.isFetching)}
+            onRetry={() => {
+              for (const query of failures) {
+                if (!query.isPaused && !query.isFetching) void query.refetch({ cancelRefetch: false });
+              }
+            }}
+          />
+        ) : expanded && emptyDistribution ? (
+          <div className="flex min-h-56 items-center justify-center text-caption text-muted-foreground">
+            {translateOrFallback("noDataInRange", "所选时间范围内暂无数据", "No data in this range")}
+          </div>
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-caption text-muted-foreground">
+            <span>
+              {translateOrFallback(
+                "noZonesConfigured",
+                "暂未配置该运动区间",
+                "No zones configured",
               )}
+            </span>
+            <Link
+              href="/settings"
+              className="text-foreground underline-offset-4 hover:underline"
             >
               {translateOrFallback(
-                option.labelKey,
-                option.id === "ytd"
-                  ? "今年"
-                  : `${option.id.replace("d", "")}天`,
-                option.id === "ytd" ? "YTD" : option.id,
+                "configureZonesInSettings",
+                "前往设置配置区间 →",
+                "Configure in settings →",
               )}
-            </button>
-          ))}
+            </Link>
+          </div>
+        );
+  const frame = (expanded: boolean) => {
+    if (expanded && (isInitialLoading || blank || emptyDistribution)) {
+      return (
+        <div className="flex flex-col gap-4">
+          <div aria-hidden="true" className="min-h-15" />
+          <HomeComparisonPlaceholder>
+            {isInitialLoading ? (
+              <ChartSkeleton variant="bar" barCount={zoneCount} className="absolute inset-0 w-full" />
+            ) : message(true)}
+          </HomeComparisonPlaceholder>
         </div>
-      </div>
-
-      {/* ActivityZoneTable-style compact zone distribution table */}
-      <SmoothChartFrame
-        isInitialLoading={isInitialLoading}
-        isRefetching={isRefetching}
-        isEmpty={isDistError || (!isLoading && displayRows.length === 0)}
-        className="flex flex-1 flex-col"
-        skeleton={<ChartSkeleton variant="zones" rowCount={5} />}
-        empty={
-          isDistError ? (
-            <div
-              role="alert"
-              className="flex h-full flex-col items-center justify-center gap-2 text-center text-caption text-muted-foreground"
+      );
+    }
+    return (
+    <SmoothChartFrame
+      isInitialLoading={isInitialLoading}
+      isRefetching={isRefetching}
+      isEmpty={blank}
+      className="flex flex-1 flex-col"
+      skeleton={<ChartSkeleton variant="zones" rowCount={zoneCount} />}
+      empty={message(false)}
+    >
+      {expanded ? (
+        <div className="flex flex-col gap-4">
+          {intensity ? (
+            <figure
+              data-testid="zone-polarization-strip"
+              className="grid gap-2"
             >
-              <span>{tError("loadFailed")}</span>
-              <button
-                type="button"
-                onClick={() => void activeDist.refetch()}
-                className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
-              >
-                {tError("retry")}
-              </button>
-            </div>
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-caption text-muted-foreground">
-              <span>
-                {translateOrFallback(
-                  "noZonesConfigured",
-                  "暂未配置该运动区间",
-                  "No zones configured",
+              <div className="flex h-2 overflow-hidden rounded-full bg-muted">
+                {intensity.bands.map((b) => (
+                  <span
+                    key={b.level}
+                    style={{
+                      width: b.width + "%",
+                      backgroundColor:
+                        tokenPalette[
+                          b.level === "low"
+                            ? "sky-400"
+                            : b.level === "mid"
+                              ? "amber-500"
+                              : "red-500"
+                        ],
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="grid grid-cols-3 text-center">
+                {intensity.bands.map((b) => (
+                  <div key={b.level}>
+                    <strong className="text-lg">{b.percent}%</strong>
+                    <div className="text-caption text-muted-foreground">
+                      {tAnalytics(
+                        b.level === "low"
+                          ? "zoneIntensityLow"
+                          : b.level === "mid"
+                            ? "zoneIntensityMid"
+                            : "zoneIntensityHigh",
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </figure>
+          ) : <div aria-hidden="true" className="min-h-15" />}
+          <HomeComparisonPlot
+            key={range}
+            showValues
+            barMaxWidth={overviewBars.zoneBarMaxWidth}
+            bars
+            color={tokenPalette["sky-400"]}
+            format={(v) => Math.round(v) + "%"}
+            points={compared.map((row, i) => ({
+              label: "Z" + (i + 1),
+              caption: [row.name, row.range, format(row.durationSec)]
+                .filter(Boolean)
+                .join(" · "),
+              color: row.color,
+              value: row.percent,
+              previous: row.comparisonPercent,
+            }))}
+            summary={
+              <>
+                <div>
+                  <strong className="text-2xl">{format(total)}</strong>
+                  <div className="text-caption text-muted-foreground">
+                    {tAnalytics("zoneTimeColumn")}
+                  </div>
+                </div>
+                {pref.compare && delta != null && (
+                  <div className="text-right text-sm">
+                    <div className="text-caption text-muted-foreground">
+                      <i className="mr-1 inline-block size-2.5 rounded-sm bg-muted-foreground/40" />
+                      {t("previousPeriod")}
+                    </div>
+                    {format(priorTotal)}{" "}
+                    <span className={comparisonClass(locale,delta)}>
+                      {delta > 0 ? "+" : ""}{delta}%
+                    </span>
+                  </div>
                 )}
-              </span>
-              <Link
-                href="/settings"
-                className="text-foreground underline-offset-4 hover:underline"
-              >
-                {translateOrFallback(
-                  "configureZonesInSettings",
-                  "前往设置配置区间 →",
-                  "Configure in settings →",
-                )}
-              </Link>
-            </div>
-          )
-        }
-      >
+              </>
+            }
+          />
+        </div>
+      ) : (
         <PureZoneDistributionList
           mode="distribution"
           density="page"
-          rows={displayRows.map((row, idx) => ({
+          comparisonLabel={pref.compare ? t("previousPeriod") : undefined}
+          systemUnit={systemUnit}
+          rows={compared.map((row, idx) => ({
             key: `${idx}-${row.name}`,
             name: row.name,
             rangeLabel: row.range,
             color: row.color,
             durationSec: row.durationSec,
             percent: row.percent,
+            comparisonPercent: row.comparisonPercent,
           }))}
-          polarizationLabels={{
-            title: translateOrFallback(
-              "zonePolarizationLabel",
-              "强度极化分布",
-              "Intensity Polarization",
-            ),
-            low: translateOrFallback("zoneIntensityLow", "低强度", "Low"),
-            mid: translateOrFallback("zoneIntensityMid", "中强度", "Moderate"),
-            high: translateOrFallback("zoneIntensityHigh", "高强度", "High"),
-          }}
           labels={{
             zone: translateOrFallback("zoneColumn", "区间", "Zone"),
-            distribution: translateOrFallback(
-              "zoneDistributionColumn",
-              "占比分布",
-              "Distribution",
-            ),
+            distribution: pref.compare
+              ? t("chartPeriod")
+              : translateOrFallback(
+                  "zoneDistributionColumn",
+                  "占比分布",
+                  "Distribution",
+                ),
             time: translateOrFallback("zoneTimeColumn", "时长", "Time"),
             range: translateOrFallback("zoneRangeColumn", "范围", "Range"),
           }}
         />
-      </SmoothChartFrame>
-    </article>
+      )}
+    </SmoothChartFrame>
+    );
+  };
+  return (
+    <>
+      <article
+        className="relative flex h-full min-h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card"
+        {...settings.events}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+          <ChartTitle title={title} onClick={() => setDetail(days)} />
+          <PeriodTabs
+            label={title}
+            value={days}
+            items={periods}
+            onChange={setDays}
+          />
+        </div>
+        <ChartSettings
+          title={title}
+          settings={settings}
+          preference={pref}
+          options={options.map((m) => ({
+            key: m.titleKey,
+            label: tWidgets(m.titleKey),
+          }))}
+        />
+        {/* Reserve the table header and one two-line label per expected zone. */}
+        <div className="flex flex-1 flex-col" style={{ minHeight: `${2 + zoneCount * 2.375}rem` }}>
+          {frame(false)}
+        </div>
+      </article>
+      <HomeChartDialog
+        title={title}
+        open={!!detail}
+        onOpenChange={(show) => !show && setDetail(undefined)}
+      >
+        <PeriodTabs<SportZonesRangeId>
+          expanded
+          value={range}
+          items={detailPeriods}
+          onChange={setDetail}
+        />
+        {frame(true)}
+      </HomeChartDialog>
+    </>
   );
 }

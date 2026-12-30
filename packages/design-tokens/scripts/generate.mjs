@@ -9,6 +9,7 @@ import { toRgb } from "../src/color-utils.mjs";
 import {
   chartColors,
   chartColorsByScheme,
+  overviewBars,
   colors,
   metricProgressColors,
   metricProgressColorsByScheme,
@@ -38,6 +39,7 @@ const canonical = JSON.stringify({
   motion,
   chartColors,
   chartColorsByScheme,
+  overviewBars,
   progressColors,
   progressColorsByScheme,
   metricProgressColors,
@@ -280,6 +282,7 @@ const nativeJs = [
   jsExport("typography", typography),
 ].join("\n") + '\nexport { withAlpha, toRgb } from "./color-utils.js";\n';
 const chartsJs = [
+  jsExport("overviewBars", overviewBars),
   jsExport("chartColors", chartColors),
   jsExport("chartColorsByScheme", chartColorsByScheme),
   jsExport("progressColors", progressColors),
@@ -309,7 +312,8 @@ function colorTypes(value) {
   if (Array.isArray(value)) return 'readonly string[]';
   return `Readonly<{ ${Object.entries(value).map(([key, entry]) => `${JSON.stringify(key)}: ${colorTypes(entry)}`).join('; ')} }>`;
 }
-const chartTypes = `export type ChartColorScheme = 'light' | 'dark';
+const chartTypes = `export declare const overviewBars: Readonly<Record<${Object.keys(overviewBars).map(name => JSON.stringify(name)).join(' | ')}, number>>;
+export type ChartColorScheme = 'light' | 'dark';
 export type ProgressColorRole = 'fitness' | 'fatigue' | 'optimal' | 'warning' | 'danger' | 'neutral';
 export type MetricProgressColorRole =
   | 'volume'

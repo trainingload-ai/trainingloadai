@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import {
   APP_SESSION_STARTED_STORAGE_KEY,
   buildAppSessionStartedProperties,

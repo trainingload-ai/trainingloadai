@@ -8,6 +8,7 @@ import { sectionHeaderClassName, sectionStackClassName } from "@/components/ui/s
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import uPlot from "uplot";
+import { drawBandLabel, plotObstacles } from "../uplot/plot-labels";
 import UplotReact from "uplot-react";
 import "uplot/dist/uPlot.min.css";
 import type { PmcProjectionResult } from "@shared/pmc-projection";
@@ -231,7 +232,6 @@ export default function PMCProjectionChart({
             (u) => {
               const { ctx, bbox } = u;
               const xpos = u.valToPos(todayX, "x", true);
-              const ratio = window.devicePixelRatio || 1;
               ctx.save();
               ctx.fillStyle = tonal(0.04);
               ctx.fillRect(
@@ -253,18 +253,6 @@ export default function PMCProjectionChart({
                     ctx.globalAlpha = 0.07;
                     ctx.fillStyle = color(zone.token);
                     ctx.fillRect(bbox.left, top, bbox.width, bottom - top);
-                  }
-                  if (bottom - top >= 18 * ratio) {
-                    ctx.globalAlpha = 1;
-                    ctx.font = `${11 * ratio}px sans-serif`;
-                    ctx.textAlign = "right";
-                    ctx.textBaseline = "top";
-                    ctx.fillStyle = color("--muted-foreground");
-                    ctx.fillText(
-                      zoneText(zone.label),
-                      bbox.left + bbox.width - 8 * ratio,
-                      top + 4 * ratio,
-                    );
                   }
                 }
               }
@@ -291,6 +279,22 @@ export default function PMCProjectionChart({
                 ctx.moveTo(bbox.left, zero);
                 ctx.lineTo(bbox.left + bbox.width, zero);
                 ctx.stroke();
+
+                const ratio = window.devicePixelRatio || 1;
+                const obstacles = plotObstacles(u);
+                obstacles.push({ left: xpos, right: xpos, top: bbox.top, bottom: bbox.top + bbox.height });
+                ctx.font = `${11 * ratio}px sans-serif`;
+                ctx.fillStyle = color("--muted-foreground");
+                for (const zone of PMC_TSB_ZONES) {
+                  const top = Math.max(bbox.top, u.valToPos(zone.max, "y", true));
+                  const bottom = Math.min(bbox.top + bbox.height, u.valToPos(zone.min, "y", true));
+                  if (bottom - top < 18 * ratio) continue;
+                  drawBandLabel(
+                    ctx, zoneText(zone.label),
+                    { left: bbox.left + 4 * ratio, right: bbox.left + bbox.width - 4 * ratio, top, bottom },
+                    obstacles, "top", ratio, color("--surface"),
+                  );
+                }
               }
               ctx.restore();
             },

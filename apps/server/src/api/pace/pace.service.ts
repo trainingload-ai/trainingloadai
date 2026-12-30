@@ -1,3 +1,5 @@
+import type { ZoneIntensity } from '@shared/zone-intensity';
+import { readZoneIntensity } from '@/api/user/persistence/zone-intensity.query';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import {
@@ -461,6 +463,7 @@ export class PaceService {
     Array<{
       timeRange: { start?: string; end?: string };
       zones: UserZoneValue[];
+      intensity?: ZoneIntensity;
       benchmark?: $Enums.ZoneBase;
     }>
   > {
@@ -620,6 +623,7 @@ export class PaceService {
     const results: {
       timeRange: { start?: string; end?: string };
       zones: UserZoneValue[];
+      intensity?: ZoneIntensity;
       benchmark?: $Enums.ZoneBase;
     }[] = [];
 
@@ -647,6 +651,7 @@ export class PaceService {
           }),
         },
         select: {
+          activity: { select: { sportType: true, startTime: true } },
           order: true,
           name: true,
           color: true,
@@ -709,17 +714,14 @@ export class PaceService {
         0,
       );
 
-      const orders =
-        baseZones.length > 0
-          ? baseZones
-              .slice()
-              .sort((a, b) => a.order - b.order)
-              .map((z) => z.order)
-          : Array.from(agg.keys()).sort((a, b) => a - b);
+      // Preserve recorded time when an athlete later reduces the number of zones.
+      const orders = Array.from(
+        new Set([...baseZones.map((zone) => zone.order), ...agg.keys()]),
+      ).sort((a, b) => a - b);
 
       const zones: UserZoneValue[] =
         orders.length > 0
-          ? orders.map((order, idx) => {
+          ? orders.map((order) => {
               const base = baseZones.find((z) => z.order === order);
               const a = agg.get(order);
               const duration = a?.duration ?? 0;
@@ -735,7 +737,7 @@ export class PaceService {
 
               return {
                 order,
-                name: base?.name || a?.name || `z${idx + 1}`,
+                name: base?.name || a?.name || `z${order}`,
                 color: a?.color,
                 min: hasActivityBounds ? activityConverted?.min : base?.min,
                 max: hasActivityBounds ? activityConverted?.max : base?.max,
@@ -755,6 +757,7 @@ export class PaceService {
       results.push({
         timeRange: { start: range?.start, end: range?.end },
         zones,
+        intensity: await readZoneIntensity(this.prisma, userId, 'PACE', rows),
         benchmark: effectiveBenchmark,
       });
     }

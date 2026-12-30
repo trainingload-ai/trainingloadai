@@ -1,4 +1,6 @@
+import type { ZoneIntensity } from "@shared/zone-intensity";
 import { Time } from "@/components/DateSelector/types";
+import { fetchChartRows } from "./chart-read";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { timeToRange } from "@/lib/timeRange";
@@ -78,8 +80,8 @@ export function useHeartRateDurationCurve(
 ) {
   return useQuery({
     queryKey: queryKeys.heartRate.durationCurve(timeRanges, sportType),
-    queryFn: () =>
-      getHeartRateDurationCurveByTimeRanges(timeRanges!, sportType),
+    queryFn: ({ signal }) =>
+      getHeartRateDurationCurveByTimeRanges(timeRanges!, sportType, signal),
     enabled: !!timeRanges && timeRanges.length > 0,
     staleTime: HR_ANALYTICS_STALE_TIME_MS,
     gcTime: HR_ANALYTICS_GC_TIME_MS,
@@ -88,6 +90,7 @@ export function useHeartRateDurationCurve(
 }
 
 export interface HeartRateZonesDistributionByRange {
+  intensity?: ZoneIntensity;
   timeRange: { start?: string; end?: string };
   zones: HeartRateZoneValue[];
   benchmark?: unknown;
@@ -96,6 +99,7 @@ export interface HeartRateZonesDistributionByRange {
 async function getHeartRateZonesDistributionByTimeRanges(
   timeRanges: Time[],
   sportType: SportType | "all",
+  signal?: AbortSignal,
 ): Promise<HeartRateZonesDistributionByRange[]> {
   const ranges = timeRanges
     .map((time) => timeToRange(time))
@@ -106,7 +110,8 @@ async function getHeartRateZonesDistributionByTimeRanges(
   } = { timeRanges: ranges };
   if (sportType) payload.sportType = sportType;
 
-  const data = await apiFetch("/activities/heart-rate/zones", {
+  const data = await fetchChartRows("/activities/heart-rate/zones", {
+    signal,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -120,8 +125,8 @@ export function useHeartRateZonesDistribution(
 ) {
   return useQuery<HeartRateZonesDistributionByRange[]>({
     queryKey: queryKeys.heartRate.zonesDistribution(timeRanges, sportType),
-    queryFn: () =>
-      getHeartRateZonesDistributionByTimeRanges(timeRanges!, sportType),
+    queryFn: ({ signal }) =>
+      getHeartRateZonesDistributionByTimeRanges(timeRanges!, sportType, signal),
     enabled: !!timeRanges && timeRanges.length > 0,
     staleTime: HR_ANALYTICS_STALE_TIME_MS,
     gcTime: HR_ANALYTICS_GC_TIME_MS,
@@ -135,6 +140,7 @@ export function useHeartRateZonesDistribution(
 async function getHeartRateDurationCurveByTimeRanges(
   timeRanges: Time[],
   sportType: "all" | SportType,
+  signal?: AbortSignal,
 ): Promise<
   {
     timeRange: { start?: string; end?: string };
@@ -155,7 +161,7 @@ async function getHeartRateDurationCurveByTimeRanges(
     "6h": number;
   }[]
 > {
-  const data = await apiFetch<
+  const data = await fetchChartRows<
     Array<{
       timeRange: { start?: string; end?: string };
       "1s": number;
@@ -175,6 +181,7 @@ async function getHeartRateDurationCurveByTimeRanges(
       "6h": number;
     }>
   >("/activities/heart-rate/duration-curve", {
+    signal,
     method: "POST",
     headers: {
       "Content-Type": "application/json",

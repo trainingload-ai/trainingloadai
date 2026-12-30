@@ -1,6 +1,6 @@
 import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 import type { VdotForecastResult } from "@shared/vdot-forecast";
-import { metricForecastEnd } from "@/lib/metric-forecast-window";
+import { vdotForecastWeek } from "@shared/metric-forecast-window";
 import React from "react";
 import uPlot from "uplot";
 import dayjs from "dayjs";
@@ -21,7 +21,9 @@ import {
   DEFAULT_PADDING,
 } from "@/components/charts/uplot/uPlotConfig";
 import { useUplotDomTooltip } from "@/components/charts/uplot/useUplotDomTooltip";
+import { drawBandLabel, insetPlotRange, plotObstacles } from "@/components/charts/uplot/plot-labels";
 import { createInnerYAxisTickDesign } from "@/components/charts/uplot/uPlotPlugins";
+import { resolvePaceAreaFillBaseline } from "@/lib/chart-data-utils";
 import { formatSecondsToTime } from "@/utils/timeFormatter";
 import { useStore } from "@/lib/store";
 import { MetricHistoryChartCanvas } from "./MetricHistoryChartCanvas";
@@ -43,6 +45,7 @@ import {
   getMetricYRange,
   METRIC_HISTORY_CANVAS_Y_AXIS_SIZE,
   resolveMetricHistoryChartPadding,
+  vo2TimeAxis,
 } from "./metric-history-chart-view-model";
 import { isSlowMovingTrendMetricKey } from "./metric-history-chart-model";
 
@@ -279,29 +282,32 @@ export function MetricHistoryChartView({
   const isWeeklyMetric =
     metricKey.startsWith("week") && metricKey !== "weekPressure";
 
+  // VO2 uses actual timestamps and local query boundaries when no forecast is available.
+  // Other metrics are aggregated into UTC calendar days.
+  const chartTimeZone = metricKey === "vo2Max" ? forecast?.timezone : "UTC";
   const axisDateFormatter = React.useMemo(() => {
     if (isCanvasAppearance) {
       return new Intl.DateTimeFormat(locale, {
         month: "short",
         day: "numeric",
-        timeZone: forecast?.timezone ?? "UTC",
+        timeZone: chartTimeZone,
       });
     }
     return new Intl.DateTimeFormat(locale, {
       month: "2-digit",
       day: "2-digit",
-      timeZone: forecast?.timezone ?? "UTC",
+      timeZone: chartTimeZone,
     });
-  }, [isCanvasAppearance, locale, forecast?.timezone]);
+  }, [isCanvasAppearance, locale, chartTimeZone]);
 
   const tooltipDateFormatter = React.useMemo(() => {
     return new Intl.DateTimeFormat(locale, {
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-      timeZone: forecast?.timezone ?? "UTC",
+      timeZone: chartTimeZone,
     });
-  }, [locale, forecast?.timezone]);
+  }, [locale, chartTimeZone]);
 
   const numberFormatter = React.useMemo(() => {
     return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
@@ -419,6 +425,12 @@ export function MetricHistoryChartView({
     [chartAreaRef],
   );
   const cssVar = useCssVarResolver();
+  const windowStart = dayjs(periodStart).valueOf() / 1000;
+  const windowEnd =
+    dayjs(periodStart)
+      .add(Number(rangeDays) - 1, "day")
+      .endOf("day")
+      .valueOf() / 1000;
 
   const uplotData = React.useMemo((): uPlot.AlignedData => {
     const hasHistory = !!history && history.length > 0;
@@ -456,10 +468,12 @@ export function MetricHistoryChartView({
       return [xVals, yVals, previousVals];
     }
 
+    // A previous query may still be visible while the new range loads.
+    const inWindow = (x: number) => x >= windowStart && x <= windowEnd;
     const lineValueByX = new Map<number, number | null>();
     for (const row of history ?? []) {
       const x = dayjs(row.date).valueOf() / 1000;
-      if (!Number.isFinite(x)) continue;
+      if (!inWindow(x)) continue;
       const raw = row[dataKey];
       const y = typeof raw === "number" && Number.isFinite(raw) ? raw : null;
       lineValueByX.set(x, y);
@@ -468,28 +482,22 @@ export function MetricHistoryChartView({
     const pointValueByX = new Map<number, number | null>();
     for (const point of vo2ActivityPoints ?? []) {
       const x = dayjs(point.date).valueOf() / 1000;
-      if (!Number.isFinite(x)) continue;
+      if (!inWindow(x)) continue;
       const raw = point.value;
       const y = typeof raw === "number" && Number.isFinite(raw) ? raw : null;
       pointValueByX.set(x, y);
     }
 
-    const allX = new Set<number>();
-    for (const row of history ?? []) {
-      const x = dayjs(row.date).valueOf() / 1000;
-      if (Number.isFinite(x)) allX.add(x);
-    }
-    for (const point of vo2ActivityPoints ?? []) {
-      const x = dayjs(point.date).valueOf() / 1000;
-      if (Number.isFinite(x)) allX.add(x);
-    }
+    const allX = new Set([...lineValueByX.keys(), ...pointValueByX.keys()]);
+    if (allX.size === 0) return [[], []];
 
     const forecastByX = new Map<
       number,
       { point: number; lower80: number; upper80: number }
     >();
     let forecastAnchor: number | null = null;
-    if (forecast?.status === "READY") {
+    const week = vdotForecastWeek(forecast);
+    if (forecast && week?.points.length) {
       let lastHistoryX: number | null = null;
       let lastHistoryY: number | null = null;
       for (const [x, y] of lineValueByX.entries()) {
@@ -499,41 +507,26 @@ export function MetricHistoryChartView({
         }
       }
 
-      const cutoffAnchor =
-        dayjs
-          .tz(forecast.cutoffDate, forecast.timezone)
-          .endOf("day")
-          .valueOf() / 1000;
-      const anchor = lastHistoryX ?? cutoffAnchor;
+      // Join a same-day reading directly, but never start a forecast weeks in the past.
+      const cutoff = dayjs.tz(forecast.cutoffDate, forecast.timezone);
+      const anchor =
+        lastHistoryX !== null && lastHistoryX >= cutoff.valueOf() / 1000
+          ? lastHistoryX
+          : cutoff.endOf("day").valueOf() / 1000;
       forecastAnchor = anchor;
-      const baseLevel = forecast.estimatedCurrentLevel;
-      const anchorLevel = lastHistoryY ?? baseLevel;
-      const levelOffset =
-        lastHistoryY !== null && baseLevel !== null
-          ? lastHistoryY - baseLevel
-          : 0;
+      const anchorLevel = anchor === lastHistoryX ? lastHistoryY : forecast.estimatedCurrentLevel;
 
-      if (anchorLevel !== null) {
+      if (anchorLevel !== null && anchor >= windowStart) {
         forecastByX.set(anchor, {
           point: anchorLevel,
           lower80: anchorLevel,
           upper80: anchorLevel,
         });
       }
-      // Always forecast 7 days regardless of selected historical window
-      const endDate = metricForecastEnd(forecast.cutoffDate, "7");
-      const curve = forecast.dailyForecasts?.length
-        ? forecast.dailyForecasts
-        : forecast.forecasts.map((week) => ({ ...week, date: week.endDate }));
-      for (const week of curve.filter((point) => point.date <= endDate)) {
-        const weekX =
-          dayjs.tz(week.date, forecast.timezone).endOf("day").valueOf() / 1000;
-        if (weekX <= anchor) continue;
-        forecastByX.set(weekX, {
-          point: week.point + levelOffset,
-          lower80: week.lower80 + levelOffset,
-          upper80: week.upper80 + levelOffset,
-        });
+      for (const point of week.points) {
+        const x = dayjs.tz(point.date, forecast.timezone).endOf("day").valueOf() / 1000;
+        if (x <= anchor || x < windowStart) continue;
+        forecastByX.set(x, point);
       }
       for (const x of forecastByX.keys()) allX.add(x);
     }
@@ -574,7 +567,8 @@ export function MetricHistoryChartView({
     periodStart,
     vo2ActivityPoints,
     forecast,
-    rangeDays,
+    windowStart,
+    windowEnd,
   ]);
 
   const renderTooltip = React.useCallback(
@@ -678,6 +672,20 @@ export function MetricHistoryChartView({
     render: renderTooltip,
   });
 
+  // uPlot scales are expressed in CSS pixels here. Use the same formatted
+  // values and font as the tick plugin, leaving space for the last marker.
+  const tickColumn = React.useCallback((ctx: CanvasRenderingContext2D) => {
+    if (!isCanvasAppearance) return 0;
+    const [lo, hi] = getMetricYRange({ min: dataMin, max: dataMax, metricKey });
+    ctx.save();
+    ctx.font = "11px system-ui, -apple-system, sans-serif";
+    const widths = Array.from({ length: 4 }, (_, index) =>
+      ctx.measureText(yAxisTickFormatter(lo + ((hi - lo) * index) / 3)).width,
+    );
+    ctx.restore();
+    return Math.ceil(Math.max(18, ...widths)) + 12;
+  }, [dataMin, dataMax, metricKey, isCanvasAppearance, yAxisTickFormatter]);
+
   const zonesPlugin = React.useMemo((): uPlot.Plugin => {
     const clamp = (v: number, min: number, max: number) =>
       Math.max(min, Math.min(max, v));
@@ -746,17 +754,20 @@ export function MetricHistoryChartView({
             paddingPx: 4 * dprScale,
           },
         );
-        const byId = new Map(bandBoxes.map((box) => [box.id, box.zone]));
+        const byId = new Map(bandBoxes.map((box) => [box.id, box]));
+        const obstacles = plotObstacles(u);
+        const axisWidth = tickColumn(ctx) * dprScale;
         ctx.font = `${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
-        ctx.textAlign = "right";
-        const x = left + width - 8 * dprScale;
         for (const item of layout) {
-          const zone = byId.get(item.id);
-          if (!zone) continue;
-          ctx.globalAlpha = 0.72;
-          ctx.fillStyle = zone.labelFill;
-          ctx.textBaseline = item.baseline;
-          ctx.fillText(zone.label, x, item.y);
+          const box = byId.get(item.id);
+          if (!box) continue;
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = box.zone.labelFill;
+          drawBandLabel(
+            ctx, box.zone.label,
+            { left: left + 4 * dprScale, right: left + width - axisWidth, top: box.yTop, bottom: box.yBottom },
+            obstacles, item.baseline, dprScale, cssVar("var(--surface)"),
+          );
         }
         ctx.globalAlpha = 1;
       }
@@ -769,7 +780,7 @@ export function MetricHistoryChartView({
         draw: [(u) => drawZones(u, true)],
       },
     };
-  }, [dataMax, dataMin, metricKey, t]);
+  }, [cssVar, dataMax, dataMin, metricKey, t, tickColumn]);
 
   const singlePointBaselinePlugin = React.useMemo((): uPlot.Plugin | null => {
     if (uplotData[0].length !== 1) return null;
@@ -790,14 +801,14 @@ export function MetricHistoryChartView({
             ctx.setLineDash([5, 5]);
             ctx.beginPath();
             ctx.moveTo(left, y);
-            ctx.lineTo(left + width, y);
+            ctx.lineTo(left + width - tickColumn(ctx) * uPlot.pxRatio, y);
             ctx.stroke();
             ctx.restore();
           },
         ],
       },
     };
-  }, [color, uplotData]);
+  }, [color, tickColumn, uplotData]);
 
   const manualSegmentsPlugin = React.useMemo((): uPlot.Plugin | null => {
     if (!manualSegments || manualSegments.length === 0) return null;
@@ -912,11 +923,14 @@ export function MetricHistoryChartView({
             ctx.fillStyle = cssVar("var(--foreground)");
             ctx.globalAlpha = 0.48;
             ctx.font = `${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-            ctx.textAlign = "left";
+            const label = tForecast("chartLabel");
+            const gap = scaleX === 1 && pxRatio > 1 ? 5 * pxRatio : 5;
+            const fitsRight = px + gap + ctx.measureText(label).width <= left + width - tickColumn(ctx) * uPlot.pxRatio;
+            ctx.textAlign = fitsRight ? "left" : "right";
             ctx.textBaseline = "top";
             ctx.fillText(
-              tForecast("chartLabel"),
-              px + (scaleX === 1 && pxRatio > 1 ? 5 * pxRatio : 5),
+              label,
+              px + (fitsRight ? gap : -gap),
               top + (scaleX === 1 && pxRatio > 1 ? 4 * pxRatio : 4),
             );
             ctx.restore();
@@ -924,7 +938,7 @@ export function MetricHistoryChartView({
         ],
       },
     }),
-    [cssVar, forecast, metricKey, tForecast],
+    [cssVar, forecast, metricKey, tForecast, tickColumn],
   );
 
   const uplotOptions = React.useMemo((): uPlot.Options => {
@@ -940,84 +954,63 @@ export function MetricHistoryChartView({
     };
 
     const maxXTicks = chartAreaSize.width < 360 ? 3 : chartAreaSize.width < 520 ? 4 : 5;
+    const timeEnd = Math.max(windowEnd, xSeries.at(-1) ?? windowEnd);
+    const dateSplits = () => metricKey === "vo2Max"
+      ? vo2TimeAxis(windowStart, timeEnd, maxXTicks)
+      : computeUniqueDateAxisSplits(xSeries, maxXTicks);
     const formatXLabel = (v: number) =>
       axisDateFormatter.format(new Date(Number(v) * 1000));
 
-    let axes: uPlot.Axis[];
-    let yAxisPlugins: uPlot.Plugin[];
-
-    if (isCanvasAppearance) {
-      const canvasFont =
-        '11px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-      axes = [
-        {
-          stroke: axisStroke,
-          grid: { show: false },
-          ticks: { show: false },
-          font: canvasFont,
-          size: 28,
-          splits: () => computeUniqueDateAxisSplits(xSeries, maxXTicks),
-          values: (_u, splits) =>
-            formatUniqueAxisTickLabels(splits, formatXLabel),
-        },
-        {
-          stroke: axisStroke,
-          grid: { show: true, stroke: gridStroke, width: 1 },
-          ticks: { show: false },
-          font: canvasFont,
-          size: METRIC_HISTORY_CANVAS_Y_AXIS_SIZE,
-          gap: 8,
-          splits: (u: uPlot) => {
-            const min = u.scales.y?.min ?? 0;
-            const max = u.scales.y?.max ?? 1;
-            const span = max - min;
-            const step = span / 3;
-            return [min, min + step, min + 2 * step, max];
-          },
-          values: (_u, splits) =>
-            formatUniqueAxisTickLabels(splits, yAxisTickFormatter),
-        },
-      ];
-      yAxisPlugins = [];
-    } else {
-      const innerDesign = createInnerYAxisTickDesign({
-        axisStroke,
-        gridStroke,
-        tickCount: 4,
-        yAlign: "left",
-        fontSizePx: 12,
-        labelBackground: cssVar("var(--card)"),
-        formatXValue: formatXLabel,
-        formatYValue: yAxisTickFormatter,
-      });
-      axes = innerDesign.axes;
-      yAxisPlugins = innerDesign.plugins;
-
-      if (axes[0]) {
-        axes[0] = {
-          ...axes[0],
-          size: 22,
-          splits: () => computeUniqueDateAxisSplits(xSeries, maxXTicks),
-          values: (_u, splits) =>
-            formatUniqueAxisTickLabels(splits, formatXLabel),
-        };
-      }
+    const { axes, plugins: yAxisPlugins } = createInnerYAxisTickDesign({
+      axisStroke,
+      gridStroke,
+      tickCount: 4,
+      yAlign: isCanvasAppearance ? "right" : "left",
+      fontSizePx: isCanvasAppearance ? 11 : 12,
+      labelBackground: cssVar("var(--card)"),
+      formatXValue: formatXLabel,
+      formatYValue: yAxisTickFormatter,
+    });
+    if (axes[0]) {
+      axes[0] = {
+        ...axes[0],
+        size: isCanvasAppearance ? 28 : 22,
+        splits: dateSplits,
+        values: (_u, splits) => formatUniqueAxisTickLabels(splits, formatXLabel),
+      };
+    }
+    if (isCanvasAppearance && axes[1]) {
+      axes[1].size = METRIC_HISTORY_CANVAS_Y_AXIS_SIZE;
     }
 
     const scales = createScales();
-    if (isSinglePoint) {
-      const onlyX = Number(xSeries[0]);
-      scales.x = {
-        time: false,
-        range: [onlyX - 86400, onlyX + 86400],
-      };
-    }
-    (scales.y as unknown as uPlot.Scale).range = yRange;
+    const padding = resolveMetricHistoryChartPadding(isCanvasAppearance);
+    if (isCanvasAppearance) padding[1] = 6; // Last date already has the tick column.
+    scales.x = {
+      time: false,
+      range: (plot, min, max) => {
+        if (metricKey === "vo2Max") {
+          min = windowStart;
+          max = timeEnd;
+        } else if (isSinglePoint) {
+          min = Number(xSeries[0]) - 86400;
+          max = Number(xSeries[0]) + 86400;
+        }
+        return insetPlotRange(
+          [min, max],
+          chartAreaSize.width - padding[1] - padding[3],
+          tickColumn(plot.ctx),
+          "right",
+        );
+      },
+    };
+    // Pace is stored in seconds. Faster readings belong at the top.
+    scales.y = { ...scales.y, range: yRange, dir: isPaceMetric ? -1 : 1 };
 
     return createUplotOptions({
       width: chartAreaSize.width,
       height: chartAreaSize.height,
-      padding: resolveMetricHistoryChartPadding(isCanvasAppearance),
+      padding,
       cursor: DEFAULT_CURSOR,
       legend: DEFAULT_LEGEND,
       scales,
@@ -1033,7 +1026,11 @@ export function MetricHistoryChartView({
                 width: 2,
                 paths: smoothPaths,
                 spanGaps: true,
-                points: { show: isSinglePoint, size: 7, fill: color },
+                points: {
+                  show: Array.from(uplotData[1] ?? []).filter(Number.isFinite).length === 1,
+                  size: 7,
+                  fill: color,
+                },
               },
               {
                 label: "activity-vo2max",
@@ -1087,6 +1084,10 @@ export function MetricHistoryChartView({
                 fill: isSinglePoint
                   ? undefined
                   : createAreaGradient(color, isCanvasAppearance ? 0.12 : 0.16),
+                fillTo: isPaceMetric
+                  ? (u, _idx, _min, max) =>
+                      resolvePaceAreaFillBaseline(u.scales.y.max, max)
+                  : undefined,
                 width: 2,
                 paths: isSinglePoint ? undefined : smoothPaths,
                 spanGaps: true,
@@ -1125,17 +1126,29 @@ export function MetricHistoryChartView({
     comparisonColor,
     cssVar,
     isCanvasAppearance,
+    isPaceMetric,
     tooltipPlugin,
     zonesPlugin,
+    tickColumn,
     forecastPlugin,
     tForecast,
     manualSegmentsPlugin,
     singlePointBaselinePlugin,
     uplotData,
     yAxisTickFormatter,
+    windowStart,
+    windowEnd,
     metricKey,
     tDashboard,
   ]);
+
+  const forecastEnd =
+    forecast && uplotData[4]?.at(-1) != null
+      ? dayjs.unix(Number(uplotData[0].at(-1))).tz(forecast.timezone).format("YYYY-MM-DD")
+      : undefined;
+  const forecastDays = forecast && forecastEnd
+    ? dayjs(forecastEnd).diff(dayjs(forecast.cutoffDate), "day")
+    : 0;
 
   const showSinglePointHint =
     isCanvasAppearance &&
@@ -1162,15 +1175,13 @@ export function MetricHistoryChartView({
         className="flex flex-col gap-2"
         data-testid="metric-history-chart-view"
         data-appearance="canvas"
-        data-forecast-end={
-          forecast && uplotData[0].length
-            ? dayjs
-                .unix(Number(uplotData[0].at(-1)))
-                .tz(forecast.timezone)
-                .format("YYYY-MM-DD")
-            : undefined
-        }
+        data-forecast-end={forecastEnd}
       >
+        {forecastDays > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {tForecast("historyAndForecastDays", { days: forecastDays })}
+          </p>
+        )}
         <div className="relative overflow-hidden rounded-surface bg-surface px-2 pt-3 pb-2">
           <div className={`relative w-full ${height}`}>{canvasNode}</div>
           {showSinglePointHint ? (
@@ -1190,14 +1201,7 @@ export function MetricHistoryChartView({
     <div
       className="flex flex-col gap-2"
       data-testid="metric-history-chart-view"
-      data-forecast-end={
-        forecast && uplotData[0].length
-          ? dayjs
-              .unix(Number(uplotData[0].at(-1)))
-              .tz(forecast.timezone)
-              .format("YYYY-MM-DD")
-          : undefined
-      }
+      data-forecast-end={forecastEnd}
     >
       <ChartContainer
         infoContent={

@@ -13,6 +13,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
+import { chartReadDenied, chartRetryAction } from "@/api/chart-read";
+import { HomeMetricRetry } from "./HomeMetricRetry";
 import { SportType } from "@/api/activities";
 import { getUserFitnessMetricAutoHistory } from "@/api/settings";
 import { getBodyWeightHistory } from "@/api/health-data";
@@ -130,7 +132,8 @@ export function ThresholdMetricWidget({
   const { systemUnit } = useStore();
   const { scheme } = useChartPalette();
   const resolvedSport = toSportType(sportType);
-  const { data: profile, isPending } = useUserProfile(resolvedSport);
+  const profileQuery = useUserProfile(resolvedSport);
+  const { data: profile, isPending } = profileQuery;
   const [chartOpen, setChartOpen] = useState(false);
   const historyKey = HISTORY_KEY_MAP[metricKey];
 
@@ -361,6 +364,7 @@ export function ThresholdMetricWidget({
         isLowerBetter ? toPaceSeconds(r.value, resolvedSport, systemUnit) : r.value,
       )
       .filter((v): v is number => v != null && Number.isFinite(v) && v > 0);
+    if (histValues.length === 0) return null;
     if (isLowerBetter) {
       const best = Math.min(currentNumeric, ...histValues);
       if (best <= 0) return 100;
@@ -389,19 +393,37 @@ export function ThresholdMetricWidget({
     [locale, resolvedHistoryKey, tFitness, title],
   );
 
-  if (isPending) {
-    return <MetricMiniCardSkeleton />;
+  const retry = chartRetryAction([profileQuery, historyQuery]);
+  if (retry) {
+    return (
+      <HomeMetricRetry
+        title={title}
+        value={
+          !chartRetryAction([profileQuery]) &&
+          value !== "-" &&
+          !chartReadDenied(historyQuery.error)
+            ? [value, unit].filter(Boolean).join(" ")
+            : undefined
+        }
+        {...retry}
+      />
+    );
   }
 
+  if (isPending) {
+    return <MetricMiniCardSkeleton className="min-h-28" />;
+  }
+
+  const showPercent = value !== "-" && percent != null;
   return (
     <>
       <button
         type="button"
         onClick={() => setChartOpen(true)}
-        className="group flex h-full w-full flex-col justify-between gap-2 rounded-card bg-card p-4 text-left shadow-card transition-colors hover:bg-muted/60"
+        className="group flex h-full min-h-28 w-full flex-col justify-between gap-2 rounded-card bg-card p-4 text-left shadow-card transition-colors hover:bg-muted/60"
       >
         <div className="flex w-full items-center justify-between gap-2">
-          <span className="truncate text-body font-medium text-foreground">
+          <span data-home-widget-title className="truncate text-body font-medium text-foreground">
             {title}
           </span>
           <HugeIcon
@@ -412,7 +434,7 @@ export function ThresholdMetricWidget({
         </div>
         <div className="flex items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-1">
-            <span className="text-display font-semibold leading-none tabular-nums tracking-tight text-foreground">
+            <span className="text-display font-semibold leading-none tabular-nums tracking-tight text-foreground pc:text-title">
               {value}
             </span>
             {unit && value !== "-" ? (
@@ -428,14 +450,21 @@ export function ThresholdMetricWidget({
           ) : null}
         </div>
         <div className="flex w-full items-center gap-2">
-          <MetricProgressBar
-            percent={percent}
-            fillColor={barColors.fill}
-            trackColor={barColors.track}
-            ariaLabel={`${title} ${value === "-" ? "" : `${percent}%`}`.trim()}
-            ariaValueNow={value === "-" ? 0 : percent}
-            valueLabel={value === "-" ? "—" : `${percent}%`}
-          />
+          {historyKey && historyQuery.isPending ? (
+            <div
+              aria-busy="true"
+              className="h-4 flex-1 animate-pulse rounded-control bg-muted motion-reduce:animate-none"
+            />
+          ) : (
+            <MetricProgressBar
+              percent={percent ?? 0}
+              fillColor={barColors.fill}
+              trackColor={barColors.track}
+              ariaLabel={`${title} ${showPercent ? `${percent}%` : ""}`.trim()}
+              ariaValueNow={percent ?? 0}
+              valueLabel={showPercent ? `${percent}%` : "—"}
+            />
+          )}
           <HugeIcon
             icon={ArrowRight01Icon}
             className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"

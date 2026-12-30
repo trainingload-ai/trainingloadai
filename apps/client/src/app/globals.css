@@ -275,6 +275,14 @@
   }
 
   @media (pointer: coarse) {
+    /* Keep iOS text selection from cancelling the chart settings gesture. */
+    [data-chart-long-press],
+    [data-chart-long-press] button {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
     :where(
       button,
       a[href],

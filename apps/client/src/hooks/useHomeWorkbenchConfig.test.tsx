@@ -51,6 +51,32 @@ describe("useHomeWorkbenchConfig", () => {
     vi.restoreAllMocks();
   });
 
+  it("keeps individual chart edits local until a layout save succeeds, including a retry", async () => {
+    mockGetUserSettings.mockResolvedValue({});
+    mockGetUserProfile.mockResolvedValue({ preferredSports: ["RUN"] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useHomeWorkbenchConfig(), { wrapper: createWrapper(client) });
+    await waitFor(() => expect(result.current.isHydrated).toBe(true));
+    const key = JSON.stringify(["home.chart.v1", "viewer", "one", "duration"]);
+    const value = { metric: "distance", compare: true };
+    act(() => result.current.startEditing());
+    act(() => result.current.chartDraft?.set(key, value));
+    expect(result.current.chartDraft?.changes[key]).toEqual(value);
+    expect(localStorage.getItem(key)).toBeNull();
+    act(() => result.current.cancelEditing());
+    expect(result.current.chartDraft).toBeUndefined();
+    expect(localStorage.getItem(key)).toBeNull();
+    act(() => result.current.startEditing());
+    act(() => result.current.chartDraft?.set(key, value));
+    mockUpdateUserSetting.mockRejectedValueOnce(new Error("offline"));
+    act(() => result.current.saveEditing());
+    await waitFor(() => expect(result.current.saveFailed).toBe(true));
+    expect(localStorage.getItem(key)).toBeNull();
+    act(() => result.current.retrySave());
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!)).toEqual(value));
+    expect(mockUpdateUserSetting.mock.calls[1][1]).not.toContain("home.chart.v1");
+  });
+
   it("ignores legacy localStorage completely and derives strength preset for a new strength-only user", async () => {
     const cyclingWithCustomRunning = saveHomeWorkbenchConfig(
       {

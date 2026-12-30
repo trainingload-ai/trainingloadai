@@ -81,7 +81,7 @@ export function formatWeeklyMetricValue(args: {
   );
 }
 
-export const METRIC_HISTORY_CANVAS_Y_AXIS_SIZE = 48;
+export const METRIC_HISTORY_CANVAS_Y_AXIS_SIZE = 0;
 
 /**
  * Horizontal/vertical padding for uPlot metric history charts so first/last
@@ -91,7 +91,7 @@ export const METRIC_HISTORY_CANVAS_Y_AXIS_SIZE = 48;
 export function resolveMetricHistoryChartPadding(
   isCanvasAppearance: boolean,
 ): [number, number, number, number] {
-  return isCanvasAppearance ? [12, 32, 6, 8] : [8, 28, 8, 24];
+  return isCanvasAppearance ? [12, 28, 6, 26] : [8, 28, 8, 24];
 }
 
 export function formatMetricRangeLabel(args: {
@@ -239,6 +239,13 @@ export function formatUniqueAxisTickLabels(
     seen.add(formatted);
     return formatted;
   });
+}
+
+/** Space ticks by elapsed time, independent of how densely the forecast is sampled. */
+export function vo2TimeAxis(start: number, end: number, count: number) {
+  return Array.from({ length: count }, (_, i) =>
+    i === count - 1 ? end : start + ((end - start) * i) / (count - 1),
+  );
 }
 
 export interface ZoneLabelLayoutInput {
@@ -493,6 +500,8 @@ export function getMetricYRange(args: {
     case "tsb":
       return [Math.min(-30, min - 5), Math.max(25, max + 5)];
     case "monotony":
+      // This normalized metric is bounded by 1. Keep outliers visible.
+      return [Math.min(0, min), Math.max(1, max)];
     case "acRatio":
       return [Math.min(0, min), Math.max(max + Math.max(span * 0.12, 0.2), 2.0)];
     case "intensity":
@@ -505,6 +514,10 @@ export function getMetricYRange(args: {
     case "restingHr":
     case "lthr":
       return [Math.max(0, Math.floor(min) - 5), Math.ceil(max) + 5];
+    case "vo2Max": {
+      const pad = Math.max(0.2, span * 0.12);
+      return [Math.max(0, min - pad), max + pad];
+    }
     case "weight": {
       const pad = isFlat ? 1.5 : Math.max(0.8, span * 0.25);
       return [Math.max(0, Number((min - pad).toFixed(1))), Number((max + pad).toFixed(1))];

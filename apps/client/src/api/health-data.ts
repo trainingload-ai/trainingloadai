@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { fetchChartData } from "./chart-read";
 import { apiFetch } from "@/lib/api";
 import { useSimpleApiQuery } from "@/hooks/useApiQuery";
 
@@ -24,45 +26,55 @@ function localDateKey(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-export async function getHealthOverview(days = 30, endDate = localDateKey()) {
+export async function getHealthOverview(days = 30, endDate = localDateKey(), signal?: AbortSignal) {
   const params = new URLSearchParams({ days: String(days), endDate });
-  return (
-    (await apiFetch<HealthOverviewResponse>(
-      `/health-data/overview?${params.toString()}`,
-      { suppressErrorToast: true },
-    )) ?? { startDate: "", endDate: "", days: [] }
+  const data = await fetchChartData<HealthOverviewResponse>(
+    `/health-data/overview?${params.toString()}`,
+    { signal },
   );
+  if (data != null && (!Array.isArray(data.days) || data.days.some((day) =>
+    typeof day?.date !== "string" || !Array.isArray(day.metrics) || day.metrics.some((metric) => typeof metric?.type !== "string"),
+  ))) {
+    throw new Error("Invalid health overview");
+  }
+  return data ?? { startDate: "", endDate: "", days: [] };
 }
 
 export function useHealthOverview(days = 30, endDate = localDateKey(), enabled = true) {
   const effectiveEndDate = endDate || localDateKey();
-  return useSimpleApiQuery(
-    ["health-data", "overview", String(days), effectiveEndDate],
-    () => getHealthOverview(days, effectiveEndDate),
-    { enabled, staleTime: 5 * 60 * 1000 },
-  );
+  return useQuery({
+    queryKey: ["health-data", "overview", String(days), effectiveEndDate],
+    queryFn: ({ signal }) => getHealthOverview(days, effectiveEndDate, signal),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  });
 }
 
 export async function getHealthIntraday(
   key: HealthIntradayMetricKey,
   endDate = localDateKey(),
   hrvType?: HealthHrvType,
+  signal?: AbortSignal,
 ) {
   const params = new URLSearchParams({ key, endDate });
   if (hrvType) params.set("hrvType", hrvType);
-  return (
-    (await apiFetch<HealthIntradayResponse>(
-      `/health-data/intraday?${params.toString()}`,
-      { suppressErrorToast: true },
-    )) ?? {
-      key,
-      granularity: "intraday" as const,
-      currentDate: endDate,
-      previousDate: "",
-      current: [],
-      previous: [],
-    }
+  const data = await fetchChartData<HealthIntradayResponse>(
+    `/health-data/intraday?${params.toString()}`,
+    { signal },
   );
+  if (data != null && [data.current, data.previous].some((points) =>
+    !Array.isArray(points) || points.some((p) => typeof p?.time !== "string"),
+  )) {
+    throw new Error("Invalid health samples");
+  }
+  return data ?? {
+    key,
+    granularity: "intraday" as const,
+    currentDate: endDate,
+    previousDate: "",
+    current: [],
+    previous: [],
+  };
 }
 
 export function useHealthIntraday(
@@ -71,11 +83,12 @@ export function useHealthIntraday(
   endDate = localDateKey(),
   hrvType?: HealthHrvType,
 ) {
-  return useSimpleApiQuery(
-    ["health-data", "intraday", key, endDate, hrvType ?? ""],
-    () => getHealthIntraday(key, endDate, hrvType),
-    { enabled, staleTime: 5 * 60 * 1000 },
-  );
+  return useQuery({
+    queryKey: ["health-data", "intraday", key, endDate, hrvType ?? ""],
+    queryFn: ({ signal }) => getHealthIntraday(key, endDate, hrvType, signal),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  });
 }
 
 export interface BodyWeightHistoryPoint {

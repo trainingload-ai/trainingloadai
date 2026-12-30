@@ -48,6 +48,7 @@ export interface MetricHistoryDialogProps {
 }
 
 export interface MetricHistoryPanelProps {
+  overview?: boolean;
   metricKey: MetricHistoryDialogProps["metricKey"];
   title: string;
   currentValue: string;
@@ -68,6 +69,7 @@ export interface MetricHistoryPanelProps {
 }
 
 export function MetricHistoryPanel({
+  overview,
   metricKey,
   title,
   currentValue,
@@ -118,6 +120,7 @@ export function MetricHistoryPanel({
   if (isPmcMetric(metricKey))
     return (
       <PmcMetricHistoryPanel
+        overview={overview}
         metricKey={metricKey}
         title={title}
         currentValue={currentValue}
@@ -215,12 +218,21 @@ export function MetricHistoryPanel({
       ) : null}
 
       {metricKey === "vo2Max" ? (
-        <VdotForecastSummary currentValue={currentValue} enabled={enabled} />
+        <div className={overview ? "min-h-[104px] pc:min-h-0" : "contents"}>
+          <VdotForecastSummary currentValue={currentValue} enabled={enabled} />
+        </div>
       ) : null}
 
       {metricKey !== "paceZones" ? (
-        <div className="w-full shrink-0">
+        <div className={cn(
+          "w-full shrink-0",
+          // The canvas has a conditional single-point hint or forecast caption.
+          overview && (metricKey === "vo2Max"
+            ? "min-h-[272px] md:min-h-[334px]"
+            : "min-h-[260px] md:min-h-[330px]"),
+        )}>
           <MetricHistoryChartByKey
+            overview={overview}
             metricKey={metricKey}
             enabled={enabled}
             appearance="canvas"
@@ -282,6 +294,7 @@ export function MetricHistoryDialog({
   return (
     <MetricDetailDialog open={open} onOpenChange={onOpenChange} title={title}>
       <MetricHistoryPanel
+        overview
         enabled={open}
         metricKey={metricKey}
         title={title}

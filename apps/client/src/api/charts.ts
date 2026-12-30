@@ -1,4 +1,6 @@
-import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { fetchChartData } from "./chart-read";
+import { keepPreviousData, useMutation, useQueries, useQuery } from "@tanstack/react-query";
+import { readStrengthHistory, strengthHistoryBatches, validateStrengthSummary } from "@shared/home-trend";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { SportType } from "@/lib/store";
@@ -225,7 +227,7 @@ export function useChartSummaryRows(
   return useQuery<ChartSummaryRowsResponse[] | undefined>({
     queryKey: queryKeys.charts.summaryRows(key, params),
     enabled: !!(params?.endDate || params?.end),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const search = new URLSearchParams();
       search.set("key", key);
       if (params?.endDate) {
@@ -237,10 +239,16 @@ export function useChartSummaryRows(
       if (params?.mode) search.set("mode", params.mode);
       if (params?.days) search.set("days", String(params.days));
       if (params?.sportType) search.set("sportType", params.sportType);
-      const res = await apiFetch<ChartSummaryRowsResponse[]>(
+      const res = await fetchChartData<ChartSummaryRowsResponse[]>(
         `/charts/summary/rows?${search.toString()}`,
+        { signal },
       );
-      return res;
+      if (res != null && (!Array.isArray(res) || res.some((row) =>
+        typeof row?.time !== "string" || (row.value !== null && !Number.isFinite(row.value)),
+      ))) {
+        throw new Error("Invalid chart rows");
+      }
+      return res ?? [];
     },
     staleTime: CHART_SUMMARY_STALE_TIME_MS,
     gcTime: CHART_SUMMARY_GC_TIME_MS,
@@ -297,11 +305,12 @@ export function useWeeklySummaryPair(
   return useQuery<WeeklySummaryPairResponse | null>({
     queryKey: queryKeys.charts.weeklySummaryPair(params),
     enabled: enabled && hasAnchor,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!params || !hasAnchor) return null;
       const search = buildWeeklySummaryPairSearch(params);
-      const res = await apiFetch<WeeklySummaryPairResponse>(
+      const res = await fetchChartData<WeeklySummaryPairResponse>(
         `/charts/summary/week-pair?${search.toString()}`,
+        { signal },
       );
       return res ?? null;
     },
@@ -360,28 +369,54 @@ export interface StrengthSummaryResponse {
   current: StrengthSummaryBucket;
   previous: StrengthSummaryBucket;
   daily: Array<StrengthSummaryBucket & { date: string }>;
+  earlierDaily?: Array<StrengthSummaryBucket & { date: string }>;
 }
 
-export function useStrengthSummary(days: 7 | 14 | 30 = 7, enabled = true) {
-  const endDate = dayjs().format("YYYY-MM-DD");
+async function fetchStrengthSummary(
+  days: 7 | 14 | 30,
+  endDate: string,
+  timezone: string,
+  signal: AbortSignal,
+  earlierDays = 0,
+) {
+  const search = new URLSearchParams({ days: String(days), endDate, timezone });
+  if (earlierDays) search.set("earlierDays", String(earlierDays));
+  const data = await fetchChartData<StrengthSummaryResponse>(
+    `/charts/strength-summary?${search}`,
+    { signal },
+  );
+  return validateStrengthSummary(data);
+}
+
+export function useStrengthSummary(
+  days: 7 | 14 | 30 = 7,
+  enabled = true,
+  endDate = dayjs().format("YYYY-MM-DD"),
+) {
   const timezone = getLocalIanaTimezone();
-  return useQuery<StrengthSummaryResponse | null>({
+  return useQuery({
     queryKey: ["charts", "strength-summary", days, endDate, timezone],
+    queryFn: ({ signal }) => fetchStrengthSummary(days, endDate, timezone, signal),
     enabled,
-    queryFn: async () => {
-      const search = new URLSearchParams({
-        days: String(days),
-        endDate,
-        timezone,
-      });
-      const res = await apiFetch<StrengthSummaryResponse>(
-        `/charts/strength-summary?${search.toString()}`,
-      );
-      return res ?? null;
-    },
     staleTime: CHART_SUMMARY_STALE_TIME_MS,
     gcTime: CHART_SUMMARY_GC_TIME_MS,
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useStrengthHistory(ends: readonly string[]) {
+  const timezone = getLocalIanaTimezone();
+  return useQueries({
+    queries: strengthHistoryBatches(ends).map((batch) => ({
+      queryKey: ["charts", "strength-summary", 30, batch[0], timezone, "daily", batch.length],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        readStrengthHistory<StrengthSummaryResponse["daily"][number]>(
+          batch, signal, (end, earlierDays) =>
+            fetchStrengthSummary(30, end, timezone, signal, earlierDays),
+        ),
+      staleTime: CHART_SUMMARY_STALE_TIME_MS,
+      gcTime: CHART_SUMMARY_GC_TIME_MS,
+    })),
   });
 }
 

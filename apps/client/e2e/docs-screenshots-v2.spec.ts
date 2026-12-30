@@ -12,7 +12,7 @@ const sharp = require(
       process.cwd(),
     ],
   }),
-) as typeof import("sharp");
+) as typeof import("sharp").default;
 
 const DOCS_PUBLIC = resolve(process.cwd(), "../docs/public");
 const BASE_URL = process.env.DOCS_DEMO_BASE_URL ?? "http://localhost:3102";
@@ -1102,10 +1102,6 @@ if (DIALOG_BASE_URL) {
                 ? { "x-lang": req.headers()["x-lang"] }
                 : {}),
             },
-            body:
-              req.method() !== "GET" && req.method() !== "HEAD"
-                ? req.postDataBuffer() ?? undefined
-                : undefined,
           });
           const bodyBuf = Buffer.from(await upstream.arrayBuffer());
           return route.fulfill({

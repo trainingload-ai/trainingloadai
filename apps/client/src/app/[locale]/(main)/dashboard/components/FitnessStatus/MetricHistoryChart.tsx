@@ -1,5 +1,7 @@
 import { useVdotForecast } from "@/api/vdot-forecast";
 import React from "react";
+import { chartRetryAction } from "@/api/chart-read";
+import { ChartRetry } from "@/components/charts/ChartRetry";
 import { useSimpleApiQuery } from "@/hooks/useApiQuery";
 import { apiFetch } from "@/lib/api";
 import { getBodyWeightHistory } from "@/api/health-data";
@@ -261,6 +263,7 @@ function MetricHistoryChartData({
   hideRangeTabs = false,
   showComparison = false,
   height,
+  overview,
   title,
   accentColor,
   comparisonColor,
@@ -280,6 +283,7 @@ function MetricHistoryChartData({
   hideRangeTabs?: boolean;
   showComparison?: boolean;
   height?: string;
+  overview?: boolean;
   title?: string;
   accentColor?: string;
   comparisonColor?: string;
@@ -312,11 +316,7 @@ function MetricHistoryChartData({
 
   const isFitnessMetric = isFitnessMetricKey(metricKey);
 
-  const {
-    data: history,
-    isLoading,
-    isFetching,
-  } = useMetricHistoryData({
+  const primary = useMetricHistoryData({
     metricKey,
     startDate,
     endDate,
@@ -325,11 +325,7 @@ function MetricHistoryChartData({
     enabled,
     systemUnit,
   });
-  const {
-    data: comparisonHistory,
-    isLoading: comparisonLoading,
-    isFetching: comparisonFetching,
-  } = useMetricHistoryData({
+  const comparison = useMetricHistoryData({
     metricKey,
     startDate: comparisonStartDate,
     endDate: comparisonEndDate,
@@ -339,7 +335,7 @@ function MetricHistoryChartData({
     systemUnit,
   });
 
-  const { data: manualRows, isLoading: manualRowsLoading } = useSimpleApiQuery(
+  const manual = useSimpleApiQuery(
     ["fitness-metric-manual-history", metricKey, sportType],
     async () => {
       if (!isFitnessMetric) return [];
@@ -356,6 +352,14 @@ function MetricHistoryChartData({
     },
   );
 
+  const history = overview && primary.isPlaceholderData ? undefined : primary.data;
+  const comparisonHistory = overview && comparison.isPlaceholderData ? undefined : comparison.data;
+  const manualRows = overview && manual.isPlaceholderData ? undefined : manual.data;
+  const isLoading = primary.isLoading || !!(overview && primary.isPlaceholderData);
+  const { isFetching } = primary;
+  const comparisonLoading = comparison.isLoading || !!(overview && comparison.isPlaceholderData);
+  const comparisonFetching = comparison.isFetching;
+  const manualRowsLoading = manual.isLoading || !!(overview && manual.isPlaceholderData);
   const effectiveFallbackHistory = React.useMemo<HistoryItem[] | undefined>(() => {
     if (history && history.length > 0) return history;
     if (isFitnessMetric && manualRows && manualRows.length > 0) {
@@ -456,7 +460,7 @@ function MetricHistoryChartData({
   const { data: vdotForecast } = useVdotForecast(
     enabled && metricKey === "vo2Max",
   );
-  const { data: vo2ActivityHistory } = useSimpleApiQuery<HistoryItem[]>(
+  const vo2Activity = useSimpleApiQuery<HistoryItem[]>(
     [
       "metric-history-vo2-activity",
       startDate.format("YYYY-MM-DD"),
@@ -483,6 +487,7 @@ function MetricHistoryChartData({
       refetchOnWindowFocus: false,
     },
   );
+  const vo2ActivityHistory = overview && vo2Activity.isPlaceholderData ? undefined : vo2Activity.data;
   const displayVo2ActivityHistory = React.useMemo(() => {
     if (!vo2ActivityHistory || !ignoreZeroValues) return vo2ActivityHistory;
     return vo2ActivityHistory.map((row) => {
@@ -543,6 +548,24 @@ function MetricHistoryChartData({
   const combinedRefetching =
     isFetching || (showComparison && comparisonFetching);
 
+  if (overview) {
+    const reads = [
+      primary,
+      ...(showComparison ? [comparison] : []),
+      ...(isFitnessMetric && !history?.length ? [manual] : []),
+      ...(metricKey === "vo2Max" ? [vo2Activity] : []),
+    ];
+    const retry = chartRetryAction(reads);
+    // A current value can seed a successful empty series, but cannot stand
+    // in for a failed read of the selected history window.
+    if (retry) {
+      return (
+        <div className="rounded-surface bg-surface px-2 pt-3 pb-2">
+          <ChartRetry role="alert" className={height} {...retry} />
+        </div>
+      );
+    }
+  }
   return (
     <MetricHistoryChartView
       metricKey={metricKey}
@@ -590,6 +613,7 @@ export function MetricHistoryChartByKey({
   hideRangeTabs,
   showComparison,
   height,
+  overview,
   title,
   accentColor,
   comparisonColor,
@@ -609,6 +633,7 @@ export function MetricHistoryChartByKey({
   hideRangeTabs?: boolean;
   showComparison?: boolean;
   height?: string;
+  overview?: boolean;
   title?: string;
   accentColor?: string;
   comparisonColor?: string;
@@ -620,6 +645,7 @@ export function MetricHistoryChartByKey({
 }) {
   return (
     <MetricHistoryChartData
+      overview={overview}
       metricKey={metricKey}
       enabled={enabled}
       ignoreZeroValues={ignoreZeroValues}

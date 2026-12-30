@@ -15,6 +15,9 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
+import { chartRetryAction } from "@/api/chart-read";
+import { HomeChartDialog } from "./components/HomeChartControls";
+import { HomeMetricRetry, metricCardSize } from "./components/HomeMetricRetry";
 import { useDashboardPMC } from "@/api/usePMC";
 import { useUserBasicInfo } from "@/hooks/useUserProfile";
 import { useStore } from "@/lib/store";
@@ -131,11 +134,18 @@ export default function FitnessStateMiniCards({
     monotonyFillPercent,
     monotonyZone,
     intensityZone,
-    isPending: isPMCPending,
+    fitnessPending,
+    fitnessRetry,
+    trendRetry,
   } = useDashboardPMC();
 
-  const { data: weeklySummaryPair, isPending: isWeeklyPending } =
-    useDashboardWeeklySummaryPair(selectedSportType);
+  const [restOpen, setRestOpen] = React.useState(false);
+  const weekly = useDashboardWeeklySummaryPair(
+    selectedSportType,
+    !metricKeys?.length || metricKeys.some((key) => key.startsWith("week")),
+  );
+  const weeklySummaryPair = weekly.isPlaceholderData ? undefined : weekly.data;
+  const weeklyRetry = chartRetryAction([weekly]);
 
   const handleMetricClick = React.useCallback(
     (stat: MetricClickData) => {
@@ -314,7 +324,7 @@ export default function FitnessStateMiniCards({
     ],
   );
 
-  const isStatsPending = isPMCPending || isWeeklyPending;
+  const rest = statsByKey.get("restDays");
 
   const valueAccessory = (stat: FitnessStatCard) => {
     if (stat.key === "vo2Max") {
@@ -345,76 +355,71 @@ export default function FitnessStateMiniCards({
     <div className="flex flex-col gap-3 pc:gap-2">
       {/* 操作头（工作台托管模式隐藏，由外层区块标题和顶栏编辑仪表盘统一控制） */}
       {!embedded ? (
-      <div className={cn(sectionHeaderClassName, "min-h-8 flex-wrap gap-2 pc:min-h-7")}>
-        <h2 className="text-sm font-semibold text-foreground">
-          {tHome("title")}
-        </h2>
-        {isEditing ? (
-          <div className="flex flex-wrap items-center justify-end gap-2">
+        <div
+          className={cn(
+            sectionHeaderClassName,
+            "min-h-8 flex-wrap gap-2 pc:min-h-7",
+          )}
+        >
+          <h2 className="text-sm font-semibold text-foreground">
+            {tHome("title")}
+          </h2>
+          {isEditing ? (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  cancelEditing();
+                  setAddDialogOpen(false);
+                }}
+              >
+                {t("cancel")}
+              </Button>
+              <Button type="button" size="sm" onClick={handleSaveLayout}>
+                {t("save")}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="gap-1"
+                disabled={!canAddMore}
+                onClick={() => setAddDialogOpen(true)}
+              >
+                <HugeIcon icon={Add01Icon} className="h-3.5 w-3.5" />
+                {t("addMetric")}
+              </Button>
+            </div>
+          ) : (
             <Button
               type="button"
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="icon-sm"
+              className="shrink-0 text-muted-foreground hover:text-foreground pc:size-7"
+              aria-label={tHome("settingsAria")}
+              title={
+                publicDemo.active
+                  ? demoText("readOnlyAction")
+                  : tHome("settingsTitle")
+              }
+              disabled={publicDemo.active}
               onClick={() => {
-                cancelEditing();
+                if (publicDemo.active) return;
+                startEditing();
                 setAddDialogOpen(false);
               }}
             >
-              {t("cancel")}
+              <HugeIcon icon={Settings01Icon} className="h-4 w-4" />
             </Button>
-            <Button type="button" size="sm" onClick={handleSaveLayout}>
-              {t("save")}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="gap-1"
-              disabled={!canAddMore}
-              onClick={() => setAddDialogOpen(true)}
-            >
-              <HugeIcon icon={Add01Icon} className="h-3.5 w-3.5" />
-              {t("addMetric")}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="shrink-0 text-muted-foreground hover:text-foreground pc:size-7"
-            aria-label={tHome("settingsAria")}
-            title={
-              publicDemo.active
-                ? demoText("readOnlyAction")
-                : tHome("settingsTitle")
-            }
-            disabled={publicDemo.active}
-            onClick={() => {
-              if (publicDemo.active) return;
-              startEditing();
-              setAddDialogOpen(false);
-            }}
-          >
-            <HugeIcon icon={Settings01Icon} className="h-4 w-4" />
-          </Button>
-        )}
-      </div>
+          )}
+        </div>
       ) : null}
 
       {/* 体能状态卡片，比如说 疲劳、体能、状态、最大摄氧量等 */}
       <div className="grid grid-cols-1 gap-3">
-        {isStatsPending ? (
-          Array.from({
-            length: Math.max(
-              1,
-              metricKeys?.length ??
-                ((isEditing ? draftLayout.length : layout.length) || 4),
-            ),
-          }).map((_, index) => (
-            <MetricMiniCardSkeleton key={index} />
-          ))
-        ) : isEditing ? (
+        {isEditing ? (
           <FitnessStateMiniCardsEditor
             draftLayout={draftLayout}
             setDraftLayout={setDraftLayout}
@@ -431,59 +436,98 @@ export default function FitnessStateMiniCards({
             {tHome("emptyMetrics")}
           </div>
         ) : (
-          orderedCards.map((stat) => (
-            <FitnessStatusStatCard
-              key={stat.key}
-              stat={stat}
-              onClick={stat.onClick}
-              className="bg-card p-4 shadow-card hover:cursor-pointer hover:bg-muted/60"
-              headerBadge={headerBadge(stat)}
-              subContent={subContent(stat)}
-              valueAccessory={valueAccessory(stat)}
-              rightAccessory={
-                stat.onClick ? (
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex rounded-full p-1 text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground"
-                  >
-                    <HugeIcon icon={ArrowRight01Icon} className="h-3.5 w-3.5" />
-                  </span>
-                ) : null
-              }
-            />
-          ))
+          orderedCards.map((stat) => {
+            const isWeekly = stat.key.startsWith("week");
+            const retry = isWeekly
+              ? weeklyRetry
+              : stat.key === "atl" || stat.key === "ctl" ? trendRetry : fitnessRetry;
+            if (retry) {
+              return <HomeMetricRetry key={stat.key} metric={stat.key} title={stat.title} {...retry} />;
+            }
+            if (
+              isWeekly
+                ? weekly.isPending || weekly.isPlaceholderData
+                : fitnessPending
+            ) {
+              return <MetricMiniCardSkeleton className={metricCardSize(stat.key)} key={stat.key} />;
+            }
+            const onClick =
+              stat.key === "restDays" ? () => setRestOpen(true) : stat.onClick;
+            return (
+              <FitnessStatusStatCard
+                key={stat.key}
+                stat={stat}
+                onClick={onClick}
+                className={`bg-card p-4 shadow-card hover:cursor-pointer hover:bg-muted/60 ${metricCardSize(stat.key)}`}
+                headerBadge={headerBadge(stat)}
+                subContent={subContent(stat)}
+                valueAccessory={valueAccessory(stat)}
+                rightAccessory={
+                  onClick ? (
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex rounded-full p-1 text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground"
+                    >
+                      <HugeIcon
+                        icon={ArrowRight01Icon}
+                        className="h-3.5 w-3.5"
+                      />
+                    </span>
+                  ) : null
+                }
+              />
+            );
+          })
         )}
       </div>
 
       {/* 健康相关的，比如说最大心率等（仅非工作台托管模式展示） */}
       {!embedded ? (
-      <section className="rounded-card bg-card p-4 shadow-card">
-        <div className="text-sm font-medium">{tv2("title")}</div>
-        <div className="mt-2 space-y-2 text-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
-              {tv2("restingHeartRate")}
-            </span>
-            <span className="font-semibold tabular-nums text-foreground">
-              {restingHeartRate ?? EMPTY_METRIC_VALUE}{" "}
-              <span className="text-mobile-caption pc:text-xs text-muted-foreground">
-                bpm
+        <section className="rounded-card bg-card p-4 shadow-card">
+          <div className="text-sm font-medium">{tv2("title")}</div>
+          <div className="mt-2 space-y-2 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">
+                {tv2("restingHeartRate")}
               </span>
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">{tv2("maxHeartRate")}</span>
-            <span className="font-semibold tabular-nums text-foreground">
-              {maxHeartRate ?? EMPTY_METRIC_VALUE}{" "}
-              <span className="text-mobile-caption pc:text-xs text-muted-foreground">
-                bpm
+              <span className="font-semibold tabular-nums text-foreground">
+                {restingHeartRate ?? EMPTY_METRIC_VALUE}{" "}
+                <span className="text-mobile-caption pc:text-xs text-muted-foreground">
+                  bpm
+                </span>
               </span>
-            </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">
+                {tv2("maxHeartRate")}
+              </span>
+              <span className="font-semibold tabular-nums text-foreground">
+                {maxHeartRate ?? EMPTY_METRIC_VALUE}{" "}
+                <span className="text-mobile-caption pc:text-xs text-muted-foreground">
+                  bpm
+                </span>
+              </span>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
       ) : null}
 
+      {restOpen && rest && !fitnessRetry && (
+        <HomeChartDialog
+          compact
+          open
+          onOpenChange={setRestOpen}
+          title={rest.title}
+        >
+          <div className="space-y-2 rounded-card bg-surface p-4">
+            <p className="text-display font-semibold tabular-nums">
+              {rest.value}{" "}
+              <span className="text-body font-normal">{rest.unit}</span>
+            </p>
+            <p className="text-body text-muted-foreground">{rest.details}</p>
+          </div>
+        </HomeChartDialog>
+      )}
       {/* 历史数据弹窗：仅打开时挂载，避免把 uPlot 打进首页首屏 chunk */}
       {metricDialogOpen.open ? (
         <MetricHistoryDialog

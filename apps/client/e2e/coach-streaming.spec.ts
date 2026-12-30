@@ -90,13 +90,20 @@ test("puts the health summary and preview cards below the completed answer", asy
     const answer = log.getByText(finalParagraph, { exact: true });
     await expect(answer).toBeVisible();
     const paragraph = await answer.elementHandle();
-    for (const card of [sleep, ...links]) {
-      await expect(card).toBeVisible();
-      expect(await card.evaluate((node, before) =>
-        Boolean(before.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING),
-      paragraph)).toBe(true);
+    if (!paragraph) throw new Error("Expected final streamed paragraph");
+    try {
+      for (const card of [sleep, ...links]) {
+        await expect(card).toBeVisible();
+        const followsAnswer = await card.evaluate(
+          (node, before) =>
+            Boolean(before.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING),
+          paragraph,
+        );
+        expect(followsAnswer).toBe(true);
+      }
+    } finally {
+      await paragraph.dispose();
     }
-    await paragraph.dispose();
   };
   await verifyCards();
   await page.reload();

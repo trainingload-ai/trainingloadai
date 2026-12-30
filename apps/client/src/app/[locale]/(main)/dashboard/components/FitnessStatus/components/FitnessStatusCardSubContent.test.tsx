@@ -9,6 +9,8 @@ import type { FitnessStatCard } from "./SortableFitnessStatCard";
 
 let mockScheme: "light" | "dark" = "dark";
 
+vi.mock("next-intl", () => ({ useLocale: () => "en" }));
+
 vi.mock("@/hooks/useChartPalette", () => ({
   useChartPalette: () => ({
     scheme: mockScheme,

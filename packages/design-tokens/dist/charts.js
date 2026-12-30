@@ -1,3 +1,14 @@
+export const overviewBars = Object.freeze({
+  "barMaxWidth": 16,
+  "zoneBarMaxWidth": 36,
+  "pairedWidthFactor": 0.5,
+  "pairedOffsetFactor": 0.25,
+  "barWidthFactor": 0.62,
+  "barRadius": 4,
+  "fillOpacity": 0.9,
+  "gradientBottomOpacity": 0.35
+});
+
 export const chartColors = Object.freeze({
   "actual": "#6D4CE0",
   "planned": "#218358",

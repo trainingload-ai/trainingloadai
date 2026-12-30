@@ -32,9 +32,23 @@ export function FitnessStatusStatCard({
         onClick && "tap-feedback",
       )}
       onClick={onClick}
+      role={onClick ? "button" : undefined}
+      aria-haspopup={onClick ? "dialog" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (event) => {
+              if (event.currentTarget !== event.target || event.repeat) return;
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
     >
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
-        <CardTitle className="truncate text-body font-medium text-foreground">
+        <CardTitle data-home-widget-title className="truncate text-body font-medium text-foreground">
           {stat.title}
         </CardTitle>
         {headerBadge ?? (
@@ -48,7 +62,9 @@ export function FitnessStatusStatCard({
           <div
             className={cn(
               "font-semibold leading-none tracking-tight tabular-nums text-foreground",
-              stat.key === "vo2Max" ? "text-metric" : "text-display",
+              stat.key === "vo2Max"
+                ? "text-metric pc:in-data-overview-column:text-display"
+                : "text-display pc:in-data-overview-column:text-title",
             )}
           >
             {stat.value.startsWith("-") && stat.value.length > 1 ? (

@@ -1182,7 +1182,11 @@
         "sleep": "Sleep duration",
         "timeInBed": "Time in bed",
         "restingHeartRate": "Resting heart rate",
-        "sleepHeartRate": "Sleeping heart rate"
+        "sleepHeartRate": "Sleeping heart rate",
+        "stress": "Stress",
+        "bodyBattery": "Body Battery",
+        "spo2": "Blood oxygen",
+        "steps": "Steps"
       },
       "observedDays": "{known}/{total} days with records",
       "baselineRange": "Personal reference {low}–{high}",
@@ -3641,10 +3645,11 @@
         }
       },
       "restDays": {
-        "title": "Suggested Rest",
-        "description": "To Reach TSB=0",
-        "details": "Estimated rest days needed to achieve a balanced training load (TSB=0).",
-        "unit": "days"
+        "title": "Estimated rest",
+        "description": "Based on current load",
+        "details": "Estimated time for form (TSB) to reach −3 or higher with no further training load.",
+        "unit": "days",
+        "hourUnit": "h"
       },
       "ftp": {
         "title": "FTP",
@@ -5736,7 +5741,10 @@
       "mainChartsTab": "Main Charts",
       "statusMetricsTab": "Status & Metrics",
       "columnTabsAria": "Dashboard sections",
-      "addMetricShort": "Metric",
+      "addMetricAction": "Add metric",
+      "shrinkSectionAria": "Shrink section to half width",
+      "widenSectionAria": "Expand section to full width",
+      "addMetricShort": "Add",
       "addMetricAria": "Add metric to {title}",
       "addSection": "Add Section",
       "newSectionPlaceholder": "New section title...",
@@ -5744,6 +5752,8 @@
       "emptySectionHint": "Tap + to add cards here",
       "lockedSectionBadge": "Pinned",
       "dragSectionAria": "Drag to reorder section {title}",
+      "collapseSectionAria": "Collapse section {title}",
+      "expandSectionAria": "Expand section {title}",
       "dragWidgetAria": "Drag to reorder metric {title}",
       "deleteSectionAria": "Delete section {title}",
       "removeWidgetAria": "Remove metric {title}",
@@ -5756,6 +5766,7 @@
       }
     },
     "workbenchWidgets": {
+      "count": "Sessions",
       "paceZonesRun": "Running Pace Zones",
       "paceZonesCycling": "Cycling Speed Zones",
       "paceZonesSwim": "Swimming Pace Zones",
@@ -5773,14 +5784,47 @@
       "weekSpeedRun": "Weekly Running Pace",
       "weekSpeedCycling": "Weekly Cycling Speed",
       "weekSpeedSwim": "Weekly Swimming Pace",
-      "bestDistance": "Best Distance",
-      "bestDistanceRun": "Running Best Distance",
-      "bestDistanceSwim": "Swimming Best Distance"
+      "bestDistance": "Best pace by distance",
+      "bestDistanceRun": "Running · Best pace by distance",
+      "bestDistanceSwim": "Swimming · Best pace by distance"
     },
     "workbenchUnits": {
       "sessions": "sessions",
       "sets": "sets",
       "steps": "steps"
+    },
+    "overviewChart": {
+      "rangeSixMonths": "6mo",
+      "rangeOneYear": "1y",
+      "oxygenRange": "Low–average",
+      "chartPeriod": "Period",
+      "allHistory": "All time",
+      "batteryRemaining": "Remaining",
+      "batteryLatest": "Latest remaining",
+      "healthAverage": "average",
+      "dailyRange": "Low–high",
+      "stressRange": "Average–peak",
+      "readingPeak": "Peak",
+      "readingLow": "Low",
+      "lastReading": "Last reading",
+      "healthLatest": "Latest",
+      "bestPaceByDistance": "Best pace by distance",
+      "setTypeWarmup": "Warmup set",
+      "setTypeWork": "Working set",
+      "setTypeFailure": "Failure set",
+      "dailyLoadTitle": "Daily load",
+      "loadComparisonTitle": "Planned vs. actual load",
+      "strengthPeakShare": "Share of best 7 days in the last 30",
+      "healthStepsUnit": "steps",
+      "chartSettings": "Chart settings",
+      "chartYear": "Year",
+      "backPeriod": "Previous period",
+      "nextPeriod": "Next period",
+      "comparePreviousPeriod": "Compare with previous period",
+      "previousPeriod": "Previous period",
+      "bucketWeek": "Week",
+      "bucketMonth": "Month",
+      "all": "All"
     },
     "deepAnalytics": {
       "range7d": "7d",
@@ -5833,6 +5877,8 @@
       "halfMarathonShort": "Half",
       "viewAll": "All",
       "noPrRecords": "No personal records yet",
+      "zoneIntensityEstimated": "Estimated",
+      "zoneIntensityVariable": "Per-activity thresholds",
       "zoneIntensityLow": "Low",
       "zoneIntensityMid": "Moderate",
       "zoneIntensityHigh": "High",
@@ -7453,6 +7499,7 @@
     }
   },
   "ErrorBoundary": {
+    "offline": "Offline. Will retry when connected.",
     "title": "Error occurred",
     "unknownError": "An unknown error occurred, please try again later.",
     "loadFailed": "Load failed",
@@ -7961,22 +8008,22 @@
     }
   },
   "VdotForecast": {
-    "expected": "In four weeks, estimated VO2max {value}",
+    "expected": "In 7 days, estimated VO2max {value}",
     "interval": "80% prediction interval {lower}–{upper}",
     "referenceInterval": "Reference range {lower}–{upper}",
     "basis": "Based on historical VO2max through {date}.",
     "askCoach": "Ask coach",
-    "coachPrompt": "Please explain my current VO2max, its recent history and any available four-week forecast, and give advice based on my recent training.",
+    "coachPrompt": "Please explain my current VO2max, its recent history and any available 7-day forecast, and give advice based on my recent training.",
     "chartLabel": "Forecast VO2max",
-    "historyAndForecast": "Selected history + four-week forecast",
+    "historyAndForecast": "Selected history + 7-day forecast",
     "historyAndForecastDays": "Selected history + {days}-day forecast",
-    "INSUFFICIENT_HISTORY": "More running records are needed for a four-week forecast.",
+    "INSUFFICIENT_HISTORY": "More running records are needed for a 7-day forecast.",
     "STALE_HISTORY": "New running records will update this forecast.",
     "INCOMPARABLE_HISTORY": "More records with the current VO2max method are needed.",
     "MODEL_UNAVAILABLE": "Forecast is currently unavailable.",
     "currentEstimate": "Current estimate",
     "current": "Current VO2max",
-    "inFourWeeks": "Expected in four weeks",
+    "inSevenDays": "Expected in 7 days",
     "higher": "Expected above current",
     "lower": "Expected below current",
     "unchanged": "Expected to stay level"

@@ -1,6 +1,14 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { getMetricProgressColors } from "@/lib/chart-data-utils";
 import {
   RightColumnStatWidget,
@@ -54,8 +62,10 @@ vi.mock("@/hooks/useChartPalette", () => ({
 }));
 
 vi.mock("@/api/charts", () => ({
-  useDashboardRolling7dSummaryPair: (...args: unknown[]) => mockWeeklyPair(...args),
-  useDashboardWeeklySummaryPair: (...args: unknown[]) => mockWeeklyPair(...args),
+  useDashboardRolling7dSummaryPair: (...args: unknown[]) =>
+    mockWeeklyPair(...args),
+  useDashboardWeeklySummaryPair: (...args: unknown[]) =>
+    mockWeeklyPair(...args),
   useStrengthSummary: (...args: unknown[]) => mockStrengthSummary(...args),
 }));
 
@@ -78,7 +88,11 @@ vi.mock("@/components/health/HealthOverviewSection", () => ({
       />
     );
   },
-  useHealthOverviewCopy: () => ({}),
+  useHealthOverviewCopy: () => ({
+    sleep: "睡眠",
+    latest: "最近",
+    rangeDays: (days: number) => `${days}天`,
+  }),
 }));
 
 vi.mock("./StrengthSummaryWidget", () => ({
@@ -260,7 +274,13 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
   });
 
   it("applies distinct per-metric semantic colors to activity cards (calories orange, climb stone, HR rose, power violet)", () => {
-    const metrics = ["calories", "climb", "heartRate", "power", "speed"] as const;
+    const metrics = [
+      "calories",
+      "climb",
+      "heartRate",
+      "power",
+      "speed",
+    ] as const;
     const seenFills = new Set<string>();
 
     for (const metricKey of metrics) {
@@ -275,9 +295,9 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
           title={metricKey}
         />,
       );
-      const fillEl = container.querySelector("[data-metric-bar-fill]");
+      const fillEl = container.querySelector("[data-chart-title] svg[color]");
       const expected = getMetricProgressColors(metricKey, "light").fill;
-      expect(fillEl?.getAttribute("data-metric-bar-fill")).toBe(expected);
+      expect(fillEl?.getAttribute("color")).toBe(expected);
       seenFills.add(expected);
       unmount();
     }
@@ -285,7 +305,7 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
     expect(seenFills.size).toBe(metrics.length);
   });
 
-  it("renders health metrics with units (including steps) and distinct semantic bar colors instead of uniform green", () => {
+  it("renders health metrics with units (including steps) and distinct semantic icon colors instead of uniform green", () => {
     const healthKeys = [
       "sleep",
       "hrv",
@@ -300,7 +320,12 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
     for (const key of healthKeys) {
       const { container, unmount } = render(
         <RightColumnStatWidget
-          widget={{ id: `h-${key}`, type: "health_metric", metricKey: key, span: 1 }}
+          widget={{
+            id: `h-${key}`,
+            type: "health_metric",
+            metricKey: key,
+            span: 1,
+          }}
           title={key}
           healthCard={{
             key,
@@ -317,8 +342,8 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
         expect(screen.getByText("步")).toBeInTheDocument();
       }
       const fill = container
-        .querySelector("[data-metric-bar-fill]")
-        ?.getAttribute("data-metric-bar-fill");
+        .querySelector("[data-chart-title] svg[color]")
+        ?.getAttribute("color");
       expect(fill).toBe(getMetricProgressColors(key, "light").fill);
       if (fill) fills.add(fill);
       unmount();
@@ -344,12 +369,18 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
     // 21273 kg * 2.20462 = 46899 lb
     expect(screen.getByText("46,899")).toBeInTheDocument();
     expect(screen.getByText("lb")).toBeInTheDocument();
+    expect(screen.getByText("previousPeriod 33,069 lb")).toBeInTheDocument();
+    fireEvent.contextMenu(screen.getByText("力量总容量"));
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByText("strengthPeakShare")).toBeInTheDocument();
     // 21273 / (7 * 6000 = 42000) = 51% (not stuck at 100%)
     expect(screen.getByText("51%")).toBeInTheDocument();
     const volFill = container
-      .querySelector("[data-metric-bar-fill]")
-      ?.getAttribute("data-metric-bar-fill");
-    expect(volFill).toBe(getMetricProgressColors("totalVolumeKg", "light").fill);
+      .querySelector("[data-chart-title] svg[color]")
+      ?.getAttribute("color");
+    expect(volFill).toBe(
+      getMetricProgressColors("totalVolumeKg", "light").fill,
+    );
 
     rerender(
       <RightColumnStatWidget
@@ -363,8 +394,8 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
       />,
     );
     const sessFill = container
-      .querySelector("[data-metric-bar-fill]")
-      ?.getAttribute("data-metric-bar-fill");
+      .querySelector("[data-chart-title] svg[color]")
+      ?.getAttribute("color");
     expect(sessFill).toBe(getMetricProgressColors("sessions", "light").fill);
     expect(sessFill).not.toBe(volFill);
 
@@ -380,8 +411,8 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
       />,
     );
     const setsFill = container
-      .querySelector("[data-metric-bar-fill]")
-      ?.getAttribute("data-metric-bar-fill");
+      .querySelector("[data-chart-title] svg[color]")
+      ?.getAttribute("color");
     expect(setsFill).toBe(getMetricProgressColors("totalSets", "light").fill);
     expect(setsFill).not.toBe(volFill);
     expect(setsFill).not.toBe(sessFill);
@@ -496,7 +527,7 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
     expect(chart).toHaveAttribute("data-fallback-sport", "RUN");
   });
 
-  it("uses calibrated dark progress colors while preserving original h-4 rounded-micro bar with embedded label", () => {
+  it("shows actual prior heart rate with a dark mode icon and suppresses comparison from chart settings", () => {
     mockScheme = "dark";
     const { container } = render(
       <RightColumnStatWidget
@@ -511,17 +542,16 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
     );
 
     const expected = getMetricProgressColors("heartRate", "dark");
-    const bar = screen.getByRole("progressbar");
-    const fill = container.querySelector("[data-metric-bar-fill]");
-    const label = screen.getByText("95%");
-
-    expect(bar).toHaveAttribute("data-metric-bar-track", expected.track);
-    expect(bar.className).toContain("h-4");
-    expect(bar.className).toContain("rounded-micro");
-    expect(fill?.getAttribute("data-metric-bar-fill")).toBe(expected.fill);
-    expect(fill?.className).toContain("h-4");
-    expect(fill?.className).toContain("rounded-micro");
-    expect(bar.contains(label)).toBe(true);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(
+      container.querySelector("[data-chart-title] svg")?.getAttribute("color"),
+    ).toBe(expected.fill);
+    expect(screen.getByText(/previousPeriod 150 bpm/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "chartSettings" }));
+    fireEvent.click(
+      screen.getByRole("switch", { name: "comparePreviousPeriod" }),
+    );
+    expect(screen.queryByText(/previousPeriod 150 bpm/)).toBeNull();
   });
 
   it("opens activity, health, and strength mobile detail drawers as unified compact seamless bottom sheets with comfortable bottom padding", () => {
@@ -625,6 +655,26 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
     );
     expect(screen.queryByText(/0\s*bpm/)).toBeNull();
     expect(screen.getByText("-")).toBeInTheDocument();
+  });
+
+  it("retries the failed 30-day strength reference independently of the current week", () => {
+    const current = vi.fn();
+    const peak = vi.fn();
+    mockStrengthSummary.mockImplementation((days: number) => days === 30
+      ? { isError: true, error: { status: 403 }, data: { daily: [] }, refetch: peak }
+      : { data: { current: { sessions: 2 } }, refetch: current });
+    render(
+      <RightColumnStatWidget
+        widget={{ id: "strength-peak", type: "strength_summary", metricKey: "sessions", span: 1 }}
+        title="力量次数"
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /retry|重试/i })).toBeNull();
+    fireEvent.contextMenu(screen.getByText("力量次数"));
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(screen.getByRole("button", { name: /retry|重试/i }));
+    expect(peak).toHaveBeenCalledOnce();
+    expect(current).not.toHaveBeenCalled();
   });
 
   it("HOME-27: renders error + retry action instead of zero when right-column activity or strength initial query fails", () => {

@@ -1,5 +1,11 @@
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enMessages from "../../../../../../../../packages/messages/client-core/en.json";
@@ -133,23 +139,48 @@ describe("BestDistanceWidget", () => {
   it("computes improved/regressed delta only when >= 2 records exist", () => {
     expect(
       computeBestDistanceTrend([
-        { timeSec: 1180, paceSec: 236, activityId: "a1", activityTime: "2026-11-01T00:00:00Z" },
+        {
+          timeSec: 1180,
+          paceSec: 236,
+          activityId: "a1",
+          activityTime: "2026-11-01T00:00:00Z",
+        },
       ]),
     ).toBeNull();
 
     // Faster PR than most recent earlier effort -> improved (green)
     expect(
       computeBestDistanceTrend([
-        { timeSec: 1170, paceSec: 234, activityId: "a2", activityTime: "2026-11-10T00:00:00Z" },
-        { timeSec: 1182, paceSec: 236, activityId: "a1", activityTime: "2026-10-15T00:00:00Z" },
+        {
+          timeSec: 1170,
+          paceSec: 234,
+          activityId: "a2",
+          activityTime: "2026-11-10T00:00:00Z",
+        },
+        {
+          timeSec: 1182,
+          paceSec: 236,
+          activityId: "a1",
+          activityTime: "2026-10-15T00:00:00Z",
+        },
       ]),
     ).toEqual({ direction: "improved", deltaSec: -12, formattedDelta: "12s" });
 
     // Newer effort slower than earlier PR -> regressed (red)
     expect(
       computeBestDistanceTrend([
-        { timeSec: 1170, paceSec: 234, activityId: "a1", activityTime: "2026-09-10T00:00:00Z" },
-        { timeSec: 1178, paceSec: 236, activityId: "a2", activityTime: "2026-11-15T00:00:00Z" },
+        {
+          timeSec: 1170,
+          paceSec: 234,
+          activityId: "a1",
+          activityTime: "2026-09-10T00:00:00Z",
+        },
+        {
+          timeSec: 1178,
+          paceSec: 236,
+          activityId: "a2",
+          activityTime: "2026-11-15T00:00:00Z",
+        },
       ]),
     ).toEqual({ direction: "regressed", deltaSec: 8, formattedDelta: "8s" });
   });
@@ -160,13 +191,15 @@ describe("BestDistanceWidget", () => {
         <BestDistanceWidget title="跑步最佳距离" sportType="RUN" span={1} />
       </NextIntlClientProvider>,
     );
+    expect(screen.queryByTestId("best-distance-grid")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "跑步最佳距离" }));
 
     expect(mocks.usePaceBestPerformance).toHaveBeenCalledWith(
-      [{ mode: "all-time" }],
+      [expect.objectContaining({ mode: "range" }), { mode: "all-time" }],
       "RUN",
       undefined,
       "distance",
-      [1000, 5000, 10000, 21097],
+      [400, 800, 1000, 3000, 5000, 10000, 21097, 42195],
       10,
     );
     expect(screen.getByRole("link", { name: "全部" })).toHaveAttribute(
@@ -174,7 +207,9 @@ describe("BestDistanceWidget", () => {
       "/pace/best-distance?sport=RUN",
     );
     expect(screen.getByTestId("best-distance-grid")).toHaveClass("grid-cols-2");
-    expect(screen.getByTestId("best-distance-grid")).not.toHaveClass("md:grid-cols-4");
+    expect(screen.getByTestId("best-distance-grid")).not.toHaveClass(
+      "md:grid-cols-4",
+    );
 
     // 1k improved by 6s -> green badge; 5k regressed by 8s -> red badge; 10k has only 1 record -> no badge
     const trend1k = screen.getByTestId("best-distance-trend-1000");
@@ -195,19 +230,59 @@ describe("BestDistanceWidget", () => {
   });
 
   it("expands span=2 RUN PR grid to md:grid-cols-4 with 8 classic distances when >= 5 populated, and falls back to core 4 when < 4 populated", () => {
-    mocks.usePaceBestPerformance.mockReturnValueOnce({
+    mocks.usePaceBestPerformance.mockReturnValue({
       data: [
         {
           timeRange: {},
           values: {
-            "400": { timeSec: 78, paceSec: 195, activityId: "a-400", activityTime: "2026-10-01T00:00:00Z" },
-            "800": { timeSec: 165, paceSec: 206, activityId: "a-800", activityTime: "2026-10-02T00:00:00Z" },
-            "1000": { timeSec: 212, paceSec: 212, activityId: "a-1k", activityTime: "2026-10-03T00:00:00Z" },
-            "3000": { timeSec: 690, paceSec: 230, activityId: "a-3k", activityTime: "2026-10-04T00:00:00Z" },
-            "5000": { timeSec: 1170, paceSec: 234, activityId: "a-5k", activityTime: "2026-10-05T00:00:00Z" },
-            "10000": { timeSec: 2450, paceSec: 245, activityId: "a-10k", activityTime: "2026-10-06T00:00:00Z" },
-            "21097": { timeSec: 5401, paceSec: 256, activityId: "a-hm", activityTime: "2026-10-07T00:00:00Z" },
-            "42195": { timeSec: 11280, paceSec: 267, activityId: "a-fm", activityTime: "2026-10-08T00:00:00Z" },
+            "400": {
+              timeSec: 78,
+              paceSec: 195,
+              activityId: "a-400",
+              activityTime: "2026-10-01T00:00:00Z",
+            },
+            "800": {
+              timeSec: 165,
+              paceSec: 206,
+              activityId: "a-800",
+              activityTime: "2026-10-02T00:00:00Z",
+            },
+            "1000": {
+              timeSec: 212,
+              paceSec: 212,
+              activityId: "a-1k",
+              activityTime: "2026-10-03T00:00:00Z",
+            },
+            "3000": {
+              timeSec: 690,
+              paceSec: 230,
+              activityId: "a-3k",
+              activityTime: "2026-10-04T00:00:00Z",
+            },
+            "5000": {
+              timeSec: 1170,
+              paceSec: 234,
+              activityId: "a-5k",
+              activityTime: "2026-10-05T00:00:00Z",
+            },
+            "10000": {
+              timeSec: 2450,
+              paceSec: 245,
+              activityId: "a-10k",
+              activityTime: "2026-10-06T00:00:00Z",
+            },
+            "21097": {
+              timeSec: 5401,
+              paceSec: 256,
+              activityId: "a-hm",
+              activityTime: "2026-10-07T00:00:00Z",
+            },
+            "42195": {
+              timeSec: 11280,
+              paceSec: 267,
+              activityId: "a-fm",
+              activityTime: "2026-10-08T00:00:00Z",
+            },
           },
         },
       ],
@@ -221,9 +296,11 @@ describe("BestDistanceWidget", () => {
         <BestDistanceWidget title="跑步最佳距离" sportType="RUN" span={2} />
       </NextIntlClientProvider>,
     );
+    expect(screen.queryByTestId("best-distance-grid")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "跑步最佳距离" }));
 
     expect(mocks.usePaceBestPerformance).toHaveBeenCalledWith(
-      [{ mode: "all-time" }],
+      [expect.objectContaining({ mode: "range" }), { mode: "all-time" }],
       "RUN",
       undefined,
       "distance",
@@ -234,19 +311,35 @@ describe("BestDistanceWidget", () => {
       "grid-cols-2",
       "md:grid-cols-4",
     );
-    expect(screen.getByText("400m")).toBeInTheDocument();
-    expect(screen.getByText("全马")).toBeInTheDocument();
-    expect(screen.getByText("3:08:00")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText("400m"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText("全马"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText("3:08:00"),
+    ).toBeInTheDocument();
     unmount();
 
     // Fewer than 4 populated -> gracefully falls back to core 4 tiles in 4-col row
-    mocks.usePaceBestPerformance.mockReturnValueOnce({
+    mocks.usePaceBestPerformance.mockReturnValue({
       data: [
         {
           timeRange: {},
           values: {
-            "1000": { timeSec: 215, paceSec: 215, activityId: "a-1k", activityTime: "2026-10-03T00:00:00Z" },
-            "5000": { timeSec: 1180, paceSec: 236, activityId: "a-5k", activityTime: "2026-10-05T00:00:00Z" },
+            "1000": {
+              timeSec: 215,
+              paceSec: 215,
+              activityId: "a-1k",
+              activityTime: "2026-10-03T00:00:00Z",
+            },
+            "5000": {
+              timeSec: 1180,
+              paceSec: 236,
+              activityId: "a-5k",
+              activityTime: "2026-10-05T00:00:00Z",
+            },
           },
         },
       ],
@@ -259,9 +352,17 @@ describe("BestDistanceWidget", () => {
         <BestDistanceWidget title="跑步最佳距离" sportType="RUN" span={2} />
       </NextIntlClientProvider>,
     );
-    expect(screen.queryByText("400m")).toBeNull();
-    expect(screen.getByText("1k")).toBeInTheDocument();
-    expect(screen.getByText("半马")).toBeInTheDocument();
+    expect(screen.queryByTestId("best-distance-grid")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "跑步最佳距离" }));
+    expect(
+      within(screen.getByTestId("best-distance-grid")).queryByText("400m"),
+    ).toBeNull();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText("1k"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText("半马"),
+    ).toBeInTheDocument();
   });
 
   it("adapts RUN PR grid to imperial units (1mi and /mi pace)", () => {
@@ -287,21 +388,35 @@ describe("BestDistanceWidget", () => {
 
     render(
       <NextIntlClientProvider locale="en" messages={enMessages}>
-        <BestDistanceWidget title="Running Best Distance" sportType="RUN" span={1} />
+        <BestDistanceWidget
+          title="Running Best Distance"
+          sportType="RUN"
+          span={1}
+        />
       </NextIntlClientProvider>,
+    );
+    expect(screen.queryByTestId("best-distance-grid")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Running Best Distance" }),
     );
 
     expect(mocks.usePaceBestPerformance).toHaveBeenCalledWith(
-      [{ mode: "all-time" }],
+      [expect.objectContaining({ mode: "range" }), { mode: "all-time" }],
       "RUN",
       undefined,
       "distance",
-      [1609, 5000, 10000, 21097],
+      [400, 800, 1609, 3000, 5000, 10000, 21097, 42195],
       10,
     );
-    expect(screen.getByText("1mi")).toBeInTheDocument();
-    expect(screen.getByText("6:00")).toBeInTheDocument();
-    expect(screen.getByText(/\/mi$/)).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText("1mi"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText("6:00"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText(/\/mi$/),
+    ).toBeInTheDocument();
   });
 
   it("renders SWIM 6-distance span=2 grid and links View All to SWIM", () => {
@@ -310,12 +425,42 @@ describe("BestDistanceWidget", () => {
         {
           timeRange: {},
           values: {
-            "50": { timeSec: 40, paceSec: 80, activityId: "sw-50", activityTime: "2026-11-08T06:00:00.000Z" },
-            "100": { timeSec: 88, paceSec: 88, activityId: "sw-100", activityTime: "2026-11-10T06:00:00.000Z" },
-            "200": { timeSec: 185, paceSec: 93, activityId: "sw-200", activityTime: "2026-11-11T06:00:00.000Z" },
-            "400": { timeSec: 390, paceSec: 98, activityId: "sw-400", activityTime: "2026-11-12T06:00:00.000Z" },
-            "800": { timeSec: 820, paceSec: 103, activityId: "sw-800", activityTime: "2026-11-14T06:00:00.000Z" },
-            "1500": { timeSec: 1620, paceSec: 108, activityId: "sw-1500", activityTime: "2026-11-16T06:00:00.000Z" },
+            "50": {
+              timeSec: 40,
+              paceSec: 80,
+              activityId: "sw-50",
+              activityTime: "2026-11-08T06:00:00.000Z",
+            },
+            "100": {
+              timeSec: 88,
+              paceSec: 88,
+              activityId: "sw-100",
+              activityTime: "2026-11-10T06:00:00.000Z",
+            },
+            "200": {
+              timeSec: 185,
+              paceSec: 93,
+              activityId: "sw-200",
+              activityTime: "2026-11-11T06:00:00.000Z",
+            },
+            "400": {
+              timeSec: 390,
+              paceSec: 98,
+              activityId: "sw-400",
+              activityTime: "2026-11-12T06:00:00.000Z",
+            },
+            "800": {
+              timeSec: 820,
+              paceSec: 103,
+              activityId: "sw-800",
+              activityTime: "2026-11-14T06:00:00.000Z",
+            },
+            "1500": {
+              timeSec: 1620,
+              paceSec: 108,
+              activityId: "sw-1500",
+              activityTime: "2026-11-16T06:00:00.000Z",
+            },
           },
         },
       ],
@@ -329,9 +474,11 @@ describe("BestDistanceWidget", () => {
         <BestDistanceWidget title="游泳最佳距离" sportType="SWIM" span={2} />
       </NextIntlClientProvider>,
     );
+    expect(screen.queryByTestId("best-distance-grid")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "游泳最佳距离" }));
 
     expect(mocks.usePaceBestPerformance).toHaveBeenCalledWith(
-      [{ mode: "all-time" }],
+      [expect.objectContaining({ mode: "range" }), { mode: "all-time" }],
       "SWIM",
       undefined,
       "distance",
@@ -346,8 +493,14 @@ describe("BestDistanceWidget", () => {
       "grid-cols-2",
       "md:grid-cols-3",
     );
-    expect(screen.getByText("50m")).toBeInTheDocument();
-    expect(screen.getByText("1500m")).toBeInTheDocument();
-    expect(screen.getByText("27:00")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText("50m"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText("1500m"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("best-distance-grid")).getByText("27:00"),
+    ).toBeInTheDocument();
   });
 });

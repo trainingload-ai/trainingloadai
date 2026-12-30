@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { NextRequest } from "next/server";
-import { vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { shouldRewriteUnprefixedPath } from "./lib/unprefixed-locale-routing";
 import { REQUEST_PATH_HEADER } from "./lib/request-path-header";

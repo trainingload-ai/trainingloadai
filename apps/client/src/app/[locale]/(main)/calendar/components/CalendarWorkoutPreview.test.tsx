@@ -193,15 +193,19 @@ describe("calendar card density", () => {
       />,
     );
     const titleEl = container.querySelector("[data-calendar-workout-title]");
-    const badge = container.querySelector(
-      '[data-workout-origin="THIRD_PARTY"][data-workout-source-provider="intervals_icu"]',
-    );
-    expect(badge).toHaveAccessibleName(
-      "workoutOrigin.thirdPartyTooltipFromProvider",
+    const badge = screen.getByRole("img", {
+      name: "workoutOrigin.thirdPartyTooltipFromProvider",
+    });
+    expect(badge).toHaveAttribute("data-workout-origin", "THIRD_PARTY");
+    expect(badge).toHaveAttribute(
+      "data-workout-source-provider",
+      "intervals_icu",
     );
     expect(titleEl?.parentElement).not.toContainElement(badge);
-    expect(badge?.querySelector("svg")).toBeNull();
-    expect(badge?.querySelector('[data-provider-logo="intervals_icu"]')).toBeTruthy();
+    expect(badge.querySelector("svg")).toBeNull();
+    expect(
+      badge.querySelector('[data-provider-logo="intervals_icu"]'),
+    ).toBeTruthy();
     expect(container.querySelector(".cursor-grab")).toBeNull();
   });
 });

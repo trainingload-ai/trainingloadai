@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { ChartRetry } from "@/components/charts/ChartRetry";
+import { chartReadDenied } from "@/api/chart-read";
+import { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useTranslations } from "next-intl";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
@@ -15,10 +17,17 @@ import {
 } from "@/api/use-pace";
 import {
   ChartSkeleton,
-  SmoothChartFrame,
   useRetainedData,
 } from "@/components/charts/ChartSkeleton";
 import { cn } from "@/lib/utils";
+import { getMetricColor } from "@/lib/chart-data-utils";
+import { ChartTitle, HomeChartDialog } from "./HomeChartControls";
+import { PeriodTabs } from "./HomePeriodTrend";
+import { HomeComparisonPlaceholder, HomeComparisonPlot, HomeMetricValue } from "./HomeComparisonPlot";
+import {
+  buildSportZonesTimeRange,
+  type SportZonesRangeId,
+} from "./SportZonesWidget";
 import { convertPaceCurveSeconds } from "./DeepAnalyticsWidget";
 
 const ALL_TIME_RANGE: Time[] = [{ mode: "all-time" }];
@@ -196,6 +205,7 @@ export interface BestDistanceTileRecord {
   isCore: boolean;
   timeSec: number | null;
   formattedTime: string;
+  paceSec?: number;
   formattedPace: string | null;
   dateText: string | null;
   activityId: string | null;
@@ -213,11 +223,7 @@ export function extractBestDistanceRecords(
     const topList = row?.topValues?.[spec.key] ?? [];
     const singleVal = row?.values?.[spec.key];
     const efforts: BestDistanceEffort[] =
-      topList.length > 0
-        ? topList
-        : singleVal
-          ? [singleVal]
-          : [];
+      topList.length > 0 ? topList : singleVal ? [singleVal] : [];
     const raw = singleVal ?? topList[0];
 
     if (!raw || !Number.isFinite(raw.timeSec) || raw.timeSec <= 0) {
@@ -250,6 +256,7 @@ export function extractBestDistanceRecords(
       isCore: spec.isCore,
       timeSec: raw.timeSec,
       formattedTime: formatPrDuration(raw.timeSec),
+      paceSec: paceInfo?.paceSec,
       formattedPace: paceInfo
         ? `${formatPaceCompact(paceInfo.paceSec)}${paceInfo.unit}`
         : null,
@@ -290,12 +297,20 @@ export function BestDistanceWidget({
   span?: HomeWidgetSpan;
 }) {
   const t = useTranslations("V2HomePage.deepAnalytics");
-  const tError = useTranslations("ErrorBoundary");
   const { systemUnit } = useStore();
   const resolvedSport: SportType = sportType === "SWIM" ? "SWIM" : "RUN";
   const halfMarathonLabel = t("halfMarathonShort");
   const marathonLabel = t("marathonShort");
 
+  const copy = useTranslations("V2HomePage.overviewChart");
+  const [days, setDays] = useState<SportZonesRangeId>("30d");
+  const [detail, setDetail] = useState<SportZonesRangeId>();
+  const period = detail ?? days;
+  const today = dayjs().format("YYYY-MM-DD");
+  const ranges = useMemo(
+    () => [buildSportZonesTimeRange(period, today), ...ALL_TIME_RANGE],
+    [period, today],
+  );
   const specs = useMemo(
     () =>
       getBestDistanceSpecs(
@@ -303,14 +318,23 @@ export function BestDistanceWidget({
         systemUnit,
         halfMarathonLabel,
         marathonLabel,
-        span,
+        2,
       ),
-    [halfMarathonLabel, marathonLabel, resolvedSport, span, systemUnit],
+    [halfMarathonLabel, marathonLabel, resolvedSport, systemUnit],
   );
   const targets = useMemo(() => specs.map((s) => s.targetM), [specs]);
 
-  const { data, isLoading, isError, refetch } = usePaceBestPerformance(
-    ALL_TIME_RANGE,
+  const {
+    data,
+    isLoading,
+    isPlaceholderData,
+    isError,
+    error,
+    isPaused,
+    isFetching,
+    refetch,
+  } = usePaceBestPerformance(
+    ranges,
     resolvedSport,
     undefined,
     "distance",
@@ -334,160 +358,245 @@ export function BestDistanceWidget({
   );
   const hasAnyDisplayRecord = effectiveRecords.some((r) => r.timeSec != null);
 
-  const isInitialLoading = isLoading && !hasAnyDisplayRecord;
-  const isInitialError = isError && !hasAnyDisplayRecord;
+  const isInitialLoading = !isPaused && (isLoading || isPlaceholderData);
+  const isInitialError =
+    chartReadDenied(error) || ((isError || isPaused) && !hasAnyDisplayRecord);
   const isRefetching = isLoading && hasAnyDisplayRecord;
 
+  const options = [
+    { key: "7d" as const, label: t("range7d") },
+    { key: "14d" as const, label: t("range14d") },
+    { key: "30d" as const, label: t("range30d") },
+  ];
+  const allTime = extractBestDistanceRecords(
+    data?.slice(1),
+    specs,
+    resolvedSport,
+    systemUnit,
+  );
+  const points = effectiveRecords.flatMap((r, i) =>
+    r.paceSec
+      ? [
+          {
+            value: r.paceSec,
+            previous: allTime[i].paceSec,
+            label: r.label,
+            caption: [r.label, r.formattedTime, r.dateText]
+              .filter(Boolean)
+              .join(" · "),
+          },
+        ]
+      : [],
+  );
+  const fastest = points.reduce<(typeof points)[number] | undefined>(
+    (best, p) => (!best || p.value < best.value ? p : best),
+    undefined,
+  );
+  const unit = convertPaceCurveSeconds(1, resolvedSport, systemUnit).unit;
+  const plot = (
+    <HomeComparisonPlot
+      key={period}
+      bars
+      reverse
+      reference
+      points={points}
+      color={getMetricColor("speed")}
+      axis={formatPaceCompact}
+      primary={(v) => ({ value: formatPaceCompact(v), unit })}
+      previousLabel={copy("allHistory")}
+      format={(n) => formatPaceCompact(n) + " " + unit}
+      summary={
+        fastest && (
+          <>
+            <div>
+              <HomeMetricValue
+                value={fastest.value}
+                format={formatPaceCompact}
+                primary={(v) => ({ value: formatPaceCompact(v), unit })}
+              />
+              <div className="text-caption text-muted-foreground">
+                {fastest.caption}
+              </div>
+            </div>
+            {points.some((p) => p.previous != null) && (
+              <span className="text-caption text-muted-foreground">
+                ┄ {copy("allHistory")}
+              </span>
+            )}
+          </>
+        )
+      }
+    />
+  );
   const gridColsClass =
     span === 2
       ? visibleRecords.length === 6
         ? "grid-cols-2 md:grid-cols-3"
         : "grid-cols-2 md:grid-cols-4"
       : "grid-cols-2";
-
-  return (
-    <article
-      data-best-distance-span={String(span)}
-      className="@container flex h-full min-h-[220px] flex-col rounded-card bg-card p-3 shadow-card"
+  const viewAll = (
+    <Link
+      href={`/pace/best-distance?sport=${resolvedSport}`}
+      className="inline-flex shrink-0 items-center gap-1 rounded-control px-2 py-1 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <header className="flex items-center justify-between gap-2">
-        <h3 className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
-          {title}
-        </h3>
-        <Link
-          href={`/pace/best-distance?sport=${resolvedSport}`}
-          className="inline-flex shrink-0 items-center gap-1 rounded-control px-2 py-1 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span>{t("viewAll")}</span>
-          <HugeIcon
-            icon={ArrowRight01Icon}
-            className="size-3.5"
-            aria-hidden="true"
+      <span>{t("viewAll")}</span>
+      <HugeIcon
+        icon={ArrowRight01Icon}
+        className="size-3.5"
+        aria-hidden="true"
+      />
+    </Link>
+  );
+  const pending = isInitialLoading || isInitialError || !hasAnyDisplayRecord;
+  const frame = (expanded: boolean) => (
+    <div className="flex grow flex-col" aria-busy={isInitialLoading || isRefetching || undefined}>
+      {pending ? (
+        <HomeComparisonPlaceholder>
+          {isInitialLoading ? (
+            <ChartSkeleton className="absolute inset-0 w-full" variant="bar" barCount={specs.length} />
+          ) : isInitialError ? (
+          <ChartRetry
+            role="alert"
+            offline={isPaused}
+            retrying={isFetching}
+            onRetry={() => void refetch({ cancelRefetch: false })}
           />
-        </Link>
-      </header>
-
-      <div className="mt-3 flex min-h-0 flex-1 flex-col">
-        <SmoothChartFrame
-          isInitialLoading={isInitialLoading}
-          isRefetching={isRefetching}
-          isEmpty={
-            isInitialError ||
-            (!isLoading && !hasAnyRawRecord && !hasAnyDisplayRecord)
-          }
-          className="flex flex-1 flex-col"
-          skeleton={<ChartSkeleton variant="zones" rowCount={4} />}
-          empty={
-            isInitialError ? (
-              <div
-                role="alert"
-                className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2 text-xs text-muted-foreground"
-              >
-                <span>{tError("loadFailed")}</span>
-                <button
-                  type="button"
-                  onClick={() => void refetch()}
-                  className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
-                >
-                  {tError("retry")}
-                </button>
-              </div>
-            ) : (
-              <div className="flex h-full min-h-[180px] items-center justify-center text-xs text-muted-foreground">
-                {t("noPrRecords")}
-              </div>
-            )
-          }
+        ) : (
+          <div className="text-caption">
+            {t("noPrRecords")}
+          </div>
+        )}
+        </HomeComparisonPlaceholder>
+      ) : plot}
+      {expanded && (
+        <div
+          data-testid={pending ? undefined : "best-distance-grid"}
+          aria-hidden={pending || undefined}
+          className={cn(
+            "grid h-full flex-1 gap-2",
+            resolvedSport === "SWIM" && "max-pc:auto-rows-[minmax(7.5rem,auto)] max-pc:[&>*]:min-h-30",
+            gridColsClass,
+            span === 1 && "grid-rows-2",
+          )}
         >
-          <div
-            data-testid="best-distance-grid"
-            className={cn(
-              "grid h-full flex-1 gap-2",
-              gridColsClass,
-              span === 1 && "grid-rows-2",
-            )}
-          >
-            {visibleRecords.map((record) => {
-              const hasValue = record.timeSec != null;
-              const tileContent = (
-                <>
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="truncate text-caption font-medium text-muted-foreground">
-                      {record.label}
-                    </span>
-                    <div className="flex shrink-0 items-center gap-1">
-                      {record.trend ? (
-                        <span
-                          data-testid={`best-distance-trend-${record.key}`}
-                          data-trend-direction={record.trend.direction}
-                          className={cn(
-                            "inline-flex shrink-0 items-center rounded-badge px-2 py-0 text-caption font-medium tabular-nums",
-                            record.trend.direction === "improved"
-                              ? "bg-success-soft text-success"
-                              : "bg-destructive-soft text-destructive",
-                          )}
-                        >
-                          {record.trend.direction === "improved"
-                            ? t("prFasterDelta", {
-                                delta: record.trend.formattedDelta,
-                              })
-                            : t("prSlowerDelta", {
-                                delta: record.trend.formattedDelta,
-                              })}
-                        </span>
-                      ) : null}
-                      {record.activityId ? (
-                        <HugeIcon
-                          icon={ArrowRight01Icon}
-                          className="size-3.5 shrink-0 text-muted-foreground/60 transition-colors group-hover/pr:text-foreground"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                    </div>
+          {pending ? visibleRecords.map((record) => (
+            <div key={record.key} className="min-h-25 rounded-control bg-surface/50" />
+          )) : visibleRecords.map((record) => {
+            const hasValue = record.timeSec != null;
+            const tileContent = (
+              <>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate text-caption font-medium text-muted-foreground">
+                    {record.label}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {record.trend ? (
+                      <span
+                        data-testid={`best-distance-trend-${record.key}`}
+                        data-trend-direction={record.trend.direction}
+                        className={cn(
+                          "inline-flex shrink-0 items-center rounded-badge px-2 py-0 text-caption font-medium tabular-nums",
+                          record.trend.direction === "improved"
+                            ? "bg-success-soft text-success"
+                            : "bg-destructive-soft text-destructive",
+                        )}
+                      >
+                        {record.trend.direction === "improved"
+                          ? t("prFasterDelta", {
+                              delta: record.trend.formattedDelta,
+                            })
+                          : t("prSlowerDelta", {
+                              delta: record.trend.formattedDelta,
+                            })}
+                      </span>
+                    ) : null}
+                    {record.activityId ? (
+                      <HugeIcon
+                        icon={ArrowRight01Icon}
+                        className="size-3.5 shrink-0 text-muted-foreground/60 transition-colors group-hover/pr:text-foreground"
+                        aria-hidden="true"
+                      />
+                    ) : null}
                   </div>
-                  <div
-                    className={cn(
-                      "mt-2 text-title font-semibold tracking-tight tabular-nums",
-                      hasValue
-                        ? "text-foreground"
-                        : "text-muted-foreground/45",
-                    )}
-                  >
-                    {record.formattedTime}
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-caption tabular-nums text-muted-foreground">
-                    <span>{record.formattedPace ?? "—"}</span>
-                    {record.dateText ? <span>{record.dateText}</span> : null}
-                  </div>
-                </>
-              );
-
-              if (record.activityId) {
-                return (
-                  <Link
-                    key={record.key}
-                    href={`/activities/${record.activityId}`}
-                    data-testid={`best-distance-tile-${record.key}`}
-                    className="group/pr flex h-full min-w-0 flex-col justify-between rounded-control bg-surface/75 p-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {tileContent}
-                  </Link>
-                );
-              }
-
-              return (
+                </div>
                 <div
+                  className={cn(
+                    "mt-2 text-title font-semibold tracking-tight tabular-nums",
+                    hasValue ? "text-foreground" : "text-muted-foreground/45",
+                  )}
+                >
+                  {record.formattedTime}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-caption tabular-nums text-muted-foreground">
+                  <span>{record.formattedPace ?? "—"}</span>
+                  {record.dateText ? <span>{record.dateText}</span> : null}
+                </div>
+              </>
+            );
+
+            if (record.activityId) {
+              return (
+                <Link
                   key={record.key}
+                  href={`/activities/${record.activityId}`}
                   data-testid={`best-distance-tile-${record.key}`}
-                  className="flex h-full min-w-0 flex-col justify-between rounded-control bg-surface/55 p-3"
+                  className="group/pr flex h-full min-h-25 min-w-0 flex-col justify-between rounded-control bg-surface/75 p-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {tileContent}
-                </div>
+                </Link>
               );
-            })}
-          </div>
-        </SmoothChartFrame>
-      </div>
-    </article>
+            }
+
+            return (
+              <div
+                key={record.key}
+                data-testid={`best-distance-tile-${record.key}`}
+                className="flex h-full min-h-25 min-w-0 flex-col justify-between rounded-control bg-surface/55 p-3"
+              >
+                {tileContent}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+  return (
+    <>
+      <article
+        data-best-distance-span={String(span)}
+        className="flex h-full min-h-[288px] flex-col gap-3 rounded-card bg-card p-3 shadow-card"
+      >
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <ChartTitle title={title} onClick={() => setDetail(days)} />
+          <PeriodTabs<SportZonesRangeId>
+            value={days}
+            items={options}
+            onChange={setDays}
+          />
+        </header>
+        {frame(false)}
+      </article>
+      <HomeChartDialog
+        title={title}
+        open={!!detail}
+        onOpenChange={(open) => !open && setDetail(undefined)}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <PeriodTabs<SportZonesRangeId>
+            expanded
+            value={period}
+            onChange={setDetail}
+            items={[
+              ...options,
+              { key: "6m", label: copy("rangeSixMonths") },
+              { key: "1y", label: copy("rangeOneYear") },
+            ]}
+          />
+          {viewAll}
+        </div>
+        {frame(true)}
+      </HomeChartDialog>
+    </>
   );
 }

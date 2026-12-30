@@ -82,13 +82,16 @@ describe("resolvePrimaryZoneKey and PureZoneDistributionList", () => {
     expect(screen.getByText("02:51")).toBeVisible();
   });
 
-  it("renders the shared 3-band polarization strip when polarizationLabels are provided with >=3 zones", () => {
+  it("renders the supplied breakdown without interpreting the display order", () => {
     render(
       <PureZoneDistributionList
         mode="distribution"
         density="embedded"
         rows={baseRows}
+        intensity={{ low: 8187, mid: 1769, high: 171, basis: null }}
         polarizationLabels={{
+          estimated: "估算",
+          variable: "按活动阈值",
           title: "强度极化分布",
           low: "低强度",
           mid: "中强度",
@@ -105,8 +108,10 @@ describe("resolvePrimaryZoneKey and PureZoneDistributionList", () => {
 
     const strip = screen.getByTestId("zone-polarization-strip");
     expect(strip).toBeInTheDocument();
-    expect(strip).toHaveTextContent("低强度 Z1–Z2");
-    expect(strip).toHaveTextContent("中强度 Z3");
-    expect(strip).toHaveTextContent("高强度 Z4–Z5");
+    expect(strip).toHaveTextContent("按活动阈值");
+    expect(strip).toHaveTextContent("低强度81%");
+    expect(strip).toHaveTextContent("中强度17%");
+    expect(strip).toHaveTextContent("高强度2%");
+    expect(strip).not.toHaveTextContent("Z1");
   });
 });
