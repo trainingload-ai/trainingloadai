@@ -315,6 +315,23 @@ test("normalizes proxy variables into forkEnv with mandatory loopback NO_PROXY, 
     assert.equal("NODE_USE_ENV_PROXY" in onlyNoProxy.forkEnv, false);
     assert.deepEqual(onlyNoProxy.warnings, []);
 
+    // 3b. Wildcard NO_PROXY=* (standalone or in token list) preserves exact "*" without appending loopback hosts
+    for (const wildcardNoProxy of ["*", " * ", "corp.internal, *, other.local"]) {
+      const wildcardRes = resolveDesktopServerEnv({
+        userDataDir: join(dir, "empty-subdir"),
+        parentEnv: {
+          HTTP_PROXY: "http://proxy.internal:8080",
+          NO_PROXY: wildcardNoProxy,
+        },
+      });
+      assert.deepEqual(wildcardRes.forkEnv, {
+        HTTP_PROXY: "http://proxy.internal:8080",
+        NO_PROXY: "*",
+        NODE_USE_ENV_PROXY: "1",
+      });
+      assert.deepEqual(wildcardRes.warnings, []);
+    }
+
     // 4. Rejects malformed/unsupported proxy URLs with sanitized warnings that NEVER leak credentials
     const badProxyDir = mkdtempSync(join(tmpdir(), "tl-desktop-env-badproxy-"));
     try {

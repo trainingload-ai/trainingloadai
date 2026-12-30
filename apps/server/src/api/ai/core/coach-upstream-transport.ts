@@ -43,6 +43,9 @@ const COACH_TIMEOUT_ENV_KEYS = [
   'ALIYUN_STEP_TIMEOUT_MS',
   'OPENROUTER_STEP_TIMEOUT_MS',
   'AI_COACH_STREAM_IDLE_TIMEOUT_MS',
+  'DEEPSEEK_STREAM_IDLE_TIMEOUT_MS',
+  'ALIYUN_STREAM_IDLE_TIMEOUT_MS',
+  'OPENROUTER_STREAM_IDLE_TIMEOUT_MS',
   'OLLAMA_STREAM_IDLE_TIMEOUT_MS',
   'AI_COACH_TOTAL_TIMEOUT_MS',
   'REVIEW_MODEL_CALL_TIMEOUT_MS',
@@ -86,6 +89,22 @@ const logger = new Logger('CoachUpstreamTransport');
 const dispatcherCache = new Map<string, Dispatcher>();
 
 export function mergeMandatoryLoopbackNoProxy(rawNoProxy?: string): string {
+  if (typeof rawNoProxy === 'string') {
+    const trimmed = rawNoProxy.trim();
+    if (trimmed === '*') {
+      return '*';
+    }
+    if (trimmed) {
+      const tokens = trimmed
+        .split(/[,\s]+/)
+        .map((token) => token.trim())
+        .filter(Boolean);
+      if (tokens.includes('*')) {
+        return '*';
+      }
+    }
+  }
+
   const seen = new Set<string>();
   const result: string[] = [];
 
@@ -260,12 +279,38 @@ export function resolveCoachUpstreamTransportConfig(
 
   const httpProxy = httpResolved.httpValue ?? allResolved.httpValue;
   const httpsProxy = httpsResolved.httpValue ?? allResolved.httpValue;
+  const hasUnsupportedHttpsProxy =
+    httpsResolved.hasUnsupported && !httpsResolved.httpValue;
   const hasHttpProxy = Boolean(httpProxy || httpsProxy);
   const hasUnsupportedOnly =
     !hasHttpProxy &&
     (httpResolved.hasUnsupported ||
       httpsResolved.hasUnsupported ||
       allResolved.hasUnsupported);
+
+  // Never let EnvHttpProxyAgent silently fall back HTTPS traffic onto
+  // HTTP_PROXY when HTTPS_PROXY explicitly targets an unsupported scheme
+  // (e.g. socks5:// or socks5h://). Keep loopback targets direct.
+  if (hasUnsupportedHttpsProxy) {
+    if (isLoopbackBaseUrl(options.baseUrl)) {
+      return {
+        effectiveTimeoutMs,
+        headersTimeout: transportTimeoutMs,
+        bodyTimeout: transportTimeoutMs,
+        mode: 'direct',
+        proxyFingerprint: 'direct',
+        warnings,
+      };
+    }
+    return {
+      effectiveTimeoutMs,
+      headersTimeout: transportTimeoutMs,
+      bodyTimeout: transportTimeoutMs,
+      mode: 'fallback-native',
+      proxyFingerprint: 'fallback-native',
+      warnings,
+    };
+  }
 
   if (hasHttpProxy) {
     const noProxy = mergeMandatoryLoopbackNoProxy(resolveRawNoProxy(env));

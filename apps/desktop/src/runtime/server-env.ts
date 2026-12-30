@@ -269,6 +269,22 @@ export function validateDesktopNoProxyValue(raw: unknown): string | null {
 }
 
 export function mergeDesktopServerLoopbackNoProxy(rawNoProxy?: string): string {
+  if (typeof rawNoProxy === "string") {
+    const trimmed = rawNoProxy.trim();
+    if (trimmed === "*") {
+      return "*";
+    }
+    if (trimmed) {
+      const tokens = trimmed
+        .split(/[,\s]+/)
+        .map((token) => token.trim())
+        .filter(Boolean);
+      if (tokens.includes("*")) {
+        return "*";
+      }
+    }
+  }
+
   const seen = new Set<string>();
   const entries: string[] = [];
 

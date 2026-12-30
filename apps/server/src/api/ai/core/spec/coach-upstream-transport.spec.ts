@@ -71,7 +71,13 @@ describe('coach-upstream-transport (undici long-timeout & proxy-aware dispatcher
   it('activates custom undici Agent with headersTimeout/bodyTimeout when any AI timeout exceeds 240_000ms', async () => {
     const timeoutKeys = [
       'AI_COACH_STEP_TIMEOUT_MS',
+      'DEEPSEEK_STEP_TIMEOUT_MS',
+      'ALIYUN_STEP_TIMEOUT_MS',
+      'OPENROUTER_STEP_TIMEOUT_MS',
       'AI_COACH_STREAM_IDLE_TIMEOUT_MS',
+      'DEEPSEEK_STREAM_IDLE_TIMEOUT_MS',
+      'ALIYUN_STREAM_IDLE_TIMEOUT_MS',
+      'OPENROUTER_STREAM_IDLE_TIMEOUT_MS',
       'OLLAMA_STREAM_IDLE_TIMEOUT_MS',
       'AI_COACH_TOTAL_TIMEOUT_MS',
       'REVIEW_MODEL_CALL_TIMEOUT_MS',
@@ -333,6 +339,92 @@ describe('coach-upstream-transport (undici long-timeout & proxy-aware dispatcher
         'corp.local, LOCALHOST, 127.0.0.1, .internal',
       ),
     ).toBe('127.0.0.1,localhost,::1,[::1],corp.local,.internal');
+    // Preserve exact wildcard "*" without appending loopback hosts so undici
+    // honors wildcard proxy bypass semantics.
+    expect(mergeMandatoryLoopbackNoProxy('*')).toBe('*');
+    expect(mergeMandatoryLoopbackNoProxy(' * ')).toBe('*');
+    expect(mergeMandatoryLoopbackNoProxy('corp.local, *, other.local')).toBe(
+      '*',
+    );
+  });
+
+  it('activates custom long-timeout dispatcher for provider-specific stream idle and step timeout overrides', () => {
+    const deepseekIdlePlan = resolveCoachUpstreamTransportConfig({
+      env: {
+        DEPLOYMENT_MODE: 'self-host',
+        DEEPSEEK_STREAM_IDLE_TIMEOUT_MS: '400000',
+      },
+      provider: 'deepseek',
+      baseUrl: 'https://api.deepseek.com',
+    });
+    expect(deepseekIdlePlan?.headersTimeout).toBe(430_000);
+    expect(deepseekIdlePlan?.bodyTimeout).toBe(430_000);
+    expect(deepseekIdlePlan?.mode).toBe('direct');
+
+    const openrouterStepPlan = resolveCoachUpstreamTransportConfig({
+      env: {
+        DEPLOYMENT_MODE: 'self-host',
+        OPENROUTER_STEP_TIMEOUT_MS: '450000',
+      },
+      provider: 'openrouter',
+      baseUrl: 'https://openrouter.ai/api/v1',
+    });
+    expect(openrouterStepPlan?.headersTimeout).toBe(480_000);
+    expect(openrouterStepPlan?.bodyTimeout).toBe(480_000);
+    expect(openrouterStepPlan?.mode).toBe('direct');
+  });
+
+  it('falls back to native fetch instead of routing HTTPS through HTTP_PROXY when HTTPS_PROXY uses an unsupported scheme', () => {
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    const mixedEnv: NodeJS.ProcessEnv = {
+      AI_COACH_STEP_TIMEOUT_MS: '420000',
+      HTTPS_PROXY: 'socks5://alice:mixed-secret@127.0.0.1:1080',
+      HTTP_PROXY: 'http://bob:http-secret@127.0.0.1:8080',
+    };
+
+    const remotePlan = resolveCoachUpstreamTransportConfig({
+      env: mixedEnv,
+      provider: 'openai',
+      baseUrl: 'https://api.openai.com/v1',
+    });
+    expect(remotePlan?.mode).toBe('fallback-native');
+    expect(
+      resolveCoachUpstreamDispatcher({
+        env: mixedEnv,
+        provider: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+      }),
+    ).toBeUndefined();
+    expect(
+      createCoachUpstreamFetch({
+        env: mixedEnv,
+        provider: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+      }),
+    ).toBeUndefined();
+
+    // Loopback targets still use direct Agent even when HTTPS_PROXY is socks5://
+    const loopbackDispatcher = resolveCoachUpstreamDispatcher({
+      env: mixedEnv,
+      provider: 'ollama',
+      baseUrl: 'http://127.0.0.1:11434/v1',
+    });
+    expect(loopbackDispatcher).toBeInstanceOf(Agent);
+
+    const allWarnOutput = warnSpy.mock.calls
+      .map((args) => args.join(' '))
+      .join('\n');
+    expect(allWarnOutput).toContain('key=HTTPS_PROXY');
+    expect(allWarnOutput).toContain('reason=unsupported_proxy_scheme');
+    expect(allWarnOutput).not.toContain('alice');
+    expect(allWarnOutput).not.toContain('mixed-secret');
+    expect(allWarnOutput).not.toContain('bob');
+    expect(allWarnOutput).not.toContain('http-secret');
+    expect(allWarnOutput).not.toContain('127.0.0.1:1080');
+    expect(allWarnOutput).not.toContain('127.0.0.1:8080');
   });
 
   it('bypasses a configured HTTP proxy for loopback LLM endpoints via mandatory NO_PROXY', async () => {
