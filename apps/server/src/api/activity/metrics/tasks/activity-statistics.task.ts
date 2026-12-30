@@ -26,6 +26,7 @@ export class ActivityStatisticsTask implements MetricsTask {
         activityStatistics: computeActivityStatistics(
           records,
           ctx.inputs.sportType,
+          ctx.inputs.activity?.sportDefinitionCode,
         ),
       },
     };

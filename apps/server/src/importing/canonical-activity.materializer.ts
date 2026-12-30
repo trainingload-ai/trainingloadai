@@ -89,10 +89,19 @@ function resolveSanitizedCanonicalPayload(
 ): ResolvedCanonicalMaterialization {
   const rawRecords = payload.records ?? [];
   const sportType = payload.summary.sportType;
+  const sportDefinitionCode = payload.summary.subSportType ?? null;
   const baseAvgCadence =
-    normalizeSummaryCadence(payload.summary.avgCadence, sportType) ?? undefined;
+    normalizeSummaryCadence(
+      payload.summary.avgCadence,
+      sportType,
+      sportDefinitionCode,
+    ) ?? undefined;
   const baseMaxCadence =
-    normalizeSummaryCadence(payload.summary.maxCadence, sportType) ?? undefined;
+    normalizeSummaryCadence(
+      payload.summary.maxCadence,
+      sportType,
+      sportDefinitionCode,
+    ) ?? undefined;
 
   if (rawRecords.length === 0) {
     return {
@@ -231,6 +240,7 @@ function resolveSanitizedCanonicalPayload(
     const normCadence = normalizeRecordedCadenceSample(
       record.cadence,
       sportType,
+      sportDefinitionCode,
     );
     if (normCadence != null && normCadence > 0) {
       recordMaxCadence = Math.max(recordMaxCadence ?? normCadence, normCadence);
@@ -299,11 +309,17 @@ function resolveSanitizedCanonicalPayload(
     if (recordHrCount > 0) {
       nextSummary.avgHeartRate = Math.round(recordHrSum / recordHrCount);
       nextSummary.maxHeartRate = Math.round(recordMaxHr!);
+    } else if (hasHrCorrection) {
+      nextSummary.avgHeartRate = undefined;
+      nextSummary.maxHeartRate = undefined;
     }
     if (recordPowerCount > 0) {
       nextSummary.avgPower =
         Math.round((recordPowerSum / recordPowerCount) * 100) / 100;
       nextSummary.maxPower = Math.round(recordMaxPower! * 100) / 100;
+    } else if (hasPowerCorrection) {
+      nextSummary.avgPower = undefined;
+      nextSummary.maxPower = undefined;
     }
     if (recordCadenceCount > 0) {
       nextSummary.avgCadence =
@@ -327,12 +343,20 @@ function resolveSanitizedCanonicalPayload(
           lapStartMs != null && croppedEndMs >= lapStartMs
             ? Math.round((croppedEndMs - lapStartMs) / 1000)
             : lap.elapsedTime;
-        const clippedLapRecords =
+        const byLapIndex =
           typeof lap.index === 'number'
             ? sanitizedRecords.filter((r) => r.lapIndex === lap.index)
+            : [];
+        const clippedLapRecords =
+          byLapIndex.length > 0
+            ? byLapIndex
             : sanitizedRecords.filter((r) => {
                 const t = parseIsoMs(r.timestamp);
-                return t != null && (lapStartMs == null || t >= lapStartMs);
+                return (
+                  t != null &&
+                  (lapStartMs == null || t >= lapStartMs) &&
+                  t <= croppedEndMs
+                );
               });
         const lapFirstDist = clippedLapRecords.find(
           (r) => typeof r.distance === 'number' && Number.isFinite(r.distance),
@@ -353,6 +377,52 @@ function resolveSanitizedCanonicalPayload(
           typeof lap.timerTime === 'number' && clippedElapsed != null
             ? Math.min(lap.timerTime, clippedElapsed)
             : clippedElapsed;
+        let lapMaxSpeed: number | null = null;
+        let lapHrSum = 0;
+        let lapHrCount = 0;
+        let lapMaxHr: number | null = null;
+        let lapPowerSum = 0;
+        let lapPowerCount = 0;
+        let lapMaxPower: number | null = null;
+        let lapCadenceSum = 0;
+        let lapCadenceCount = 0;
+        let lapMaxCadence: number | null = null;
+        for (const rec of clippedLapRecords) {
+          if (
+            typeof rec.speed === 'number' &&
+            Number.isFinite(rec.speed) &&
+            rec.speed >= 0
+          ) {
+            lapMaxSpeed = Math.max(lapMaxSpeed ?? rec.speed, rec.speed);
+          }
+          if (isPlausibleHeartRateBpm(rec.heartRate)) {
+            lapHrSum += rec.heartRate;
+            lapHrCount += 1;
+            lapMaxHr = Math.max(lapMaxHr ?? rec.heartRate, rec.heartRate);
+          }
+          if (
+            typeof rec.power === 'number' &&
+            Number.isFinite(rec.power) &&
+            rec.power >= 0
+          ) {
+            lapPowerSum += rec.power;
+            lapPowerCount += 1;
+            lapMaxPower = Math.max(lapMaxPower ?? rec.power, rec.power);
+          }
+          const lapCadence = normalizeRecordedCadenceSample(
+            rec.cadence,
+            sportType,
+            sportDefinitionCode,
+          );
+          if (lapCadence != null && lapCadence > 0) {
+            lapCadenceSum += lapCadence;
+            lapCadenceCount += 1;
+            lapMaxCadence = Math.max(lapMaxCadence ?? lapCadence, lapCadence);
+          }
+        }
+        if (typeof lap.index === 'number' && lapMaxSpeed != null) {
+          lapMaxSpeeds.set(lap.index, lapMaxSpeed);
+        }
         retainedLaps.push({
           ...lap,
           endTime: new Date(croppedEndMs).toISOString(),
@@ -365,6 +435,26 @@ function resolveSanitizedCanonicalPayload(
               timerTime: clippedTimer,
               elapsedTime: clippedElapsed,
             }) ?? lap.avgSpeed,
+          ...(lapMaxSpeed != null ? { maxSpeed: lapMaxSpeed } : {}),
+          ...(lapHrCount > 0
+            ? {
+                avgHeartRate: Math.round(lapHrSum / lapHrCount),
+                maxHeartRate: Math.round(lapMaxHr!),
+              }
+            : {}),
+          ...(lapPowerCount > 0
+            ? {
+                avgPower: Math.round((lapPowerSum / lapPowerCount) * 100) / 100,
+                maxPower: Math.round(lapMaxPower! * 100) / 100,
+              }
+            : {}),
+          ...(lapCadenceCount > 0
+            ? {
+                avgCadence:
+                  Math.round((lapCadenceSum / lapCadenceCount) * 100) / 100,
+                maxCadence: Math.round(lapMaxCadence! * 100) / 100,
+              }
+            : {}),
         });
       } else {
         retainedLaps.push(lap);
@@ -406,11 +496,21 @@ function resolveSanitizedCanonicalPayload(
         elapsedTime: nextSummary.elapsedTime,
       }) ?? nextSummary.avgSpeed;
   }
-  if (hasHrCorrection && recordHrCount > 0 && recordMaxHr != null) {
-    nextSummary.maxHeartRate = Math.round(recordMaxHr);
+  if (hasHrCorrection) {
+    if (recordHrCount > 0 && recordMaxHr != null) {
+      nextSummary.maxHeartRate = Math.round(recordMaxHr);
+    } else {
+      nextSummary.maxHeartRate = undefined;
+      nextSummary.avgHeartRate = undefined;
+    }
   }
-  if (hasPowerCorrection && recordPowerCount > 0 && recordMaxPower != null) {
-    nextSummary.maxPower = Math.round(recordMaxPower * 100) / 100;
+  if (hasPowerCorrection) {
+    if (recordPowerCount > 0 && recordMaxPower != null) {
+      nextSummary.maxPower = Math.round(recordMaxPower * 100) / 100;
+    } else {
+      nextSummary.maxPower = undefined;
+      nextSummary.avgPower = undefined;
+    }
   }
 
   return {

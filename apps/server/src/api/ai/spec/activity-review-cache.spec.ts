@@ -23,7 +23,13 @@ async function setup() {
     avgCadence: 164,
     maxCadence: 184,
     metricDistributions: [
-      { metric: 'CADENCE', unit: 'spm', activeAverage: 164, average: 160, max: 184 },
+      {
+        metric: 'CADENCE',
+        unit: 'spm',
+        activeAverage: 164,
+        average: 160,
+        max: 184,
+      },
     ],
   };
   const read = jest.fn(async () => ({ avgValue: 82, maxValue: 92 }));
@@ -46,18 +52,22 @@ async function setup() {
   const prisma = {
     activity: { findFirst: jest.fn(async () => ({ id: 7 })) },
     activityAiReview: {
-      findFirst: jest.fn(async (_args: { where?: { language?: string } }) => row),
+      findFirst: jest.fn(
+        async (_args: { where?: { language?: string } }) => row,
+      ),
       update: jest.fn(async ({ data }: { data: { lockedAt: Date } }) => {
         lockedAt = data.lockedAt;
         onClaim();
         return { id: row.id, lockedAt, status: 'RUNNING' };
       }),
-      findUnique: jest.fn(async (): Promise<typeof row & { lockedAt?: Date }> => ({
-        ...row,
-        status: 'RUNNING',
-        trigger: 'MANUAL',
-        lockedAt,
-      })),
+      findUnique: jest.fn(
+        async (): Promise<typeof row & { lockedAt?: Date }> => ({
+          ...row,
+          status: 'RUNNING',
+          trigger: 'MANUAL',
+          lockedAt,
+        }),
+      ),
       updateMany,
     },
   };
@@ -198,7 +208,13 @@ describe('Activity review cache admission', () => {
       languageRepair: { reviewId: row.id, evidenceHash: row.evidenceHash },
     });
     activity.metricDistributions = [
-      { metric: 'CADENCE', unit: 'spm', activeAverage: 180, average: 178, max: 190 },
+      {
+        metric: 'CADENCE',
+        unit: 'spm',
+        activeAverage: 180,
+        average: 178,
+        max: 190,
+      },
     ];
     await expect(probe()).resolves.toEqual({ kind: 'USER_GENERATE' });
     expect(read).not.toHaveBeenCalled();
@@ -219,7 +235,13 @@ describe('Activity review cache admission', () => {
       if (change === 'replacement') row.id = 'replacement';
       else
         activity.metricDistributions = [
-          { metric: 'CADENCE', unit: 'spm', activeAverage: 180, average: 178, max: 190 },
+          {
+            metric: 'CADENCE',
+            unit: 'spm',
+            activeAverage: 180,
+            average: 178,
+            max: 190,
+          },
         ];
       await expect(firstValueFrom(admitted)).rejects.toThrow(
         'ACTIVITY_REVIEW_CHANGED',
@@ -253,13 +275,26 @@ describe('Activity review cache admission', () => {
   it.each(['platform', 'user'])(
     'restores history if changed evidence invalidates %s funding after the inline claim',
     async (funding) => {
-      const { service, row, activity, read, onClaim, updateMany } = await setup();
+      const { service, row, activity, read, onClaim, updateMany } =
+        await setup();
       row.content = '本次训练节奏稳定，后半程仍能保持相近的配速。';
       const baselineDist = [
-        { metric: 'CADENCE', unit: 'spm', activeAverage: 164, average: 160, max: 184 },
+        {
+          metric: 'CADENCE',
+          unit: 'spm',
+          activeAverage: 164,
+          average: 160,
+          max: 184,
+        },
       ];
       const changedDist = [
-        { metric: 'CADENCE', unit: 'spm', activeAverage: 180, average: 178, max: 190 },
+        {
+          metric: 'CADENCE',
+          unit: 'spm',
+          activeAverage: 180,
+          average: 178,
+          max: 190,
+        },
       ];
       if (funding === 'user') activity.metricDistributions = changedDist;
       onClaim.mockImplementationOnce(() => {
@@ -318,14 +353,12 @@ describe('Activity review cache admission', () => {
     });
 
     // Simulate first claim persisting the lease metadata, then crashing before recoverInlineRunFailure.
-    prisma.activityAiReview.update.mockImplementation(async ({
-      data,
-    }: {
-      data: { lockedAt: Date };
-    }) => {
-      Object.assign(row, data);
-      return { id: row.id, lockedAt: data.lockedAt, status: 'RUNNING' };
-    });
+    prisma.activityAiReview.update.mockImplementation(
+      async ({ data }: { data: { lockedAt: Date } }) => {
+        Object.assign(row, data);
+        return { id: row.id, lockedAt: data.lockedAt, status: 'RUNNING' };
+      },
+    );
 
     const firstClaim = await reviews.beginManualReview({
       activityId: row.activityId,
@@ -355,7 +388,9 @@ describe('Activity review cache admission', () => {
       operationId: 'repair-retry',
     }));
     Object.assign(service, { runBackgroundCoachTask: run });
-    prisma.activityAiReview.findUnique.mockImplementation(async () => ({ ...row }));
+    prisma.activityAiReview.findUnique.mockImplementation(async () => ({
+      ...row,
+    }));
     jest.spyOn(reviews, 'persistGeneratedReview').mockResolvedValue({
       outcome: 'SUCCEEDED',
       reviewId: row.id,
@@ -384,14 +419,12 @@ describe('Activity review cache admission', () => {
     Object.assign(reviews, {
       config: { get: () => 15 * 60_000 },
     });
-    prisma.activityAiReview.update.mockImplementation(async ({
-      data,
-    }: {
-      data: { lockedAt: Date };
-    }) => {
-      Object.assign(row, data);
-      return { id: row.id, lockedAt: data.lockedAt, status: 'RUNNING' };
-    });
+    prisma.activityAiReview.update.mockImplementation(
+      async ({ data }: { data: { lockedAt: Date } }) => {
+        Object.assign(row, data);
+        return { id: row.id, lockedAt: data.lockedAt, status: 'RUNNING' };
+      },
+    );
 
     await reviews.beginManualReview({
       activityId: row.activityId,
@@ -403,7 +436,13 @@ describe('Activity review cache admission', () => {
 
     // Persisted DB cadence evidence changed -> evidence hash no longer matches prior delivered snapshot.
     activity.metricDistributions = [
-      { metric: 'CADENCE', unit: 'spm', activeAverage: 190, average: 186, max: 204 },
+      {
+        metric: 'CADENCE',
+        unit: 'spm',
+        activeAverage: 190,
+        average: 186,
+        max: 204,
+      },
     ];
     await expect(probe()).resolves.toEqual({ kind: 'USER_GENERATE' });
     expect(read).not.toHaveBeenCalled();

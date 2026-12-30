@@ -95,7 +95,9 @@ type PersistedPriorSucceeded = {
   originalMetadata: Prisma.JsonValue | null;
 };
 
-function metadataAsObject(value: Prisma.JsonValue | null | undefined): Record<string, unknown> {
+function metadataAsObject(
+  value: Prisma.JsonValue | null | undefined,
+): Record<string, unknown> {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     return value as Record<string, unknown>;
   }
@@ -456,23 +458,23 @@ export class ActivityAiReviewService {
     const repair = args.languageRepair;
     const repairEligibleSucceeded = Boolean(
       existing &&
-        repair &&
-        existing.id === repair.reviewId &&
-        existing.status === 'SUCCEEDED' &&
-        usesCurrentContract(existing) &&
-        existing.evidenceHash === repair.evidenceHash &&
-        !readStoredCoachMarkdown(existing.content, language),
+      repair &&
+      existing.id === repair.reviewId &&
+      existing.status === 'SUCCEEDED' &&
+      usesCurrentContract(existing) &&
+      existing.evidenceHash === repair.evidenceHash &&
+      !readStoredCoachMarkdown(existing.content, language),
     );
     const repairEligibleExpiredLease = Boolean(
       existing &&
-        repair &&
-        persistedPrior &&
-        existing.id === repair.reviewId &&
-        !this.hasLiveManualLease(existing) &&
-        usesCurrentContractVersions(persistedPrior) &&
-        persistedPrior.evidenceHash === repair.evidenceHash &&
-        Boolean(readStoredCoachMarkdown(existing.content)) &&
-        !readStoredCoachMarkdown(existing.content, language),
+      repair &&
+      persistedPrior &&
+      existing.id === repair.reviewId &&
+      !this.hasLiveManualLease(existing) &&
+      usesCurrentContractVersions(persistedPrior) &&
+      persistedPrior.evidenceHash === repair.evidenceHash &&
+      Boolean(readStoredCoachMarkdown(existing.content)) &&
+      !readStoredCoachMarkdown(existing.content, language),
     );
     if (repair && !repairEligibleSucceeded && !repairEligibleExpiredLease) {
       throw new ConflictException('ACTIVITY_REVIEW_CHANGED');
@@ -977,9 +979,10 @@ export class ActivityAiReviewService {
       status,
       needsLanguageRepair,
       markdown,
-      summary: usable ? row?.summary ?? null : null,
-      verdict: usable ? row?.verdict ?? null : null,
-      evidenceHash: usable || needsLanguageRepair ? effectiveEvidenceHash : null,
+      summary: usable ? (row?.summary ?? null) : null,
+      verdict: usable ? (row?.verdict ?? null) : null,
+      evidenceHash:
+        usable || needsLanguageRepair ? effectiveEvidenceHash : null,
       updatedAt: usable && row?.updatedAt ? row.updatedAt.toISOString() : null,
     };
   }
@@ -1080,7 +1083,9 @@ export class ActivityAiReviewService {
         } as Prisma.InputJsonValue,
         content,
         verdict: publicRuntimeText(language, 'reviewDemoVerdict'),
-        summary: publicRuntimeText(language, 'reviewDemoSummary', { load: actualLoad }),
+        summary: publicRuntimeText(language, 'reviewDemoSummary', {
+          load: actualLoad,
+        }),
         provider: 'public-demo',
         model: 'curated-v1',
         attempts: 1,

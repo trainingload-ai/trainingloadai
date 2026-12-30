@@ -71,19 +71,43 @@ describe('buildUnifiedActivityAnalysisInput', () => {
     {
       sportType: SportType.RUN,
       saved: null,
-      metricDistributions: [{ metric: 'CADENCE', unit: 'spm', activeAverage: 164, average: 158, max: 184 }],
+      metricDistributions: [
+        {
+          metric: 'CADENCE',
+          unit: 'spm',
+          activeAverage: 164,
+          average: 158,
+          max: 184,
+        },
+      ],
       expected: { avg: 164, max: 184, unit: 'spm' },
     },
     {
       sportType: SportType.RUN,
       saved: 71,
-      metricDistributions: [{ metric: 'CADENCE', unit: 'spm', activeAverage: 164, average: 160, max: 185 }],
+      metricDistributions: [
+        {
+          metric: 'CADENCE',
+          unit: 'spm',
+          activeAverage: 164,
+          average: 160,
+          max: 185,
+        },
+      ],
       expected: { avg: 164, max: 185, unit: 'spm' },
     },
     {
       sportType: SportType.CYCLING,
       saved: null,
-      metricDistributions: [{ metric: 'CADENCE', unit: 'rpm', activeAverage: 82, average: 76, max: 92 }],
+      metricDistributions: [
+        {
+          metric: 'CADENCE',
+          unit: 'rpm',
+          activeAverage: 82,
+          average: 76,
+          max: 92,
+        },
+      ],
       expected: { avg: 82, max: 92, unit: 'rpm' },
     },
     {
@@ -94,17 +118,70 @@ describe('buildUnifiedActivityAnalysisInput', () => {
       expected: { avg: 162, unit: 'spm' },
     },
     {
+      // Persisted metricDistributions(CADENCE) in 100-129 spm (slow jog / brisk walk) must NEVER be double-multiplied
       sportType: SportType.RUN,
       saved: null,
-      metricDistributions: [{ metric: 'CADENCE', unit: 'spm', activeAverage: null, average: 0, max: 0 }],
+      metricDistributions: [
+        {
+          metric: 'CADENCE',
+          unit: 'spm',
+          activeAverage: 112,
+          average: 108,
+          max: 128,
+        },
+      ],
+      expected: { avg: 112, max: 128, unit: 'spm' },
+    },
+    {
+      // Legacy running maxCadence in 126..129 must never overflow > 250 or drop cadence.max
+      sportType: SportType.RUN,
+      saved: 81,
+      savedMax: 128,
+      metricDistributions: undefined,
+      expected: { avg: 162, max: 128, unit: 'spm' },
+    },
+    {
+      // Walking/hiking legacy cadence in 100..129 spm must never be doubled
+      sportType: SportType.RUN,
+      sportDefinitionCode: 'WALKING',
+      saved: 112,
+      savedMax: 126,
+      metricDistributions: undefined,
+      expected: { avg: 112, max: 126, unit: 'spm' },
+    },
+    {
+      sportType: SportType.RUN,
+      saved: null,
+      metricDistributions: [
+        {
+          metric: 'CADENCE',
+          unit: 'spm',
+          activeAverage: null,
+          average: 0,
+          max: 0,
+        },
+      ],
       expected: {},
     },
   ])(
     'reads cadence from Postgres metricDistributions / t_activity for $sportType (saved=$saved) without DuckDB reads',
-    async ({ sportType, saved, metricDistributions, expected }) => {
+    async ({
+      sportType,
+      sportDefinitionCode,
+      saved,
+      savedMax,
+      metricDistributions,
+      expected,
+    }) => {
       const readCadenceStats = jest.fn(async () => ({}));
       const input = await buildUnifiedActivityAnalysisInput(
-        { sportType, avgCadence: saved, metricDistributions } as never,
+        {
+          sportType,
+          sportDefinitionCode,
+          avgCadence: saved,
+          maxCadence: savedMax,
+          metricDistributions,
+        } as never,
         undefined,
         undefined,
         undefined,
@@ -193,7 +270,9 @@ describe('buildUnifiedActivityAnalysisInput', () => {
     expect(input.start_time).toBeUndefined();
     expect(input.temporal_context).toBeUndefined();
     expect(input.historical_load?.daily_load_last_7d).toBeUndefined();
-    expect(input.historical_load?.days_without_recorded_activity_last_14d).toBeUndefined();
+    expect(
+      input.historical_load?.days_without_recorded_activity_last_14d,
+    ).toBeUndefined();
   });
 
   it('uses PMC calendar keys and counts recorded activities even without a load score', async () => {
@@ -237,7 +316,9 @@ describe('buildUnifiedActivityAnalysisInput', () => {
       { listRange },
     );
     expect(partial.historical_load?.daily_load_last_7d).toBeUndefined();
-    expect(partial.historical_load?.days_without_recorded_activity_last_14d).toBeUndefined();
+    expect(
+      partial.historical_load?.days_without_recorded_activity_last_14d,
+    ).toBeUndefined();
 
     listRange.mockResolvedValueOnce([]);
     const unavailable = await buildUnifiedActivityAnalysisInput(

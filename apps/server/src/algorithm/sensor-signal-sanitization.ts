@@ -7,6 +7,15 @@ import { suppressIsolatedPowerSpikes } from './fitness-cp';
 export const MIN_PLAUSIBLE_HEART_RATE_BPM = 30;
 export const MAX_PLAUSIBLE_HEART_RATE_BPM = 240;
 export const MAX_PLAUSIBLE_CADENCE_VALUE = 250;
+export const SINGLE_FOOT_RUN_CADENCE_MIN = 65;
+export const SINGLE_FOOT_RUN_CADENCE_MAX_EXCLUSIVE = 125;
+
+const WALKING_OR_HIKING_SPORT_CODES = new Set([
+  'WALKING',
+  'HIKING',
+  'INDOOR_WALKING',
+  'TREADMILL_WALKING',
+]);
 
 const HR_MAX_SPIKE_RUN_SAMPLES = 2;
 const HR_MAX_SPIKE_RUN_SPAN_MS = 2_500;
@@ -23,6 +32,17 @@ const HR_BOUNDARY_MIN_RATE_BPM_PER_SEC = 15;
 const HR_MAX_FIXED_POINT_PASSES = 4;
 
 const DISTANCE_EPSILON_METERS = 1e-4;
+const DISTANCE_TELEPORT_PAUSE_GAP_SECONDS = 10;
+const DISTANCE_TELEPORT_MAX_INTERPOLATION_SECONDS = 2;
+
+export function isWalkingOrHikingSportCode(
+  sportDefinitionCode?: string | null,
+): boolean {
+  if (!sportDefinitionCode) return false;
+  return WALKING_OR_HIKING_SPORT_CODES.has(
+    sportDefinitionCode.trim().toUpperCase(),
+  );
+}
 
 export type TimestampedRecord = {
   tMs?: number;
@@ -153,186 +173,212 @@ export function sanitizeHeartRateSeries<T extends ActivityHeartRateRecord>(
     return flank;
   };
 
-  // Phase 1: Remove interior 1-2s spikes and cliff drops first (to fixed point)
-  // so interior spikes can never bias boundary flank medians.
-  for (let pass = 0; pass < HR_MAX_FIXED_POINT_PASSES; pass += 1) {
-    const validIndexes: number[] = [];
-    for (let i = 0; i < hrValues.length; i += 1) {
-      if (hrValues[i] != null) validIndexes.push(i);
-    }
-    if (validIndexes.length < 3) break;
+  // Outer bounded fixed-point loop coupling Phase 1 (interior spikes/cliffs)
+  // and Phase 2 (boundary lock-on artifacts). If Phase 2 clears a boundary
+  // glitch that was previously biasing an adjacent interior spike's flank
+  // median, the next outer iteration catches that interior spike in a single
+  // call, guaranteeing strict single-call idempotency.
+  for (
+    let outerPass = 0;
+    outerPass < HR_MAX_FIXED_POINT_PASSES;
+    outerPass += 1
+  ) {
+    let outerChanged = false;
 
-    const toBlank = new Set<number>();
-
-    for (let runLen = 1; runLen <= HR_MAX_SPIKE_RUN_SAMPLES; runLen += 1) {
-      for (let pos = 1; pos + runLen < validIndexes.length; pos += 1) {
-        const startRec = validIndexes[pos];
-        const endRec = validIndexes[pos + runLen - 1];
-        if (toBlank.has(startRec) || toBlank.has(endRec)) continue;
-
-        const runSpanMs = timestamps[endRec] - timestamps[startRec];
-        if (runSpanMs < 0 || runSpanMs > HR_MAX_SPIKE_RUN_SPAN_MS) continue;
-
-        const prevRec = validIndexes[pos - 1];
-        const nextRec = validIndexes[pos + runLen];
-        const dtPrevMs = timestamps[startRec] - timestamps[prevRec];
-        const dtNextMs = timestamps[nextRec] - timestamps[endRec];
-        if (
-          dtPrevMs <= 0 ||
-          dtNextMs <= 0 ||
-          dtPrevMs > HR_MAX_NEIGHBOR_GAP_MS ||
-          dtNextMs > HR_MAX_NEIGHBOR_GAP_MS
-        ) {
-          continue;
-        }
-
-        const runVals: number[] = [];
-        for (let k = 0; k < runLen; k += 1) {
-          runVals.push(hrValues[validIndexes[pos + k]]!);
-        }
-        const firstVal = runVals[0];
-        const lastVal = runVals[runVals.length - 1];
-
-        const prevVal = hrValues[prevRec]!;
-        const nextVal = hrValues[nextRec]!;
-        const leftFlank = collectFlankFrom(validIndexes, pos - 1, startRec, -1);
-        const rightFlank = collectFlankFrom(
-          validIndexes,
-          pos + runLen,
-          endRec,
-          1,
-        );
-        if (leftFlank.length === 0 || rightFlank.length === 0) continue;
-
-        const leftMed = median(leftFlank);
-        const rightMed = median(rightFlank);
-        const upperNeighbor = Math.max(prevVal, nextVal);
-        const upperFlank = Math.max(leftMed, rightMed);
-        const lowerNeighbor = Math.min(prevVal, nextVal);
-        const lowerFlank = Math.min(leftMed, rightMed);
-
-        const dtPrevSec = Math.max(dtPrevMs / 1_000, 0.5);
-        const dtNextSec = Math.max(dtNextMs / 1_000, 0.5);
-
-        const isUpwardSpike =
-          runVals.every(
-            (v) =>
-              v - upperNeighbor >= HR_MIN_SPIKE_DELTA_BPM &&
-              v - upperFlank >= HR_MIN_SPIKE_DELTA_BPM,
-          ) &&
-          (firstVal - prevVal) / dtPrevSec >=
-            HR_MIN_TRANSITION_RATE_BPM_PER_SEC &&
-          (lastVal - nextVal) / dtNextSec >= HR_MIN_TRANSITION_RATE_BPM_PER_SEC;
-
-        const isCliffDrop =
-          runVals.every(
-            (v) =>
-              lowerNeighbor - v >= HR_MIN_CLIFF_DROP_BPM &&
-              lowerFlank - v >= HR_MIN_CLIFF_DROP_BPM,
-          ) &&
-          (prevVal - firstVal) / dtPrevSec >=
-            HR_MIN_TRANSITION_RATE_BPM_PER_SEC &&
-          (nextVal - lastVal) / dtNextSec >= HR_MIN_TRANSITION_RATE_BPM_PER_SEC;
-
-        if (isUpwardSpike || isCliffDrop) {
-          for (let k = 0; k < runLen; k += 1) {
-            toBlank.add(validIndexes[pos + k]);
-          }
-        }
+    // Phase 1: Remove interior 1-2s spikes and cliff drops first (to fixed point)
+    // so interior spikes can never bias boundary flank medians.
+    for (let pass = 0; pass < HR_MAX_FIXED_POINT_PASSES; pass += 1) {
+      const validIndexes: number[] = [];
+      for (let i = 0; i < hrValues.length; i += 1) {
+        if (hrValues[i] != null) validIndexes.push(i);
       }
-    }
+      if (validIndexes.length < 3) break;
 
-    if (toBlank.size === 0) break;
-    for (const idx of toBlank) {
-      hrValues[idx] = null;
-      cleared.add(idx);
-    }
-  }
+      const toBlank = new Set<number>();
 
-  // Phase 2: Remove boundary 1-2s lock-on artifacts at the start or end of
-  // recording, requiring a clean flank of at least 3 samples.
-  for (let pass = 0; pass < HR_MAX_FIXED_POINT_PASSES; pass += 1) {
-    const validIndexes: number[] = [];
-    for (let i = 0; i < hrValues.length; i += 1) {
-      if (hrValues[i] != null) validIndexes.push(i);
-    }
-    if (validIndexes.length < HR_BOUNDARY_MIN_FLANK_SAMPLES + 1) break;
-
-    const toBlank = new Set<number>();
-
-    const checkBoundary = (side: 'start' | 'end') => {
       for (let runLen = 1; runLen <= HR_MAX_SPIKE_RUN_SAMPLES; runLen += 1) {
-        if (validIndexes.length < runLen + HR_BOUNDARY_MIN_FLANK_SAMPLES) {
-          continue;
-        }
-        const pos = side === 'start' ? 0 : validIndexes.length - runLen;
-        const startRec = validIndexes[pos];
-        const endRec = validIndexes[pos + runLen - 1];
-        if (toBlank.has(startRec) || toBlank.has(endRec)) continue;
+        for (let pos = 1; pos + runLen < validIndexes.length; pos += 1) {
+          const startRec = validIndexes[pos];
+          const endRec = validIndexes[pos + runLen - 1];
+          if (toBlank.has(startRec) || toBlank.has(endRec)) continue;
 
-        const runSpanMs = timestamps[endRec] - timestamps[startRec];
-        if (runSpanMs < 0 || runSpanMs > HR_MAX_SPIKE_RUN_SPAN_MS) continue;
+          const runSpanMs = timestamps[endRec] - timestamps[startRec];
+          if (runSpanMs < 0 || runSpanMs > HR_MAX_SPIKE_RUN_SPAN_MS) continue;
 
-        const flankPos = side === 'start' ? runLen : pos - 1;
-        const flankRec = validIndexes[flankPos];
-        const edgeRec = side === 'start' ? endRec : startRec;
-        const dtMs =
-          side === 'start'
-            ? timestamps[flankRec] - timestamps[edgeRec]
-            : timestamps[edgeRec] - timestamps[flankRec];
-        if (dtMs <= 0 || dtMs > HR_BOUNDARY_MAX_GAP_MS) continue;
-
-        const flank = collectFlankFrom(
-          validIndexes,
-          flankPos,
-          edgeRec,
-          side === 'start' ? 1 : -1,
-        );
-        if (flank.length < HR_BOUNDARY_MIN_FLANK_SAMPLES) continue;
-
-        const runVals: number[] = [];
-        for (let k = 0; k < runLen; k += 1) {
-          runVals.push(hrValues[validIndexes[pos + k]]!);
-        }
-        const flankNeighbor = hrValues[flankRec]!;
-        const flankMed = median(flank);
-        const edgeVal =
-          side === 'start' ? runVals[runVals.length - 1] : runVals[0];
-        const dtSec = Math.max(dtMs / 1_000, 0.5);
-
-        const isBoundarySpike =
-          runVals.every(
-            (v) =>
-              v - flankNeighbor >= HR_BOUNDARY_MIN_DELTA_BPM &&
-              v - flankMed >= HR_BOUNDARY_MIN_DELTA_BPM,
-          ) &&
-          (edgeVal - flankNeighbor) / dtSec >= HR_BOUNDARY_MIN_RATE_BPM_PER_SEC;
-
-        const isBoundaryDrop =
-          runVals.every(
-            (v) =>
-              flankNeighbor - v >= HR_BOUNDARY_MIN_DELTA_BPM &&
-              flankMed - v >= HR_BOUNDARY_MIN_DELTA_BPM,
-          ) &&
-          (flankNeighbor - edgeVal) / dtSec >= HR_BOUNDARY_MIN_RATE_BPM_PER_SEC;
-
-        if (isBoundarySpike || isBoundaryDrop) {
-          for (let k = 0; k < runLen; k += 1) {
-            toBlank.add(validIndexes[pos + k]);
+          const prevRec = validIndexes[pos - 1];
+          const nextRec = validIndexes[pos + runLen];
+          const dtPrevMs = timestamps[startRec] - timestamps[prevRec];
+          const dtNextMs = timestamps[nextRec] - timestamps[endRec];
+          if (
+            dtPrevMs <= 0 ||
+            dtNextMs <= 0 ||
+            dtPrevMs > HR_MAX_NEIGHBOR_GAP_MS ||
+            dtNextMs > HR_MAX_NEIGHBOR_GAP_MS
+          ) {
+            continue;
           }
-          break;
+
+          const runVals: number[] = [];
+          for (let k = 0; k < runLen; k += 1) {
+            runVals.push(hrValues[validIndexes[pos + k]]!);
+          }
+          const firstVal = runVals[0];
+          const lastVal = runVals[runVals.length - 1];
+
+          const prevVal = hrValues[prevRec]!;
+          const nextVal = hrValues[nextRec]!;
+          const leftFlank = collectFlankFrom(
+            validIndexes,
+            pos - 1,
+            startRec,
+            -1,
+          );
+          const rightFlank = collectFlankFrom(
+            validIndexes,
+            pos + runLen,
+            endRec,
+            1,
+          );
+          if (leftFlank.length === 0 || rightFlank.length === 0) continue;
+
+          const leftMed = median(leftFlank);
+          const rightMed = median(rightFlank);
+          const upperNeighbor = Math.max(prevVal, nextVal);
+          const upperFlank = Math.max(leftMed, rightMed);
+          const lowerNeighbor = Math.min(prevVal, nextVal);
+          const lowerFlank = Math.min(leftMed, rightMed);
+
+          const dtPrevSec = Math.max(dtPrevMs / 1_000, 0.5);
+          const dtNextSec = Math.max(dtNextMs / 1_000, 0.5);
+
+          const isUpwardSpike =
+            runVals.every(
+              (v) =>
+                v - upperNeighbor >= HR_MIN_SPIKE_DELTA_BPM &&
+                v - upperFlank >= HR_MIN_SPIKE_DELTA_BPM,
+            ) &&
+            (firstVal - prevVal) / dtPrevSec >=
+              HR_MIN_TRANSITION_RATE_BPM_PER_SEC &&
+            (lastVal - nextVal) / dtNextSec >=
+              HR_MIN_TRANSITION_RATE_BPM_PER_SEC;
+
+          const isCliffDrop =
+            runVals.every(
+              (v) =>
+                lowerNeighbor - v >= HR_MIN_CLIFF_DROP_BPM &&
+                lowerFlank - v >= HR_MIN_CLIFF_DROP_BPM,
+            ) &&
+            (prevVal - firstVal) / dtPrevSec >=
+              HR_MIN_TRANSITION_RATE_BPM_PER_SEC &&
+            (nextVal - lastVal) / dtNextSec >=
+              HR_MIN_TRANSITION_RATE_BPM_PER_SEC;
+
+          if (isUpwardSpike || isCliffDrop) {
+            for (let k = 0; k < runLen; k += 1) {
+              toBlank.add(validIndexes[pos + k]);
+            }
+          }
         }
       }
-    };
 
-    checkBoundary('start');
-    checkBoundary('end');
-
-    if (toBlank.size === 0) break;
-    for (const idx of toBlank) {
-      hrValues[idx] = null;
-      cleared.add(idx);
+      if (toBlank.size === 0) break;
+      outerChanged = true;
+      for (const idx of toBlank) {
+        hrValues[idx] = null;
+        cleared.add(idx);
+      }
     }
+
+    // Phase 2: Remove boundary 1-2s lock-on artifacts at the start or end of
+    // recording, requiring a clean flank of at least 3 samples.
+    for (let pass = 0; pass < HR_MAX_FIXED_POINT_PASSES; pass += 1) {
+      const validIndexes: number[] = [];
+      for (let i = 0; i < hrValues.length; i += 1) {
+        if (hrValues[i] != null) validIndexes.push(i);
+      }
+      if (validIndexes.length < HR_BOUNDARY_MIN_FLANK_SAMPLES + 1) break;
+
+      const toBlank = new Set<number>();
+
+      const checkBoundary = (side: 'start' | 'end') => {
+        for (let runLen = 1; runLen <= HR_MAX_SPIKE_RUN_SAMPLES; runLen += 1) {
+          if (validIndexes.length < runLen + HR_BOUNDARY_MIN_FLANK_SAMPLES) {
+            continue;
+          }
+          const pos = side === 'start' ? 0 : validIndexes.length - runLen;
+          const startRec = validIndexes[pos];
+          const endRec = validIndexes[pos + runLen - 1];
+          if (toBlank.has(startRec) || toBlank.has(endRec)) continue;
+
+          const runSpanMs = timestamps[endRec] - timestamps[startRec];
+          if (runSpanMs < 0 || runSpanMs > HR_MAX_SPIKE_RUN_SPAN_MS) continue;
+
+          const flankPos = side === 'start' ? runLen : pos - 1;
+          const flankRec = validIndexes[flankPos];
+          const edgeRec = side === 'start' ? endRec : startRec;
+          const dtMs =
+            side === 'start'
+              ? timestamps[flankRec] - timestamps[edgeRec]
+              : timestamps[edgeRec] - timestamps[flankRec];
+          if (dtMs <= 0 || dtMs > HR_BOUNDARY_MAX_GAP_MS) continue;
+
+          const flank = collectFlankFrom(
+            validIndexes,
+            flankPos,
+            edgeRec,
+            side === 'start' ? 1 : -1,
+          );
+          if (flank.length < HR_BOUNDARY_MIN_FLANK_SAMPLES) continue;
+
+          const runVals: number[] = [];
+          for (let k = 0; k < runLen; k += 1) {
+            runVals.push(hrValues[validIndexes[pos + k]]!);
+          }
+          const flankNeighbor = hrValues[flankRec]!;
+          const flankMed = median(flank);
+          const edgeVal =
+            side === 'start' ? runVals[runVals.length - 1] : runVals[0];
+          const dtSec = Math.max(dtMs / 1_000, 0.5);
+
+          const isBoundarySpike =
+            runVals.every(
+              (v) =>
+                v - flankNeighbor >= HR_BOUNDARY_MIN_DELTA_BPM &&
+                v - flankMed >= HR_BOUNDARY_MIN_DELTA_BPM,
+            ) &&
+            (edgeVal - flankNeighbor) / dtSec >=
+              HR_BOUNDARY_MIN_RATE_BPM_PER_SEC;
+
+          const isBoundaryDrop =
+            runVals.every(
+              (v) =>
+                flankNeighbor - v >= HR_BOUNDARY_MIN_DELTA_BPM &&
+                flankMed - v >= HR_BOUNDARY_MIN_DELTA_BPM,
+            ) &&
+            (flankNeighbor - edgeVal) / dtSec >=
+              HR_BOUNDARY_MIN_RATE_BPM_PER_SEC;
+
+          if (isBoundarySpike || isBoundaryDrop) {
+            for (let k = 0; k < runLen; k += 1) {
+              toBlank.add(validIndexes[pos + k]);
+            }
+            break;
+          }
+        }
+      };
+
+      checkBoundary('start');
+      checkBoundary('end');
+
+      if (toBlank.size === 0) break;
+      outerChanged = true;
+      for (const idx of toBlank) {
+        hrValues[idx] = null;
+        cleared.add(idx);
+      }
+    }
+
+    if (!outerChanged) break;
   }
 
   if (cleared.size === 0) return [...records];
@@ -520,11 +566,18 @@ export function sanitizeActivityRecordDistances<
       const maxAllowedDelta = maxSpeedMps * effectiveDt;
 
       if (delta > maxAllowedDelta + DISTANCE_EPSILON_METERS) {
+        // When a teleport occurs across a long pause (> 10s), do not synthesize
+        // running/cycling mileage over the entire pause duration; for active
+        // sampling gaps, cap interpolated step duration to <= 2s.
+        const clampedDtSec =
+          dtSec > 0 && dtSec <= DISTANCE_TELEPORT_PAUSE_GAP_SECONDS
+            ? Math.min(dtSec, DISTANCE_TELEPORT_MAX_INTERPOLATION_SECONDS)
+            : 0;
         const clampedDelta =
-          dtSec > 0
+          clampedDtSec > 0
             ? Math.min(
-                maxSpeedMps * dtSec,
-                estimateStepSpeed(prevIdx, i) * dtSec,
+                maxSpeedMps * clampedDtSec,
+                estimateStepSpeed(prevIdx, i) * clampedDtSec,
               )
             : 0;
         cleanDist = prevCleanDist + clampedDelta;
@@ -559,20 +612,33 @@ export function sanitizeActivityRecordDistances<
 /**
  * Normalizes a single recorded cadence sample into canonical sport units:
  * - Rejects non-finite, negative, or out-of-range (> 250, e.g. FIT sentinel 255).
- * - RUN: converts single-foot strides/min (< 130) to total steps/min (x2), while
- *   keeping already-doubled values (130..250 spm) and zero intact.
+ * - WALKING / HIKING: never doubled (already steps/min or non-running cadence).
+ * - RUN (non-walking/hiking): converts single-foot strides/min in [65, 125) to
+ *   total steps/min (x2), producing [130, 250) so:
+ *   1. Output never exceeds MAX_PLAUSIBLE_CADENCE_VALUE (250) and never overflows
+ *      on 126..129.
+ *   2. Output is >= 130 so the client detail normalizer (< 130 ? * 2 : v) never
+ *      double-multiplies normalized running cadence.
+ *   3. Strictly idempotent over all values in [0, 300]:
+ *      normalize(normalize(v)) === normalize(v).
  * - CYCLING / other sports: preserves revolutions/strokes per minute in [0, 250].
  */
 export function normalizeRecordedCadenceSample(
   value: unknown,
   sportType?: string | null,
+  sportDefinitionCode?: string | null,
 ): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     return null;
   }
   if (value > MAX_PLAUSIBLE_CADENCE_VALUE) return null;
   if (value === 0) return 0;
-  if (sportType === 'RUN' && value < 130) {
+  if (
+    sportType === 'RUN' &&
+    !isWalkingOrHikingSportCode(sportDefinitionCode) &&
+    value >= SINGLE_FOOT_RUN_CADENCE_MIN &&
+    value < SINGLE_FOOT_RUN_CADENCE_MAX_EXCLUSIVE
+  ) {
     return value * 2;
   }
   return value;
@@ -584,8 +650,13 @@ export function normalizeRecordedCadenceSample(
 export function normalizeSummaryCadence(
   value: unknown,
   sportType?: string | null,
+  sportDefinitionCode?: string | null,
 ): number | null {
-  const normalized = normalizeRecordedCadenceSample(value, sportType);
+  const normalized = normalizeRecordedCadenceSample(
+    value,
+    sportType,
+    sportDefinitionCode,
+  );
   if (normalized == null || normalized <= 0) return null;
   return Math.round(normalized * 100) / 100;
 }

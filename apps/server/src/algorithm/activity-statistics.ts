@@ -188,6 +188,7 @@ function averageOrNull(sum: number, seconds: number): number | null {
 export function computeActivityStatistics(
   records: ActivityStatisticsRecord[],
   sportType: $Enums.SportType,
+  sportDefinitionCode?: string | null,
 ): ActivityStatisticsResult {
   const ordered = [...records]
     .filter((record) => Number.isFinite(record.tMs))
@@ -252,7 +253,11 @@ export function computeActivityStatistics(
       source: 'RECORDED',
       unit: sportType === $Enums.SportType.RUN ? 'spm' : 'rpm',
       value: (record) =>
-        normalizeRecordedCadenceSample(record.cadence, sportType),
+        normalizeRecordedCadenceSample(
+          record.cadence,
+          sportType,
+          sportDefinitionCode,
+        ),
       activeMinimum: cadenceActiveMinimum,
       parameters: {
         cadenceConvention:
@@ -323,7 +328,11 @@ export function computeActivityStatistics(
       bucket.speedSum += speed * seconds;
       bucket.speedSeconds += seconds;
     }
-    const cadence = normalizeRecordedCadenceSample(current.cadence, sportType);
+    const cadence = normalizeRecordedCadenceSample(
+      current.cadence,
+      sportType,
+      sportDefinitionCode,
+    );
     if (cadence != null) {
       bucket.cadenceSum += cadence * seconds;
       bucket.cadenceSeconds += seconds;

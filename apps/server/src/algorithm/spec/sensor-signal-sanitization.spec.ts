@@ -143,6 +143,38 @@ describe('sanitizeHeartRateSeries', () => {
     expect(cleaned.map((r) => r.heartRate)).toEqual([120, 185, 130]);
     expect(sanitizeHeartRateSeries(cleaned)).toEqual(cleaned);
   });
+
+  it('converges in a single call when a boundary glitch is adjacent to an interior spike (leading and trailing)', () => {
+    const leading = [230, 140, 195, 140, 140, 140].map((heartRate, idx) => ({
+      ...atSecond(idx),
+      heartRate,
+    }));
+    const cleanedLeading = sanitizeHeartRateSeries(leading);
+    expect(cleanedLeading.map((r) => r.heartRate)).toEqual([
+      undefined,
+      140,
+      undefined,
+      140,
+      140,
+      140,
+    ]);
+    expect(sanitizeHeartRateSeries(cleanedLeading)).toEqual(cleanedLeading);
+
+    const trailing = [140, 140, 140, 195, 140, 230].map((heartRate, idx) => ({
+      ...atSecond(idx),
+      heartRate,
+    }));
+    const cleanedTrailing = sanitizeHeartRateSeries(trailing);
+    expect(cleanedTrailing.map((r) => r.heartRate)).toEqual([
+      140,
+      140,
+      140,
+      undefined,
+      140,
+      undefined,
+    ]);
+    expect(sanitizeHeartRateSeries(cleanedTrailing)).toEqual(cleanedTrailing);
+  });
 });
 
 describe('sanitizeActivityRecordPowers', () => {
@@ -287,16 +319,92 @@ describe('sanitizeActivityRecordDistances', () => {
       ),
     ).toEqual([0, 50, 100]);
   });
+
+  it('does not overestimate distance when a GPS teleport occurs across a long pause (dt=600s) while preserving normal pause movement', () => {
+    // 600s pause with a 10,000m GPS teleport (> 12 * 600 = 7,200m): must NOT
+    // synthesize 3 m/s * 600s = 1,800m of phantom mileage across the pause.
+    const pauseTeleport = [
+      { ...atSecond(0), distance: 1000, speed: 3 },
+      { ...atSecond(1), distance: 1003, speed: 3 },
+      { ...atSecond(601), distance: 11003, speed: 3 },
+      { ...atSecond(602), distance: 11006, speed: 3 },
+    ];
+    const cleanedTeleport = sanitizeActivityRecordDistances(
+      pauseTeleport,
+      'RUN',
+    );
+    expect(cleanedTeleport.map((r) => r.distance)).toEqual([
+      1000, 1003, 1003, 1006,
+    ]);
+    expect(sanitizeActivityRecordDistances(cleanedTeleport, 'RUN')).toEqual(
+      cleanedTeleport,
+    );
+
+    // Normal 600s pause where athlete walked 250m (<= 7,200m): untouched.
+    const normalPause = [
+      { ...atSecond(0), distance: 1000, speed: 3 },
+      { ...atSecond(1), distance: 1003, speed: 3 },
+      { ...atSecond(601), distance: 1253, speed: 3 },
+      { ...atSecond(602), distance: 1256, speed: 3 },
+    ];
+    const cleanedNormal = sanitizeActivityRecordDistances(normalPause, 'RUN');
+    expect(cleanedNormal.map((r) => r.distance)).toEqual([
+      1000, 1003, 1253, 1256,
+    ]);
+    expect(sanitizeActivityRecordDistances(cleanedNormal, 'RUN')).toEqual(
+      cleanedNormal,
+    );
+  });
 });
 
 describe('cadence normalization and unified sanitizer', () => {
-  it('normalizes single-foot running cadence without doubling already-spm values and rejects FIT 255 sentinel', () => {
+  it('normalizes single-foot running cadence without doubling already-spm values, avoids 126..129 overflow, excludes WALKING/HIKING, and is strictly idempotent over 0..300', () => {
     expect(normalizeRecordedCadenceSample(84, 'RUN')).toBe(168);
     expect(normalizeRecordedCadenceSample(172, 'RUN')).toBe(172);
     expect(normalizeRecordedCadenceSample(0, 'RUN')).toBe(0);
     expect(normalizeRecordedCadenceSample(255, 'RUN')).toBeNull();
     expect(normalizeRecordedCadenceSample(88, 'CYCLING')).toBe(88);
     expect(normalizeRecordedCadenceSample(255, 'CYCLING')).toBeNull();
+
+    // 125..129 boundary must never overflow > 250 or become null
+    for (const boundary of [125, 126, 127, 128, 129]) {
+      expect(normalizeRecordedCadenceSample(boundary, 'RUN')).toBe(boundary);
+      expect(normalizeSummaryCadence(boundary, 'RUN')).toBe(boundary);
+    }
+
+    // Walking / hiking 100..129 spm must never be doubled
+    for (const code of ['WALKING', 'HIKING'] as const) {
+      for (const spm of [100, 112, 124, 128]) {
+        expect(normalizeRecordedCadenceSample(spm, 'RUN', code)).toBe(spm);
+        expect(normalizeSummaryCadence(spm, 'RUN', code)).toBe(spm);
+      }
+    }
+
+    // Exhaustive 0..300 strict idempotency across all sport modes and [0, 250] output bound
+    for (let v = 0; v <= 300; v += 1) {
+      for (const [sport, code] of [
+        ['RUN', 'ROAD_RUNNING'],
+        ['RUN', 'WALKING'],
+        ['RUN', 'HIKING'],
+        ['CYCLING', 'ROAD_CYCLING'],
+      ] as const) {
+        const onceRec = normalizeRecordedCadenceSample(v, sport, code);
+        const twiceRec = normalizeRecordedCadenceSample(onceRec, sport, code);
+        expect(twiceRec).toBe(onceRec);
+        if (onceRec != null) {
+          expect(onceRec).toBeGreaterThanOrEqual(0);
+          expect(onceRec).toBeLessThanOrEqual(250);
+        }
+
+        const onceSum = normalizeSummaryCadence(v, sport, code);
+        const twiceSum = normalizeSummaryCadence(onceSum, sport, code);
+        expect(twiceSum).toBe(onceSum);
+        if (onceSum != null) {
+          expect(onceSum).toBeGreaterThan(0);
+          expect(onceSum).toBeLessThanOrEqual(250);
+        }
+      }
+    }
 
     expect(normalizeSummaryCadence(82, 'RUN')).toBe(164);
     expect(normalizeSummaryCadence(178, 'RUN')).toBe(178);
