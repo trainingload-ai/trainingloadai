@@ -146,6 +146,7 @@ export function isSelfHostModeEnabled(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const deploymentMode = env.DEPLOYMENT_MODE?.trim().toLowerCase() ?? '';
+  if (deploymentMode === 'cloud') return false;
   if (deploymentMode === 'self-host') return true;
   return isSelfHostModeValue(env.SELF_HOST_MODE);
 }

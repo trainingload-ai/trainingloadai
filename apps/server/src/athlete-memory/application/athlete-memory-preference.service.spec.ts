@@ -9,6 +9,7 @@ import {
 import { AthleteMemoryPreferenceService } from './athlete-memory-preference.service';
 
 const originalSelfHostMode = process.env.SELF_HOST_MODE;
+const originalDeploymentMode = process.env.DEPLOYMENT_MODE;
 
 describe('AthleteMemoryPreferenceService', () => {
   const findUnique = jest.fn<(...args: any[]) => Promise<any>>();
@@ -27,6 +28,7 @@ describe('AthleteMemoryPreferenceService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     delete process.env.SELF_HOST_MODE;
+    delete process.env.DEPLOYMENT_MODE;
     findUnique.mockResolvedValue(null);
     upsert.mockResolvedValue({});
     consent.getStatus.mockResolvedValue({ granted: true });
@@ -36,6 +38,8 @@ describe('AthleteMemoryPreferenceService', () => {
   afterEach(() => {
     if (originalSelfHostMode === undefined) delete process.env.SELF_HOST_MODE;
     else process.env.SELF_HOST_MODE = originalSelfHostMode;
+    if (originalDeploymentMode === undefined) delete process.env.DEPLOYMENT_MODE;
+    else process.env.DEPLOYMENT_MODE = originalDeploymentMode;
   });
 
   it('defaults the independent memory preference to enabled', async () => {

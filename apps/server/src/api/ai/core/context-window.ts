@@ -211,14 +211,22 @@ function inferContextWindowTokens(model: string): number {
     if (preset) return preset.contextWindowTokens;
   }
   if (normalized === String(process.env.AI_DEFAULT_MODEL ?? '').toLowerCase()) {
-    const configured = Number(process.env.AI_DEFAULT_MODEL_CONTEXT_TOKENS);
-    if (Number.isInteger(configured) && configured >= 16_000) return configured;
+    const configured = parsePositiveIntEnv(
+      process.env.AI_DEFAULT_MODEL_CONTEXT_TOKENS,
+      0,
+      { min: 16_000 },
+    );
+    if (configured > 0) return configured;
   }
   if (
     normalized === String(process.env.AI_REASONING_MODEL ?? '').toLowerCase()
   ) {
-    const configured = Number(process.env.AI_REASONING_MODEL_CONTEXT_TOKENS);
-    if (Number.isInteger(configured) && configured >= 16_000) return configured;
+    const configured = parsePositiveIntEnv(
+      process.env.AI_REASONING_MODEL_CONTEXT_TOKENS,
+      0,
+      { min: 16_000 },
+    );
+    if (configured > 0) return configured;
   }
   if (
     normalized.includes('gpt-6') ||

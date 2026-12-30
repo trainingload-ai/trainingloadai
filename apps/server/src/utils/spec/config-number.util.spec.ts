@@ -301,7 +301,7 @@ describe('config number util', () => {
           DEPLOYMENT_MODE: 'cloud',
           SELF_HOST_MODE: 'core-local',
         }),
-      ).toBe(true);
+      ).toBe(false);
     });
   });
 });

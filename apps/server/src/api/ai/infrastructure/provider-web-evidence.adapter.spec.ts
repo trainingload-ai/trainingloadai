@@ -10,7 +10,7 @@ describe('ProviderWebEvidenceAdapter capabilities', () => {
   });
 
   function adapter(env: NodeJS.ProcessEnv) {
-    process.env = { ...original, ...env };
+    process.env = { ...original, DEPLOYMENT_MODE: undefined, ...env };
     return new ProviderWebEvidenceAdapter(deepseek);
   }
 

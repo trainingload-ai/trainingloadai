@@ -1,7 +1,4 @@
-import {
-  isExplicitlyFalseEnvValue,
-  isSelfHostModeValue,
-} from '@/utils/config-number.util';
+import { isExplicitlyFalseEnvValue } from '@/utils/config-number.util';
 
 export type DeploymentEdition = 'self-host' | 'cloud';
 
@@ -25,7 +22,10 @@ export function assertDeploymentEdition(
     ) {
       env.SELF_HOST_MODE = 'core-local';
     }
-  } else if (isSelfHostModeValue(env.SELF_HOST_MODE)) {
+  } else if (
+    env.SELF_HOST_MODE?.trim() &&
+    !isExplicitlyFalseEnvValue(env.SELF_HOST_MODE)
+  ) {
     throw new Error('Cloud entrypoint cannot use SELF_HOST_MODE');
   }
 }

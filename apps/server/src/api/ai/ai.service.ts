@@ -1,5 +1,6 @@
 import {
   isSelfHostModeEnabled,
+  MAX_SAFE_TIMEOUT_MS,
   parsePositiveIntEnv,
 } from '@/utils/config-number.util';
 import { PlanCalendarDraftService } from '@/api/plan/application/plan-calendar-draft.service';
@@ -190,6 +191,16 @@ dayjs.extend(timezone);
 import * as crypto from 'crypto';
 const DEFAULT_AI_COACH_COMPRESS_TIMEOUT_MS = 6_000;
 const MAX_SAFE_COMPRESS_TIMER_TIMEOUT_MS = 2_147_483_647;
+const MAX_COACH_RECENT_TURNS = Math.floor(MAX_SAFE_TIMEOUT_MS / 2);
+
+export function resolveCoachRecentTurns(
+  raw = process.env.AI_COACH_RECENT_TURNS,
+): number {
+  return parsePositiveIntEnv(raw, 8, {
+    min: 1,
+    max: MAX_COACH_RECENT_TURNS,
+  });
+}
 
 export function resolveCoachCompressTimeoutMs(
   raw = process.env.AI_COACH_COMPRESS_TIMEOUT_MS,
@@ -554,10 +565,7 @@ export class AiService {
     userId: string,
     safeSid: string,
   ): Promise<{ summary: string; rows: StoredCoachMessageRow[]; questionRows: StoredCoachMessageRow[] }> {
-    const maxTurnPairs = parsePositiveIntEnv(
-      process.env.AI_COACH_RECENT_TURNS,
-      8,
-    );
+    const maxTurnPairs = resolveCoachRecentTurns();
     const take = maxTurnPairs * 2;
 
     const sessionRow = await this.prisma.aiCoachSession.findUnique({
@@ -967,10 +975,7 @@ export class AiService {
     sid: string;
     signal: AbortSignal;
   }) {
-    const maxRecent = parsePositiveIntEnv(
-      process.env.AI_COACH_RECENT_TURNS,
-      8,
-    );
+    const maxRecent = resolveCoachRecentTurns();
     const maxChars = parsePositiveIntEnv(
       process.env.AI_COACH_MAX_CHARS,
       12000,

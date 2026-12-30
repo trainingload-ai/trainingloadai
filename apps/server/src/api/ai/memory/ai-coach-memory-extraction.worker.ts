@@ -39,11 +39,28 @@ import {
 const json = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value));
 
+export function resolveMemoryExtractionLeaseMs(
+  raw = process.env.MEMORY_EXTRACTION_LEASE_MS,
+): number {
+  return parsePositiveIntEnv(raw, 120_000, {
+    min: 30_000,
+    max: 300_000,
+    outOfRange: 'clamp',
+  });
+}
+
+export function resolveMemoryExtractionMaxAttempts(
+  raw = process.env.MEMORY_EXTRACTION_MAX_ATTEMPTS,
+): number {
+  return parsePositiveIntEnv(raw, 5, {
+    min: 1,
+    max: 10,
+    outOfRange: 'clamp',
+  });
+}
+
 function leaseDurationMs() {
-  return Math.min(
-    300_000,
-    Math.max(30_000, Number(process.env.MEMORY_EXTRACTION_LEASE_MS) || 120_000),
-  );
+  return resolveMemoryExtractionLeaseMs();
 }
 
 function judgeText(value: string, maxChars: number) {
@@ -871,10 +888,7 @@ export class AiCoachMemoryExtractionWorker
     job: NonNullable<Awaited<ReturnType<typeof this.claim>>>,
     error: unknown,
   ) {
-    const maxAttempts = Math.min(
-      10,
-      Math.max(1, Number(process.env.MEMORY_EXTRACTION_MAX_ATTEMPTS) || 5),
-    );
+    const maxAttempts = resolveMemoryExtractionMaxAttempts();
     // Tenant/ownership failures cannot heal on retry and must not repeatedly
     // probe another user's identifiers. Model/network/validation failures keep
     // the normal bounded backoff path.

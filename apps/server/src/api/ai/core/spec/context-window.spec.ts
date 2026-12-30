@@ -207,4 +207,73 @@ describe('context-window', () => {
       expect(snapshot.shouldCompress).toBe(false);
     }
   });
+
+  it('rejects scientific notation, hex, negative, or out-of-range model context token overrides', () => {
+    const previous = {
+      AI_DEFAULT_MODEL: process.env.AI_DEFAULT_MODEL,
+      AI_DEFAULT_MODEL_CONTEXT_TOKENS:
+        process.env.AI_DEFAULT_MODEL_CONTEXT_TOKENS,
+      AI_REASONING_MODEL: process.env.AI_REASONING_MODEL,
+      AI_REASONING_MODEL_CONTEXT_TOKENS:
+        process.env.AI_REASONING_MODEL_CONTEXT_TOKENS,
+      AI_COACH_CONTEXT_WINDOW_TOKENS:
+        process.env.AI_COACH_CONTEXT_WINDOW_TOKENS,
+    };
+    try {
+      delete process.env.AI_COACH_CONTEXT_WINDOW_TOKENS;
+      process.env.AI_DEFAULT_MODEL = 'custom-default-model';
+      process.env.AI_REASONING_MODEL = 'custom-reasoning-model';
+
+      for (const invalid of [
+        '',
+        '   ',
+        '1e25',
+        '0x10000',
+        '15999',
+        '-32000',
+        'Infinity',
+        'NaN',
+        '2147483648',
+        '128000tokens',
+      ]) {
+        process.env.AI_DEFAULT_MODEL_CONTEXT_TOKENS = invalid;
+        process.env.AI_REASONING_MODEL_CONTEXT_TOKENS = invalid;
+
+        const defaultSnap = buildContextWindowSnapshot({
+          model: 'custom-default-model',
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        });
+        const reasoningSnap = buildContextWindowSnapshot({
+          model: 'custom-reasoning-model',
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        });
+        expect(defaultSnap.maxContextTokens).toBe(64_000);
+        expect(reasoningSnap.maxContextTokens).toBe(64_000);
+      }
+
+      process.env.AI_DEFAULT_MODEL_CONTEXT_TOKENS = '131072';
+      process.env.AI_REASONING_MODEL_CONTEXT_TOKENS = '262144';
+      expect(
+        buildContextWindowSnapshot({
+          model: 'custom-default-model',
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        }).maxContextTokens,
+      ).toBe(131_072);
+      expect(
+        buildContextWindowSnapshot({
+          model: 'custom-reasoning-model',
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        }).maxContextTokens,
+      ).toBe(262_144);
+    } finally {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
 });
