@@ -9,6 +9,7 @@ import {
   type SelfHostAiProvider,
 } from '@shared/self-host-ai-catalog';
 import { isSelfHostModeEnabled } from '@/utils/config-number.util';
+export { isLocalCoachModel } from './local-model-timeout.util';
 
 function getSiteUrl() {
   const raw =
@@ -442,25 +443,4 @@ export function createCoachLanguageModel(
     includeUsage: true,
   });
   return deepseek(model);
-}
-
-/**
- * Per-attempt request options for background review model calls (digest,
- * plan review judgment, adjustment composition). The SDK default is a 10 min
- * timeout per attempt; review calls must fail fast and fall back instead.
- */
-export function coachReviewRequestOptions(signal?: AbortSignal) {
-  const configured = Number(process.env.COACH_REVIEW_UPSTREAM_TIMEOUT_MS);
-  const timeout =
-    Number.isFinite(configured) && configured > 0
-      ? Math.min(120_000, Math.max(5_000, configured))
-      : 35_000;
-  return {
-    ...(signal ? { signal } : {}),
-    timeout,
-    // OpenAI SDK only retries connection errors, 408/409/429 and 5xx.
-    // Authentication, billing, and forbidden responses therefore fall through
-    // to the conservative fallback immediately.
-    maxRetries: 2,
-  };
 }

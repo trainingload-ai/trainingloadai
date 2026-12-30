@@ -7,6 +7,29 @@ import { stableJson } from '../core/ai-common.util';
 import { coachReplyLanguageInstruction } from '@shared/coach-reply-language';
 import { z } from 'zod';
 import { coachCalendarWeekPromptLines } from '../core/athlete-relative-day';
+import { isLocalCoachModel } from '../core/local-model-timeout.util';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
+
+const DEFAULT_COACH_EXPLAINER_TIMEOUT_MS = 30_000;
+const DEFAULT_LOCAL_COACH_EXPLAINER_TIMEOUT_MS = 180_000;
+const MIN_COACH_EXPLAINER_TIMEOUT_MS = 1_000;
+const MAX_COACH_EXPLAINER_TIMEOUT_MS = 3_600_000;
+
+export function resolveCoachExplainerTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const defaultTimeoutMs = isLocalCoachModel(undefined, undefined, env)
+    ? DEFAULT_LOCAL_COACH_EXPLAINER_TIMEOUT_MS
+    : DEFAULT_COACH_EXPLAINER_TIMEOUT_MS;
+  return parsePositiveIntEnv(
+    env.AI_COACH_EXPLAINER_TIMEOUT_MS,
+    defaultTimeoutMs,
+    {
+      min: MIN_COACH_EXPLAINER_TIMEOUT_MS,
+      max: MAX_COACH_EXPLAINER_TIMEOUT_MS,
+    },
+  );
+}
 
 const METHODOLOGY_TOOLS = ['docs.search', 'docs.get', 'fitness.methods'];
 const METRIC_EVIDENCE_TOOLS = [
@@ -95,7 +118,10 @@ export async function runCoachExplainer(args: {
       (tool.isReadOnly === undefined || tool.isReadOnly === true),
   );
   let explanation: z.infer<typeof explanationSchema> | undefined;
-  const signal = AbortSignal.any([ctx.signal, AbortSignal.timeout(30_000)]);
+  const signal = AbortSignal.any([
+    ctx.signal,
+    AbortSignal.timeout(resolveCoachExplainerTimeoutMs()),
+  ]);
   const stream = streamCoachAnswer({
     tools: [...tools, coachTaskSubmitResultTool],
     ctx: {

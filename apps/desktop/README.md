@@ -114,32 +114,44 @@ Apple submissions are recorded before waiting for a result, so failed or timed-o
 
 ## Local AI and timeout overrides
 
-Local Ollama models (`AI_PROVIDER=ollama`) and Self-host loopback or `host.docker.internal` `custom-openai-compatible` endpoints default to a `180000` ms (3-minute) AI Coach stream idle timeout so prompt prefill on consumer hardware works out of the box without relaxing remote cloud provider defaults.
+Local Ollama models (`AI_PROVIDER=ollama`) and Self-host local/LAN endpoints (loopback, `host.docker.internal`, RFC1918 private IPv4, private/link-local IPv6, and mDNS `.local` hosts) automatically use local-friendly defaults—including a `180000` ms AI Coach stream idle timeout, `300000` ms background review timeout, `180000` ms today suggestion / plan advice / explainer / competition-impact timeouts, and `60000` ms context compression timeout—so consumer hardware works out of the box without relaxing remote cloud provider defaults.
 
-To override AI timeout settings without modifying files inside the signed application bundle, create a plain `.env` file in the Desktop `userData` directory (next to `desktop-preferences.json`):
+To override AI timeout or runtime tuning settings without modifying files inside the signed application bundle, create a plain `.env` file in the Desktop `userData` directory (next to `desktop-preferences.json`):
 
 - macOS: `~/Library/Application Support/Trainingload.ai/.env`
 - Windows: `%APPDATA%\Trainingload.ai\.env`
 - Linux: `~/.config/Trainingload.ai/.env`
 - Source development or `--user-data-dir`: `<userData>/.env`
 
-Desktop resolves timeout overrides in three layers (highest priority first):
+Desktop isolates the bundled server from ancestor `.env` files on disk and resolves allowed overrides in three layers (highest priority first):
 
 1. Parent process environment (`process.env`)
 2. `userData/.env`
 3. Backend built-in defaults
 
-Only these seven timeout variables are accepted from either `process.env` or `userData/.env`:
+Only these 17 whitelisted variables are accepted from either `process.env` or `userData/.env`, each validated against exact backend bounds:
 
-- `AI_COACH_STREAM_IDLE_TIMEOUT_MS`
-- `AI_COACH_STEP_TIMEOUT_MS`
-- `AI_COACH_TOTAL_TIMEOUT_MS`
-- `AI_COACH_COMPRESS_TIMEOUT_MS`
-- `OLLAMA_STREAM_IDLE_TIMEOUT_MS`
-- `COACH_REVIEW_UPSTREAM_TIMEOUT_MS`
-- `REVIEW_MODEL_CALL_TIMEOUT_MS`
+- Timeout overrides (plain positive integer milliseconds):
+  - `AI_COACH_STREAM_IDLE_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_COACH_STEP_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_COACH_TOTAL_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_COACH_COMPRESS_TIMEOUT_MS` (`1000`–`3600000`)
+  - `OLLAMA_STREAM_IDLE_TIMEOUT_MS` (`1000`–`3600000`)
+  - `REVIEW_MODEL_CALL_TIMEOUT_MS` (`10000`–`3600000`)
+  - `AI_PLAN_EXECUTION_ADVICE_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_TODAY_SUGGESTION_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_COACH_EXPLAINER_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_COMPETITION_IMPACT_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_DOCS_FETCH_TIMEOUT_MS` (`1000`–`30000`)
+  - `DEEPSEEK_WEB_TOOL_TIMEOUT_MS` (`1000`–`120000`)
+  - `AI_WEB_TOOL_TIMEOUT_MS` (`1000`–`120000`)
+- Runtime tuning overrides:
+  - `AI_COACH_MAX_AGENT_STEPS` (integer `1`–`32`)
+  - `AI_COACH_REASONING_EFFORT` (`low` | `medium` | `high`)
+  - `LOG_FORMAT` (`pretty` | `json`)
+  - `TZ` (valid IANA timezone, e.g. `Asia/Shanghai`, `America/New_York`, `UTC`, `Etc/GMT-8`)
 
-Each value must be a plain positive integer in milliseconds between `1000` and `3600000` (1 second to 1 hour). Invalid or out-of-range values are ignored and fall back to the next layer. Non-whitelisted keys, symlinks, non-regular files, and `.env` files larger than 64 KiB are rejected safely without blocking startup, and values are never printed to logs. Whitelisted overrides are passed only to the local server child process—never to the client process—and cannot overwrite Desktop-managed runtime or security keys. Note that Node.js's built-in `fetch` (undici) enforces a default `300000` ms (5-minute) HTTP `headersTimeout`, so prefill pauses longer than 5 minutes before the local inference server sends response headers may still hit that transport ceiling.
+The retired `COACH_REVIEW_UPSTREAM_TIMEOUT_MS` key is no longer forwarded; if present, Desktop logs a sanitized deprecation warning pointing to `REVIEW_MODEL_CALL_TIMEOUT_MS` without blocking startup or printing any value. Invalid or out-of-range values are ignored and fall back to the next layer. Non-whitelisted keys, symlinks, non-regular files, and `.env` files larger than 64 KiB are rejected safely without blocking startup, and values are never printed to logs. Whitelisted overrides are passed only to the local server child process—never to the client process—and cannot overwrite Desktop-managed runtime or security keys. Note that Node.js's built-in `fetch` (undici) enforces a default `300000` ms (5-minute) HTTP `headersTimeout`, so prefill pauses longer than 5 minutes before the local inference server sends response headers may still hit that transport ceiling.
 
 ## Existing development-profile credentials
 

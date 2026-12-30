@@ -55,8 +55,7 @@ import {
   resolveCoachMaxOutputTokens,
   type CoachClientOptions,
 } from './coach-upstream.adapter';
-import { isSelfHostRuntimeEnabled } from '@/runtime-capabilities/runtime-capability.resolver';
-import { isLoopbackHost } from '@/self-host/self-host-local-access-policy';
+import { isLocalCoachModel } from './local-model-timeout.util';
 import {
   resolveAthleteClock,
   type CoachPromptClock,
@@ -484,38 +483,11 @@ const MAX_SAFE_TIMER_TIMEOUT_MS = 2_147_483_647;
 const DEFAULT_LOCAL_STREAM_IDLE_TIMEOUT_MS = 180_000;
 
 function parsePositiveTimeoutMs(raw: string | undefined): number | null {
-  const trimmed = String(raw ?? '').trim();
-  if (!trimmed) return null;
-  const parsed = Number(trimmed);
-  if (
-    !Number.isFinite(parsed) ||
-    parsed <= 0 ||
-    parsed > MAX_SAFE_TIMER_TIMEOUT_MS
-  ) {
-    return null;
-  }
-  return parsed;
-}
-
-function isLocalModelBaseUrl(baseUrl?: string | null): boolean {
-  const raw = String(baseUrl ?? '').trim();
-  if (!raw) return false;
-  let parsed: URL;
-  try {
-    parsed = new URL(raw);
-  } catch {
-    return false;
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return false;
-  }
-  const hostname = parsed.hostname
-    .trim()
-    .toLowerCase()
-    .replace(/^\[|\]$/g, '')
-    .replace(/\.$/, '');
-  if (!hostname) return false;
-  return isLoopbackHost(hostname) || hostname === 'host.docker.internal';
+  const parsed = parsePositiveIntEnv(raw, 0, {
+    min: 1,
+    max: MAX_SAFE_TIMER_TIMEOUT_MS,
+  });
+  return parsed > 0 ? parsed : null;
 }
 
 export function resolveStepTimeoutMs(
@@ -537,9 +509,13 @@ export function resolveStepTimeoutMs(
     );
   }
 
-  return (
-    parsePositiveTimeoutMs(process.env.OPENROUTER_STEP_TIMEOUT_MS) ?? 300_000
-  );
+  if (provider === 'openrouter') {
+    return (
+      parsePositiveTimeoutMs(process.env.OPENROUTER_STEP_TIMEOUT_MS) ?? 300_000
+    );
+  }
+
+  return 300_000;
 }
 
 export function resolveStreamIdleTimeoutMs(
@@ -553,13 +529,8 @@ export function resolveStreamIdleTimeoutMs(
 
   const effectiveBaseUrl =
     baseUrl === undefined ? getCoachUpstreamBaseUrl(provider) : baseUrl;
-  const isLocalModel =
-    provider === 'ollama' ||
-    (provider === 'custom-openai-compatible' &&
-      isSelfHostRuntimeEnabled(process.env) &&
-      isLocalModelBaseUrl(effectiveBaseUrl));
 
-  if (isLocalModel) {
+  if (isLocalCoachModel(provider, effectiveBaseUrl, process.env)) {
     return (
       parsePositiveTimeoutMs(process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS) ??
       DEFAULT_LOCAL_STREAM_IDLE_TIMEOUT_MS
@@ -580,10 +551,14 @@ export function resolveStreamIdleTimeoutMs(
     );
   }
 
-  return (
-    parsePositiveTimeoutMs(process.env.OPENROUTER_STREAM_IDLE_TIMEOUT_MS) ??
-    20_000
-  );
+  if (provider === 'openrouter') {
+    return (
+      parsePositiveTimeoutMs(process.env.OPENROUTER_STREAM_IDLE_TIMEOUT_MS) ??
+      20_000
+    );
+  }
+
+  return 20_000;
 }
 
 function isRateLimitError(err: unknown): boolean {

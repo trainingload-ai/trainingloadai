@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 290 |
+| Environment variables | 292 |
 | External URL literals | 244 |
 | Filesystem write sites | 231 |
-| Runtime variables missing from configuration docs | 224 |
+| Runtime variables missing from configuration docs | 226 |
 
 ## Undocumented runtime variables
 
@@ -56,6 +56,7 @@
 - `AI_COACH_CONTEXT_WINDOW_TOKENS` — apps
 - `AI_COACH_DEBUG_PLAN_DRAFT` — apps
 - `AI_COACH_DEBUG_TOOLS` — apps
+- `AI_COACH_EXPLAINER_TIMEOUT_MS` — apps
 - `AI_COACH_MAX_AGENT_STEPS` — apps
 - `AI_COACH_MAX_CHARS` — apps
 - `AI_COACH_MAX_OUTPUT_TOKENS` — apps
@@ -73,6 +74,7 @@
 - `AI_COACH_STREAM_IDLE_TIMEOUT_MS` — apps
 - `AI_COACH_TOTAL_TIMEOUT_MS` — apps
 - `AI_COMPETITION_IMPACT_MODEL` — apps
+- `AI_COMPETITION_IMPACT_TIMEOUT_MS` — apps
 - `AI_DEFAULT_MODEL_CONTEXT_TOKENS` — apps
 - `AI_DEFAULT_MODEL_PURPOSE` — apps
 - `AI_DOCS_BASE_URL` — apps
@@ -86,6 +88,7 @@
 - `AI_TODAY_SUGGESTION_TIMEOUT_MS` — apps
 - `AI_TODAY_WEATHER_ROLLOUT_PERCENT` — apps
 - `AI_WEB_SEARCH_ENABLED` — apps
+- `AI_WEB_TOOL_TIMEOUT_MS` — apps
 - `ALIYUN_STEP_TIMEOUT_MS` — apps
 - `ALIYUN_STREAM_IDLE_TIMEOUT_MS` — apps
 - `ANALYZE_RECOMPUTE_WINDOW_DAYS` — apps
@@ -103,7 +106,6 @@
 - `COACH_ASSESSMENT_PLAN_DECISION_ENABLED` — apps
 - `COACH_E2E` — apps
 - `COACH_REVIEW_RUNTIME_V4_ENABLED` — apps
-- `COACH_REVIEW_UPSTREAM_TIMEOUT_MS` — apps
 - `CORE_MIGRATION_DIALECT` — apps, packages
 - `DATABASE_DATABASE` — apps
 - `DATABASE_HOST` — apps

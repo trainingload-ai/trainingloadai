@@ -185,12 +185,15 @@ import {
   WEB_EVIDENCE_GATEWAY,
   type WebEvidenceGateway,
 } from './core/web-evidence.gateway';
+import { isLocalCoachModel } from './core/local-model-timeout.util';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
 import * as crypto from 'crypto';
 const DEFAULT_AI_COACH_COMPRESS_TIMEOUT_MS = 6_000;
-const MAX_SAFE_COMPRESS_TIMER_TIMEOUT_MS = 2_147_483_647;
+const DEFAULT_LOCAL_AI_COACH_COMPRESS_TIMEOUT_MS = 60_000;
+const MIN_AI_COACH_COMPRESS_TIMEOUT_MS = 1_000;
+const MAX_AI_COACH_COMPRESS_TIMEOUT_MS = 3_600_000;
 const MAX_COACH_RECENT_TURNS = Math.floor(MAX_SAFE_TIMEOUT_MS / 2);
 
 export function resolveCoachRecentTurns(
@@ -204,18 +207,15 @@ export function resolveCoachRecentTurns(
 
 export function resolveCoachCompressTimeoutMs(
   raw = process.env.AI_COACH_COMPRESS_TIMEOUT_MS,
+  env: NodeJS.ProcessEnv = process.env,
 ): number {
-  const trimmed = String(raw ?? '').trim();
-  if (!trimmed) return DEFAULT_AI_COACH_COMPRESS_TIMEOUT_MS;
-  const parsed = Number(trimmed);
-  if (
-    !Number.isFinite(parsed) ||
-    parsed <= 0 ||
-    parsed > MAX_SAFE_COMPRESS_TIMER_TIMEOUT_MS
-  ) {
-    return DEFAULT_AI_COACH_COMPRESS_TIMEOUT_MS;
-  }
-  return parsed;
+  const defaultTimeoutMs = isLocalCoachModel(undefined, undefined, env)
+    ? DEFAULT_LOCAL_AI_COACH_COMPRESS_TIMEOUT_MS
+    : DEFAULT_AI_COACH_COMPRESS_TIMEOUT_MS;
+  return parsePositiveIntEnv(raw, defaultTimeoutMs, {
+    min: MIN_AI_COACH_COMPRESS_TIMEOUT_MS,
+    max: MAX_AI_COACH_COMPRESS_TIMEOUT_MS,
+  });
 }
 
 function buildUserMessageBody(content: string): CoachUserMessageBody {

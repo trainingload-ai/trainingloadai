@@ -17,6 +17,38 @@ import {
 } from './core/ai-common.util';
 import type { SupportedAppLocale } from '@/utils/locale.util';
 import { parsePositiveIntEnv } from '@/utils/config-number.util';
+import { isLocalCoachModel } from './core/local-model-timeout.util';
+
+const DEFAULT_PLAN_EXECUTION_ADVICE_TIMEOUT_MS = 35_000;
+const DEFAULT_LOCAL_PLAN_EXECUTION_ADVICE_TIMEOUT_MS = 180_000;
+const MIN_PLAN_EXECUTION_ADVICE_TIMEOUT_MS = 1_000;
+const MAX_PLAN_EXECUTION_ADVICE_TIMEOUT_MS = 3_600_000;
+
+export function resolvePlanExecutionAdviceTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const explicitAdviceTimeoutMs = parsePositiveIntEnv(
+    env.AI_PLAN_EXECUTION_ADVICE_TIMEOUT_MS,
+    0,
+    {
+      min: MIN_PLAN_EXECUTION_ADVICE_TIMEOUT_MS,
+      max: MAX_PLAN_EXECUTION_ADVICE_TIMEOUT_MS,
+    },
+  );
+  if (explicitAdviceTimeoutMs > 0) return explicitAdviceTimeoutMs;
+  const fallbackTodayTimeoutMs = parsePositiveIntEnv(
+    env.AI_TODAY_SUGGESTION_TIMEOUT_MS,
+    0,
+    {
+      min: MIN_PLAN_EXECUTION_ADVICE_TIMEOUT_MS,
+      max: MAX_PLAN_EXECUTION_ADVICE_TIMEOUT_MS,
+    },
+  );
+  if (fallbackTodayTimeoutMs > 0) return fallbackTodayTimeoutMs;
+  return isLocalCoachModel(undefined, undefined, env)
+    ? DEFAULT_LOCAL_PLAN_EXECUTION_ADVICE_TIMEOUT_MS
+    : DEFAULT_PLAN_EXECUTION_ADVICE_TIMEOUT_MS;
+}
 import {
   FEATURE_ACCESS_POLICY,
   type FeatureAccessPolicy,
@@ -221,17 +253,7 @@ export class AiPlanExecutionAdviceService {
     }
 
     const abort = new AbortController();
-    const explicitAdviceTimeoutMs = parsePositiveIntEnv(
-      process.env.AI_PLAN_EXECUTION_ADVICE_TIMEOUT_MS,
-      0,
-    );
-    const timeoutMs =
-      explicitAdviceTimeoutMs > 0
-        ? explicitAdviceTimeoutMs
-        : parsePositiveIntEnv(
-            process.env.AI_TODAY_SUGGESTION_TIMEOUT_MS,
-            35_000,
-          );
+    const timeoutMs = resolvePlanExecutionAdviceTimeoutMs();
     const timer = setTimeout(
       () => abort.abort('plan_execution_advice_timeout'),
       timeoutMs,

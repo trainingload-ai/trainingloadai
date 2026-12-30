@@ -1,5 +1,6 @@
 import {
   MemoryJudgeService,
+  resolveMemoryJudgeTimeoutMs,
   type MemoryDocumentJudgeInput,
 } from './memory-judge.service';
 import { createCoachClient } from '../core/coach-upstream.adapter';
@@ -72,6 +73,9 @@ describe('athlete.md merge contract', () => {
       timing: [],
     });
     const request = create.mock.calls[0][0];
+    const requestOptions = create.mock.calls[0][1];
+    expect(requestOptions?.signal).toBeInstanceOf(AbortSignal);
+    expect(resolveMemoryJudgeTimeoutMs({})).toBe(110_000);
     expect(request.tool_choice.function.name).toBe('submit_memory_document');
     expect(JSON.parse(request.messages[1].content)).toMatchObject({
       document: input.document,

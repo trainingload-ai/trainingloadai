@@ -26,7 +26,10 @@ import {
   MemoryValidationError,
 } from '@/athlete-memory/domain/memory-time';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
-import { MemoryJudgeService } from './memory-judge.service';
+import {
+  MemoryJudgeService,
+  resolveMemoryExtractionLeaseMs,
+} from './memory-judge.service';
 import { getStoredCoachLegacyMessage } from '../core/coach-history-messages';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
 import {
@@ -39,15 +42,7 @@ import {
 const json = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value));
 
-export function resolveMemoryExtractionLeaseMs(
-  raw = process.env.MEMORY_EXTRACTION_LEASE_MS,
-): number {
-  return parsePositiveIntEnv(raw, 120_000, {
-    min: 30_000,
-    max: 300_000,
-    outOfRange: 'clamp',
-  });
-}
+export { resolveMemoryExtractionLeaseMs };
 
 export function resolveMemoryExtractionMaxAttempts(
   raw = process.env.MEMORY_EXTRACTION_MAX_ATTEMPTS,

@@ -147,11 +147,17 @@ describe('ReviewModelCallGuard', () => {
 });
 
 describe('review model call helpers', () => {
-  it('parses and clamps REVIEW_MODEL_CALL_TIMEOUT_MS', () => {
+  it('parses and clamps REVIEW_MODEL_CALL_TIMEOUT_MS aligned with Desktop bounds and local defaults', () => {
     expect(reviewModelCallTimeoutMs({})).toBe(120_000);
     expect(reviewModelCallTimeoutMs({ REVIEW_MODEL_CALL_TIMEOUT_MS: 'x' })).toBe(
       120_000,
     );
+    expect(
+      reviewModelCallTimeoutMs({ REVIEW_MODEL_CALL_TIMEOUT_MS: '1.5' }),
+    ).toBe(120_000);
+    expect(
+      reviewModelCallTimeoutMs({ REVIEW_MODEL_CALL_TIMEOUT_MS: '1e5' }),
+    ).toBe(120_000);
     expect(reviewModelCallTimeoutMs({ REVIEW_MODEL_CALL_TIMEOUT_MS: '1' })).toBe(
       10_000,
     );
@@ -159,8 +165,34 @@ describe('review model call helpers', () => {
       reviewModelCallTimeoutMs({ REVIEW_MODEL_CALL_TIMEOUT_MS: '45000' }),
     ).toBe(45_000);
     expect(
+      reviewModelCallTimeoutMs({ REVIEW_MODEL_CALL_TIMEOUT_MS: '1800000' }),
+    ).toBe(1_800_000);
+    expect(
       reviewModelCallTimeoutMs({ REVIEW_MODEL_CALL_TIMEOUT_MS: '99999999' }),
-    ).toBe(600_000);
+    ).toBe(3_600_000);
+
+    // Local models default to 300_000ms while Cloud keeps 120_000ms
+    expect(reviewModelCallTimeoutMs({ AI_PROVIDER: 'ollama' })).toBe(300_000);
+    expect(
+      reviewModelCallTimeoutMs({
+        SELF_HOST_MODE: 'core-local',
+        AI_PROVIDER: 'custom-openai-compatible',
+        AI_BASE_URL: 'http://192.168.1.50:11434/v1',
+      }),
+    ).toBe(300_000);
+    expect(
+      reviewModelCallTimeoutMs({
+        DEPLOYMENT_MODE: 'cloud',
+        AI_PROVIDER: 'ollama',
+      }),
+    ).toBe(120_000);
+    expect(
+      reviewModelCallTimeoutMs({
+        SELF_HOST_MODE: 'core-local',
+        AI_PROVIDER: 'custom-openai-compatible',
+        AI_BASE_URL: 'https://api.example.com/v1',
+      }),
+    ).toBe(120_000);
   });
 
   it('resolves the next hourly run at the top of the next UTC hour', () => {

@@ -12,6 +12,26 @@ import {
   type MemoryDocumentUpdate,
 } from '@/athlete-memory/domain/memory-document';
 import { MemoryValidationError } from '@/athlete-memory/domain/memory-time';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
+
+export function resolveMemoryExtractionLeaseMs(
+  raw = process.env.MEMORY_EXTRACTION_LEASE_MS,
+): number {
+  return parsePositiveIntEnv(raw, 120_000, {
+    min: 30_000,
+    max: 300_000,
+    outOfRange: 'clamp',
+  });
+}
+
+export function resolveMemoryJudgeTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const leaseMs = resolveMemoryExtractionLeaseMs(
+    env.MEMORY_EXTRACTION_LEASE_MS,
+  );
+  return Math.max(10_000, leaseMs - 10_000);
+}
 
 export type MemoryDocumentJudgeInput = {
   document: MemoryDocumentContent;
@@ -47,10 +67,11 @@ export class MemoryJudgeService {
     const model =
       String(process.env.MEMORY_JUDGE_MODEL ?? '').trim() ||
       getCoachModel({ thinking: false });
-    const response = await client.chat.completions.create({
-      model,
-      temperature: 0,
-      messages: [
+    const response = await client.chat.completions.create(
+      {
+        model,
+        temperature: 0,
+        messages: [
         { role: 'system', content: SYSTEM },
         {
           role: 'user',
@@ -156,7 +177,11 @@ export class MemoryJudgeService {
         function: { name: 'submit_memory_document' },
       },
       ...buildThinkingRequestExtras({ provider, thinking: false }),
-    });
+      },
+      {
+        signal: AbortSignal.timeout(resolveMemoryJudgeTimeoutMs()),
+      },
+    );
     const call = response.choices[0]?.message.tool_calls?.[0];
     if (
       !call ||

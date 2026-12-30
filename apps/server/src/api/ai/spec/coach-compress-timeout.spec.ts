@@ -11,8 +11,28 @@ describe('AI_COACH_COMPRESS_TIMEOUT_MS timeout guard', () => {
     expect(resolveCoachCompressTimeoutMs('Infinity')).toBe(6_000);
     expect(resolveCoachCompressTimeoutMs('0')).toBe(6_000);
     expect(resolveCoachCompressTimeoutMs('-500')).toBe(6_000);
+    expect(resolveCoachCompressTimeoutMs('999')).toBe(6_000);
+    expect(resolveCoachCompressTimeoutMs('3600001')).toBe(6_000);
     expect(resolveCoachCompressTimeoutMs('9999999999999')).toBe(6_000);
     expect(resolveCoachCompressTimeoutMs('15000')).toBe(15_000);
+
+    // Local models default to 60_000ms while Cloud remains 6_000ms
+    expect(resolveCoachCompressTimeoutMs(undefined, { AI_PROVIDER: 'ollama' })).toBe(
+      60_000,
+    );
+    expect(
+      resolveCoachCompressTimeoutMs(undefined, {
+        SELF_HOST_MODE: 'core-local',
+        AI_PROVIDER: 'custom-openai-compatible',
+        AI_BASE_URL: 'http://192.168.1.50:11434/v1',
+      }),
+    ).toBe(60_000);
+    expect(
+      resolveCoachCompressTimeoutMs(undefined, {
+        DEPLOYMENT_MODE: 'cloud',
+        AI_PROVIDER: 'ollama',
+      }),
+    ).toBe(6_000);
   });
 
   it('does not abort compression after 1ms when AI_COACH_COMPRESS_TIMEOUT_MS is invalid', async () => {

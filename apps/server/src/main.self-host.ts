@@ -1,16 +1,6 @@
-import * as dotenv from 'dotenv';
-import { existsSync } from 'fs';
-import { join } from 'path';
+import { loadSelfHostDotEnvFiles } from './bootstrap/desktop-runtime-env';
 
-const envPaths = [
-  join(process.cwd(), '.env'),
-  join(process.cwd(), '../../.env'),
-  join(__dirname, '../../../.env'),
-  join(__dirname, '../../../../../../.env'),
-];
-for (const envPath of envPaths) {
-  if (existsSync(envPath)) dotenv.config({ path: envPath, quiet: true });
-}
+loadSelfHostDotEnvFiles({ moduleDir: __dirname });
 
 import {
   installBootstrapLoggerOverride,

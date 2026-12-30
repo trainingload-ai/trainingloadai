@@ -46,6 +46,7 @@ import {
 import {
   TodayGenerationLeaseLost,
   TodaySuggestionGenerationService,
+  resolveTodaySuggestionTimeoutMs,
   type TodayGenerationLease,
 } from './today-suggestion-generation.service';
 import { TodaySuggestionGuidanceLifecycle } from './today-suggestion-guidance.service';
@@ -1232,7 +1233,10 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
 
     let attempt: TodaySuggestionAttempt | undefined;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort('timeout'), 60_000);
+    const timeout = setTimeout(
+      () => controller.abort('timeout'),
+      resolveTodaySuggestionTimeoutMs(),
+    );
     let run: Awaited<ReturnType<TodaySuggestionAgentService['run']>>;
     try {
       run = await this.agent.run({

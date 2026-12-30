@@ -1,5 +1,7 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
+import { isLocalCoachModel } from '@/api/ai/core/local-model-timeout.util';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 
 export function isReviewConsentRequiredError(error: unknown): boolean {
   if (!(error instanceof HttpException)) return false;
@@ -16,8 +18,9 @@ export function isReviewConsentRequiredError(error: unknown): boolean {
 export const REVIEW_MODEL_MAX_CONSECUTIVE_FAILURES = 3;
 
 const REVIEW_MODEL_CALL_TIMEOUT_MS_DEFAULT = 120_000;
+const REVIEW_MODEL_CALL_TIMEOUT_MS_LOCAL_DEFAULT = 300_000;
 const REVIEW_MODEL_CALL_TIMEOUT_MS_MIN = 10_000;
-const REVIEW_MODEL_CALL_TIMEOUT_MS_MAX = 600_000;
+const REVIEW_MODEL_CALL_TIMEOUT_MS_MAX = 3_600_000;
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
@@ -28,13 +31,17 @@ const HOUR_MS = 60 * 60 * 1000;
 export function reviewModelCallTimeoutMs(
   env: Record<string, string | undefined> = process.env,
 ): number {
-  const configured = Number(env.REVIEW_MODEL_CALL_TIMEOUT_MS);
-  if (!Number.isFinite(configured) || configured <= 0) {
-    return REVIEW_MODEL_CALL_TIMEOUT_MS_DEFAULT;
-  }
-  return Math.min(
-    REVIEW_MODEL_CALL_TIMEOUT_MS_MAX,
-    Math.max(REVIEW_MODEL_CALL_TIMEOUT_MS_MIN, Math.floor(configured)),
+  const defaultTimeoutMs = isLocalCoachModel(undefined, undefined, env)
+    ? REVIEW_MODEL_CALL_TIMEOUT_MS_LOCAL_DEFAULT
+    : REVIEW_MODEL_CALL_TIMEOUT_MS_DEFAULT;
+  return parsePositiveIntEnv(
+    env.REVIEW_MODEL_CALL_TIMEOUT_MS,
+    defaultTimeoutMs,
+    {
+      min: REVIEW_MODEL_CALL_TIMEOUT_MS_MIN,
+      max: REVIEW_MODEL_CALL_TIMEOUT_MS_MAX,
+      outOfRange: 'clamp',
+    },
   );
 }
 
