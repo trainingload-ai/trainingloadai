@@ -376,8 +376,10 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
     jest.useFakeTimers();
     const savedGlobal = process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
     const savedOllama = process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS;
+    const savedDeploymentMode = process.env.DEPLOYMENT_MODE;
     delete process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
     delete process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS;
+    delete process.env.DEPLOYMENT_MODE;
     try {
       const ollamaIdleTimeoutMs = resolveStreamIdleTimeoutMs('ollama');
       const onTimeout = jest.fn();
@@ -441,6 +443,11 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
         delete process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS;
       } else {
         process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS = savedOllama;
+      }
+      if (savedDeploymentMode === undefined) {
+        delete process.env.DEPLOYMENT_MODE;
+      } else {
+        process.env.DEPLOYMENT_MODE = savedDeploymentMode;
       }
       jest.useRealTimers();
     }
