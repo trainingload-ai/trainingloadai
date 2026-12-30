@@ -176,9 +176,14 @@ export type ImportItemJobStatusExtra = {
   completedAt?: Date | null;
   lastError?: string | null;
   lastErrorCode?: string | null;
+  outcome?: string | null;
+  analysisRequired?: boolean;
   availableAt?: Date;
   attempts?: number;
   startedAt?: Date | null;
 };
 export const IMPORT_ACTIVITY_START_IN_FUTURE =
   'IMPORT_ACTIVITY_START_IN_FUTURE';
+export const IMPORT_ACTIVITY_START_IN_FUTURE_MESSAGE =
+  'Activity start time is more than 24 hours ahead';
+export const MAX_FUTURE_ACTIVITY_START_MS = 24 * 60 * 60_000;

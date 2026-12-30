@@ -262,3 +262,153 @@ describe('ImportingJobRepository.refreshBatchProgress', () => {
     expect(postProcessUpsert).not.toHaveBeenCalled();
   });
 });
+
+describe('ImportingJobRepository.rejectFutureActivities', () => {
+  it('refreshes userPostProcessJob.summary and safely soft-deletes only non-READY orphan activities', async () => {
+    const cutoff = new Date('2026-12-30T15:18:10.000Z');
+    const itemFindFirst = jest.fn<AsyncFn>(async () => ({ id: 'item-future' }));
+    const itemFindMany = jest.fn<AsyncFn>(async () => [
+      {
+        id: 'item-future',
+        sourceObjectId: 'source-future',
+        activity: { id: 501 },
+      },
+    ]);
+    const itemUpdateMany = jest.fn<AsyncFn>(async () => ({ count: 1 }));
+    const itemCount = jest.fn<AsyncFn>(async () => 0);
+    const activityUpdateMany = jest
+      .fn<AsyncFn>()
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 1 });
+    const postProcessUpdate = jest.fn<AsyncFn>(async () => ({}));
+    const queryRaw = jest
+      .fn<AsyncFn>()
+      .mockResolvedValueOnce([]) // lockFitnessUser
+      .mockResolvedValueOnce([{ id: 'batch-1' }]) // lockBatch
+      .mockResolvedValueOnce([
+        {
+          id: 'post-1',
+          summary: {
+            batchStatus: 'COMPLETED',
+            totalCount: 1,
+            successCount: 1,
+            failedCount: 0,
+            skippedCount: 0,
+            correctnessReplayActivityCount: 1,
+          },
+        },
+      ]);
+
+    const tx = {
+      $queryRaw: queryRaw,
+      importItemJob: {
+        findFirst: itemFindFirst,
+        findMany: itemFindMany,
+        updateMany: itemUpdateMany,
+        count: itemCount,
+      },
+      activity: {
+        updateMany: activityUpdateMany,
+      },
+      userPostProcessJob: {
+        update: postProcessUpdate,
+      },
+    };
+    const prisma = {
+      ...tx,
+      $transaction: jest.fn(
+        async (work: (client: unknown) => Promise<unknown>) => work(tx),
+      ),
+    };
+    const moduleRef = await Test.createTestingModule({
+      imports: [ImportingJobModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .compile();
+    const repository = moduleRef.get(ImportingJobRepository);
+    jest.spyOn(repository, 'refreshBatchProgress').mockResolvedValue({
+      id: 'batch-1',
+      status: 'FAILED',
+      totalCount: 1,
+      successCount: 0,
+      failedCount: 1,
+      skippedCount: 0,
+    } as never);
+
+    const result = await repository.rejectFutureActivities({
+      jobId: 'post-1',
+      batchJobId: 'batch-1',
+      userId: 'user-1',
+      lockToken: 'lease-1',
+      cutoff,
+    });
+
+    expect(result).toEqual({
+      rejectedItemCount: 1,
+      failedActivityCount: 1,
+      softDeletedActivityCount: 1,
+    });
+    expect(itemUpdateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['item-future'] }, status: 'DONE' },
+      data: {
+        status: 'DEAD',
+        outcome: 'REJECTED',
+        lastErrorCode: 'IMPORT_ACTIVITY_START_IN_FUTURE',
+        lastError: 'Activity start time is more than 24 hours ahead',
+      },
+    });
+    expect(activityUpdateMany).toHaveBeenNthCalledWith(1, {
+      where: {
+        userId: 'user-1',
+        startTime: { gt: cutoff },
+        id: { in: [501] },
+        processingStatus: { not: 'READY' },
+        readyAt: null,
+      },
+      data: expect.objectContaining({
+        processingStatus: 'FAILED',
+        readyAt: null,
+      }),
+    });
+    expect(activityUpdateMany).toHaveBeenNthCalledWith(2, {
+      where: {
+        userId: 'user-1',
+        startTime: { gt: cutoff },
+        id: { in: [501] },
+        state: 1,
+        processingStatus: { not: 'READY' },
+        readyAt: null,
+        importItemJobs: {
+          none: {
+            id: { notIn: ['item-future'] },
+            status: { notIn: ['DEAD', 'SKIPPED'] },
+          },
+        },
+        activitySources: {
+          none: {
+            isActive: true,
+            OR: [
+              { sourceObjectId: null },
+              { sourceObjectId: { notIn: ['source-future'] } },
+            ],
+          },
+        },
+      },
+      data: { state: 0 },
+    });
+    expect(postProcessUpdate).toHaveBeenCalledWith({
+      where: { id: 'post-1' },
+      data: {
+        summary: {
+          batchStatus: 'FAILED',
+          totalCount: 1,
+          successCount: 0,
+          failedCount: 1,
+          skippedCount: 0,
+          correctnessReplayActivityCount: 0,
+        },
+      },
+    });
+  });
+});

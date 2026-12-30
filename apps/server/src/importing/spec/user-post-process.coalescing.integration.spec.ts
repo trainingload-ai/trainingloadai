@@ -254,13 +254,15 @@ describe('durable user post-process coalescing', () => {
       jobs,
       {} as never,
     );
+    const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
     Object.assign(service, {
       runBatchThirdPartyExports,
-      logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() },
+      logger,
     });
     return {
       service,
       worker: service as unknown as Scheduler,
+      logger,
       replay,
       notifications,
       runBatchThirdPartyExports,
@@ -646,7 +648,7 @@ describe('durable user post-process coalescing', () => {
           nextCheckpoint: null,
         };
       });
-    const { worker } = scheduler(replay);
+    const { worker, logger } = scheduler(replay);
     const clock = jest.spyOn(Date, 'now').mockReturnValue(now.getTime());
     try {
       const [first] = await worker.claimBatch(1);
@@ -668,13 +670,31 @@ describe('durable user post-process coalescing', () => {
           where: {
             activityId: invalid,
             status: 'DEAD',
+            outcome: 'REJECTED',
             lastErrorCode: 'IMPORT_ACTIVITY_START_IN_FUTURE',
           },
         }),
       ).toBe(2);
       expect(
         await db.activity.findUnique({ where: { id: invalid } }),
-      ).toMatchObject({ processingStatus: 'FAILED' });
+      ).toMatchObject({ processingStatus: 'FAILED', state: 0, readyAt: null });
+      expect(
+        await db.userPostProcessJob.findUnique({ where: { id: row.post!.id } }),
+      ).toMatchObject({
+        summary: expect.objectContaining({
+          batchStatus: 'PARTIAL_FAILED',
+          totalCount: 5,
+          successCount: 3,
+          failedCount: 2,
+          skippedCount: 0,
+        }),
+      });
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('IMPORT_ACTIVITY_START_IN_FUTURE'),
+      );
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('"rejectedItemCount":2'),
+      );
 
       clock.mockReturnValue(now.getTime() + 1_000);
       const [second] = await worker.claimBatch(1);
@@ -719,6 +739,107 @@ describe('durable user post-process coalescing', () => {
         (await batches.getBatchItems(row.batch.id, 'athlete-a')).items[3],
       ).toMatchObject({
         lastError: 'common.error.import_activity_start_in_future',
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('preserves READY activities and activities with other active sources when post-process rejects future items', async () => {
+    const now = new Date('2026-01-15T12:00:00.000Z');
+    const future = at(now, 48 * 3_600_000);
+    const row = await seed({ createdAt: at(new Date(), -30_000), from: now });
+
+    const readyActivity = await db.activity.create({
+      data: {
+        userId: 'athlete-a',
+        hashId: 'future-ready-activity',
+        sportType: 'RUN',
+        startTime: future,
+        state: 1,
+        processingStatus: 'READY',
+        readyAt: now,
+      },
+    });
+    const sharedSourceActivity = await db.activity.create({
+      data: {
+        userId: 'athlete-a',
+        hashId: 'future-shared-source-activity',
+        sportType: 'RUN',
+        startTime: future,
+        state: 1,
+        processingStatus: 'ANALYZING',
+        readyAt: null,
+      },
+    });
+    const otherSource = await db.importSourceObject.create({
+      data: {
+        userId: 'athlete-a',
+        sourceKind: 'FILE',
+        sourceUid: 'other-active-source',
+      },
+    });
+    await db.activitySource.create({
+      data: {
+        activityId: sharedSourceActivity.id,
+        userId: 'athlete-a',
+        sourceObjectId: otherSource.id,
+        sourceKind: 'FILE',
+        sourceUid: otherSource.sourceUid,
+        isActive: true,
+      },
+    });
+
+    await db.importItemJob.createMany({
+      data: [
+        {
+          batchJobId: row.batch.id,
+          userId: 'athlete-a',
+          sourceObjectId: row.item.sourceObjectId,
+          sourceKind: 'FILE',
+          sourceUid: 'ready-future-item',
+          activityId: readyActivity.id,
+          position: 1,
+          status: 'DONE',
+        },
+        {
+          batchJobId: row.batch.id,
+          userId: 'athlete-a',
+          sourceObjectId: row.item.sourceObjectId,
+          sourceKind: 'FILE',
+          sourceUid: 'shared-future-item',
+          activityId: sharedSourceActivity.id,
+          position: 2,
+          status: 'DONE',
+        },
+      ],
+    });
+    await db.importBatchJob.update({
+      where: { id: row.batch.id },
+      data: { totalCount: 3, successCount: 3 },
+    });
+
+    const { worker } = scheduler();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now.getTime());
+    try {
+      const [claimed] = await worker.claimBatch(1);
+      await worker.processJob(claimed);
+
+      expect(
+        await db.activity.findUnique({ where: { id: readyActivity.id } }),
+      ).toMatchObject({
+        state: 1,
+        processingStatus: 'READY',
+        readyAt: now,
+      });
+      expect(
+        await db.activity.findUnique({
+          where: { id: sharedSourceActivity.id },
+        }),
+      ).toMatchObject({
+        state: 1,
+        processingStatus: 'FAILED',
+        readyAt: null,
       });
     } finally {
       clock.mockRestore();
