@@ -16,6 +16,12 @@ import type {
 } from './competition-impact.types';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
+import {
+  FROZEN_LOAD_SELECT,
+  frozenSnapshotLoad,
+  LoadReadoutService,
+  resolveActivityLoads,
+} from '@/api/activity/load-readout.service';
 
 const MAX_CANDIDATE_EVENTS = 24;
 const IMPORTANCE_WEIGHT: Record<CompetitionImportance, number> = {
@@ -37,6 +43,7 @@ export class CompetitionImpactContextService {
     private readonly pmc: PMCService,
     private readonly competitions: CompetitionRepository,
     private readonly activityRead: ActivityReadService,
+    @Optional() private readonly loadReadout?: LoadReadoutService,
   ) {}
 
   async buildInput(
@@ -124,13 +131,13 @@ export class CompetitionImpactContextService {
         }),
         orderBy: { startTime: 'desc' },
         select: {
+          id: true,
           startTime: true,
           sportType: true,
           timerTime: true,
           elapsedTime: true,
           distance: true,
-          coggan: { select: { bikeStress: true } },
-          trimp: { select: { trimp100: true } },
+          fitnessMetricsSnapshot: { select: FROZEN_LOAD_SELECT },
         },
       }),
       this.pmc.listFitnessWindow(
@@ -140,12 +147,37 @@ export class CompetitionImpactContextService {
       ),
     ]);
 
+    const resolvedLoads = this.loadReadout
+      ? await resolveActivityLoads(activities, this.loadReadout)
+      : new Map(
+          activities.flatMap((activity) => {
+            const frozen = frozenSnapshotLoad(
+              activity.fitnessMetricsSnapshot ?? null,
+            );
+            return frozen ? ([[activity.id, frozen]] as const) : [];
+          }),
+        );
+
     const activityDurationMin = (activity: (typeof activities)[number]) =>
       Number(activity.timerTime ?? activity.elapsedTime ?? 0) / 60;
     const activityDistanceKm = (activity: (typeof activities)[number]) =>
       Number(activity.distance ?? 0) / 1000;
-    const activityLoad = (activity: (typeof activities)[number]) =>
-      Number(activity.coggan?.bikeStress ?? activity.trimp?.trimp100 ?? 0);
+    const activityLoad = (activity: (typeof activities)[number]) => {
+      const resolved = resolvedLoads.get(activity.id)?.actualLoad;
+      if (typeof resolved === 'number' && Number.isFinite(resolved)) {
+        return resolved;
+      }
+      const legacySnapshot = (
+        activity.fitnessMetricsSnapshot as { actualLoad?: number | null } | null
+      )?.actualLoad;
+      if (
+        typeof legacySnapshot === 'number' &&
+        Number.isFinite(legacySnapshot)
+      ) {
+        return legacySnapshot;
+      }
+      return 0;
+    };
     const activeDayKeys = new Set(
       activities
         .map((activity) => competitionDateToYmd(activity.startTime))

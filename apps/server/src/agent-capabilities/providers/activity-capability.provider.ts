@@ -678,6 +678,34 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
           input.activityHashId,
           context.userId,
         );
+        const persistedFastPath =
+          this.windowStats &&
+          typeof this.windowStats.tryReadPersistedWindowStats === 'function'
+            ? await this.windowStats.tryReadPersistedWindowStats(
+                activity.id,
+                input.windows,
+                {
+                  includeSampledOverview: input.includeSampledOverview,
+                  includeSingleWindowFadeAndDrift: true,
+                },
+              )
+            : null;
+        if (persistedFastPath) {
+          const limitations =
+            typeof activity.id === 'number'
+              ? await this.loadActivityDataLimitations([activity.id])
+              : new Map();
+          return {
+            activityHashId: activity.hashId,
+            sportType: activity.sportType ? String(activity.sportType) : null,
+            hasStreamData: true,
+            dataLimitation:
+              typeof activity.id === 'number'
+                ? (limitations.get(activity.id) ?? null)
+                : null,
+            ...persistedFastPath,
+          };
+        }
         const [samples, limitations] = await Promise.all([
           this.windowStats
             ? this.windowStats.readNonGpsStream(activity.id)

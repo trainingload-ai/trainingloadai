@@ -1,5 +1,5 @@
 import { publicRuntimeText } from '@/utils/public-runtime-copy';
-import { LoadReadoutService } from './load-readout.service';
+import { frozenSnapshotLoad, LoadReadoutService } from './load-readout.service';
 import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { $Enums, type ActivityAiReview, Prisma } from '@prisma/client';
@@ -315,7 +315,8 @@ export class ActivityAiReviewService {
     }
     return {
       ...activity,
-      ...(await this.loadReadout.getActualLoadForActivity(activity.id)),
+      ...(frozenSnapshotLoad(activity.fitnessMetricsSnapshot) ??
+        (await this.loadReadout.getActualLoadForActivity(activity.id))),
     };
   }
   /**

@@ -1,18 +1,13 @@
-import { randomUUID } from 'node:crypto';
-import { promises as fsp } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
-import { activityParquetFileDelegate } from '@/sensor/persistence/sensor-file.repository';
+import { SensorDataService } from '@/sensor/sensor-data.service';
+import { resampleObservedPower } from '@/algorithm/coggan';
+import { computeNormalizedRollingValue } from '@/algorithm/time-series-metrics';
 import {
-  defaultDuckDBOptions,
-  loadDuckDBModule,
-} from '@/runtime/duckdb-runtime';
-import {
-  STORAGE_PORT,
-  type StoragePort,
-} from '@/storage/storage.port';
+  computeAerobicDecoupling,
+  computeWindowEfficiencyFactor,
+} from '@/algorithm/AerobicDecoupling';
+import type { SensorData } from '@/analyze/analyze.interface';
 
 export type ActivityStreamSample = {
   elapsedSec: number;
@@ -88,40 +83,36 @@ function mean(values: number[]): number | null {
 }
 
 /**
- * Computes Coggan-style 30-second rolling-average Normalized Power (NP) on ordered samples.
- * Returns null if fewer than 30 valid power samples exist.
+ * Computes Coggan 30-second rolling-average Normalized Power (NP) using the
+ * shared 1Hz observed-timeline kernel (`resampleObservedPower` +
+ * `computeNormalizedRollingValue`) so MCP window stats match `t_activity_coggan`.
  */
 export function computeNormalizedPower(
   samples: readonly ActivityStreamSample[],
 ): number | null {
-  const valid = samples.filter(
-    (s) => s.powerWatts !== null && Number.isFinite(s.powerWatts) && s.powerWatts >= 0,
-  );
-  if (valid.length < 30) return null;
+  const timedPowerSamples = samples.map((s) => ({
+    tMs: s.elapsedSec * 1000,
+    power:
+      s.powerWatts !== null &&
+      Number.isFinite(s.powerWatts) &&
+      s.powerWatts >= 0
+        ? s.powerWatts
+        : null,
+  }));
+  if (timedPowerSamples.length === 0) return null;
 
-  const fourthPowers: number[] = [];
-  let left = 0;
-  let sum = 0;
-  for (let right = 0; right < valid.length; right += 1) {
-    sum += valid[right].powerWatts!;
-    while (
-      left < right &&
-      valid[right].elapsedSec - valid[left].elapsedSec >= 30
-    ) {
-      sum -= valid[left].powerWatts!;
-      left += 1;
-    }
-    const count = right - left + 1;
-    const span = valid[right].elapsedSec - valid[left].elapsedSec;
-    if (count >= 25 || span >= 29) {
-      const rollingAvg = sum / count;
-      fourthPowers.push(rollingAvg ** 4);
-    }
+  const timeline = resampleObservedPower(timedPowerSamples);
+  if (timeline.coveredSeconds < 30) return null;
+
+  const normalized = computeNormalizedRollingValue(timeline.values, 30);
+  if (
+    !Number.isFinite(normalized.value) ||
+    normalized.value <= 0 ||
+    normalized.completeWindows === 0
+  ) {
+    return null;
   }
-  if (!fourthPowers.length) return null;
-  const avgFourth = mean(fourthPowers);
-  if (avgFourth === null || avgFourth <= 0) return null;
-  return round(avgFourth ** 0.25, 1);
+  return round(normalized.value, 1);
 }
 
 function summarizeSlice(
@@ -147,7 +138,11 @@ function summarizeSlice(
       (s.speedMps !== null && s.speedMps >= 0) ||
       (s.cadence !== null && s.cadence >= 0);
     if (hasAny) validMetricSamples += 1;
-    if (s.powerWatts !== null && Number.isFinite(s.powerWatts) && s.powerWatts >= 0) {
+    if (
+      s.powerWatts !== null &&
+      Number.isFinite(s.powerWatts) &&
+      s.powerWatts >= 0
+    ) {
       powers.push(s.powerWatts);
     }
     if (
@@ -168,10 +163,14 @@ function summarizeSlice(
   const first = slice[0];
   const last = slice.at(-1);
   const durationSec =
-    first && last ? Math.max(0, round(last.elapsedSec - first.elapsedSec, 1)) : null;
-  const firstDist = slice.find((s) => s.distanceMeters !== null)?.distanceMeters ?? null;
+    first && last
+      ? Math.max(0, round(last.elapsedSec - first.elapsedSec, 1))
+      : null;
+  const firstDist =
+    slice.find((s) => s.distanceMeters !== null)?.distanceMeters ?? null;
   const lastDist =
-    [...slice].reverse().find((s) => s.distanceMeters !== null)?.distanceMeters ?? null;
+    [...slice].reverse().find((s) => s.distanceMeters !== null)
+      ?.distanceMeters ?? null;
   const distanceMeters =
     firstDist !== null && lastDist !== null && lastDist >= firstDist
       ? round(lastDist - firstDist, 1)
@@ -218,9 +217,32 @@ function summarizeSlice(
   };
 }
 
+function toDecouplingSensorData(
+  samples: readonly ActivityStreamSample[],
+  offsetMs = 0,
+): SensorData[] {
+  const baseSec = samples[0]?.elapsedSec ?? 0;
+  return samples.map((s) => {
+    const tMs = offsetMs + Math.max(0, s.elapsedSec - baseSec) * 1000;
+    return {
+      time: new Date(tMs).toISOString(),
+      tMs,
+      distance: s.distanceMeters != null ? String(s.distanceMeters) : '',
+      heartRate: s.heartRateBpm ?? undefined,
+      power: s.powerWatts ?? undefined,
+      speed: s.speedMps ?? undefined,
+    };
+  });
+}
+
 function computeDriftBetween(
   first: ActivityWindowStat,
   last: ActivityWindowStat,
+  slices?: {
+    firstSlice: readonly ActivityStreamSample[];
+    lastSlice: readonly ActivityStreamSample[];
+    combinedSlice?: readonly ActivityStreamSample[];
+  },
 ): ActivityWindowDrift {
   const pctChange = (a: number | null, b: number | null): number | null => {
     if (a === null || b === null || a <= 0) return null;
@@ -237,15 +259,59 @@ function computeDriftBetween(
     last.avgHeartRateBpm,
   );
 
-  // Aerobic decoupling: drop in output-per-heartbeat ratio (Pw:Hr or Pa:Hr)
+  // Delegate aerobic decoupling to the shared time-weighted algorithm kernel
+  // (`computeAerobicDecoupling`) so MCP drift matches persisted Pw:Hr / Pa:Hr.
   let aerobicDecouplingPercent: number | null = null;
-  if (first.avgHeartRateBpm && last.avgHeartRateBpm) {
-    const out1 = first.avgPowerWatts ?? first.avgSpeedMetersPerSecond;
-    const out2 = last.avgPowerWatts ?? last.avgSpeedMetersPerSecond;
-    if (out1 && out2 && out1 > 0 && out2 > 0) {
-      const ef1 = out1 / first.avgHeartRateBpm;
-      const ef2 = out2 / last.avgHeartRateBpm;
-      aerobicDecouplingPercent = round(((ef1 - ef2) / ef1) * 100, 1);
+  const usePower =
+    first.avgPowerWatts != null &&
+    last.avgPowerWatts != null &&
+    first.avgPowerWatts > 0 &&
+    last.avgPowerWatts > 0;
+  const metricKey: 'power' | 'speed' = usePower ? 'power' : 'speed';
+
+  if (slices?.combinedSlice && slices.combinedSlice.length >= 2) {
+    const decoupling = computeAerobicDecoupling(
+      toDecouplingSensorData(slices.combinedSlice),
+      metricKey,
+      {
+        warmUpSeconds: 0,
+        minHalfCoveredSeconds: 1,
+        minMetric: metricKey === 'power' ? 1 : 0.1,
+      },
+    );
+    if (typeof decoupling === 'number' && Number.isFinite(decoupling)) {
+      aerobicDecouplingPercent = round(decoupling, 1);
+    }
+  } else if (
+    slices &&
+    slices.firstSlice.length >= 2 &&
+    slices.lastSlice.length >= 2
+  ) {
+    // Evaluate each window independently with the same time-weighted EF rules
+    // as `computeAerobicDecoupling` so unequal-length windows never bleed into
+    // each other across a concatenated midpoint.
+    const efOptions = {
+      minHr: 1,
+      minMetric: metricKey === 'power' ? 1 : 0.1,
+      minCoveredSeconds: 1,
+    };
+    const firstEf = computeWindowEfficiencyFactor(
+      toDecouplingSensorData(slices.firstSlice),
+      metricKey,
+      efOptions,
+    );
+    const lastEf = computeWindowEfficiencyFactor(
+      toDecouplingSensorData(slices.lastSlice),
+      metricKey,
+      efOptions,
+    );
+    if (
+      typeof firstEf === 'number' &&
+      firstEf > 0 &&
+      typeof lastEf === 'number' &&
+      lastEf > 0
+    ) {
+      aerobicDecouplingPercent = round(((firstEf - lastEf) / firstEf) * 100, 1);
     }
   }
 
@@ -267,7 +333,8 @@ export function downsampleOverview(
   if (samples.length <= cap) {
     return samples.map((s) => ({
       elapsedSec: round(s.elapsedSec, 1),
-      distanceMeters: s.distanceMeters !== null ? round(s.distanceMeters, 1) : null,
+      distanceMeters:
+        s.distanceMeters !== null ? round(s.distanceMeters, 1) : null,
       powerWatts: s.powerWatts !== null ? round(s.powerWatts, 1) : null,
       heartRateBpm: s.heartRateBpm !== null ? round(s.heartRateBpm, 1) : null,
       speedMps: s.speedMps !== null ? round(s.speedMps, 3) : null,
@@ -299,7 +366,8 @@ export function downsampleOverview(
     const avgC = mean(cads);
     result.push({
       elapsedSec: round(mid.elapsedSec, 1),
-      distanceMeters: mid.distanceMeters !== null ? round(mid.distanceMeters, 1) : null,
+      distanceMeters:
+        mid.distanceMeters !== null ? round(mid.distanceMeters, 1) : null,
       powerWatts: avgP !== null ? round(avgP, 1) : null,
       heartRateBpm: avgH !== null ? round(avgH, 1) : null,
       speedMps: avgS !== null ? round(avgS, 3) : null,
@@ -329,7 +397,10 @@ export function computeActivityWindowStats(
   const totalSamples = ordered.length;
   const totalDurationSec =
     ordered.length >= 2
-      ? Math.max(0, round(ordered.at(-1)!.elapsedSec - ordered[0].elapsedSec, 1))
+      ? Math.max(
+          0,
+          round(ordered.at(-1)!.elapsedSec - ordered[0].elapsedSec, 1),
+        )
       : 0;
   const distances = ordered
     .map((s) => s.distanceMeters)
@@ -339,11 +410,13 @@ export function computeActivityWindowStats(
       ? Math.max(0, round(distances.at(-1)! - distances[0], 1))
       : null;
 
+  const windowSlices: ActivityStreamSample[][] = [];
   const computedWindows = windows.map((spec, index) => {
     if ('startSec' in spec) {
       const slice = ordered.filter(
         (s) => s.elapsedSec >= spec.startSec && s.elapsedSec <= spec.endSec,
       );
+      windowSlices.push(slice);
       return summarizeSlice(slice, {
         index,
         label: spec.label ?? `W${index + 1} (${spec.startSec}-${spec.endSec}s)`,
@@ -358,6 +431,7 @@ export function computeActivityWindowStats(
         s.distanceMeters >= spec.startMeters &&
         s.distanceMeters <= spec.endMeters,
     );
+    windowSlices.push(slice);
     return summarizeSlice(slice, {
       index,
       label:
@@ -382,73 +456,79 @@ export function computeActivityWindowStats(
       span2 > 0 &&
       Math.abs(span1 - span2) / Math.max(span1, span2) <= 0.2;
     if (comparable && first.sampleCount > 0 && last.sampleCount > 0) {
-      drift = computeDriftBetween(first, last);
+      drift = computeDriftBetween(first, last, {
+        firstSlice: windowSlices[0],
+        lastSlice: windowSlices[windowSlices.length - 1],
+      });
     }
-  } else if (computedWindows.length === 1 && computedWindows[0].sampleCount >= 4) {
+  } else if (
+    computedWindows.length === 1 &&
+    computedWindows[0].sampleCount >= 4
+  ) {
     const only = windows[0];
     if ('startSec' in only) {
       const mid = (only.startSec + only.endSec) / 2;
-      const firstHalf = summarizeSlice(
-        ordered.filter(
-          (s) => s.elapsedSec >= only.startSec && s.elapsedSec <= mid,
-        ),
-        {
-          index: 0,
-          label: `${computedWindows[0].label} (1st half)`,
-          mode: 'time',
-          start: only.startSec,
-          end: mid,
-        },
+      const firstHalfSlice = ordered.filter(
+        (s) => s.elapsedSec >= only.startSec && s.elapsedSec <= mid,
       );
-      const secondHalf = summarizeSlice(
-        ordered.filter(
-          (s) => s.elapsedSec > mid && s.elapsedSec <= only.endSec,
-        ),
-        {
-          index: 1,
-          label: `${computedWindows[0].label} (2nd half)`,
-          mode: 'time',
-          start: mid,
-          end: only.endSec,
-        },
+      const secondHalfSlice = ordered.filter(
+        (s) => s.elapsedSec > mid && s.elapsedSec <= only.endSec,
       );
+      const firstHalf = summarizeSlice(firstHalfSlice, {
+        index: 0,
+        label: `${computedWindows[0].label} (1st half)`,
+        mode: 'time',
+        start: only.startSec,
+        end: mid,
+      });
+      const secondHalf = summarizeSlice(secondHalfSlice, {
+        index: 1,
+        label: `${computedWindows[0].label} (2nd half)`,
+        mode: 'time',
+        start: mid,
+        end: only.endSec,
+      });
       if (firstHalf.sampleCount > 0 && secondHalf.sampleCount > 0) {
-        drift = computeDriftBetween(firstHalf, secondHalf);
+        drift = computeDriftBetween(firstHalf, secondHalf, {
+          firstSlice: firstHalfSlice,
+          lastSlice: secondHalfSlice,
+          combinedSlice: windowSlices[0],
+        });
       }
     } else {
       const mid = (only.startMeters + only.endMeters) / 2;
-      const firstHalf = summarizeSlice(
-        ordered.filter(
-          (s) =>
-            s.distanceMeters !== null &&
-            s.distanceMeters >= only.startMeters &&
-            s.distanceMeters <= mid,
-        ),
-        {
-          index: 0,
-          label: `${computedWindows[0].label} (1st half)`,
-          mode: 'distance',
-          start: only.startMeters,
-          end: mid,
-        },
+      const firstHalfSlice = ordered.filter(
+        (s) =>
+          s.distanceMeters !== null &&
+          s.distanceMeters >= only.startMeters &&
+          s.distanceMeters <= mid,
       );
-      const secondHalf = summarizeSlice(
-        ordered.filter(
-          (s) =>
-            s.distanceMeters !== null &&
-            s.distanceMeters > mid &&
-            s.distanceMeters <= only.endMeters,
-        ),
-        {
-          index: 1,
-          label: `${computedWindows[0].label} (2nd half)`,
-          mode: 'distance',
-          start: mid,
-          end: only.endMeters,
-        },
+      const secondHalfSlice = ordered.filter(
+        (s) =>
+          s.distanceMeters !== null &&
+          s.distanceMeters > mid &&
+          s.distanceMeters <= only.endMeters,
       );
+      const firstHalf = summarizeSlice(firstHalfSlice, {
+        index: 0,
+        label: `${computedWindows[0].label} (1st half)`,
+        mode: 'distance',
+        start: only.startMeters,
+        end: mid,
+      });
+      const secondHalf = summarizeSlice(secondHalfSlice, {
+        index: 1,
+        label: `${computedWindows[0].label} (2nd half)`,
+        mode: 'distance',
+        start: mid,
+        end: only.endMeters,
+      });
       if (firstHalf.sampleCount > 0 && secondHalf.sampleCount > 0) {
-        drift = computeDriftBetween(firstHalf, secondHalf);
+        drift = computeDriftBetween(firstHalf, secondHalf, {
+          firstSlice: firstHalfSlice,
+          lastSlice: secondHalfSlice,
+          combinedSlice: windowSlices[0],
+        });
       }
     }
   }
@@ -471,38 +551,23 @@ export class ActivityWindowStatsService {
 
   constructor(
     @Optional() private readonly prisma?: PrismaService,
-    @Optional() @Inject(STORAGE_PORT) private readonly storage?: StoragePort,
+    @Optional() private readonly sensorData?: SensorDataService,
   ) {}
 
   /**
-   * Reads non-GPS physiological stream columns from the activity's stored Parquet file.
+   * Reads non-GPS physiological stream columns through the shared
+   * SensorDataService (singleton DuckDB + bounded local parquet-cache).
    * Returns `null` when no record stream exists (manual entry or summary-only import).
    */
   async readNonGpsStream(
     activityId: number,
   ): Promise<ActivityStreamSample[] | null> {
-    if (!this.prisma || !this.storage) return null;
-    const parquet = await activityParquetFileDelegate(this.prisma)
-      ?.findFirst({
-        where: { activityId, type: 'record' },
-        select: { parquetPath: true, pointCount: true },
-      })
-      .catch(() => null);
-    if (!parquet?.parquetPath || parquet.pointCount <= 0) {
-      return null;
-    }
-
-    const tempPath = join(
-      tmpdir(),
-      `tl-mcp-window-${activityId}-${randomUUID()}.parquet`,
-    );
+    if (!this.sensorData) return null;
     try {
-      await this.storage.copyFileToPath(
-        parquet.parquetPath,
-        tempPath,
-        'private',
+      return await this.sensorData.getNonGpsStreamRecords(
+        activityId,
+        MAX_PARQUET_ROWS,
       );
-      return await this.queryParquetWithDuckDb(tempPath);
     } catch (error) {
       this.logger.warn(
         `Unable to read activity stream parquet for activity ${activityId}: ${
@@ -510,88 +575,160 @@ export class ActivityWindowStatsService {
         }`,
       );
       return null;
-    } finally {
-      await fsp.rm(tempPath, { force: true }).catch(() => undefined);
     }
   }
 
-  private async queryParquetWithDuckDb(
-    localPath: string,
-  ): Promise<ActivityStreamSample[]> {
-    const duckdb = await loadDuckDBModule();
-    const instance = await duckdb.DuckDBInstance.create(
-      ':memory:',
-      defaultDuckDBOptions(),
-    );
-    try {
-      const connection = await instance.connect();
-      try {
-        const escaped = localPath.replace(/'/g, "''");
-        const describeReader = await connection.runAndReadAll(
-          `DESCRIBE SELECT * FROM read_parquet('${escaped}')`,
-        );
-        const available = new Set<string>();
-        for (const row of describeReader.getRows()) {
-          if (typeof row[0] === 'string') available.add(row[0]);
-        }
-
-        if (!available.has('timestamp')) {
-          return [];
-        }
-
-        const numCol = (name: string) =>
-          available.has(name) ? `try_cast("${name}" AS DOUBLE)` : 'NULL';
-        const speedExpr = available.has('enhancedSpeed')
-          ? available.has('speed')
-            ? 'COALESCE(try_cast("enhancedSpeed" AS DOUBLE), try_cast("speed" AS DOUBLE))'
-            : 'try_cast("enhancedSpeed" AS DOUBLE)'
-          : numCol('speed');
-
-        // Intentionally NEVER selects positionLat / positionLong / GPS coordinates.
-        const reader = await connection.runAndReadAll(`
-          SELECT
-            epoch_ms(try_cast("timestamp" AS TIMESTAMP)) / 1000.0 AS epochSec,
-            ${numCol('distance')} AS distanceMeters,
-            ${numCol('power')} AS powerWatts,
-            ${numCol('heartRate')} AS heartRateBpm,
-            ${speedExpr} AS speedMps,
-            ${numCol('cadence')} AS cadence,
-            ${available.has('paused') ? 'try_cast("paused" AS BOOLEAN)' : available.has('isPaused') ? 'try_cast("isPaused" AS BOOLEAN)' : available.has('timerRunning') ? 'NOT try_cast("timerRunning" AS BOOLEAN)' : 'NULL'} AS paused
-          FROM read_parquet('${escaped}')
-          WHERE try_cast("timestamp" AS TIMESTAMP) IS NOT NULL
-          ORDER BY try_cast("timestamp" AS TIMESTAMP) ASC
-          LIMIT ${MAX_PARQUET_ROWS}
-        `);
-        const rows = reader.getRows();
-        if (!rows.length) return [];
-
-        let baseEpoch: number | null = null;
-        const samples: ActivityStreamSample[] = [];
-        for (const row of rows) {
-          const epoch = row[0] == null ? null : Number(row[0]);
-          if (epoch === null || !Number.isFinite(epoch)) continue;
-          if (baseEpoch === null) baseEpoch = epoch;
-          const toNum = (v: unknown) => {
-            if (v === null || v === undefined) return null;
-            const n = Number(v);
-            return Number.isFinite(n) ? n : null;
-          };
-          samples.push({
-            elapsedSec: Math.max(0, epoch - baseEpoch),
-            paused: typeof row[6] === 'boolean' ? row[6] : undefined,
-            distanceMeters: toNum(row[1]),
-            powerWatts: toNum(row[2]),
-            heartRateBpm: toNum(row[3]),
-            speedMps: toNum(row[4]),
-            cadence: toNum(row[5]),
-          });
-        }
-        return samples;
-      } finally {
-        connection.closeSync();
-      }
-    } finally {
-      instance.closeSync();
+  /**
+   * Fast path for whole-activity window requests that do not require sampled
+   * overview or single-window split fade/drift metrics: reads persisted
+   * Postgres aggregates (`t_activity`, `t_activity_coggan`,
+   * `t_activity_parquet_file`) directly instead of opening Parquet.
+   *
+   * Falls back to `null` (shared `SensorDataService` stream computation) when:
+   * - no record stream exists (`pointCount <= 0`, e.g. manual/summary-only);
+   * - the requested window does not cover the full activity span including
+   *   pauses (`Math.max(timerTime, elapsedTime) - 1`);
+   * - single-window fade/drift metrics (`powerFadePercent`, `paceFadePercent`,
+   *   `heartRateDriftPercent`) are required and `pointCount >= 4` (since those
+   *   split metrics are not persisted on `t_activity`).
+   */
+  async tryReadPersistedWindowStats(
+    activityId: number,
+    windows: readonly ActivityWindowSpec[],
+    options: {
+      includeSampledOverview?: boolean;
+      includeSingleWindowFadeAndDrift?: boolean;
+    } = {},
+  ): Promise<{
+    totalSamples: number;
+    totalDurationSec: number;
+    totalDistanceMeters: number | null;
+    windows: ActivityWindowStat[];
+    drift: ActivityWindowDrift | null;
+  } | null> {
+    if (
+      options.includeSampledOverview ||
+      !this.prisma ||
+      windows.length !== 1 ||
+      !('startSec' in windows[0])
+    ) {
+      return null;
     }
+    const spec = windows[0];
+    if (spec.startSec > 0) return null;
+    // Persisted tables do not store 1st-half vs 2nd-half `powerFadePercent`,
+    // `paceFadePercent`, or `heartRateDriftPercent`. Short-circuit BEFORE
+    // issuing a DB join whenever single-window fade/drift is required.
+    const requireFadeAndDrift =
+      options.includeSingleWindowFadeAndDrift !== false;
+    if (requireFadeAndDrift) {
+      return null;
+    }
+    const row = await this.prisma.activity
+      ?.findUnique({
+        where: { id: activityId },
+        select: {
+          timerTime: true,
+          elapsedTime: true,
+          distance: true,
+          avgPower: true,
+          avgHeartRate: true,
+          avgSpeed: true,
+          avgCadence: true,
+          coggan: { select: { isopower: true } },
+          parquetFiles: {
+            where: { type: 'record' },
+            select: { pointCount: true },
+            take: 1,
+          },
+        },
+      })
+      .catch(() => null);
+    if (!row) return null;
+
+    // Manual or summary-only activities without a record stream must fall back
+    // so callers return `hasStreamData: false`, `windows: []`, and limitations.
+    const pointCount = Number(row.parquetFiles?.[0]?.pointCount ?? 0);
+    if (!Number.isFinite(pointCount) || pointCount <= 0) {
+      return null;
+    }
+
+    // Account for pauses (`elapsedTime > timerTime`): partial windows like
+    // `[0, timerTime]` on a paused activity must not match whole-activity stats.
+    const timerSec = Number(row.timerTime ?? 0);
+    const elapsedSec = Number(row.elapsedTime ?? 0);
+    const fullSpanSec = Math.max(
+      Number.isFinite(timerSec) ? timerSec : 0,
+      Number.isFinite(elapsedSec) ? elapsedSec : 0,
+    );
+    if (!(fullSpanSec > 0) || spec.endSec < fullSpanSec - 1) {
+      return null;
+    }
+
+    const avgSpeed =
+      typeof row.avgSpeed === 'number' &&
+      Number.isFinite(row.avgSpeed) &&
+      row.avgSpeed > 0
+        ? row.avgSpeed
+        : null;
+    const validCoveragePercent = round(
+      Math.min(100, Math.max(0, (pointCount / fullSpanSec) * 100)),
+      1,
+    );
+    const label = spec.label ?? `W1 (${spec.startSec}-${spec.endSec}s)`;
+    return {
+      totalSamples: pointCount,
+      totalDurationSec: round(fullSpanSec, 1),
+      totalDistanceMeters:
+        typeof row.distance === 'number' && Number.isFinite(row.distance)
+          ? round(row.distance, 1)
+          : null,
+      windows: [
+        {
+          index: 0,
+          label,
+          mode: 'time',
+          start: spec.startSec,
+          end: spec.endSec,
+          sampleCount: pointCount,
+          validCoveragePercent,
+          durationSec: round(fullSpanSec, 1),
+          distanceMeters:
+            typeof row.distance === 'number' && Number.isFinite(row.distance)
+              ? round(row.distance, 1)
+              : null,
+          avgPowerWatts:
+            typeof row.avgPower === 'number' &&
+            Number.isFinite(row.avgPower) &&
+            row.avgPower > 0
+              ? round(row.avgPower, 1)
+              : null,
+          normalizedPowerWatts:
+            typeof row.coggan?.isopower === 'number' &&
+            Number.isFinite(row.coggan.isopower) &&
+            row.coggan.isopower > 0
+              ? round(row.coggan.isopower, 1)
+              : null,
+          avgHeartRateBpm:
+            typeof row.avgHeartRate === 'number' &&
+            Number.isFinite(row.avgHeartRate) &&
+            row.avgHeartRate > 0
+              ? round(row.avgHeartRate, 1)
+              : null,
+          avgSpeedMetersPerSecond: avgSpeed != null ? round(avgSpeed, 3) : null,
+          avgPaceSecPerKm:
+            avgSpeed != null && avgSpeed > 0.1
+              ? round(1000 / avgSpeed, 1)
+              : null,
+          avgCadence:
+            typeof row.avgCadence === 'number' &&
+            Number.isFinite(row.avgCadence) &&
+            row.avgCadence > 0
+              ? round(row.avgCadence, 1)
+              : null,
+        },
+      ],
+      drift: null,
+    };
   }
 }

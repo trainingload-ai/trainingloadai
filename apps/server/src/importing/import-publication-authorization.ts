@@ -6,7 +6,9 @@ import { personalAccountRef } from '@/integrations/personal/personal-identity';
 import { asImportJsonRecord } from './import-item-job.types';
 
 export type ImportPublication = ImportItemJob & {
-  sourceObject: ImportSourceObject;
+  sourceObject: Omit<ImportSourceObject, 'rawPayload'> & {
+    rawPayload?: ImportSourceObject['rawPayload'];
+  };
 };
 export interface ImportPublicationAuthorizationExtension {
   sourceKinds: readonly string[];

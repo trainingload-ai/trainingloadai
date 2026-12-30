@@ -63,6 +63,13 @@ import {
   activityLocalDate,
   resolveActivityAnalysisTimezone,
 } from './activity-local-date';
+import {
+  canQueryMeasuredPowerSources,
+  loadMeasuredPowerAllowedByActivity,
+} from '@/analyze/fitness-observation-policy';
+
+export const MAX_PMC_QUERY_SPAN_DAYS = 3650;
+const MAX_BANISTER_PEAK_ROWS = 50_000;
 
 dayjs.extend(utc);
 
@@ -590,8 +597,24 @@ export class PMCService {
       `获取 PMC 数据：用户ID=${userId}，开始=${startDate.toISOString()}，结束=${endDate.toISOString()}`,
     );
 
-    const normalStartDate = pmcDayStart(startDate).toDate();
+    let normalStartDate = pmcDayStart(startDate).toDate();
     const normalEndDate = pmcDayEnd(endDate).toDate();
+    if (
+      !Number.isFinite(normalStartDate.getTime()) ||
+      !Number.isFinite(normalEndDate.getTime()) ||
+      normalStartDate > normalEndDate
+    ) {
+      return [];
+    }
+    const maxStartMs =
+      pmcDayStart(normalEndDate).valueOf() -
+      MAX_PMC_QUERY_SPAN_DAYS * UTC_DAY_MS;
+    if (normalStartDate.getTime() < maxStartMs) {
+      this.logger.warn(
+        `[PMC] Clamping excessive getPMCData span for userId=${userId} to ${MAX_PMC_QUERY_SPAN_DAYS} days`,
+      );
+      normalStartDate = new Date(maxStartMs);
+    }
     if (options?.ensureCurrent !== false) {
       await this.ensurePMCForQueryRange(userId, normalStartDate, normalEndDate);
     }
@@ -975,13 +998,31 @@ export class PMCService {
           })
         : [];
 
+    // Deduplicate desc-ordered timezone rows by effectiveDate (keeping the
+    // highest createdAt first) and reverse to ascending order so a single
+    // two-pointer sweep resolves every activity in O(A + B) instead of O(A * B).
+    const tzRowsAsc: Array<(typeof bodyMetricRows)[number]> = [];
+    let lastEffectiveMs = Number.NaN;
+    for (const row of bodyMetricRows) {
+      if (row.type !== BodyMetricType.TIMEZONE) continue;
+      const ms = row.effectiveDate.getTime();
+      if (ms === lastEffectiveMs) continue;
+      lastEffectiveMs = ms;
+      tzRowsAsc.push(row);
+    }
+    tzRowsAsc.reverse();
+
+    let tzPtr = -1;
     for (const activity of activities) {
       const snapshot = activity.fitnessMetricsSnapshot;
-      const timezoneRow = bodyMetricRows.find(
-        (row) =>
-          row.type === BodyMetricType.TIMEZONE &&
-          row.effectiveDate <= activity.startTime,
-      );
+      const activityStartMs = activity.startTime.getTime();
+      while (
+        tzPtr + 1 < tzRowsAsc.length &&
+        tzRowsAsc[tzPtr + 1].effectiveDate.getTime() <= activityStartMs
+      ) {
+        tzPtr += 1;
+      }
+      const timezoneRow = tzPtr >= 0 ? tzRowsAsc[tzPtr] : undefined;
       const staleVirtualTz = hasStaleVirtualActivityTimezone(
         activity,
         timezoneRow?.value ?? null,
@@ -1231,8 +1272,12 @@ export class PMCService {
 
     const dateKeys: string[] = [];
     const scores: number[] = [];
-    let cursor = pmcDayStart(startDate);
     const last = pmcDayStart(endDate);
+    const minStart = last.subtract(MAX_PMC_QUERY_SPAN_DAYS, 'day');
+    let cursor = pmcDayStart(startDate);
+    if (cursor.isBefore(minStart)) {
+      cursor = minStart;
+    }
     while (cursor.isBefore(last) || cursor.isSame(last)) {
       const key = pmcDateKey(cursor.valueOf());
       dateKeys.push(key);
@@ -1240,7 +1285,9 @@ export class PMCService {
       cursor = cursor.add(1, 'day');
     }
 
-    const normalStartDate = pmcDayStart(startDate).toDate();
+    const normalStartDate = pmcDayStart(
+      pmcDayStart(startDate).isBefore(minStart) ? minStart.toDate() : startDate,
+    ).toDate();
     const normalEndDate = pmcDayEnd(endDate).toDate();
     const peaks = await this.prisma.activityPeakMetric.findMany({
       where: {
@@ -1258,6 +1305,7 @@ export class PMCService {
         },
       },
       select: {
+        activityId: true,
         scaleValue: true,
         value: true,
         activity: {
@@ -1266,10 +1314,33 @@ export class PMCService {
           },
         },
       },
+      take: MAX_BANISTER_PEAK_ROWS,
     });
+
+    const uniquePeakActivityIds = [
+      ...new Set(
+        peaks
+          .map((p) => p.activityId)
+          .filter((id): id is number => Number.isSafeInteger(id) && id > 0),
+      ),
+    ];
+    const measuredPowerAllowedByActivity =
+      uniquePeakActivityIds.length > 0 &&
+      canQueryMeasuredPowerSources(this.prisma)
+        ? await loadMeasuredPowerAllowedByActivity(
+            this.prisma,
+            uniquePeakActivityIds,
+          )
+        : null;
 
     const testByDay = new Map<string, number>();
     for (const p of peaks) {
+      if (
+        measuredPowerAllowedByActivity &&
+        !measuredPowerAllowedByActivity.get(p.activityId)
+      ) {
+        continue;
+      }
       const duration = Number(p.scaleValue);
       const avgPower = Number(p.value || 0);
       if (!Number.isFinite(duration) || !Number.isFinite(avgPower)) continue;

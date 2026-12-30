@@ -852,17 +852,17 @@ describe('FitnessTimelineObservationService', () => {
     expect(prepared.measuredPowerAllowedByActivity.get(overflowId)).toBe(true);
   });
 
-  it('ignores NaN corroborating HR rows before valid 15s/30s peaks so optical 5s spikes are still rejected', async () => {
+  it('ignores NaN corroborating HR rows before valid 20s/30s peaks so optical 5s spikes are still rejected', async () => {
     const { service, activityPeakMetric } = fixture();
     const startTime = new Date('2026-04-02T10:00:00.000Z');
     activityPeakMetric.findMany.mockResolvedValueOnce([
-      // Corrupted NaN 15s peak placed BEFORE the valid 30s peak must be ignored.
+      // Corrupted NaN 20s peak placed BEFORE the valid 30s peak must be ignored.
       {
         activityId: 91,
         sport: SportType.RUN,
         type: PeakType.hr,
         scaleType: ScaleType.TIME,
-        scaleValue: 15,
+        scaleValue: 20,
         value: Number.NaN,
         activity: {
           sportType: SportType.RUN,
@@ -996,7 +996,7 @@ describe('FitnessTimelineObservationService', () => {
           avgHeartRate: 170,
         },
       },
-      // Activity 12 HR: 205 bpm 5s spike with only 180 bpm 15s peak (diff 25 > 15) -> must be rejected
+      // Activity 12 HR: 205 bpm 5s spike with only 180 bpm 20s peak (diff 25 > 15) -> must be rejected
       {
         activityId: 12,
         sport: SportType.RUN,
@@ -1016,7 +1016,7 @@ describe('FitnessTimelineObservationService', () => {
         sport: SportType.RUN,
         type: PeakType.hr,
         scaleType: ScaleType.TIME,
-        scaleValue: 15,
+        scaleValue: 20,
         value: 180,
         activity: {
           sportType: SportType.RUN,

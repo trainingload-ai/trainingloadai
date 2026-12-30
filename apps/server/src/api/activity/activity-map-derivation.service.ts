@@ -132,18 +132,49 @@ export class ActivityMapDerivationService {
     );
     if (ids.length === 0) return;
 
-    const activities = await this.prisma.activity.findMany({
-      where: {
-        id: { in: ids },
-        userId,
-        state: 1,
-        startLat: { not: null },
-        startLng: { not: null },
-      },
-      select: { id: true, userId: true, hashId: true },
-    });
-    for (const activity of activities) {
-      await this.scheduleAfterSensorImport(activity);
+    try {
+      const activities = await this.prisma.activity.findMany({
+        where: {
+          id: { in: ids },
+          userId,
+          state: 1,
+          startLat: { not: null },
+          startLng: { not: null },
+        },
+        select: { id: true, userId: true, hashId: true },
+      });
+      if (activities.length === 0) return;
+
+      // Batch-resolve polylines (cached segments + legacy + single batched
+      // DuckDB read for misses) and enqueue thumbnails for ALL resolved
+      // activities (including already-cached polylines) without N+1 reads.
+      const layers = await this.getActivitiesLayersBatch(activities, {
+        readOnly: false,
+        skipEnqueue: true,
+      });
+      const polylinesByHash = new Map<string, string[]>();
+      for (const row of layers ?? []) {
+        const list = polylinesByHash.get(row.hashId);
+        if (list) list.push(row.polyline);
+        else polylinesByHash.set(row.hashId, [row.polyline]);
+      }
+      for (const activity of activities) {
+        const polylines = polylinesByHash.get(activity.hashId);
+        if (!polylines || polylines.length === 0) continue;
+        this.enqueueBestEffort({
+          activityId: activity.id,
+          userId: activity.userId,
+          hashId: activity.hashId,
+          polylines,
+          logContext: 'ensureThumbsBestEffort',
+        });
+      }
+    } catch (error) {
+      this.logger.warn(
+        `[活动地图缩略图] 批量 ensureThumbsBestEffort 失败 userId=${userId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     }
   }
 
@@ -284,6 +315,7 @@ export class ActivityMapDerivationService {
       readOnly?: boolean;
       maxPointsPerPolyline?: number;
       samplingPercentage?: number;
+      skipEnqueue?: boolean;
     },
   ): Promise<Array<{ hashId: string; polyline: string }>> {
     if (activities.length === 0) return [];
@@ -360,7 +392,7 @@ export class ActivityMapDerivationService {
           persistTasks.push(
             this.persistPolylines(activity.id, found)
               .then((persisted) => {
-                if (persisted.length > 0) {
+                if (persisted.length > 0 && !options?.skipEnqueue) {
                   this.enqueueBestEffort({
                     activityId: activity.id,
                     userId: activity.userId,

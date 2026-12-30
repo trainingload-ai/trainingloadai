@@ -103,23 +103,25 @@ export class TrainingEffectTask implements MetricsTask {
     if (!rows.length) return ctx;
 
     const sampleSec = ctx.cache.sampleSec ?? 1;
-    const hrRows = rows
-      .filter(
-        (r) =>
-          Number.isFinite(r.tMs) &&
-          r.heartRate != null &&
-          Number.isFinite(r.heartRate) &&
-          r.heartRate >= 30 &&
-          r.heartRate <= 240,
-      )
-      .map((r) => ({
-        time: new Date(r.tMs).toISOString(),
-        hr: r.heartRate,
-        speed: r.speed,
-        distance: r.distance,
-      }));
+    const hrRows: Array<{ tMs: number; hr: number }> = [];
+    for (const r of rows) {
+      if (
+        Number.isFinite(r.tMs) &&
+        r.heartRate != null &&
+        Number.isFinite(r.heartRate) &&
+        r.heartRate >= 30 &&
+        r.heartRate <= 240
+      ) {
+        hrRows.push({
+          tMs: r.tMs,
+          hr: r.heartRate,
+        });
+      }
+    }
     if (hrRows.length < 2) return ctx;
-    const m = computeEPOCFromHR(hrRows, maxHeartRate, restingHeartRate);
+    const m = computeEPOCFromHR(hrRows, maxHeartRate, restingHeartRate, {
+      includeCurve: false,
+    });
     const teMetrics = m ? { ...m, sampleSec } : null;
     return { ...ctx, outputs: { ...ctx.outputs, trainingEffect: teMetrics } };
   }

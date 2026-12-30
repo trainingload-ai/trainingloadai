@@ -10,34 +10,6 @@ import {
 const toTimestampMs = (value: SensorRecord['timestamp']): number =>
   toMs(value) ?? NaN;
 
-const computeRecIntSecs = (records: SensorRecord[]): number => {
-  if (!records || records.length < 2) {
-    return 1;
-  }
-  let prevMs: number | null = null;
-  let sum = 0;
-  let count = 0;
-  for (const record of records) {
-    const ms = toTimestampMs(record.timestamp);
-    if (!Number.isFinite(ms)) {
-      continue;
-    }
-    if (prevMs !== null) {
-      const delta = (ms - prevMs) / 1000;
-      if (delta > 0 && Number.isFinite(delta)) {
-        sum += delta;
-        count++;
-      }
-    }
-    prevMs = ms;
-  }
-  if (count === 0) {
-    return 1;
-  }
-  const recIntSecs = sum / count;
-  return recIntSecs > 0 ? recIntSecs : 1;
-};
-
 /**
  * 计算跑步功率
  * @param weight 体重（千克）
@@ -247,9 +219,16 @@ export function computeGOVSS(
   let lnp = 0;
   let secs = 0;
 
-  let rollingSpeed: number[] = [];
-  let rollingSlope: number[] = [];
-  let rollingPower: number[] = [];
+  // Fixed-size Float64Array ring buffers eliminate O(W) Array.prototype.shift()
+  // on every 1Hz sample across multi-day runs while preserving exact floating-point
+  // rolling sums.
+  const speedRing = new Float64Array(GOVSS_SPEED_GRADE_WINDOW_SECONDS);
+  const slopeRing = new Float64Array(GOVSS_SPEED_GRADE_WINDOW_SECONDS);
+  const powerRing = new Float64Array(GOVSS_POWER_WINDOW_SECONDS);
+  let sgHead = 0;
+  let sgLen = 0;
+  let pHead = 0;
+  let pLen = 0;
   let sumSpeed = 0;
   let sumSlope = 0;
   let sumPower = 0;
@@ -260,9 +239,10 @@ export function computeGOVSS(
     const grade =
       gradeMode === 'flat' ? 0 : (timelines.grade.values[index] ?? null);
     if (speed == null || grade == null) {
-      rollingSpeed = [];
-      rollingSlope = [];
-      rollingPower = [];
+      sgHead = 0;
+      sgLen = 0;
+      pHead = 0;
+      pLen = 0;
       sumSpeed = 0;
       sumSlope = 0;
       sumPower = 0;
@@ -270,16 +250,23 @@ export function computeGOVSS(
       continue;
     }
 
-    rollingSpeed.push(speed);
-    sumSpeed += speed;
-    rollingSlope.push(grade / 100);
-    sumSlope += grade / 100;
-    if (rollingSpeed.length > GOVSS_SPEED_GRADE_WINDOW_SECONDS) {
-      sumSpeed -= rollingSpeed.shift()!;
-      sumSlope -= rollingSlope.shift()!;
+    const slope = grade / 100;
+    if (sgLen < GOVSS_SPEED_GRADE_WINDOW_SECONDS) {
+      const writeIdx = (sgHead + sgLen) % GOVSS_SPEED_GRADE_WINDOW_SECONDS;
+      speedRing[writeIdx] = speed;
+      slopeRing[writeIdx] = slope;
+      sgLen += 1;
+      sumSpeed += speed;
+      sumSlope += slope;
+    } else {
+      sumSpeed += speed - speedRing[sgHead];
+      sumSlope += slope - slopeRing[sgHead];
+      speedRing[sgHead] = speed;
+      slopeRing[sgHead] = slope;
+      sgHead = (sgHead + 1) % GOVSS_SPEED_GRADE_WINDOW_SECONDS;
     }
-    const speed120 = sumSpeed / rollingSpeed.length;
-    const slope120 = sumSlope / rollingSlope.length;
+    const speed120 = sumSpeed / sgLen;
+    const slope120 = sumSlope / sgLen;
     const watts = computeRunningPower(
       weight,
       height,
@@ -290,12 +277,17 @@ export function computeGOVSS(
     );
     initialSpeed = speed120;
 
-    rollingPower.push(watts);
-    sumPower += watts;
-    if (rollingPower.length > GOVSS_POWER_WINDOW_SECONDS) {
-      sumPower -= rollingPower.shift()!;
+    if (pLen < GOVSS_POWER_WINDOW_SECONDS) {
+      const writeIdx = (pHead + pLen) % GOVSS_POWER_WINDOW_SECONDS;
+      powerRing[writeIdx] = watts;
+      pLen += 1;
+      sumPower += watts;
+    } else {
+      sumPower += watts - powerRing[pHead];
+      powerRing[pHead] = watts;
+      pHead = (pHead + 1) % GOVSS_POWER_WINDOW_SECONDS;
     }
-    const power30 = sumPower / rollingPower.length;
+    const power30 = sumPower / pLen;
     total += Math.pow(power30, 4);
     count++;
   }

@@ -5,6 +5,7 @@ import tzLookup = require('tz-lookup');
 import { round } from 'lodash';
 import { computeReliableAcRatio } from '@shared/fitness-thresholds';
 import {
+  PowerZoneModel,
   SportType,
   type Activity,
   type ActivityBikeScore,
@@ -49,6 +50,8 @@ import {
   SINGLE_FOOT_RUN_CADENCE_MAX_EXCLUSIVE,
   SINGLE_FOOT_RUN_CADENCE_MIN,
 } from '@/algorithm/sensor-signal-sanitization';
+import { generatePowerZonesFromProfile } from '@/power/util';
+import { resolveCanonicalAverageSpeed } from '@/utils/activity-average-speed';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -520,16 +523,20 @@ export async function buildUnifiedActivityAnalysisInput(
       refPower > 0
     ) {
       const recalcIf = round(refPower / currentProfileFtp, 2);
-      const zoneHint =
-        recalcIf < 0.55
-          ? 'Z1 active recovery'
-          : recalcIf <= 0.75
-            ? 'Z2 endurance'
-            : recalcIf <= 0.9
-              ? 'Z3 tempo'
-              : recalcIf <= 1.05
-                ? 'Z4 threshold'
-                : 'Z5+ above threshold';
+      const generatedZones = generatePowerZonesFromProfile(
+        {
+          FTP: currentProfileFtp,
+          powerZoneModel: profile?.powerZoneModel as PowerZoneModel | undefined,
+        },
+        activity.sportType ?? SportType.CYCLING,
+      );
+      const matchedZone = generatedZones?.zones.find(
+        (zone) =>
+          refPower >= zone.min && (zone.max == null || refPower < zone.max),
+      );
+      const zoneHint = matchedZone
+        ? `Z${matchedZone.order ?? ''} ${matchedZone.name.toLowerCase()}`.trim()
+        : `IF=${recalcIf}`;
       currentFtpRecalcNote = ` (recalculated at current ${round(currentProfileFtp)}W FTP: IF=${recalcIf}, ${zoneHint})`;
     }
   }
@@ -695,13 +702,17 @@ export async function buildUnifiedActivityAnalysisInput(
           : undefined,
     },
     pace: (() => {
+      const canonicalAvgSpeed = resolveCanonicalAverageSpeed({
+        distance: activity.distance,
+        timerTime: activity.timerTime,
+        elapsedTime: activity.elapsedTime,
+        avgSpeed: activity.avgSpeed,
+      });
       const averageSecPerKm =
         activityCoachAllows(sportContext, 'pace') &&
-        durationSec &&
-        durationSec > 0 &&
-        activity.distance &&
-        activity.distance > 0
-          ? round((durationSec * 1000) / activity.distance, 1)
+        canonicalAvgSpeed != null &&
+        canonicalAvgSpeed > 0
+          ? round(1000 / canonicalAvgSpeed, 1)
           : undefined;
       return {
         average_sec_per_km: averageSecPerKm,

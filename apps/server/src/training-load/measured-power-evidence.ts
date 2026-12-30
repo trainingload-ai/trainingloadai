@@ -53,7 +53,16 @@ function readPowerCoverage(metadata: unknown): number | null {
   if (!datasetQuality || typeof datasetQuality !== 'object') return null;
 
   const raw = (datasetQuality as Record<string, unknown>).powerCoverage;
-  const value = typeof raw === 'number' ? raw : Number(raw);
-  if (!Number.isFinite(value) || value < 0 || value > 1) return null;
-  return value;
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < 0 || raw > 1) return null;
+    return raw;
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const value = Number(trimmed);
+    if (!Number.isFinite(value) || value < 0 || value > 1) return null;
+    return value;
+  }
+  return null;
 }

@@ -5,7 +5,10 @@ import { BusinessException } from '@/filters/business-exception/business.excepti
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { PrismaService } from '@/prisma/prisma.service';
 import { computeGapPaceSecondsPerMeter } from '@/algorithm/gap';
-import { calculateCp } from '@/algorithm/fitness-cp';
+import {
+  estimateValidatedPowerModelFromPeaks,
+  loadMeasuredPowerAllowedByActivity,
+} from '@/analyze/fitness-observation-policy';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import {
   SensorDataService,
@@ -1664,14 +1667,19 @@ export class ActivityService {
       activityHashId,
       userId,
     );
-    const hrThreshold = await this.userService.getUserHeartRateThreshold(
-      userId,
-      activity.sportType,
-      activity.startTime ?? undefined,
-      activity.id,
-    );
-    const maxHr = hrThreshold?.maxHeartRate ?? undefined;
-    const restHr = hrThreshold?.restingHeartRate ?? undefined;
+    const snapshotMaxHr = activity.fitnessMetricsSnapshot?.maxHrValue;
+    const snapshotRestHr = activity.fitnessMetricsSnapshot?.restHrValue;
+    const hrThreshold =
+      snapshotMaxHr != null && snapshotRestHr != null
+        ? null
+        : await this.userService.getUserHeartRateThreshold(
+            userId,
+            activity.sportType,
+            activity.startTime ?? undefined,
+            activity.id,
+          );
+    const maxHr = snapshotMaxHr ?? hrThreshold?.maxHeartRate ?? undefined;
+    const restHr = snapshotRestHr ?? hrThreshold?.restingHeartRate ?? undefined;
     const { epoc: trainingEffect, trimp: activityTrimp } = activity;
     const reserve = maxHr && restHr ? round(maxHr - restHr, 0) : undefined;
     // 心率强度百分比 储备心率算法
@@ -1728,13 +1736,19 @@ export class ActivityService {
       hashId,
       userId,
     );
-    const profile = await this.userService.getComposedUserProfile(
-      userId,
-      activity.sportType,
-      activity.startTime ?? undefined,
-    );
-
     const { coggan, bikeScore, avgPower, maxPower } = activity;
+    const needsProfile =
+      Boolean(avgPower) ||
+      activity.fitnessMetricsSnapshot?.ftpValue == null ||
+      activity.fitnessMetricsSnapshot?.cpValue == null;
+    const profile = needsProfile
+      ? await this.userService.getComposedUserProfile(
+          userId,
+          activity.sportType,
+          activity.startTime ?? undefined,
+        )
+      : undefined;
+
     // WKG
     const WKG =
       avgPower && profile?.weight
@@ -2667,10 +2681,25 @@ export class ActivityService {
         activity,
         activityEntity?.id,
       );
-      // 根据 timesstamp 排序
-      sensorRecords.sort(
-        (a, b) => dayjs(a.timestamp).valueOf() - dayjs(b.timestamp).valueOf(),
-      );
+      // Pre-parse numeric timestamps once (Schwartzian transform) to avoid
+      // constructing millions of dayjs() instances inside Array.prototype.sort.
+      const keyedRecords = sensorRecords.map((record, index) => {
+        const raw = record.timestamp;
+        let tMs = Number.NaN;
+        if (raw instanceof Date) {
+          tMs = raw.getTime();
+        } else if (typeof raw === 'number') {
+          tMs = raw;
+        } else if (typeof raw === 'string') {
+          tMs = Date.parse(raw);
+        }
+        if (!Number.isFinite(tMs)) {
+          tMs = dayjs(raw).valueOf();
+        }
+        return { record, tMs: Number.isFinite(tMs) ? tMs : 0, index };
+      });
+      keyedRecords.sort((a, b) => a.tMs - b.tMs || a.index - b.index);
+      sensorRecords = keyedRecords.map((entry) => entry.record);
 
       const userProfile = await this.userService.getComposedUserProfile(
         userId,
@@ -3796,7 +3825,12 @@ export class ActivityService {
     activity: Activity,
   ) {
     try {
-      // 1. 获取单个数据的 mmp 数据
+      const measuredPowerAllowedByActivity =
+        await loadMeasuredPowerAllowedByActivity(this.prisma, [activity.id]);
+      if (!measuredPowerAllowedByActivity.get(activity.id)) {
+        return;
+      }
+
       const mmpMetrics = await this.prisma.activityPeakMetric.findMany({
         where: {
           activityId: activity.id,
@@ -3807,25 +3841,19 @@ export class ActivityService {
           scaleValue: 'asc',
         },
       });
-      // 2. 如果没有则跳过估算
       if (!mmpMetrics || mmpMetrics.length < 10) return;
 
-      // 3. 构造 point
-      const points = mmpMetrics
-        .map((m) => ({
-          duration: m.scaleValue,
-          power: m.value,
-        }))
-        .filter((p) => p.duration > 0 && p.power > 0);
-
-      const result = calculateCp(
-        points.map(({ duration, power }) => ({
-          seconds: duration,
-          value: power,
+      const result = estimateValidatedPowerModelFromPeaks({
+        sport: activity.sportType ?? SportType.CYCLING,
+        measuredPowerAllowed: true,
+        minPoints: 10,
+        points: mmpMetrics.map((m) => ({
+          seconds: m.scaleValue,
+          value: m.value,
         })),
-      );
-      if (!result.valid) return;
-      // 4. Update Activity
+      });
+      if (!result || !result.valid) return;
+
       await this.prisma.activity.update({
         where: { id: activity.id },
         data: {
@@ -3837,11 +3865,11 @@ export class ActivityService {
       });
 
       this.logger.log(
-        `[computeAndSaveEstimatedPowerMetricsWithSimpleActivity] 单体活动的 ecp 估算完成: eCP=${result.cp}, eFTP=${result.ftp}, eW'=${result.wPrime}, eP最大值=${result.pMax}`,
+        `[computeAndSaveEstimatedPowerMetricsWithSimpleActivity] Single-activity eCP estimation completed: eCP=${result.cp}, eFTP=${result.ftp}, eW'=${result.wPrime}, ePmax=${result.pMax}`,
       );
     } catch (e) {
       this.logger.error(
-        `[单活动估算功率指标] 失败：${
+        `[computeAndSaveEstimatedPowerMetricsWithSimpleActivity] Failed: ${
           e instanceof Error ? e.message : String(e)
         }`,
       );

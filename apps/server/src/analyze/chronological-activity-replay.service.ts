@@ -40,7 +40,25 @@ import {
   type MetricsActivityInput,
 } from '@/api/activity/metrics/context';
 import { FitnessTimelineObservationService } from './fitness-timeline-observation.service';
-import { ActivityFitnessContextResolverService } from './activity-fitness-context-resolver.service';
+import {
+  ActivityFitnessContextResolverService,
+  REPLAY_ZONE_SETTING_VERSION_SELECT,
+  type ActivityFitnessContextPreload,
+  type PreloadedBodyMetricRow,
+  type PreloadedZoneSettingVersionRow,
+} from './activity-fitness-context-resolver.service';
+import {
+  ACTIVITY_INPUT_LAP_SELECT,
+  ACTIVITY_INPUT_PARQUET_SELECT,
+  ACTIVITY_INPUT_SOURCE_SELECT,
+  type ActivityInputLapRow,
+  type ActivityInputParquetRow,
+  type ActivityInputSourceRow,
+} from './activity-input-fingerprint.service';
+import {
+  composeUserProfile,
+  type ComposedProfileBase,
+} from '@/api/user/composed-user-profile';
 import {
   ActivityAnalysisLeaseService,
   type ActivityAnalysisLeaseHandle,
@@ -59,6 +77,7 @@ import {
   ActivityReadyEvent,
 } from './activity-ready.events';
 import { ImportingJobService } from '@/importing/importing-job.service';
+import { activityParquetFileDelegate } from '@/sensor/persistence/sensor-file.repository';
 import { localDateKeyToUtcDate } from '@/training-load/activity-local-date';
 
 const REPLAY_TRANSACTION_OPTIONS = {
@@ -183,6 +202,39 @@ type ReplayPageActivity = Pick<
 export const DEFAULT_REPLAY_MAX_ACTIVITIES = 50;
 /** Explicit Prisma select for chronological replay page loads. */
 export const REPLAY_ACTIVITY_PAGE_SELECT = ACTIVITY_METRICS_SELECT;
+const REPLAY_YIELD_EVERY_EVENT_GROUPS = 6;
+const REPLAY_YIELD_BUDGET_MS = 20;
+
+const REPLAY_SNAPSHOT_SELECT =
+  Prisma.validator<Prisma.ActivityFitnessMetricsSnapshotSelect>()({
+    activityId: true,
+    calculationFingerprint: true,
+    provenanceFingerprint: true,
+    provenance: true,
+    inputDimensionFingerprints: true,
+    analysisConfigFingerprint: true,
+    resolvedLoadSources: true,
+    actualLoad: true,
+    actualLoadSource: true,
+    pmcLocalDate: true,
+    sport: true,
+    ftpValue: true,
+    cpValue: true,
+    cpValue2: true,
+    maxHrValue: true,
+    lthrValue: true,
+    restHrValue: true,
+    csValue: true,
+    csValue2: true,
+  });
+
+type ReplaySnapshotRow = Prisma.ActivityFitnessMetricsSnapshotGetPayload<{
+  select: typeof REPLAY_SNAPSHOT_SELECT;
+}>;
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise<void>((resolve) => setImmediate(resolve));
+}
 /**
  * Maximum single-activity span allowed during causal overlap page expansion
  * (7 days). Prevents malformed multi-month or multi-year activity timestamps
@@ -689,10 +741,55 @@ export class ChronologicalActivityReplayService {
       end.getTime() <= nextEffectiveFromMs &&
       activity.startTime != null &&
       activity.startTime.getTime() < nextEffectiveFromMs;
-    const preparedObservations = await this.observations.prepare(
-      request.userId,
-      [...priorActivities, ...activities].map((activity) => activity.id),
+    const pageActivityIds = activities.map((activity) => activity.id);
+    const earliestPageActivityStartTime = activities.reduce<Date | null>(
+      (earliest, activity) => {
+        if (!activity.startTime) return earliest;
+        if (!earliest || activity.startTime.getTime() < earliest.getTime()) {
+          return activity.startTime;
+        }
+        return earliest;
+      },
+      null,
     );
+    const pagePreload = await this.preloadPageContext({
+      userId: request.userId,
+      pageActivityIds,
+      earliestPageActivityStartTime,
+      effectiveReplayTo,
+      metricRows,
+    });
+    const prepareOptions =
+      pagePreload.analysisConfigVersions || pagePreload.sourcesByActivityId
+        ? {
+            analysisConfigVersions: pagePreload.analysisConfigVersions,
+            preloadedSourcesByActivity: pagePreload.sourcesByActivityId,
+          }
+        : undefined;
+    const preparedObservations = prepareOptions
+      ? await this.observations.prepare(
+          request.userId,
+          [...priorActivities, ...activities].map((activity) => activity.id),
+          prepareOptions,
+        )
+      : await this.observations.prepare(
+          request.userId,
+          [...priorActivities, ...activities].map((activity) => activity.id),
+        );
+    if (pagePreload.contextPreload) {
+      if (preparedObservations.measuredPowerAllowedByActivity) {
+        pagePreload.contextPreload.measuredPowerAllowedByActivity =
+          preparedObservations.measuredPowerAllowedByActivity;
+      }
+      if (preparedObservations.peakRowsByActivity) {
+        pagePreload.contextPreload.hrPeaksByActivityId =
+          preparedObservations.peakRowsByActivity;
+      }
+      if (preparedObservations.corroboratingHrPeakByActivity) {
+        pagePreload.contextPreload.corroboratingHrPeakByActivity =
+          preparedObservations.corroboratingHrPeakByActivity;
+      }
+    }
     if ((await this.readRevision(request.userId)) !== initialRevision) {
       throw new FitnessEvidenceRevisionDriftError();
     }
@@ -842,16 +939,54 @@ export class ChronologicalActivityReplayService {
         sport: 'UNKNOWN',
         at,
       });
-      const profileKey = at.toISOString();
+      const lthrRun = projector.resolve({
+        metric: 'LTHR',
+        sport: 'RUN',
+        at,
+      });
+      const profileKey = `${at.toISOString()}:${lthrRun.value ?? ''}`;
       let observationProfile = observationProfiles.get(profileKey);
       if (!observationProfile) {
-        observationProfile = {
-          ...((await this.users.getComposedUserProfile(
-            request.userId,
-            SportType.UNKNOWN,
-            at,
-          )) ?? {}),
-        };
+        if (pagePreload.analysisConfigVersions && pagePreload.bodyMetrics) {
+          const historicalConfig =
+            this.analysisConfigs.resolveFromVersionsOrDefault(
+              pagePreload.analysisConfigVersions,
+              at,
+              pagePreload.baseProfile?.loadSources ?? null,
+            );
+          observationProfile = {
+            ...composeUserProfile({
+              sport: null,
+              base: {
+                ...(pagePreload.baseProfile ?? {}),
+                loadSources: historicalConfig.loadSources.join(','),
+                altitudeOptimizationModel:
+                  historicalConfig.altitudeOptimizationModel,
+                altitudeThreshold: historicalConfig.altitudeThreshold,
+                defaultVdotSource: historicalConfig.defaultVdotSource,
+                vo2maxCorrectionFactor: historicalConfig.vo2maxCorrectionFactor,
+                heartRateZoneModel: historicalConfig.heartRateZoneModel,
+                paceZoneModel: historicalConfig.paceZoneModel,
+                powerZoneModel: historicalConfig.powerZoneModel,
+              },
+              bodyMetrics: pagePreload.bodyMetrics.filter(
+                (row) => row.effectiveDate.getTime() <= at.getTime(),
+              ),
+              fitnessMetrics: [],
+              asOf: at,
+            }),
+            ...(lthrRun.value != null ? { lthr: lthrRun.value } : {}),
+          };
+        } else {
+          observationProfile = {
+            ...((await this.users.getComposedUserProfile(
+              request.userId,
+              SportType.UNKNOWN,
+              at,
+            )) ?? {}),
+            ...(lthrRun.value != null ? { lthr: lthrRun.value } : {}),
+          };
+        }
         observationProfiles.set(profileKey, observationProfile);
       }
       return this.observations.calculate({
@@ -931,8 +1066,20 @@ export class ChronologicalActivityReplayService {
       }
     };
 
+    let eventsSinceYield = 0;
+    let lastYieldAtMs = Date.now();
     for (let index = 0; index < events.length; ) {
       if (isFenced()) throw new Error('ACTIVITY_ANALYSIS_LEASE_FENCED');
+      if (
+        eventsSinceYield >= REPLAY_YIELD_EVERY_EVENT_GROUPS ||
+        (eventsSinceYield > 0 &&
+          Date.now() - lastYieldAtMs >= REPLAY_YIELD_BUDGET_MS)
+      ) {
+        await yieldToEventLoop();
+        eventsSinceYield = 0;
+        lastYieldAtMs = Date.now();
+      }
+      eventsSinceYield += 1;
       const at = events[index].at;
       const group: ReplayEvent[] = [];
       while (events[index]?.at.getTime() === at.getTime()) {
@@ -978,6 +1125,7 @@ export class ChronologicalActivityReplayService {
           preparedObservations,
           request.userId,
           refreshIds,
+          pagePreload.analysisConfigVersions,
         );
         await projectEligibleObservations(at);
       }
@@ -1002,31 +1150,16 @@ export class ChronologicalActivityReplayService {
             .filter((type) =>
               autoUpdateEnabledAt(autoUpdateVersions, type, at),
             ),
+          ...(pagePreload.contextPreload
+            ? { preloaded: pagePreload.contextPreload }
+            : {}),
         });
-        const snapshot =
-          await this.prisma.activityFitnessMetricsSnapshot.findUnique({
-            where: { activityId: event.activity.id },
-            select: {
-              calculationFingerprint: true,
-              provenanceFingerprint: true,
-              provenance: true,
-              inputDimensionFingerprints: true,
-              analysisConfigFingerprint: true,
-              resolvedLoadSources: true,
-              actualLoad: true,
-              actualLoadSource: true,
-              pmcLocalDate: true,
-              sport: true,
-              ftpValue: true,
-              cpValue: true,
-              cpValue2: true,
-              maxHrValue: true,
-              lthrValue: true,
-              restHrValue: true,
-              csValue: true,
-              csValue2: true,
-            },
-          });
+        const snapshot = pagePreload.snapshotsByActivityId
+          ? (pagePreload.snapshotsByActivityId.get(event.activity.id) ?? null)
+          : await this.prisma.activityFitnessMetricsSnapshot.findUnique({
+              where: { activityId: event.activity.id },
+              select: REPLAY_SNAPSHOT_SELECT,
+            });
         if (
           snapshot?.calculationFingerprint === resolved.calculationFingerprint
         ) {
@@ -1151,6 +1284,7 @@ export class ChronologicalActivityReplayService {
           preparedObservations,
           request.userId,
           refreshIds,
+          pagePreload.analysisConfigVersions,
         );
         await projectEligibleObservations(at);
       }
@@ -1238,6 +1372,215 @@ export class ChronologicalActivityReplayService {
       pmcRecomputeFrom,
       completed: page.nextCheckpoint == null,
       nextCheckpoint: page.nextCheckpoint,
+    };
+  }
+
+  private async preloadPageContext(args: {
+    userId: string;
+    pageActivityIds: readonly number[];
+    earliestPageActivityStartTime?: Date | null;
+    effectiveReplayTo: Date;
+    metricRows: readonly UserFitnessMetric[];
+  }): Promise<{
+    baseProfile?: ComposedProfileBase;
+    analysisConfigVersions?: Awaited<
+      ReturnType<UserAnalysisConfigService['listVersions']>
+    >;
+    bodyMetrics?: readonly PreloadedBodyMetricRow[];
+    snapshotsByActivityId?: Map<number, ReplaySnapshotRow>;
+    sourcesByActivityId?: Map<number, ActivityInputSourceRow[]>;
+    contextPreload?: ActivityFitnessContextPreload;
+  }> {
+    if (args.pageActivityIds.length === 0) return {};
+
+    const ids = [...args.pageActivityIds];
+    const hasAnalysisConfigs =
+      typeof this.analysisConfigs?.listVersions === 'function' &&
+      typeof this.analysisConfigs?.resolveFromVersionsOrDefault === 'function';
+    const hasZoneVersions =
+      typeof this.prisma.userZoneSettingVersion?.findMany === 'function';
+    const hasBodyMetrics =
+      typeof this.users?.listBodyMetricEvidenceAt === 'function';
+    const hasSnapshots =
+      typeof this.prisma.activityFitnessMetricsSnapshot?.findMany ===
+      'function';
+    const parquetFilesRepo = activityParquetFileDelegate(this.prisma);
+    const hasParquetFiles = typeof parquetFilesRepo?.findMany === 'function';
+    const hasLaps = typeof this.prisma.activityLap?.findMany === 'function';
+    const hasSources =
+      typeof this.prisma.activitySource?.findMany === 'function';
+
+    const [
+      analysisConfigVersions,
+      zoneSettingVersions,
+      bodyMetrics,
+      snapshotRows,
+      parquetRows,
+      lapRows,
+      sourceRows,
+    ] = await Promise.all([
+      hasAnalysisConfigs
+        ? this.analysisConfigs.listVersions(args.userId, args.effectiveReplayTo)
+        : Promise.resolve(undefined),
+      hasZoneVersions
+        ? this.prisma.userZoneSettingVersion.findMany({
+            where: {
+              userId: args.userId,
+              createdAt: { lte: args.effectiveReplayTo },
+            },
+            orderBy: { createdAt: 'desc' },
+            select: REPLAY_ZONE_SETTING_VERSION_SELECT,
+          })
+        : Promise.resolve(undefined),
+      hasBodyMetrics
+        ? this.users.listBodyMetricEvidenceAt(
+            args.userId,
+            args.effectiveReplayTo,
+          )
+        : Promise.resolve(undefined),
+      hasSnapshots
+        ? this.prisma.activityFitnessMetricsSnapshot.findMany({
+            where: { activityId: { in: ids } },
+            select: REPLAY_SNAPSHOT_SELECT,
+          })
+        : Promise.resolve(undefined),
+      hasParquetFiles
+        ? parquetFilesRepo.findMany({
+            where: { activityId: { in: ids } },
+            orderBy: [{ type: 'asc' }, { id: 'asc' }],
+            select: {
+              activityId: true,
+              ...ACTIVITY_INPUT_PARQUET_SELECT,
+            },
+          })
+        : Promise.resolve(undefined),
+      hasLaps
+        ? this.prisma.activityLap.findMany({
+            where: { activityId: { in: ids } },
+            orderBy: [{ index: 'asc' }, { id: 'asc' }],
+            select: {
+              activityId: true,
+              ...ACTIVITY_INPUT_LAP_SELECT,
+            },
+          })
+        : Promise.resolve(undefined),
+      hasSources
+        ? this.prisma.activitySource.findMany({
+            where: {
+              activityId: { in: ids },
+              isActive: true,
+              isPrimary: true,
+            },
+            orderBy: { id: 'asc' },
+            select: {
+              activityId: true,
+              ...ACTIVITY_INPUT_SOURCE_SELECT,
+            },
+          })
+        : Promise.resolve(undefined),
+    ]);
+
+    // Load UserProfile when no historical analysis config version covers the
+    // earliest page activity so pre-first-version activities inherit fallback
+    // `loadSources` and `preferredSports` identically to standalone `resolveAt`.
+    const earliestStartMs = args.earliestPageActivityStartTime?.getTime();
+    const hasVersionCoveringEarliest =
+      Array.isArray(analysisConfigVersions) &&
+      analysisConfigVersions.length > 0 &&
+      (earliestStartMs == null ||
+        analysisConfigVersions.some(
+          (version) => version.effectiveAt.getTime() <= earliestStartMs,
+        ));
+    let baseProfile: ComposedProfileBase = null;
+    if (
+      analysisConfigVersions &&
+      !hasVersionCoveringEarliest &&
+      typeof this.users?.getBaseProfileForReplay === 'function'
+    ) {
+      baseProfile = await this.users.getBaseProfileForReplay(args.userId);
+    }
+
+    const snapshotsByActivityId: Map<number, ReplaySnapshotRow> | undefined =
+      snapshotRows
+        ? new Map<number, ReplaySnapshotRow>(
+            snapshotRows.map((row) => [row.activityId, row] as const),
+          )
+        : undefined;
+
+    const parquetFilesByActivityId = parquetRows
+      ? (() => {
+          const grouped = new Map<number, ActivityInputParquetRow[]>();
+          for (const row of parquetRows) {
+            const { activityId, ...rest } = row;
+            const bucket = grouped.get(activityId);
+            if (bucket) bucket.push(rest);
+            else grouped.set(activityId, [rest]);
+          }
+          return grouped;
+        })()
+      : undefined;
+
+    const lapsByActivityId = lapRows
+      ? (() => {
+          const grouped = new Map<number, ActivityInputLapRow[]>();
+          for (const row of lapRows) {
+            const { activityId, ...rest } = row;
+            const bucket = grouped.get(activityId);
+            if (bucket) bucket.push(rest);
+            else grouped.set(activityId, [rest]);
+          }
+          return grouped;
+        })()
+      : undefined;
+
+    const sourcesByActivityId = sourceRows
+      ? (() => {
+          const grouped = new Map<number, ActivityInputSourceRow[]>();
+          for (const id of ids) {
+            grouped.set(id, []);
+          }
+          for (const row of sourceRows) {
+            const { activityId, ...rest } = row;
+            const bucket = grouped.get(activityId);
+            if (bucket) bucket.push(rest);
+            else grouped.set(activityId, [rest]);
+          }
+          return grouped;
+        })()
+      : undefined;
+
+    const hasContextPreload = Boolean(
+      analysisConfigVersions ||
+      zoneSettingVersions ||
+      bodyMetrics ||
+      parquetFilesByActivityId ||
+      lapsByActivityId ||
+      sourcesByActivityId,
+    );
+
+    const contextPreload: ActivityFitnessContextPreload | undefined =
+      hasContextPreload
+        ? {
+            baseProfile,
+            analysisConfigVersions,
+            bodyMetrics,
+            zoneSettingVersions: zoneSettingVersions as
+              | readonly PreloadedZoneSettingVersionRow[]
+              | undefined,
+            fitnessMetrics: args.metricRows,
+            parquetFilesByActivityId,
+            lapsByActivityId,
+            sourcesByActivityId,
+          }
+        : undefined;
+
+    return {
+      baseProfile,
+      analysisConfigVersions,
+      bodyMetrics,
+      snapshotsByActivityId,
+      sourcesByActivityId,
+      contextPreload,
     };
   }
 

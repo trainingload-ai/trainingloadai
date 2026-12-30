@@ -239,6 +239,25 @@ export class UserService {
     return this.analysisConfigs;
   }
 
+  async getBaseProfileForReplay(userId: string) {
+    const delegate = this.users?.profiles?.();
+    if (typeof delegate?.findUnique !== 'function') return null;
+    return delegate.findUnique({
+      where: { userId },
+      select: {
+        preferredSports: true,
+        loadSources: true,
+        altitudeOptimizationModel: true,
+        altitudeThreshold: true,
+        defaultVdotSource: true,
+        vo2maxCorrectionFactor: true,
+        heartRateZoneModel: true,
+        paceZoneModel: true,
+        powerZoneModel: true,
+      },
+    });
+  }
+
   /**
    * Serialize writes for one user before opening an interactive transaction.
    * PostgreSQL advisory locks remain the cross-process authority; this queue

@@ -9,7 +9,7 @@
 | --- | ---: |
 | Environment variables | 293 |
 | External URL literals | 244 |
-| Filesystem write sites | 231 |
+| Filesystem write sites | 232 |
 | Runtime variables missing from configuration docs | 227 |
 
 ## Undocumented runtime variables

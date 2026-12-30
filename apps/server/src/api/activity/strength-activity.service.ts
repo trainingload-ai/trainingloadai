@@ -313,30 +313,35 @@ export class StrengthActivityService {
             notes: exercise.notes?.trim() || null,
           },
         });
-        for (const [setPos, set] of exercise.sets.entries()) {
-          await tx.activityStrengthSet.create({
-            data: {
-              exerciseId: createdExercise.id,
-              plannedSetGroupId: set.plannedSetGroupId ?? null,
-              setIndex: Number.isInteger(set.setIndex) ? set.setIndex : setPos,
-              sourceSequenceIndex: set.sourceSequenceIndex ?? null,
-              setType: set.setType,
-              completedReps: set.completedReps ?? null,
-              completedDurationSeconds: set.completedDurationSeconds ?? null,
-              startedAt: this.parseSessionDate(set.startedAt),
-              restAfterSeconds: set.restAfterSeconds ?? null,
-              ...strengthLoadToColumns(set.load as StrengthLoadV1),
-              actualRpe: set.actualRpe ?? null,
-              actualRir: set.actualRir ?? null,
-              completedAt:
-                this.parseCompletedAt(set.completedAt) ??
-                (set.completedReps != null ||
-                set.completedDurationSeconds != null
-                  ? finishedAt
-                  : null),
-              source: set.source ?? 'MANUAL',
-            } satisfies Prisma.ActivityStrengthSetUncheckedCreateInput,
-          });
+        const setRows: Prisma.ActivityStrengthSetCreateManyInput[] =
+          exercise.sets.map((set, setPos) => ({
+            exerciseId: createdExercise.id,
+            plannedSetGroupId: set.plannedSetGroupId ?? null,
+            setIndex: Number.isInteger(set.setIndex) ? set.setIndex : setPos,
+            sourceSequenceIndex: set.sourceSequenceIndex ?? null,
+            setType: set.setType,
+            completedReps: set.completedReps ?? null,
+            completedDurationSeconds: set.completedDurationSeconds ?? null,
+            startedAt: this.parseSessionDate(set.startedAt),
+            restAfterSeconds: set.restAfterSeconds ?? null,
+            ...strengthLoadToColumns(set.load as StrengthLoadV1),
+            actualRpe: set.actualRpe ?? null,
+            actualRir: set.actualRir ?? null,
+            completedAt:
+              this.parseCompletedAt(set.completedAt) ??
+              (set.completedReps != null || set.completedDurationSeconds != null
+                ? finishedAt
+                : null),
+            source: set.source ?? 'MANUAL',
+          }));
+        if (setRows.length > 0) {
+          if (typeof tx.activityStrengthSet.createMany === 'function') {
+            await tx.activityStrengthSet.createMany({ data: setRows });
+          } else {
+            for (const data of setRows) {
+              await tx.activityStrengthSet.create({ data });
+            }
+          }
         }
       }
 
@@ -557,21 +562,29 @@ export class StrengthActivityService {
             },
           });
           let setIndex = 0;
+          const setRows: Prisma.ActivityStrengthSetCreateManyInput[] = [];
           for (const group of exercise.setGroups) {
             for (let index = 0; index < Number(group.setCount); index += 1) {
-              await tx.activityStrengthSet.create({
-                data: {
-                  exerciseId: actualExercise.id,
-                  plannedSetGroupId: group.id,
-                  setIndex,
-                  setType: group.setType,
-                  ...strengthLoadToColumns(
-                    strengthLoadFromColumns(group, 'ABSOLUTE'),
-                  ),
-                  source: 'APP',
-                } satisfies Prisma.ActivityStrengthSetUncheckedCreateInput,
+              setRows.push({
+                exerciseId: actualExercise.id,
+                plannedSetGroupId: group.id,
+                setIndex,
+                setType: group.setType,
+                ...strengthLoadToColumns(
+                  strengthLoadFromColumns(group, 'ABSOLUTE'),
+                ),
+                source: 'APP',
               });
               setIndex += 1;
+            }
+          }
+          if (setRows.length > 0) {
+            if (typeof tx.activityStrengthSet.createMany === 'function') {
+              await tx.activityStrengthSet.createMany({ data: setRows });
+            } else {
+              for (const data of setRows) {
+                await tx.activityStrengthSet.create({ data });
+              }
             }
           }
         }
@@ -938,10 +951,18 @@ export class StrengthActivityService {
         const created = await tx.activityStrengthExercise.create({
           data: replacement.data,
         });
-        for (const set of replacement.sets) {
-          await tx.activityStrengthSet.create({
-            data: { ...set, exerciseId: created.id },
-          });
+        if (replacement.sets.length > 0) {
+          const setRows = replacement.sets.map((set) => ({
+            ...set,
+            exerciseId: created.id,
+          }));
+          if (typeof tx.activityStrengthSet.createMany === 'function') {
+            await tx.activityStrengthSet.createMany({ data: setRows });
+          } else {
+            for (const data of setRows) {
+              await tx.activityStrengthSet.create({ data });
+            }
+          }
         }
       }
       await tx.activityAiReview?.deleteMany({
@@ -1036,25 +1057,31 @@ export class StrengthActivityService {
           notes: input.notes?.trim() || null,
         },
       });
-      for (const set of input.sets) {
-        await tx.activityStrengthSet.create({
-          data: {
-            exerciseId: created.id,
-            plannedSetGroupId: null,
-            setIndex: set.setIndex,
-            sourceSequenceIndex: set.sourceSequenceIndex ?? null,
-            setType: set.setType,
-            completedReps: set.completedReps ?? null,
-            completedDurationSeconds: set.completedDurationSeconds ?? null,
-            startedAt: this.parseSessionDate(set.startedAt),
-            restAfterSeconds: set.restAfterSeconds ?? null,
-            ...strengthLoadToColumns(set.load as StrengthLoadV1),
-            actualRpe: set.actualRpe ?? null,
-            actualRir: set.actualRir ?? null,
-            completedAt: this.parseCompletedAt(set.completedAt),
-            source: set.source ?? 'APP',
-          } satisfies Prisma.ActivityStrengthSetUncheckedCreateInput,
-        });
+      const setRows: Prisma.ActivityStrengthSetCreateManyInput[] =
+        input.sets.map((set) => ({
+          exerciseId: created.id,
+          plannedSetGroupId: null,
+          setIndex: set.setIndex,
+          sourceSequenceIndex: set.sourceSequenceIndex ?? null,
+          setType: set.setType,
+          completedReps: set.completedReps ?? null,
+          completedDurationSeconds: set.completedDurationSeconds ?? null,
+          startedAt: this.parseSessionDate(set.startedAt),
+          restAfterSeconds: set.restAfterSeconds ?? null,
+          ...strengthLoadToColumns(set.load as StrengthLoadV1),
+          actualRpe: set.actualRpe ?? null,
+          actualRir: set.actualRir ?? null,
+          completedAt: this.parseCompletedAt(set.completedAt),
+          source: set.source ?? 'APP',
+        }));
+      if (setRows.length > 0) {
+        if (typeof tx.activityStrengthSet.createMany === 'function') {
+          await tx.activityStrengthSet.createMany({ data: setRows });
+        } else {
+          for (const data of setRows) {
+            await tx.activityStrengthSet.create({ data });
+          }
+        }
       }
       await tx.activityAiReview?.deleteMany({
         where: { activityId: activity.id, userId },

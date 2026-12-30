@@ -1,5 +1,12 @@
 import type { Prisma, SportType } from '@prisma/client';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  FROZEN_LOAD_SELECT,
+  frozenSnapshotLoad,
+  resolveActivityLoads,
+  type ActualLoadReadout,
+  type LoadReadoutService,
+} from '@/api/activity/load-readout.service';
 import { addCalendarDays } from '@shared/plan-calendar';
 import dayjs = require('dayjs');
 import {
@@ -122,12 +129,43 @@ export type ReviewRequest = {
   plan: boolean;
 };
 type LoadRow = {
-  fitnessMetricsSnapshot?: { actualLoad?: number | null } | null;
+  id?: number;
+  fitnessMetricsSnapshot?: {
+    resolutionVersion?: number;
+    actualLoad?: number | null;
+    actualLoadSource?: string | null;
+  } | null;
   coggan?: { bikeStress?: number | null } | null;
   trimp?: { trimp100?: number | null } | null;
 };
 
-export function readActivityActualLoad(row: LoadRow) {
+export function readActivityActualLoad(
+  row: LoadRow,
+  resolvedLoads?: ReadonlyMap<number, ActualLoadReadout>,
+) {
+  if (row.id != null && resolvedLoads?.has(row.id)) {
+    const resolved = resolvedLoads.get(row.id)?.actualLoad;
+    return typeof resolved === 'number' &&
+      Number.isFinite(resolved) &&
+      resolved >= 0
+      ? resolved
+      : null;
+  }
+  const snapshot = row.fitnessMetricsSnapshot;
+  if (snapshot && typeof snapshot.resolutionVersion === 'number') {
+    const frozen = frozenSnapshotLoad({
+      resolutionVersion: snapshot.resolutionVersion,
+      actualLoad: snapshot.actualLoad ?? null,
+      actualLoadSource: snapshot.actualLoadSource ?? null,
+    });
+    if (frozen) {
+      return typeof frozen.actualLoad === 'number' &&
+        Number.isFinite(frozen.actualLoad) &&
+        frozen.actualLoad >= 0
+        ? frozen.actualLoad
+        : null;
+    }
+  }
   return (
     [
       row.fitnessMetricsSnapshot?.actualLoad,
@@ -144,6 +182,7 @@ export function reviewActivityTotals(
   rows: Array<
     LoadRow & { timerTime?: number | null; elapsedTime?: number | null }
   >,
+  resolvedLoads?: ReadonlyMap<number, ActualLoadReadout>,
 ) {
   let seconds = 0,
     missingDuration = 0,
@@ -154,7 +193,7 @@ export function reviewActivityTotals(
     if (duration != null && Number.isFinite(duration) && duration >= 0)
       seconds += duration;
     else missingDuration++;
-    const value = readActivityActualLoad(row);
+    const value = readActivityActualLoad(row, resolvedLoads);
     if (value !== null) {
       total += value;
       covered++;
@@ -172,6 +211,7 @@ export async function readTrainingReview(
   db: Db,
   userId: string,
   options: ReviewRequest,
+  loadReadout?: Pick<LoadReadoutService, 'batchGetActualLoad'>,
 ) {
   const { asOf, sport, training } = options;
   const [timezone, first] = await Promise.all([
@@ -196,15 +236,14 @@ export async function readTrainingReview(
       }),
       orderBy: [{ startTime: 'asc' }, { hashId: 'asc' }],
       select: {
+        ...(load ? { id: true } : {}),
         hashId: true,
         startTime: true,
         timerTime: true,
         elapsedTime: true,
         ...(load
           ? {
-              fitnessMetricsSnapshot: { select: { actualLoad: true } },
-              coggan: { select: { bikeStress: true } },
-              trimp: { select: { trimp100: true } },
+              fitnessMetricsSnapshot: { select: FROZEN_LOAD_SELECT },
             }
           : {}),
       },
@@ -214,8 +253,19 @@ export async function readTrainingReview(
     options.compare ? activities(period.previous, false) : null,
     options.plan ? readReviewPlan(db, userId, period, sport) : undefined,
   ]);
+  const resolvedLoads =
+    training && loadReadout && rows.length > 0
+      ? await resolveActivityLoads(
+          rows.filter(
+            (row): row is (typeof rows)[number] & { id: number } =>
+              typeof row.id === 'number',
+          ),
+          loadReadout,
+          db,
+        )
+      : undefined;
   // Activity is the canonical row, uniquely identified by hashId, not a source upload.
-  const totals = reviewActivityTotals(rows);
+  const totals = reviewActivityTotals(rows, resolvedLoads);
   const prior = previous && reviewActivityTotals(previous);
   const local = (date: Date) => dayjs(date).tz(timezone).format();
   const last = rows.at(-1)?.startTime;
