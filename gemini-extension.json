@@ -1,0 +1,14 @@
+{
+  "name": "trainingloadai",
+  "version": "1.0.0",
+  "description": "Free remote MCP server for TrainingLoad.ai: connect Garmin, COROS, Strava, Intervals.icu, and Apple Health endurance training load, workouts, and plans.",
+  "mcpServers": {
+    "trainingloadai": {
+      "type": "http",
+      "url": "https://api.trainingload.ai/mcp",
+      "oauth": {
+        "enabled": true
+      }
+    }
+  }
+}
