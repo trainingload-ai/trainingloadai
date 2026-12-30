@@ -3808,7 +3808,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 306
+          "line": 330
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
@@ -4764,7 +4764,7 @@
         },
         {
           "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
-          "line": 48
+          "line": 52
         },
         {
           "file": "apps/client/src/components/mcp/McpHubClient.tsx",

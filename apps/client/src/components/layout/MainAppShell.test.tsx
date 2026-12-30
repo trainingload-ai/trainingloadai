@@ -1,10 +1,16 @@
 import { act, render, screen } from "@testing-library/react";
 import { useInsertionEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  computeUserFingerprint,
+  LAST_ACTIVE_USER_FINGERPRINT_STORAGE_KEY,
+  USER_LOCAL_STORAGE_KEYS,
+} from "@/lib/clear-user-browser-state";
 import { MainAppShell, QuerySessionCacheGuard } from "./MainAppShell";
 
 const shellMocks = vi.hoisted(() => ({
   queryClientClear: vi.fn(),
+  queryClientCancelQueries: vi.fn(),
   clearActivityFeedCaches: vi.fn(),
   setActivityFeedCacheUser: vi.fn(),
   clearUserBrowserState: vi.fn(),
@@ -12,7 +18,10 @@ const shellMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ clear: shellMocks.queryClientClear }),
+  useQueryClient: () => ({
+    clear: shellMocks.queryClientClear,
+    cancelQueries: shellMocks.queryClientCancelQueries,
+  }),
 }));
 
 vi.mock("next-intl", () => ({
@@ -135,10 +144,20 @@ vi.mock("@/api/v2-activities", () => ({
     shellMocks.setActivityFeedCacheUser(...args),
 }));
 
-vi.mock("@/lib/clear-user-browser-state", () => ({
-  clearUserBrowserState: (...args: unknown[]) =>
-    shellMocks.clearUserBrowserState(...args),
-}));
+vi.mock("@/lib/clear-user-browser-state", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/lib/clear-user-browser-state")
+  >("@/lib/clear-user-browser-state");
+  return {
+    ...actual,
+    clearUserBrowserState: (
+      ...args: Parameters<typeof actual.clearUserBrowserState>
+    ) => {
+      shellMocks.clearUserBrowserState(...args);
+      return actual.clearUserBrowserState(...args);
+    },
+  };
+});
 
 vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
   CoachPanelProvider: ({ children }: { children: React.ReactNode }) => (
@@ -332,7 +351,10 @@ describe("MainAppShell workspace navigation subscription", () => {
 
 describe("QuerySessionCacheGuard", () => {
   beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
     shellMocks.queryClientClear.mockReset();
+    shellMocks.queryClientCancelQueries.mockReset();
     shellMocks.clearActivityFeedCaches.mockReset();
     shellMocks.setActivityFeedCacheUser.mockReset();
     shellMocks.clearUserBrowserState.mockReset();
@@ -349,6 +371,11 @@ describe("QuerySessionCacheGuard", () => {
     expect(shellMocks.setActivityFeedCacheUser).toHaveBeenCalledWith("user-A");
     expect(shellMocks.clearUserBrowserState).not.toHaveBeenCalled();
     expect(shellMocks.queryClientClear).not.toHaveBeenCalled();
+    const storedAfterA = window.localStorage.getItem(
+      LAST_ACTIVE_USER_FINGERPRINT_STORAGE_KEY,
+    );
+    expect(storedAfterA).toBe(computeUserFingerprint("user-A"));
+    expect(storedAfterA).not.toContain("user-A");
 
     // Switching to another account triggers full cleanup
     shellMocks.viewerSession = {
@@ -357,19 +384,79 @@ describe("QuerySessionCacheGuard", () => {
     };
     rerender(<QuerySessionCacheGuard />);
 
+    expect(shellMocks.queryClientCancelQueries).toHaveBeenCalledTimes(1);
     expect(shellMocks.queryClientClear).toHaveBeenCalledTimes(1);
     expect(shellMocks.clearActivityFeedCaches).toHaveBeenCalledTimes(1);
     expect(shellMocks.clearUserBrowserState).toHaveBeenCalledTimes(1);
     expect(shellMocks.setActivityFeedCacheUser).toHaveBeenLastCalledWith(
       "user-B",
     );
+    expect(
+      window.localStorage.getItem(LAST_ACTIVE_USER_FINGERPRINT_STORAGE_KEY),
+    ).toBe(computeUserFingerprint("user-B"));
 
-    // Signing out (user-B -> null) also triggers cleanup
+    // Signing out (user-B -> null) also triggers cleanup and clears fingerprint
     shellMocks.viewerSession = { data: null, isPending: false };
     rerender(<QuerySessionCacheGuard />);
 
+    expect(shellMocks.queryClientCancelQueries).toHaveBeenCalledTimes(2);
     expect(shellMocks.queryClientClear).toHaveBeenCalledTimes(2);
     expect(shellMocks.clearActivityFeedCaches).toHaveBeenCalledTimes(2);
     expect(shellMocks.clearUserBrowserState).toHaveBeenCalledTimes(2);
+    expect(
+      window.localStorage.getItem(LAST_ACTIVE_USER_FINGERPRINT_STORAGE_KEY),
+    ).toBeNull();
+  });
+
+  it("clears Account A browser state across a full page reload or SSR redirect when Account B mounts fresh", () => {
+    window.localStorage.setItem(USER_LOCAL_STORAGE_KEYS[0], "sid-account-A");
+    shellMocks.viewerSession = {
+      data: { user: { id: "user-A" } },
+      isPending: false,
+    };
+    const firstMount = render(<QuerySessionCacheGuard />);
+    expect(shellMocks.clearUserBrowserState).not.toHaveBeenCalled();
+
+    // Simulate tab close / SSR redirect to /login without an in-memory sign-out
+    firstMount.unmount();
+    expect(window.localStorage.getItem(USER_LOCAL_STORAGE_KEYS[0])).toBe(
+      "sid-account-A",
+    );
+
+    // Account B logs in and mounts a brand-new QuerySessionCacheGuard (prevUserIdRef starts undefined)
+    shellMocks.viewerSession = {
+      data: { user: { id: "user-B" } },
+      isPending: false,
+    };
+    render(<QuerySessionCacheGuard />);
+
+    expect(shellMocks.queryClientCancelQueries).toHaveBeenCalledTimes(1);
+    expect(shellMocks.queryClientClear).toHaveBeenCalledTimes(1);
+    expect(shellMocks.clearActivityFeedCaches).toHaveBeenCalledTimes(1);
+    expect(shellMocks.clearUserBrowserState).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem(USER_LOCAL_STORAGE_KEYS[0])).toBeNull();
+    expect(
+      window.localStorage.getItem(LAST_ACTIVE_USER_FINGERPRINT_STORAGE_KEY),
+    ).toBe(computeUserFingerprint("user-B"));
+  });
+
+  it("does not clear browser state when the same account reloads the page", () => {
+    window.localStorage.setItem(USER_LOCAL_STORAGE_KEYS[0], "sid-account-A");
+    shellMocks.viewerSession = {
+      data: { user: { id: "user-A" } },
+      isPending: false,
+    };
+    const firstMount = render(<QuerySessionCacheGuard />);
+    firstMount.unmount();
+
+    // Fresh mount for the same user-A
+    render(<QuerySessionCacheGuard />);
+
+    expect(shellMocks.queryClientClear).not.toHaveBeenCalled();
+    expect(shellMocks.clearActivityFeedCaches).not.toHaveBeenCalled();
+    expect(shellMocks.clearUserBrowserState).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(USER_LOCAL_STORAGE_KEYS[0])).toBe(
+      "sid-account-A",
+    );
   });
 });

@@ -43,7 +43,12 @@ import {
   clearActivityFeedCaches,
   setActivityFeedCacheUser,
 } from "@/api/v2-activities";
-import { clearUserBrowserState } from "@/lib/clear-user-browser-state";
+import {
+  clearUserBrowserState,
+  computeUserFingerprint,
+  readStoredUserFingerprint,
+  writeStoredUserFingerprint,
+} from "@/lib/clear-user-browser-state";
 import { CoachPanelProvider } from "@/components/coach-panel/CoachPanelProvider";
 import { CoachCourseChangeSync } from "@/components/coach-panel/CoachCourseChangeSync";
 import {
@@ -60,15 +65,34 @@ export function QuerySessionCacheGuard() {
     if (isPending) return;
     const currentUserId = viewer?.user?.id ?? null;
     setActivityFeedCacheUser(currentUserId);
-    if (
+
+    const switchedInMemory =
       prevUserIdRef.current !== undefined &&
       prevUserIdRef.current !== null &&
-      prevUserIdRef.current !== currentUserId
-    ) {
+      prevUserIdRef.current !== currentUserId;
+
+    if (currentUserId) {
+      const currentFingerprint = computeUserFingerprint(currentUserId);
+      const storedFingerprint = readStoredUserFingerprint();
+      const switchedAcrossReload =
+        prevUserIdRef.current === undefined &&
+        storedFingerprint !== null &&
+        storedFingerprint !== currentFingerprint;
+
+      if (switchedInMemory || switchedAcrossReload) {
+        void queryClient.cancelQueries?.();
+        queryClient.clear();
+        clearActivityFeedCaches();
+        clearUserBrowserState();
+      }
+      writeStoredUserFingerprint(currentFingerprint);
+    } else if (switchedInMemory) {
+      void queryClient.cancelQueries?.();
       queryClient.clear();
       clearActivityFeedCaches();
       clearUserBrowserState();
     }
+
     prevUserIdRef.current = currentUserId;
   }, [isPending, queryClient, viewer?.user?.id]);
 

@@ -14,6 +14,7 @@ import {
   reportApiError,
   type ApiErrorNoticeContext,
 } from "@/lib/api-error-notifier";
+import { registerUserStateResetter } from "@/lib/clear-user-browser-state";
 import { subscribePlanMutationBroadcast } from "@/lib/query-invalidation";
 
 type ErrorPresentationMeta = {
@@ -107,7 +108,12 @@ export default function QueryProvider({
   useEffect(() => {
     activeQueryClient = queryClient;
     const unsubscribe = subscribePlanMutationBroadcast(queryClient);
+    const unregisterUserStateResetter = registerUserStateResetter(() => {
+      void queryClient.cancelQueries();
+      queryClient.clear();
+    });
     return () => {
+      unregisterUserStateResetter();
       unsubscribe();
       if (activeQueryClient === queryClient) {
         activeQueryClient = null;

@@ -659,11 +659,26 @@ describe('FitnessTimelineObservationService', () => {
     expect(1000 / runCs!.value).toBeLessThan(414);
   });
 
-  it('omits activitySources metadata from ActivityPeakMetric select and queries ActivitySource once per unique activityId', async () => {
+  it('omits activitySources metadata from ActivityPeakMetric select and queries ActivitySource only for unique power-peak activityIds', async () => {
     const { service, activityPeakMetric, activitySource } = fixture();
-    activityPeakMetric.findMany.mockResolvedValueOnce(
-      powerPeaks(modeledCurve, 7) as never,
-    );
+    activityPeakMetric.findMany.mockResolvedValueOnce([
+      ...powerPeaks(modeledCurve, 7),
+      ...powerPeaks([{ seconds: 60, value: 320 }], 8),
+      {
+        activityId: 9,
+        sport: SportType.RUN,
+        type: PeakType.hr,
+        scaleType: ScaleType.TIME,
+        scaleValue: 5,
+        value: 185,
+        activity: {
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'RUNNING',
+          startTime: new Date('2026-01-02T10:00:00.000Z'),
+          avgHeartRate: 160,
+        },
+      },
+    ] as never);
     activitySource.findMany.mockResolvedValueOnce([
       {
         activityId: 7,
@@ -671,7 +686,7 @@ describe('FitnessTimelineObservationService', () => {
       },
     ]);
 
-    const prepared = await service.prepare('user-1', [7, 7, 8, 8]);
+    const prepared = await service.prepare('user-1', [7, 7, 8, 8, 9]);
 
     expect(activityPeakMetric.findMany).toHaveBeenCalledTimes(1);
     const peakCallArg = activityPeakMetric.findMany.mock.calls[0]?.[0] as {
@@ -697,26 +712,95 @@ describe('FitnessTimelineObservationService', () => {
     });
     expect(prepared.measuredPowerAllowedByActivity.get(7)).toBe(true);
     expect(prepared.measuredPowerAllowedByActivity.get(8)).toBe(false);
+    expect(prepared.measuredPowerAllowedByActivity.has(9)).toBe(false);
     expect(prepared).not.toHaveProperty('activePeakRows');
   });
 
-  it('chunks ActivitySource IN queries by MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE and merges results across batches', async () => {
-    const { service, activitySource } = fixture();
+  it('skips ActivitySource queries entirely when prepared activities only have hr or pace peaks', async () => {
+    const { service, activityPeakMetric, activitySource } = fixture();
+    activityPeakMetric.findMany.mockResolvedValueOnce([
+      {
+        activityId: 21,
+        sport: SportType.RUN,
+        type: PeakType.hr,
+        scaleType: ScaleType.TIME,
+        scaleValue: 5,
+        value: 186,
+        activity: {
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'RUNNING',
+          startTime: new Date('2026-01-01T10:00:00.000Z'),
+          avgHeartRate: 162,
+        },
+      },
+      {
+        activityId: 22,
+        sport: SportType.RUN,
+        type: PeakType.pace,
+        scaleType: ScaleType.DISTANCE,
+        scaleValue: 5000,
+        value: 4.1,
+        activity: {
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'RUNNING',
+          startTime: new Date('2026-01-02T10:00:00.000Z'),
+          avgHeartRate: 158,
+        },
+      },
+    ] as never);
+
+    const prepared = await service.prepare('user-no-power', [21, 22]);
+
+    expect(activitySource.findMany).not.toHaveBeenCalled();
+    expect(prepared.measuredPowerAllowedByActivity.size).toBe(0);
+  });
+
+  it('chunks ActivitySource IN queries by MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE and evaluates each batch before fetching the next', async () => {
+    const { service, activityPeakMetric, activitySource } = fixture();
     const totalIds = MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE + 5;
     const ids = Array.from({ length: totalIds }, (_, idx) => idx + 1);
     const firstId = 1;
     const boundaryId = MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE;
     const overflowId = totalIds;
 
+    activityPeakMetric.findMany.mockResolvedValueOnce(
+      ids.map((id) => ({
+        activityId: id,
+        sport: SportType.RUN,
+        type: PeakType.power,
+        scaleType: ScaleType.TIME,
+        scaleValue: 60,
+        value: 300,
+        activity: {
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'RUNNING',
+          startTime: new Date('2026-01-01T10:00:00.000Z'),
+        },
+      })) as never,
+    );
+
+    const lifecycleEvents: string[] = [];
+    let batchNumber = 0;
+
     activitySource.findMany.mockImplementation(async (args?: unknown) => {
+      batchNumber += 1;
+      lifecycleEvents.push(`query-batch-${batchNumber}`);
       const chunkIds =
         (args as { where?: { activityId?: { in?: number[] } } })?.where
           ?.activityId?.in ?? [];
       const rows: Array<{ activityId: number; metadata?: unknown }> = [];
       if (chunkIds.includes(firstId)) {
+        const metadata = {};
+        Object.defineProperty(metadata, 'datasetQuality', {
+          enumerable: true,
+          get: () => {
+            lifecycleEvents.push('evaluate-batch-1');
+            return { powerCoverage: 0.9 };
+          },
+        });
         rows.push({
           activityId: firstId,
-          metadata: { datasetQuality: { powerCoverage: 0.9 } },
+          metadata,
         });
       }
       if (chunkIds.includes(boundaryId)) {
@@ -726,9 +810,17 @@ describe('FitnessTimelineObservationService', () => {
         });
       }
       if (chunkIds.includes(overflowId)) {
+        const metadata = {};
+        Object.defineProperty(metadata, 'datasetQuality', {
+          enumerable: true,
+          get: () => {
+            lifecycleEvents.push('evaluate-batch-2');
+            return { powerCoverage: 0.8 };
+          },
+        });
         rows.push({
           activityId: overflowId,
-          metadata: { datasetQuality: { powerCoverage: 0.8 } },
+          metadata,
         });
       }
       return rows;
@@ -749,9 +841,83 @@ describe('FitnessTimelineObservationService', () => {
     ).where.activityId.in;
     expect(firstCallIds).toHaveLength(MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE);
     expect(secondCallIds).toHaveLength(5);
+    expect(lifecycleEvents).toEqual([
+      'query-batch-1',
+      'evaluate-batch-1',
+      'query-batch-2',
+      'evaluate-batch-2',
+    ]);
     expect(prepared.measuredPowerAllowedByActivity.get(firstId)).toBe(true);
     expect(prepared.measuredPowerAllowedByActivity.get(boundaryId)).toBe(false);
     expect(prepared.measuredPowerAllowedByActivity.get(overflowId)).toBe(true);
+  });
+
+  it('ignores NaN corroborating HR rows before valid 15s/30s peaks so optical 5s spikes are still rejected', async () => {
+    const { service, activityPeakMetric } = fixture();
+    const startTime = new Date('2026-04-02T10:00:00.000Z');
+    activityPeakMetric.findMany.mockResolvedValueOnce([
+      // Corrupted NaN 15s peak placed BEFORE the valid 30s peak must be ignored.
+      {
+        activityId: 91,
+        sport: SportType.RUN,
+        type: PeakType.hr,
+        scaleType: ScaleType.TIME,
+        scaleValue: 15,
+        value: Number.NaN,
+        activity: {
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'RUNNING',
+          startTime,
+          avgHeartRate: 160,
+        },
+      },
+      {
+        activityId: 91,
+        sport: SportType.RUN,
+        type: PeakType.hr,
+        scaleType: ScaleType.TIME,
+        scaleValue: 30,
+        value: 180,
+        activity: {
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'RUNNING',
+          startTime,
+          avgHeartRate: 160,
+        },
+      },
+      // 205 bpm 5s spike vs 180 bpm 30s peak (diff 25 > 15) must be rejected.
+      {
+        activityId: 91,
+        sport: SportType.RUN,
+        type: PeakType.hr,
+        scaleType: ScaleType.TIME,
+        scaleValue: 5,
+        value: 205,
+        activity: {
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'RUNNING',
+          startTime,
+          avgHeartRate: 160,
+        },
+      },
+    ] as never);
+
+    const prepared = await service.prepare('user-nan-hr', [91]);
+    expect(prepared.corroboratingHrPeakByActivity.get(91)).toBe(180);
+
+    const obs = await service.calculate({
+      userId: 'user-nan-hr',
+      effectiveAt: new Date('2026-04-02T12:00:00.000Z'),
+      eligibleActivityIds: [91],
+      profile: {},
+      currentMaxHr: 185,
+      currentRestingHr: null,
+      prepared,
+    });
+
+    // The 205 bpm 5s spike must be rejected against the 180 bpm 30s corroborating
+    // peak (not accepted via NaN poisoning); fallback 30s=180 does not exceed currentMaxHr=185.
+    expect(obs.filter((o) => o.metric === 'MAX_HR')).toEqual([]);
   });
 
   it('preserves exact equivalence across power (multi-source), pace (CS + 5k TP), and HR corroboration gates', async () => {

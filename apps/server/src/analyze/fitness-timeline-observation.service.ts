@@ -142,6 +142,7 @@ function computeCorroboratingHrPeakByActivity(
       row.scaleType !== ScaleType.TIME ||
       (row.scaleValue !== 15 && row.scaleValue !== 30) ||
       typeof row.value !== 'number' ||
+      !Number.isFinite(row.value) ||
       row.value <= 0
     ) {
       continue;
@@ -282,7 +283,6 @@ export class FitnessTimelineObservationService {
     if (uniqueIds.length === 0) return allowedByActivity;
 
     const safeBatchSize = Math.max(1, Math.floor(batchSize));
-    const sourcesByActivity = new Map<number, Array<{ metadata?: unknown }>>();
     for (let offset = 0; offset < uniqueIds.length; offset += safeBatchSize) {
       const chunk = uniqueIds.slice(offset, offset + safeBatchSize);
       const sources = await this.prisma.activitySource.findMany({
@@ -296,21 +296,26 @@ export class FitnessTimelineObservationService {
           metadata: true,
         },
       });
+      // Bucket, evaluate, and discard metadata per batch so large JSON payloads
+      // become eligible for GC before querying the next batch.
+      const sourcesByActivity = new Map<
+        number,
+        Array<{ metadata?: unknown }>
+      >();
       for (const source of sources) {
         const bucket = sourcesByActivity.get(source.activityId);
         const entry = { metadata: source.metadata };
         if (bucket) bucket.push(entry);
         else sourcesByActivity.set(source.activityId, [entry]);
       }
-    }
-    // Evaluate once per activity so source metadata JSON is immediately eligible for GC.
-    for (const activityId of uniqueIds) {
-      allowedByActivity.set(
-        activityId,
-        permitsMeasuredPowerFitness(
-          resolveMeasuredPowerEvidence(sourcesByActivity.get(activityId)),
-        ),
-      );
+      for (const activityId of chunk) {
+        allowedByActivity.set(
+          activityId,
+          permitsMeasuredPowerFitness(
+            resolveMeasuredPowerEvidence(sourcesByActivity.get(activityId)),
+          ),
+        );
+      }
     }
     return allowedByActivity;
   }
@@ -342,21 +347,32 @@ export class FitnessTimelineObservationService {
         activeVo2Rows: [],
       };
     }
-    const [peakRows, lthrRows, vo2Rows, measuredPowerAllowedByActivity] =
-      await Promise.all([
-        this.prisma.activityPeakMetric.findMany({
-          where: {
-            activityId: { in: ids },
-            type: { in: [PeakType.power, PeakType.pace, PeakType.hr] },
-          },
-          select: PREPARED_PEAK_SELECT,
-        }),
-        this.prisma.activityLthrObservation.findMany({
-          where: { userId, activityId: { in: ids } },
-        }),
-        this.prepareVo2Rows(userId, ids),
-        this.loadMeasuredPowerAllowedByActivity(ids),
-      ]);
+    const [peakRows, lthrRows, vo2Rows] = await Promise.all([
+      this.prisma.activityPeakMetric.findMany({
+        where: {
+          activityId: { in: ids },
+          type: { in: [PeakType.power, PeakType.pace, PeakType.hr] },
+        },
+        select: PREPARED_PEAK_SELECT,
+      }),
+      this.prisma.activityLthrObservation.findMany({
+        where: { userId, activityId: { in: ids } },
+      }),
+      this.prepareVo2Rows(userId, ids),
+    ]);
+    const powerPeakActivityIds: number[] = [];
+    const seenPowerActivityIds = new Set<number>();
+    for (const row of peakRows) {
+      if (
+        row.type === PeakType.power &&
+        !seenPowerActivityIds.has(row.activityId)
+      ) {
+        seenPowerActivityIds.add(row.activityId);
+        powerPeakActivityIds.push(row.activityId);
+      }
+    }
+    const measuredPowerAllowedByActivity =
+      await this.loadMeasuredPowerAllowedByActivity(powerPeakActivityIds);
     return {
       peakRows,
       lthrRows,

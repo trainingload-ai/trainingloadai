@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { calendarWeekFirstIsoDay, type CalendarWeekStart, isCalendarWeekStart } from "@shared/calendar-week";
+import { registerUserStateResetter } from "@/lib/clear-user-browser-state";
 
 export const CALENDAR_WEEK_START_STORAGE_KEY = "trainingload:calendar-week-start";
 const storageKey = CALENDAR_WEEK_START_STORAGE_KEY;
@@ -9,6 +10,17 @@ const storageKey = CALENDAR_WEEK_START_STORAGE_KEY;
 export type { CalendarWeekStart } from "@shared/calendar-week";
 const defaultPreference: CalendarWeekStart = "monday";
 let volatilePreference: CalendarWeekStart | null = null;
+
+registerUserStateResetter(() => {
+  volatilePreference = null;
+  if (typeof window !== "undefined") {
+    try {
+      window.dispatchEvent(new Event(storageKey));
+    } catch {
+      // Ignore restricted environments without Event dispatch support.
+    }
+  }
+});
 
 export function readStoredCalendarWeekStart(): CalendarWeekStart | null {
   try {

@@ -1,8 +1,13 @@
+export const LAST_ACTIVE_USER_FINGERPRINT_STORAGE_KEY =
+  "trainingload:last-active-user-fp:v1";
+
 export const USER_LOCAL_STORAGE_KEYS = [
   "ai_coach_sid",
   "app-shell:last-product-route:v1",
   "trainingload-coach-side-panel-open-v1",
   "recent-import-batch-ids",
+  "trainingload:calendar-week-start",
+  LAST_ACTIVE_USER_FINGERPRINT_STORAGE_KEY,
 ] as const;
 
 export const USER_LOCAL_STORAGE_PREFIXES = [] as const;
@@ -33,6 +38,50 @@ export type ClearUserBrowserStateOptions = {
 
 const userStateResetters = new Set<() => void>();
 const registeredCleanupEntries = new Set<UserBrowserCleanupRegistration>();
+
+/**
+ * Computes a deterministic, non-reversible, zero-PII fingerprint of a user ID
+ * so cross-reload or server-redirect account switches can be detected without
+ * persisting raw user identifiers or personal data in browser storage.
+ */
+export function computeUserFingerprint(userId: string): string {
+  const normalized = userId.trim();
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b1;
+  for (let i = 0; i < normalized.length; i += 1) {
+    const code = normalized.charCodeAt(i);
+    h1 ^= code;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= code ^ (i & 0xff);
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const part1 = (h1 >>> 0).toString(16).padStart(8, "0");
+  const part2 = (h2 >>> 0).toString(16).padStart(8, "0");
+  return `fp1:${part1}${part2}`;
+}
+
+export function readStoredUserFingerprint(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(
+      LAST_ACTIVE_USER_FINGERPRINT_STORAGE_KEY,
+    );
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredUserFingerprint(fingerprint: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      LAST_ACTIVE_USER_FINGERPRINT_STORAGE_KEY,
+      fingerprint,
+    );
+  } catch {
+    // Ignore restricted or disabled storage contexts.
+  }
+}
 
 /**
  * Registers an in-memory user-state resetter (such as the shared Zustand store)
