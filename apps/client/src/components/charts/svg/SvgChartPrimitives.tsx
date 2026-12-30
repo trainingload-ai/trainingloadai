@@ -373,10 +373,10 @@ export function SvgTooltipPortal({
 }) {
   if (children == null) return null;
   const placeLeft = x > containerWidth * 0.55;
-  const clampedX = placeLeft
-    ? Math.max(8, x - 12)
-    : Math.min(Math.max(8, containerWidth - 8), x + 12);
-  const clampedY = Math.max(8, Math.min(Math.max(8, containerHeight - 64), y));
+  // Transform percentages resolve against the tooltip, including translated labels and units.
+  const anchorX = placeLeft ? `${x - 12}px - 100%` : `${x + 12}px`;
+  const clampedX = `clamp(8px, ${anchorX}, ${containerWidth - 8}px - 100%)`;
+  const clampedY = `clamp(8px, ${y}px, ${containerHeight - 8}px - 100%)`;
 
   return (
     <div
@@ -386,9 +386,8 @@ export function SvgTooltipPortal({
         className,
       )}
       style={{
-        transform: placeLeft
-          ? `translate3d(${clampedX}px, ${clampedY}px, 0) translateX(-100%)`
-          : `translate3d(${clampedX}px, ${clampedY}px, 0)`,
+        maxWidth: "calc(100% - 16px)",
+        transform: `translate3d(${clampedX}, ${clampedY}, 0)`,
       }}
     >
       {children}

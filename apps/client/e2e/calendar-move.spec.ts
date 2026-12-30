@@ -150,12 +150,14 @@ async function mockCalendarAdjustment(
 async function openCalendar(
   page: Page,
   withCoach: boolean,
-  sourceDate = from,
+  dates: string | { sourceDate?: string; anchorDate: string } = from,
   waitForPreview?: Promise<void>,
   additionalWorkout?: { id: string; scheduledDate: string; status?: string; name?: string },
 ) {
   const rows: Array<Record<string, unknown>> = [];
   const rejectedDecisionIds: string[] = [];
+  const { sourceDate = from, anchorDate } =
+    typeof dates === "string" ? { sourceDate: dates } : dates;
   let currentDate = sourceDate;
   let currentName = workout.name;
   let receipt: PlanCalendarMovePreview["receipt"] = null;
@@ -293,7 +295,7 @@ async function openCalendar(
     }
     return route.fallback();
   });
-  await page.goto("/zh/calendar");
+  await page.goto(anchorDate ? `/zh/calendar?date=${anchorDate}` : "/zh/calendar");
   await page.addStyleTag({
     content:
       ".tsqd-parent-container, nextjs-portal { display: none !important; }",
@@ -1955,64 +1957,48 @@ test("keeps the displayed month when the viewport briefly crosses the month thre
 test("shows the month with the most visible dates after snapping", async ({
   page,
 }) => {
-  await openCalendar(page, false);
+  // SSR chooses the initial month before the browser's fixed clock takes effect.
+  await openCalendar(page, false, { anchorDate: today });
   const viewport = page.locator("[data-calendar-scroll]");
-  await expect.poll(() => readTopWeek(viewport)).toBe("2026-10-26");
+  await expect(page.getByRole("button", { name: "2026年11月" })).toBeVisible();
   await viewport.hover({ position: { x: 45, y: 68 } });
-  const fadingDates = await viewport.evaluateHandle((element) => {
-    const fades = {
-      dates: new Set<string>(),
-      offsetAtFirstFade: null as number | null,
-    };
-    element.addEventListener("transitionrun", (event) => {
-      if (event.propertyName !== "color" || !(event.target instanceof Element))
-        return;
-      const date = event.target.closest<HTMLElement>("[data-calendar-date]")
-        ?.dataset.calendarDate;
-      if (date !== "2026-11-17" && date !== "2026-12-01") return;
-      fades.dates.add(date);
-      const target = element.querySelector<HTMLElement>(
-        '[data-calendar-week="2026-11-16"]',
-      );
-      if (target) {
-        fades.offsetAtFirstFade ??= Math.abs(
-          element.scrollTop - target.offsetTop,
-        );
+  const wheelToWeek = async (week: string) => {
+    const target = viewport.locator(`[data-calendar-week="${week}"]`);
+    const delta = await target.evaluate((row) => {
+      const scroller = row.closest("[data-calendar-scroll]");
+      if (!scroller || !(row instanceof HTMLElement)) {
+        throw new Error("Missing calendar viewport or week row");
       }
+      return row.offsetTop - scroller.scrollTop;
     });
-    return fades;
-  });
+    // Stop short of the boundary so the native snap must finish the gesture.
+    await page.mouse.wheel(0, delta - 8 * Math.sign(delta));
+  };
+  await wheelToWeek("2026-10-26");
+  await expect.poll(() => readTopWeek(viewport)).toBe("2026-10-26");
+  const dateCell = (date: string) =>
+    viewport.locator(`[data-calendar-date="${date}"]`);
+  const expectDateShading = async () => {
+    await expect(dateCell("2026-11-17")).toHaveAttribute("data-calendar-period", "past");
+    await expect(dateCell("2026-11-20")).toHaveAttribute("data-calendar-period", "today");
+    for (const date of ["2026-11-30", "2026-12-01"]) {
+      await expect(dateCell(date)).toHaveAttribute("data-calendar-period", "future");
+      await expect(dateCell(date)).toHaveClass(/(?:^|\s)bg-card(?:\s|$)/);
+    }
+  };
+  await expectDateShading();
 
-  await page.mouse.wheel(0, 320);
+  await wheelToWeek("2026-11-16");
   await expect(page.getByRole("button", { name: "2026年12月" })).toBeVisible();
   await expect.poll(() => readTopWeek(viewport)).toBe("2026-11-16");
-  const outsideMonth = /(?:^|\s)bg-secondary(?:\s|$)/;
-  const previousMonthCell = viewport.locator('[data-calendar-date="2026-11-17"]');
-  const currentMonthCell = viewport.locator('[data-calendar-date="2026-12-01"]');
-  await expect(previousMonthCell).toHaveClass(outsideMonth);
-  await expect(previousMonthCell).toHaveCSS("outline-style", "solid");
-  await expect(previousMonthCell).toHaveCSS("outline-width", "1px");
-  await expect(currentMonthCell).not.toHaveClass(outsideMonth);
-  await expect(currentMonthCell).toHaveCSS("outline-style", "none");
-  await expect
-    .poll(() =>
-      fadingDates.evaluate(
-        ({ dates }) => dates.has("2026-11-17") && dates.has("2026-12-01"),
-      ),
-    )
-    .toBe(true);
-  const offsetAtFirstFade = await fadingDates.evaluate(
-    (fades) => fades.offsetAtFirstFade,
-  );
-  expect(offsetAtFirstFade).not.toBeNull();
-  expect(offsetAtFirstFade).toBeLessThanOrEqual(1);
-  await fadingDates.dispose();
+  // Changing the visible month must preserve the past/today/future shading.
+  await expectDateShading();
 
-  await page.mouse.wheel(0, 546);
+  await wheelToWeek("2026-12-21");
   await expect.poll(() => readTopWeek(viewport)).toBe("2026-12-21");
   await expect(page.getByRole("button", { name: "2027年1月" })).toBeVisible();
 
-  await page.mouse.wheel(0, -320);
+  await wheelToWeek("2026-11-30");
   await expect.poll(() => readTopWeek(viewport)).toBe("2026-11-30");
   await expect(page.getByRole("button", { name: "2026年12月" })).toBeVisible();
 });

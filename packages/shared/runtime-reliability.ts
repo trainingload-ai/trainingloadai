@@ -59,3 +59,71 @@ export function shouldRetryTransientQuery(
 
   return status === 408 || status === 425 || status === 429 || status >= 500;
 }
+
+// Charts share a small FIFO per client. Never queue writes, session recovery
+// or navigation behind dashboard reads. Start the deadline only after admission.
+const chartQueue = new Set<() => void>();
+let activeCharts = 0;
+const maxActiveCharts = 4;
+
+function startChartRead() {
+  if (activeCharts >= maxActiveCharts) return;
+  const next = chartQueue.values().next().value;
+  if (!next) return;
+  chartQueue.delete(next);
+  next();
+}
+
+export function runChartRead<T>(
+  signal: AbortSignal | null | undefined,
+  read: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number,
+  timeoutError: () => Error,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let controller: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    function finish() {
+      signal?.removeEventListener("abort", cancel);
+      clearTimeout(timer);
+      chartQueue.delete(start);
+      if (controller) {
+        controller = undefined;
+        activeCharts--;
+        startChartRead();
+      }
+    }
+
+    function cancel() {
+      reject(
+        signal?.reason ??
+          Object.assign(new Error("Cancelled"), { name: "AbortError" }),
+      );
+      controller?.abort();
+      finish();
+    }
+
+    async function start() {
+      activeCharts++;
+      controller = new AbortController();
+      timer = setTimeout(() => {
+        reject(timeoutError());
+        controller?.abort();
+        finish();
+      }, timeoutMs);
+      try {
+        resolve(await read(controller.signal));
+      } catch (error) {
+        reject(error);
+      } finally {
+        finish();
+      }
+    }
+
+    if (signal?.aborted) return cancel();
+    signal?.addEventListener("abort", cancel, { once: true });
+    chartQueue.add(start);
+    startChartRead();
+  });
+}

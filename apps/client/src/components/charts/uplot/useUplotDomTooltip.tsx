@@ -126,11 +126,8 @@ export function useUplotDomTooltip({
       ) {
         lastIdxRef.current = rawIdx;
         render({ idx: rawIdx, u, contentEl });
-        const r = contentEl.getBoundingClientRect();
-        sizeRef.current = {
-          width: Math.ceil(r.width),
-          height: Math.ceil(r.height),
-        };
+        // First contact starts with display:none. Measure below, once visible.
+        sizeRef.current = null;
       }
 
       const visibleIdx =

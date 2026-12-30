@@ -351,7 +351,7 @@ describe("CoachMetricCard", () => {
     fetchSpy.mockRestore();
   });
 
-  it("renders shared upgraded inline curve annotations, power profile band+popover, and zone polarization in chat cards with zero fetches or navigation", () => {
+  it("renders shared upgraded inline curve annotations, power profile band+popover, and recorded zones in chat cards with zero fetches or navigation", () => {
     const openLocal = vi.fn();
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
@@ -470,8 +470,9 @@ describe("CoachMetricCard", () => {
     expect(
       coachTable.querySelector('[data-matched-key="5m"]')?.getAttribute("data-matched-tier"),
     ).toBe("veryGood");
-    // 3. Zone distribution card renders shared 3-band polarization strip
-    expect(screen.getByTestId("zone-polarization-strip")).toBeInTheDocument();
+    // 3. A saved card has only zone totals, with no personal threshold evidence.
+    expect(screen.getByText("126–146 bpm")).toBeInTheDocument();
+    expect(screen.queryByTestId("zone-polarization-strip")).toBeNull();
     // 4. Strictly zero navigation links & zero live fetches
     expect(screen.queryByRole("link")).toBeNull();
     expect(openLocal).not.toHaveBeenCalled();

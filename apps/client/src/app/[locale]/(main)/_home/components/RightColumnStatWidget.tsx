@@ -1,5 +1,7 @@
 "use client";
 
+import { ChartRetry } from "@/components/charts/ChartRetry";
+import { chartRetryAction } from "@/api/chart-read";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -23,6 +25,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { HomeWidgetItem } from "@shared/home-workbench";
 import {
   useDashboardRolling7dSummaryPair,
+  useDashboardWeeklySummaryPair,
   useStrengthSummary,
   type StrengthSummaryBucket,
   type WeeklySummaryKey,
@@ -39,7 +42,6 @@ import {
   type HealthOverviewCard,
 } from "@/components/health/health-overview-model";
 import {
-  HealthMetricCard,
   HealthMetricCardEmpty,
   useHealthOverviewCopy,
 } from "@/components/health/HealthOverviewSection";
@@ -48,13 +50,16 @@ import {
   ChartSkeleton,
   MetricMiniCardSkeleton,
 } from "@/components/charts/ChartSkeleton";
+import {
+  ChartSettings,
+  useChartPreference,
+  useChartSettings,
+} from "./HomeChartControls";
+import { HomeHealthTrend } from "./HomeHealthTrend";
 import { StrengthSummaryWidget } from "./StrengthSummaryWidget";
 
 const SummaryMetricChart = dynamic(
-  () =>
-    import(
-      "@/app/[locale]/(main)/dashboard/components/Overview/OverviewMetricCharts"
-    ).then((m) => m.SummaryMetricChart),
+  () => import("./HomeActivityTrend").then((m) => m.HomeActivityTrend),
   {
     ssr: false,
     loading: () => (
@@ -236,27 +241,33 @@ function getWidgetIcon(metricKey?: string): HugeIconData {
 
 export function RightColumnStatWidget({
   widget,
+  weekly = false,
   title,
   healthCard,
   healthReferenceDate,
   healthLoading = false,
   healthError = false,
+  healthOffline,
+  healthRetrying,
   onRetryHealth,
   fallbackSportType = "RUN",
 }: {
   widget: HomeWidgetItem;
+  weekly?: boolean;
   title: string;
   healthCard?: HealthOverviewCard;
   healthReferenceDate?: string;
   healthLoading?: boolean;
   healthError?: boolean;
+  healthOffline?: boolean;
+  healthRetrying?: boolean;
   onRetryHealth?: () => void;
   fallbackSportType?: "RUN" | "CYCLING" | "SWIM";
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
+  const tChart = useTranslations("V2HomePage.overviewChart");
   const tUnits = useTranslations("V2HomePage.workbenchUnits");
-  const tError = useTranslations("ErrorBoundary");
   const { systemUnit } = useStore();
   const { scheme } = useChartPalette();
   const healthCopy = useHealthOverviewCopy();
@@ -266,6 +277,12 @@ export function RightColumnStatWidget({
   const isStrength = widget.type === "strength_summary";
   const isHealth = widget.type === "health_metric";
 
+  const resolvedMetricKey =
+    isStrength && (!widget.metricKey || widget.metricKey === "overview")
+      ? "totalVolumeKg"
+      : (widget.metricKey ?? "distance");
+  const preference = useChartPreference(resolvedMetricKey);
+  const settings = useChartSettings();
   const effectiveActivitySport =
     isActivity &&
     widget.metricKey === "speed" &&
@@ -273,47 +290,42 @@ export function RightColumnStatWidget({
       ? fallbackSportType
       : (widget.sportType ?? "all");
 
-  // HOME-26 A: Right-column activity cards (C52-C61) use rolling 7 days vs prior 7 days
-  // so their values match the rolling 7-day detail chart opened on click.
-  const rolling7dQuery = useDashboardRolling7dSummaryPair(
+  const rolling = useDashboardRolling7dSummaryPair(
     effectiveActivitySport,
-    isActivity,
+    isActivity && !weekly,
   );
+  const week = useDashboardWeeklySummaryPair(
+    effectiveActivitySport,
+    isActivity && weekly,
+  );
+  const activityQuery = weekly ? week : rolling;
   const strengthQuery = useStrengthSummary(7, isStrength);
-  const strength30Query = useStrengthSummary(30, isStrength);
+  const strength30Query = useStrengthSummary(
+    30,
+    isStrength && !preference.compare,
+  );
 
   const isInitialLoading =
     (isHealth && healthLoading && !healthCard) ||
-    (isActivity && rolling7dQuery.isPending && !rolling7dQuery.data) ||
-    (isStrength && strengthQuery.isPending && !strengthQuery.data);
+    (isActivity && activityQuery.isPending && !activityQuery.isPaused && !activityQuery.data) ||
+    (isStrength && strengthQuery.isPending && !strengthQuery.isPaused && !strengthQuery.data);
 
   if (isInitialLoading) {
-    return <MetricMiniCardSkeleton />;
+    return <MetricMiniCardSkeleton className="min-h-28" />;
   }
 
-  // HOME-27 / HOME-17: Surface explicit retry instead of fabricating 0 or "-" on first-load error.
-  const isInitialError =
-    (isActivity && rolling7dQuery.isError && !rolling7dQuery.data) ||
-    (isStrength && strengthQuery.isError && !strengthQuery.data) ||
-    (isHealth && healthError && !healthCard);
+  const retry = isHealth
+    ? healthError && onRetryHealth && { onRetry: onRetryHealth, offline: healthOffline, retrying: healthRetrying }
+    : chartRetryAction(isActivity ? [activityQuery] :
+        preference.compare ? [strengthQuery] : [strengthQuery, strength30Query]);
 
-  if (isInitialError) {
-    const handleRetry = () => {
-      if (isActivity) void rolling7dQuery.refetch();
-      else if (isStrength) {
-        void strengthQuery.refetch();
-        void strength30Query.refetch();
-      } else if (isHealth) {
-        onRetryHealth?.();
-      }
-    };
+  if (retry) {
     return (
       <div
-        role="alert"
-        className="flex h-full w-full flex-col justify-between gap-2 rounded-card bg-card p-4 text-left shadow-card"
+        className="flex h-full min-h-28 w-full flex-col justify-between gap-2 rounded-card bg-card p-4 text-left shadow-card"
       >
         <div className="flex w-full items-center justify-between gap-2">
-          <span className="truncate text-body font-medium text-foreground">
+          <span data-home-widget-title className="truncate text-body font-medium text-foreground">
             {title}
           </span>
           <HugeIcon
@@ -322,33 +334,19 @@ export function RightColumnStatWidget({
             aria-hidden="true"
           />
         </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-caption text-muted-foreground">
-            {tError("loadFailed")}
-          </span>
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="shrink-0 rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
-          >
-            {tError("retry")}
-          </button>
-        </div>
+        <ChartRetry role="alert" className="grow justify-center" compact {...retry} />
       </div>
     );
   }
 
   const widgetIcon = getWidgetIcon(widget.metricKey);
-  const resolvedMetricKey =
-    isStrength && (!widget.metricKey || widget.metricKey === "overview")
-      ? "totalVolumeKg"
-      : (widget.metricKey ?? "distance");
   const barColors = getMetricProgressColors(resolvedMetricKey, scheme);
 
   let displayValue = "-";
   let displayUnit = "";
   let valueAccessory: string | null = null;
-  let percent = 0;
+  let percent: number | null = null;
+  let context: string | null = null;
 
   if (isHealth) {
     if (healthCard && Number.isFinite(healthCard.latestValue)) {
@@ -371,19 +369,15 @@ export function RightColumnStatWidget({
           displayUnit = "";
           break;
       }
-      valueAccessory = healthCard.latestDate || null;
-      const cur = healthCard.latestValue ?? 0;
-      const histValues = (healthCard.points ?? [])
-        .map((p) => p.value)
-        .filter(
-          (v): v is number =>
-            typeof v === "number" && Number.isFinite(v) && v > 0,
-        );
-      const maxVal = Math.max(cur, ...histValues);
-      percent =
-        maxVal > 0 ? clamp(Math.round((cur / maxVal) * 100), 0, 100) : 0;
-    } else {
-      displayValue = "-";
+      const last = healthCard.points?.find(
+        (p) => p.date === healthCard.latestDate,
+      );
+      valueAccessory = last?.extreme
+        ? tChart(last.extreme === "peak" ? "readingPeak" : "readingLow")
+        : healthCard.key === "bodyBattery"
+          ? tChart("batteryLatest")
+          : null;
+      context = healthCard.latestDate;
     }
   } else if (isActivity && widget.metricKey) {
     const weeklyKey = ACTIVITY_TO_WEEKLY_KEY[widget.metricKey];
@@ -392,48 +386,43 @@ export function RightColumnStatWidget({
       widget.metricKey === "power" ||
       widget.metricKey === "heartRate";
     const raw = weeklyKey
-      ? rolling7dQuery.data?.[weeklyKey]?.current
+      ? activityQuery.data?.[weeklyKey]?.current
       : undefined;
     const prev = weeklyKey
-      ? rolling7dQuery.data?.[weeklyKey]?.previous
+      ? activityQuery.data?.[weeklyKey]?.previous
       : undefined;
-    if (typeof raw === "number" && Number.isFinite(raw)) {
-      const formatted = formatRightColumnActivityMetric({
-        metricKey: widget.metricKey,
-        raw,
-        sportType: effectiveActivitySport,
-        systemUnit,
-        sessionsUnit: tUnits("sessions"),
-      });
-      displayValue = formatted.value;
-      displayUnit = formatted.unit;
-      const maxVal = Math.max(
-        raw,
-        typeof prev === "number" && Number.isFinite(prev) ? prev : 0,
-      );
-      percent =
-        maxVal > 0 ? clamp(Math.round((raw / maxVal) * 100), 0, 100) : 0;
-    } else if (isAverageActivityMetric) {
-      // HOME-05: Missing sensor readings render as "-" rather than 0 W / 0 bpm.
-      displayValue = "-";
-      displayUnit = "";
-      percent = 0;
-    } else {
-      displayValue = "0";
-      const zeroFormatted = formatRightColumnActivityMetric({
-        metricKey: widget.metricKey,
-        raw: 0,
-        sportType: effectiveActivitySport,
-        systemUnit,
-        sessionsUnit: tUnits("sessions"),
-      });
-      displayUnit = zeroFormatted.unit;
-    }
-    valueAccessory = zh ? "近 7 天" : "7d";
+    const format = (value: number | null | undefined) =>
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      (!isAverageActivityMetric || value > 0)
+        ? formatRightColumnActivityMetric({
+            metricKey: resolvedMetricKey,
+            raw: value,
+            sportType: effectiveActivitySport,
+            systemUnit,
+            sessionsUnit: tUnits("sessions"),
+          })
+        : null;
+    const current = format(raw);
+    const previous = format(prev);
+    displayValue = current?.value ?? "-";
+    displayUnit = current?.unit ?? "";
+    valueAccessory = weekly ? null : zh ? "近 7 天" : "7d";
+    context = [
+      isAverageActivityMetric && tChart("healthAverage"),
+      preference.compare &&
+        tChart("previousPeriod") +
+          " " +
+          (previous
+            ? [previous.value, previous.unit].filter(Boolean).join(" ")
+            : "—"),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   } else if (isStrength) {
     const current = strengthQuery.data?.current;
     const previous = strengthQuery.data?.previous;
-    const daily30 = strength30Query.data?.daily;
+    const daily30 = preference.compare ? undefined : strength30Query.data?.daily;
     const field: "sessions" | "totalSets" | "totalVolumeKg" =
       resolvedMetricKey === "sessions"
         ? "sessions"
@@ -441,104 +430,112 @@ export function RightColumnStatWidget({
           ? "totalSets"
           : "totalVolumeKg";
 
-    if (current) {
-      if (field === "sessions") {
-        displayValue = String(current.sessions);
-        displayUnit = tUnits("sessions");
-        percent = computeStrengthWeeklyPercent({
-          current: current.sessions,
-          previous: previous?.sessions ?? 0,
-          daily30,
-          field,
-        });
-      } else if (field === "totalSets") {
-        displayValue = String(current.totalSets);
-        displayUnit = tUnits("sets");
-        percent = computeStrengthWeeklyPercent({
-          current: current.totalSets,
-          previous: previous?.totalSets ?? 0,
-          daily30,
-          field,
-        });
-      } else {
-        const displayVolume =
-          systemUnit === "imperial"
-            ? Math.round(current.totalVolumeKg * KG_TO_LB)
-            : Math.round(current.totalVolumeKg);
-        displayValue = displayVolume.toLocaleString();
-        displayUnit = systemUnit === "imperial" ? "lb" : "kg";
-        percent = computeStrengthWeeklyPercent({
-          current: current.totalVolumeKg,
-          previous: previous?.totalVolumeKg ?? 0,
-          daily30,
-          field,
-        });
-      }
-    } else {
-      displayValue = "0";
-      displayUnit =
-        field === "sessions"
-          ? tUnits("sessions")
-          : field === "totalSets"
-            ? tUnits("sets")
-            : systemUnit === "imperial"
-              ? "lb"
-              : "kg";
+    const amount = (value: number) =>
+      Math.round(
+        value *
+          (field === "totalVolumeKg" && systemUnit === "imperial"
+            ? KG_TO_LB
+            : 1),
+      ).toLocaleString(locale);
+    displayUnit =
+      field === "sessions"
+        ? tUnits("sessions")
+        : field === "totalSets"
+          ? tUnits("sets")
+          : systemUnit === "imperial"
+            ? "lb"
+            : "kg";
+    displayValue = current ? amount(current[field]) : "-";
+    if (preference.compare && previous) {
+      context = [
+        tChart("previousPeriod"),
+        amount(previous[field]),
+        displayUnit,
+      ].join(" ");
+    } else if (
+      !preference.compare &&
+      current &&
+      daily30 &&
+      daily30.length >= 7 &&
+      daily30.some((day) => day[field] > 0)
+    ) {
+      percent = computeStrengthWeeklyPercent({
+        current: current[field],
+        previous: previous?.[field] ?? 0,
+        daily30,
+        field,
+      });
+      context = tChart("strengthPeakShare");
     }
     valueAccessory = zh ? "近 7 天" : "7d";
   }
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setChartOpen(true)}
-        className="group flex h-full w-full flex-col justify-between gap-2 rounded-card bg-card p-4 text-left shadow-card transition-colors hover:bg-muted/60"
-      >
-        <div className="flex w-full items-center justify-between gap-2">
-          <span className="truncate text-body font-medium text-foreground">
-            {title}
-          </span>
-          <HugeIcon
-            icon={widgetIcon}
-            className="size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-        </div>
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-1">
-            <span className="text-display font-semibold leading-none tabular-nums tracking-tight text-foreground">
-              {displayValue}
+      <div className="relative h-full" {...(isHealth ? {} : settings.events)}>
+        <button
+          data-chart-title
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setChartOpen(true)}
+          className="group flex h-full min-h-28 w-full flex-col justify-between gap-2 rounded-card bg-card p-4 text-left shadow-card transition-colors hover:bg-muted/60"
+        >
+          <div className="flex w-full items-center justify-between gap-2">
+            <span data-home-widget-title className="truncate text-body font-medium text-foreground">
+              {title}
             </span>
-            {displayUnit && displayValue !== "-" ? (
-              <span className="text-caption font-normal text-muted-foreground">
-                {displayUnit}
+            <HugeIcon
+              icon={widgetIcon}
+              className="size-4 shrink-0"
+              color={barColors.fill}
+              aria-hidden="true"
+            />
+          </div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-1">
+              <span className="text-display font-semibold leading-none tabular-nums tracking-tight text-foreground pc:text-title">
+                {displayValue}
+              </span>
+              {displayUnit && displayValue !== "-" ? (
+                <span className="text-caption font-normal text-muted-foreground">
+                  {displayUnit}
+                </span>
+              ) : null}
+            </div>
+            {valueAccessory ? (
+              <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
+                {valueAccessory}
               </span>
             ) : null}
           </div>
-          {valueAccessory ? (
-            <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
-              {valueAccessory}
-            </span>
-          ) : null}
-        </div>
-        <div className="flex w-full items-center gap-2">
-          <MetricProgressBar
-            percent={percent}
-            fillColor={barColors.fill}
-            trackColor={barColors.track}
-            ariaLabel={`${title} ${displayValue === "-" ? "" : `${percent}%`}`.trim()}
-            ariaValueNow={displayValue === "-" ? 0 : percent}
-            valueLabel={displayValue === "-" ? "—" : `${percent}%`}
+          <div className="flex w-full items-center gap-2">
+            <div className="flex min-h-4 min-w-0 grow flex-col gap-1 text-caption tabular-nums text-muted-foreground">
+              {context}
+              {percent != null && (
+                <MetricProgressBar
+                  percent={percent}
+                  fillColor={barColors.fill}
+                  trackColor={barColors.track}
+                  ariaLabel={[context, percent + "%"].join(" ")}
+                  valueLabel={percent + "%"}
+                />
+              )}
+            </div>
+            <HugeIcon
+              icon={ArrowRight01Icon}
+              className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </div>
+        </button>
+        {!isHealth && (
+          <ChartSettings
+            title={title}
+            settings={settings}
+            preference={preference}
           />
-          <HugeIcon
-            icon={ArrowRight01Icon}
-            className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-            aria-hidden="true"
-          />
-        </div>
-      </button>
-
+        )}
+      </div>
       <MetricDetailDialog
         open={chartOpen}
         onOpenChange={setChartOpen}
@@ -546,6 +543,8 @@ export function RightColumnStatWidget({
       >
         {isActivity && widget.metricKey ? (
           <SummaryMetricChart
+            weekly={weekly}
+            comparison={preference}
             metricKey={
               widget.metricKey as
                 | "count"
@@ -560,11 +559,10 @@ export function RightColumnStatWidget({
             sportTypeOverride={widget.sportType}
             fallbackSportType={fallbackSportType}
             appearance="canvas"
-            height="h-[220px] md:h-[260px]"
           />
         ) : isHealth && widget.metricKey ? (
           healthCard ? (
-            <HealthMetricCard
+            <HomeHealthTrend
               card={healthCard}
               span={2}
               referenceDate={healthReferenceDate}
@@ -583,6 +581,7 @@ export function RightColumnStatWidget({
           )
         ) : isStrength ? (
           <StrengthSummaryWidget
+            comparison={preference}
             metricKey={widget.metricKey ?? "totalVolumeKg"}
             appearance="canvas"
           />

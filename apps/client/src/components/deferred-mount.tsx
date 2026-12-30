@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from "react";
 
 export function DeferredMount({
   children,
+  className,
   fallback = null,
   rootMargin = "320px 0px",
 }: {
   children: ReactNode;
+  className?: string;
   fallback?: ReactNode;
   rootMargin?: string;
 }) {
@@ -38,5 +40,5 @@ export function DeferredMount({
     return () => observer.disconnect();
   }, [rootMargin, shouldMount]);
 
-  return <div ref={boundaryRef}>{shouldMount ? children : fallback}</div>;
+  return <div ref={boundaryRef} className={className}>{shouldMount ? children : fallback}</div>;
 }

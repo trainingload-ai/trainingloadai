@@ -1,5 +1,22 @@
 export const EMPTY_METRIC_VALUE = "—";
 
+/** The API reports fractional days. Match the native estimate, including a genuine zero. */
+export function formatRestEstimate(
+  days: number | null | undefined,
+  t: (key: "restDays.hourUnit" | "restDays.unit") => string,
+) {
+  if (days == null || !Number.isFinite(days) || days < 0) {
+    return { value: EMPTY_METRIC_VALUE, unit: "" };
+  }
+  if (days > 0 && days < 1) {
+    return {
+      value: String(Math.max(1, Math.round(days * 24))),
+      unit: t("restDays.hourUnit"),
+    };
+  }
+  return { value: String(days), unit: t("restDays.unit") };
+}
+
 export type UnifiedMetricKey =
   | "load"
   | "tss"

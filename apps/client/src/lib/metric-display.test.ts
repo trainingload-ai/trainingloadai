@@ -4,6 +4,7 @@ import {
   formatLoadWithUnit,
   formatMetricValue,
   formatPositivePaceSeconds,
+  formatRestEstimate,
   formatSignedMetricValue,
   getMetricDisplayName,
   getMetricDisplayUnit,
@@ -55,4 +56,23 @@ describe("unified metric display formatting", () => {
     expect(normalizeLoadUnitLabel("TSS", "zh")).toBe("负荷");
     expect(normalizeLoadUnitLabel("TSS", "en")).toBe("Load");
   });
+});
+
+describe("rest estimate", () => {
+  const t = (key: string) => (key === "restDays.hourUnit" ? "h" : "d");
+  it.each([
+    [0.4, "10", "h"],
+    [0.01, "1", "h"],
+    [0, "0", "d"],
+    [1, "1", "d"],
+    [1.6, "1.6", "d"],
+    [-1, EMPTY_METRIC_VALUE, ""],
+    [null, EMPTY_METRIC_VALUE, ""],
+    [NaN, EMPTY_METRIC_VALUE, ""],
+  ] as const)(
+    "displays %s days without losing precision or inventing zero",
+    (days, value, unit) => {
+      expect(formatRestEstimate(days, t)).toEqual({ value, unit });
+    },
+  );
 });

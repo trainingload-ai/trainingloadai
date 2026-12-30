@@ -23,7 +23,7 @@ export function useRetainedData<T>(value: T, isEmpty: boolean): T {
 }
 
 /**
- * Crossfades cleanly from initial skeleton to loaded chart and dims subtly
+ * Mounts only the active state and dims the chart subtly
  * during range refetches without unmounting the chart canvas.
  */
 export function SmoothChartFrame({
@@ -48,18 +48,11 @@ export function SmoothChartFrame({
       className={cn("relative h-full w-full min-h-0", className)}
       aria-busy={isInitialLoading || isRefetching || undefined}
     >
-      <div
-        aria-hidden={!isInitialLoading}
-        className={cn(
-          "absolute inset-0 transition-opacity duration-300 ease-out",
-          isInitialLoading
-            ? "opacity-100"
-            : "pointer-events-none opacity-0",
-        )}
-      >
-        {skeleton}
-      </div>
-      {!isInitialLoading ? (
+      {isInitialLoading ? (
+        <div aria-hidden="true" className="absolute inset-0">
+          {skeleton}
+        </div>
+      ) : (
         <div
           className={cn(
             "h-full w-full transition-opacity duration-300 ease-out",
@@ -68,7 +61,7 @@ export function SmoothChartFrame({
         >
           {isEmpty ? empty : children}
         </div>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -112,7 +105,7 @@ function XAxisTicksSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div
       aria-hidden="true"
-      className="mt-2 flex items-center justify-between px-1"
+      className="mt-2 flex items-center justify-around px-1"
     >
       {Array.from({ length: count }).map((_, i) => (
         <span
@@ -192,7 +185,7 @@ export function ChartSkeleton({
       barCount === 7
         ? WEEKLY_BAR_HEIGHTS
         : barCount
-          ? BAR_HEIGHTS.slice(0, barCount)
+          ? Array.from({ length: barCount }, (_, i) => BAR_HEIGHTS[i % BAR_HEIGHTS.length])
           : BAR_HEIGHTS;
     return (
       <div
@@ -206,16 +199,20 @@ export function ChartSkeleton({
         <SummaryStripSkeleton count={summaryCount} />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <GridlinesWithInnerTicks />
-          <div className="relative z-[1] flex min-h-0 flex-1 items-end gap-2 px-1 pt-5 pb-1">
+          {/* Give percentage heights a definite containing block in WebKit. */}
+          <div className="absolute inset-x-1 top-5 bottom-5 grid auto-cols-fr grid-flow-col items-end justify-items-center">
             {heights.map((pct, i) => (
               <div
                 key={i}
-                className="flex-1 rounded-t-sm bg-foreground/[0.08]"
+                data-skeleton-bar=""
+                className="w-2/3 max-w-9 rounded-t-sm bg-foreground/[0.08]"
                 style={{ height: `${pct}%` }}
               />
             ))}
           </div>
-          <XAxisTicksSkeleton count={barCount === 7 ? 7 : 6} />
+          <div className="mt-auto">
+            <XAxisTicksSkeleton count={Math.min(barCount ?? 6, 7)} />
+          </div>
         </div>
       </div>
     );
@@ -359,8 +356,8 @@ export function WeeklyLoadCardSkeleton({
       <div className="flex min-h-8 items-center">
         <span className="h-4 w-20 rounded-full bg-foreground/[0.09]" />
       </div>
-      <div className="grid grid-cols-1 gap-2 @min-[360px]/weekly-load:grid-cols-2 @min-[480px]/weekly-load:gap-3">
-        <div className="flex h-[84px] flex-col justify-between rounded-surface bg-surface p-3">
+      <div className="grid grid-cols-1 gap-2 @min-[17rem]/weekly-load:grid-cols-2 @min-[480px]/weekly-load:gap-3">
+        <div className="flex h-[118px] min-w-0 flex-col justify-between rounded-surface bg-surface p-2 @min-[480px]/weekly-load:h-[106px] @min-[480px]/weekly-load:p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="h-3 w-16 rounded-full bg-foreground/[0.07]" />
             <span className="h-3 w-10 rounded-full bg-foreground/[0.06]" />
@@ -368,7 +365,7 @@ export function WeeklyLoadCardSkeleton({
           <span className="h-6 w-14 rounded-md bg-foreground/[0.10]" />
           <span className="h-2 w-full rounded-full bg-foreground/[0.07]" />
         </div>
-        <div className="flex h-[84px] flex-col justify-between rounded-surface bg-surface p-3">
+        <div className="flex h-[118px] min-w-0 flex-col justify-between rounded-surface bg-surface p-2 @min-[480px]/weekly-load:h-[106px] @min-[480px]/weekly-load:p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="h-3 w-16 rounded-full bg-foreground/[0.07]" />
             <span className="h-3 w-12 rounded-full bg-foreground/[0.07]" />

@@ -86,6 +86,22 @@ describe("SimpleUplotChart", () => {
 });
 
 describe("LoadComparisonChart (SVG)", () => {
+  it("keeps planned bars without inventing zero loads for unavailable observations", () => {
+    const props = { ariaLabel: "Weekly Load", actualLabel: "Actual", plannedLabel: "Planned" };
+    const day = { key: "2026-12-01", label: "Mon", planned: 55 };
+    const { container, rerender } = render(
+      <LoadComparisonChart {...props} data={[{ ...day, actual: null }]} />,
+    );
+    expect(container.querySelector('path[stroke="var(--color-planned)"]')).not.toBeNull();
+    expect(container.querySelector('path[stroke="var(--color-actual)"]')).toBeNull();
+    expect(container.querySelector("circle")).toBeNull();
+    fireEvent.mouseEnter(container.querySelector('rect[fill="transparent"]')!);
+    expect(container.querySelector("[data-chart-tooltip]")).toHaveTextContent("Actual—");
+    rerender(<LoadComparisonChart {...props} data={[{ ...day, actual: 0 }]} />);
+    expect(container.querySelector("circle")).not.toBeNull();
+    expect(container.querySelector("[data-chart-tooltip]")).toHaveTextContent("Actual0");
+  });
+
   it("renders hatched planned bars, actual line, hover tooltip, and supports click selection", () => {
     const onSelect = vi.fn();
     const { container } = render(
@@ -115,6 +131,10 @@ describe("LoadComparisonChart (SVG)", () => {
       />,
     );
 
+    const grid = container.querySelector("svg g line")!;
+    const label = grid.nextElementSibling!;
+    expect(Number(label.getAttribute("x"))).toBeLessThan(Number(grid.getAttribute("x2")));
+    expect(label.getAttribute("text-anchor")).toBe("end");
     expect(container.querySelector("pattern")).not.toBeNull();
     const hitRects = container.querySelectorAll('rect[fill="transparent"]');
     expect(hitRects.length).toBe(2);

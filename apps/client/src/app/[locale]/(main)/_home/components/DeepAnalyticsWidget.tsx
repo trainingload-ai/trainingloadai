@@ -1,31 +1,40 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ChartRetry, ChartRetryButton } from "@/components/charts/ChartRetry";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { chartReadDenied } from "@/api/chart-read";
+import {
+  isValidElement,
+  cloneElement,
+  type ComponentProps,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import dayjs from "dayjs";
 import { useLocale, useTranslations } from "next-intl";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { isCalendarDate } from "@shared/plan-calendar";
+import { overviewBars } from "@trainingloadai/design-tokens/charts";
 import { SimpleUplotChart } from "@/components/charts/uplot/SimpleUplotChart";
 import { useStore, type SportType } from "@/lib/store";
 import type { Time } from "@/components/DateSelector/types";
-import type { HomeWidgetSpan, HomeWidgetSportFilter } from "@shared/home-workbench";
+import type {
+  HomeWidgetSpan,
+  HomeWidgetSportFilter,
+} from "@shared/home-workbench";
 import { usePMCData } from "@/api/usePMC";
-import {
-  usePowerDurationCurve,
-  usePowerMmpHistory,
-} from "@/api/use-power";
+import { usePowerDurationCurve, usePowerMmpHistory } from "@/api/use-power";
 import { usePaceDistanceCurve } from "@/api/use-pace";
 import { useHeartRateDurationCurve } from "@/api/use-heart-rate";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useChartPalette } from "@/hooks/useChartPalette";
 import { MinimalTooltipCard } from "@/components/metric-cards/MetricCardShell";
 import { PurePmcDualPanelChart } from "@/components/metric-cards/PurePmcDualPanelChart";
-import {
-  PureCurveProfileChart,
-  type CurveInlineAnnotation,
-} from "@/components/metric-cards/PureCurveProfileChart";
+import { PureCurveProfileChart } from "@/components/metric-cards/PureCurveProfileChart";
 import {
   formatMetricValue,
   getMetricDisplayName,
@@ -39,6 +48,8 @@ import {
   type ChartSkeletonVariant,
 } from "@/components/charts/ChartSkeleton";
 import { cn } from "@/lib/utils";
+import { ChartTitle, CurveGrid, HomeChartDialog } from "./HomeChartControls";
+import { PeriodTabs } from "./HomePeriodTrend";
 import { PowerProfileWidget } from "./PowerProfileWidget";
 import { BestDistanceWidget } from "./BestDistanceWidget";
 
@@ -89,7 +100,13 @@ export function inferPmcRangeFromDates(
   to: string | undefined,
   fallback: PmcRange = DEFAULT_PMC_RANGE,
 ): PmcRange {
-  if (!from || !to || !isCalendarDate(from) || !isCalendarDate(to) || from > to) {
+  if (
+    !from ||
+    !to ||
+    !isCalendarDate(from) ||
+    !isCalendarDate(to) ||
+    from > to
+  ) {
     return fallback;
   }
   const span = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
@@ -119,7 +136,9 @@ export function buildPmcDateWindow(
   };
 }
 
-export function extractPmcCalendarDateKey(raw: string | undefined): string | null {
+export function extractPmcCalendarDateKey(
+  raw: string | undefined,
+): string | null {
   if (!raw || typeof raw !== "string") return null;
   const match = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(raw.trim());
   if (match) return match[1];
@@ -187,8 +206,7 @@ export function convertPaceCurveSeconds(
   systemUnit: "metric" | "imperial",
 ): { paceSec: number; unit: string } {
   const isSwim = sport === "SWIM";
-  const factor =
-    systemUnit === "imperial" ? (isSwim ? 0.9144 : 1.609344) : 1;
+  const factor = systemUnit === "imperial" ? (isSwim ? 0.9144 : 1.609344) : 1;
   const unit = isSwim
     ? systemUnit === "imperial"
       ? "/100yd"
@@ -225,7 +243,10 @@ function buildTimeForRange(
   const days = range === "90d" ? 90 : 30;
   return {
     mode: "range",
-    startDate: end.subtract(days - 1, "day").startOf("day").toISOString(),
+    startDate: end
+      .subtract(days - 1, "day")
+      .startOf("day")
+      .toISOString(),
     endDate: end.toISOString(),
   };
 }
@@ -235,7 +256,13 @@ function inferAnalyticsRangeFromDates(
   to: string | undefined,
   fallback: AnalyticsRange,
 ): AnalyticsRange {
-  if (!from || !to || !isCalendarDate(from) || !isCalendarDate(to) || from > to) {
+  if (
+    !from ||
+    !to ||
+    !isCalendarDate(from) ||
+    !isCalendarDate(to) ||
+    from > to
+  ) {
     return fallback;
   }
   const span = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
@@ -370,32 +397,22 @@ function formatPaceSec(sec: number): string {
 function RangePills<T extends string>({
   value,
   onChange,
+  expanded,
   options = RANGE_OPTIONS as ReadonlyArray<RangeOption<T>>,
 }: {
   value: T;
   onChange: (next: T) => void;
+  expanded?: boolean;
   options?: ReadonlyArray<RangeOption<T>>;
 }) {
   const t = useTranslations("V2HomePage.deepAnalytics");
   return (
-    <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
-      {options.map((opt) => (
-        <button
-          key={opt.id}
-          type="button"
-          aria-pressed={value === opt.id}
-          onClick={() => onChange(opt.id)}
-          className={cn(
-            "rounded-control px-2 py-1 transition-all",
-            value === opt.id
-              ? "bg-card font-medium text-foreground shadow-card"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {t(opt.labelKey)}
-        </button>
-      ))}
-    </div>
+    <PeriodTabs
+      expanded={expanded}
+      value={value}
+      onChange={onChange}
+      items={options.map((opt) => ({ key: opt.id, label: t(opt.labelKey) }))}
+    />
   );
 }
 
@@ -449,12 +466,26 @@ interface SummaryItem {
   dotColor?: string;
 }
 
+function comparisonRetry(
+  enabled: boolean,
+  query: Pick<UseQueryResult, "isPaused" | "isError" | "isFetching" | "refetch">,
+) {
+  return {
+    comparisonOffline: enabled && query.isPaused,
+    retryComparison: enabled && !query.isFetching && !query.isPaused && query.isError
+      ? () => void query.refetch({ cancelRefetch: false })
+      : undefined,
+  };
+}
+
 function AnalyticsCardShell<T extends string = AnalyticsRange>({
   title,
   range,
   onRangeChange,
   rangeOptions,
-  headerExtra,
+  detailAction,
+  retryComparison,
+  curve,
   customRangeLabel,
   highlighted,
   onDismissFocus,
@@ -463,6 +494,9 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
   isLoading,
   isEmpty,
   isError = false,
+  offline,
+  retrying,
+  comparisonOffline,
   onRetry,
   hasLoadedOnce = false,
   skeletonVariant = "area",
@@ -474,7 +508,12 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
   range: T;
   onRangeChange: (next: T) => void;
   rangeOptions?: ReadonlyArray<RangeOption<T>>;
-  headerExtra?: React.ReactNode;
+  detailAction?: React.ReactNode;
+  retryComparison?: () => void;
+  curve?: Pick<
+    React.ComponentProps<typeof CurveGrid>,
+    "unit" | "items" | "compare" | "slots"
+  >;
   customRangeLabel?: string;
   highlighted?: boolean;
   onDismissFocus?: () => void;
@@ -484,6 +523,9 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
   isLoading?: boolean;
   isEmpty?: boolean;
   isError?: boolean;
+  offline?: boolean;
+  retrying?: boolean;
+  comparisonOffline?: boolean;
   onRetry?: () => void;
   hasLoadedOnce?: boolean;
   skeletonVariant?: Extract<ChartSkeletonVariant, "area" | "bar">;
@@ -493,9 +535,61 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
 }) {
   const t = useTranslations("V2HomePage.deepAnalytics");
   const tError = useTranslations("ErrorBoundary");
+  const [expanded, setExpanded] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
   const isInitialLoading = Boolean(isLoading) && !hasLoadedOnce;
   const isInitialError = Boolean(isError) && !hasLoadedOnce;
   const isRefetching = Boolean(isLoading) && hasLoadedOnce;
+  const retryFailedSeries = () => {
+    onRetry?.();
+    retryComparison?.();
+  };
+  const initialError = (
+    <ChartRetry
+      role="alert"
+      className="h-full min-h-[180px]"
+      offline={offline}
+      retrying={retrying}
+      onRetry={retryFailedSeries}
+    />
+  );
+  const comparisonError = comparisonOffline ? (
+    <span role="status" className="text-caption text-muted-foreground">{tError("offline")}</span>
+  ) : retryComparison && (
+    <ChartRetryButton
+      label={t("allTimeBest") + " · " + tError("retry")}
+      onRetry={retryComparison}
+    />
+  );
+
+  const unavailable = isInitialLoading || isInitialError || isEmpty;
+  const summary = !curve ? (
+      <div
+        className={cn(
+          "mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 transition-opacity duration-200",
+          isRefetching ? "opacity-60" : "opacity-100",
+        )}
+      >
+        {!unavailable && summaryItems?.length ? summaryItems.map((item) => (
+          <div key={item.label} className="flex min-w-24 items-center gap-2">
+            {item.dotColor ? (
+              <span
+                className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: item.dotColor }}
+              />
+            ) : null}
+            <span className="text-caption text-muted-foreground">
+              {item.label}
+            </span>
+            <span className="text-caption font-semibold tabular-nums text-foreground">
+              {item.value}
+            </span>
+          </div>
+        )) : Array.from({ length: skeletonSummaryCount }, (_, i) => (
+          <span key={i} aria-hidden="true" className="min-w-24 text-caption text-muted-foreground">—</span>
+        ))}
+      </div>
+    ) : null;
 
   return (
     <article
@@ -509,17 +603,14 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
-            {title}
-          </span>
+          <ChartTitle title={title} onClick={() => setExpanded(true)} />
           {customRangeLabel ? (
             <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
               {customRangeLabel}
             </span>
           ) : null}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {headerExtra}
+        <div data-home-widget-tools className="flex min-w-0 flex-wrap items-center gap-2">
           <RangePills
             value={range}
             onChange={onRangeChange}
@@ -533,66 +624,33 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
               aria-label={t("closeFocusedView")}
               onClick={onDismissFocus}
             >
-              <HugeIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
+              <HugeIcon
+                icon={Cancel01Icon}
+                className="size-3.5"
+                aria-hidden="true"
+              />
             </Button>
           ) : null}
         </div>
       </div>
 
-      {!isInitialLoading && summaryItems && summaryItems.length > 0 ? (
-        <div
-          className={cn(
-            "mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 transition-opacity duration-200",
-            isRefetching ? "opacity-60" : "opacity-100",
-          )}
-        >
-          {summaryItems.map((item) => (
-            <div key={item.label} className="flex items-center gap-2">
-              {item.dotColor ? (
-                <span
-                  className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: item.dotColor }}
-                />
-              ) : null}
-              <span className="text-caption text-muted-foreground">
-                {item.label}
-              </span>
-              <span className="text-caption font-semibold tabular-nums text-foreground">
-                {item.value}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {summary}
 
-      <div className="mt-2 min-h-0 flex-1">
+      <div className="mt-2 flex min-h-0 flex-1 flex-col">
         <SmoothChartFrame
+          className="flex-1"
           isInitialLoading={isInitialLoading}
           isRefetching={isRefetching}
           isEmpty={isInitialError || Boolean(isEmpty)}
           skeleton={
             <ChartSkeleton
               variant={skeletonVariant}
-              summaryCount={skeletonSummaryCount}
+              summaryCount={0}
             />
           }
           empty={
             isInitialError ? (
-              <div
-                role="alert"
-                className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2 text-xs text-muted-foreground"
-              >
-                <span>{tError("loadFailed")}</span>
-                {onRetry ? (
-                  <button
-                    type="button"
-                    onClick={onRetry}
-                    className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
-                  >
-                    {tError("retry")}
-                  </button>
-                ) : null}
-              </div>
+              initialError
             ) : (
               <div className="flex h-full min-h-[180px] items-center justify-center text-xs text-muted-foreground">
                 {t("noDataInRange")}
@@ -602,8 +660,61 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
         >
           {children}
           {footer}
+          {comparisonError}
         </SmoothChartFrame>
       </div>
+      <HomeChartDialog
+        open={expanded}
+        onOpenChange={(open) => {
+          setExpanded(open);
+          setSelected(null);
+        }}
+        title={
+          curve && curve.unit.length > 4 ? `${title} (${curve.unit})` : title
+        }
+      >
+        <RangePills
+          expanded
+          value={range}
+          onChange={(next) => {
+            setSelected(null);
+            onRangeChange(next);
+          }}
+          options={rangeOptions}
+        />
+
+        {customRangeLabel && (
+          <span className="text-sm text-muted-foreground">
+            {customRangeLabel}
+          </span>
+        )}
+        {curve ? (
+          <CurveGrid
+            {...curve}
+            items={unavailable ? [] : curve.items}
+            selected={selected}
+            select={setSelected}
+          />
+        ) : summary}
+        <div className={cn("relative grid min-w-0 grid-cols-1", curve ? "h-64" : "h-72")}>
+          {isInitialLoading ? (
+            <ChartSkeleton variant={skeletonVariant} />
+          ) : isInitialError ? (
+            initialError
+          ) : isEmpty ? (
+            <p className="place-self-center text-caption text-muted-foreground">{t("noDataInRange")}</p>
+          ) : !curve ? children : (
+            isValidElement<ComponentProps<typeof PureCurveProfileChart>>(children) &&
+              cloneElement(children, { heightPx: 256, highlightedKey: selected })
+          )}
+        </div>
+        {detailAction && (
+          <div className="flex min-h-8 flex-wrap items-center justify-end gap-2">
+            {!unavailable && comparisonError}
+            {detailAction}
+          </div>
+        )}
+      </HomeChartDialog>
     </article>
   );
 }
@@ -626,8 +737,11 @@ function PmcCombinedWidget({
   onDismissFocus?: () => void;
 }) {
   const t = useTranslations("V2HomePage.deepAnalytics");
-  const { range, setRange, customRange, customRangeLabel } =
-    usePmcDateRange(initialRange, initialFrom, initialTo);
+  const { range, setRange, customRange, customRangeLabel } = usePmcDateRange(
+    initialRange,
+    initialFrom,
+    initialTo,
+  );
   const { colors } = useChartPalette();
 
   const today = dayjs().format("YYYY-MM-DD");
@@ -636,17 +750,17 @@ function PmcCombinedWidget({
     [customRange, range, today],
   );
 
-  const { data, isLoading, isError, refetch } = usePMCData({
-    startDate,
-    endDate,
-  });
+  const { data, isLoading, isPlaceholderData, isError, error, isPaused, isFetching, refetch } = usePMCData({ startDate, endDate }, { chartRead: true });
 
   // HOME-24: Keep server PMC calendar date keys intact without negative-offset TZ shifts.
   const rawChartData = useMemo<PmcDualPanelPoint[]>(
     () => mapPmcDualPanelRows(data),
     [data],
   );
-  const chartData = useRetainedData(rawChartData, isLoading && rawChartData.length === 0);
+  const chartData = useRetainedData(
+    rawChartData,
+    isLoading && rawChartData.length === 0,
+  );
 
   const latest = chartData[chartData.length - 1];
   const localeKey = zh ? "zh" : "en";
@@ -699,10 +813,13 @@ function PmcCombinedWidget({
       onDismissFocus={onDismissFocus}
       zh={zh}
       summaryItems={summaryItems}
-      isLoading={isLoading}
-      isError={isError}
-      onRetry={() => void refetch()}
-      hasLoadedOnce={chartData.length > 0}
+      skeletonSummaryCount={4}
+      isLoading={!isPaused && (isLoading || isPlaceholderData)}
+      isError={isError || isPaused}
+      offline={isPaused}
+      retrying={isFetching}
+      onRetry={() => void refetch({ cancelRefetch: false })}
+      hasLoadedOnce={!chartReadDenied(error) && !isPlaceholderData && !isLoading && chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
       containerHeightClassName="h-[360px]"
     >
@@ -734,8 +851,6 @@ const POWER_POINTS = [
   { key: "60m", label: "60m" },
 ] as const;
 
-const POWER_KPI_KEYS = ["5s", "1m", "5m", "20m", "60m"] as const;
-
 function PowerCurveWidget({
   title,
   sportType,
@@ -756,16 +871,14 @@ function PowerCurveWidget({
   const t = useTranslations("V2HomePage.deepAnalytics");
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
-  const [comparePb, setComparePb] = useState(false);
+  const [comparePb, setComparePb] = useState(true);
 
   const timeRanges = useMemo(
     () => [buildTimeForRange(range, customRange)],
     [customRange, range],
   );
-  const { data, isLoading, isError, refetch } = usePowerDurationCurve(
-    timeRanges,
-    sportType,
-  );
+  const { data, isLoading, isPlaceholderData, isError, error, isPaused, isFetching, refetch } =
+    usePowerDurationCurve(timeRanges, sportType);
   const pbQuery = usePowerDurationCurve(
     comparePb ? ALL_TIME_RANGE : null,
     sportType,
@@ -779,7 +892,7 @@ function PowerCurveWidget({
       : null;
 
   const row = data?.[0] as Record<string, unknown> | undefined;
-  const pbRow = comparePb
+  const pbRow = comparePb && !pbQuery.isPlaceholderData && !chartReadDenied(pbQuery.error)
     ? (pbQuery.data?.[0] as Record<string, unknown> | undefined)
     : undefined;
 
@@ -804,29 +917,24 @@ function PowerCurveWidget({
     isLoading && rawChartData.length === 0,
   );
 
-  const annotations = useMemo<CurveInlineAnnotation[]>(() => {
-    const byKey = new Map<string, (typeof chartData)[number]>(
-      chartData.map((d) => [d.key, d]),
-    );
-    const items: CurveInlineAnnotation[] = [];
-    for (const key of POWER_KPI_KEYS) {
-      const pt = byKey.get(key);
-      if (!pt) continue;
-      items.push({
-        key: pt.key,
-        label: `${pt.watts} W`,
-        compactLabel: `${pt.watts}W`,
-      });
-    }
-    return items;
-  }, [chartData]);
-
   return (
     <AnalyticsCardShell
-      title={`${title} (W)`}
+      {...comparisonRetry(comparePb, pbQuery)}
+      curve={{
+        unit: "W",
+        compare: comparePb,
+        slots: POWER_POINTS,
+        items: chartData.map((d) => ({
+          key: d.key,
+          label: d.label,
+          current: String(d.watts),
+          best: d.pbWatts == null ? null : String(d.pbWatts),
+        })),
+      }}
+      title={title}
       range={range}
       onRangeChange={setRange}
-      headerExtra={
+      detailAction={
         <ComparePbToggle
           active={comparePb}
           onToggle={() => setComparePb((prev) => !prev)}
@@ -836,17 +944,19 @@ function PowerCurveWidget({
       highlighted={highlighted}
       onDismissFocus={onDismissFocus}
       zh={zh}
-      isLoading={isLoading}
-      isError={isError}
-      onRetry={() => void refetch()}
-      hasLoadedOnce={chartData.length > 0}
+      isLoading={!isPaused && (isLoading || isPlaceholderData)}
+      isError={isError || isPaused}
+      offline={isPaused}
+      retrying={isFetching}
+      onRetry={() => void refetch({ cancelRefetch: false })}
+      hasLoadedOnce={!chartReadDenied(error) && !isPlaceholderData && !isLoading && chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
       containerHeightClassName="h-full min-h-[288px]"
     >
       <PureCurveProfileChart
+        inlineRightAxis
         density="page"
         heightPx={218}
-        annotations={annotations}
         body={{
           curveVariant: "area",
           valueUnit: "W",
@@ -888,18 +998,17 @@ function MaxPowerHistoryWidget({
   const t = useTranslations("V2HomePage.deepAnalytics");
   const [range, setRange] = useState<AnalyticsRange>("90d");
   const time = buildTimeForRange(range);
-  const { data, isLoading, isError, refetch } = usePowerMmpHistory(
-    time,
-    sportType,
-    "week",
-    "5m",
-  );
+  const { data, isLoading, isPlaceholderData, isError, error, isPaused, isFetching, refetch } =
+    usePowerMmpHistory(time, sportType, "week", "5m");
   const { getMetricColor } = useChartPalette();
   const barColor = getMetricColor("power");
 
   // HOME-09: Read server's `time` date key instead of undefined `bucketStart ?? date`.
   const rawChartData = useMemo(() => mapMaxPowerHistoryPoints(data), [data]);
-  const chartData = useRetainedData(rawChartData, isLoading && rawChartData.length === 0);
+  const chartData = useRetainedData(
+    rawChartData,
+    isLoading && rawChartData.length === 0,
+  );
 
   const peak = chartData.reduce((m, d) => Math.max(m, d.watts), 0);
   const xValues = useMemo(() => chartData.map((_, i) => i), [chartData]);
@@ -912,10 +1021,7 @@ function MaxPowerHistoryWidget({
         values: chartData.map((d) => d.watts),
         type: "bars" as const,
         color: barColor,
-        fillOpacity: 0.9,
-        gradientBottomOpacity: 0.35,
-        barMaxWidth: 16,
-        barRadius: 4,
+        ...overviewBars,
       },
     ],
     [barColor, chartData, t],
@@ -938,10 +1044,12 @@ function MaxPowerHistoryWidget({
             ]
           : undefined
       }
-      isLoading={isLoading}
-      isError={isError}
-      onRetry={() => void refetch()}
-      hasLoadedOnce={chartData.length > 0}
+      isLoading={!isPaused && (isLoading || isPlaceholderData)}
+      isError={isError || isPaused}
+      offline={isPaused}
+      retrying={isFetching}
+      onRetry={() => void refetch({ cancelRefetch: false })}
+      hasLoadedOnce={!chartReadDenied(error) && !isPlaceholderData && !isLoading && chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
       skeletonVariant="bar"
       skeletonSummaryCount={1}
@@ -999,17 +1107,15 @@ function PaceCurveWidget({
   const { systemUnit } = useStore();
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
-  const [comparePb, setComparePb] = useState(false);
+  const [comparePb, setComparePb] = useState(true);
 
   const timeRanges = useMemo(
     () => [buildTimeForRange(range, customRange)],
     [customRange, range],
   );
   const resolvedSport: SportType = sportType === "all" ? "RUN" : sportType;
-  const { data, isLoading, isError, refetch } = usePaceDistanceCurve(
-    timeRanges,
-    resolvedSport,
-  );
+  const { data, isLoading, isPlaceholderData, isError, error, isPaused, isFetching, refetch } =
+    usePaceDistanceCurve(timeRanges, resolvedSport);
   const pbQuery = usePaceDistanceCurve(
     comparePb ? ALL_TIME_RANGE : null,
     resolvedSport,
@@ -1017,7 +1123,7 @@ function PaceCurveWidget({
 
   const halfMarathonLabel = t("halfMarathonShort");
   const row = data?.[0] as Record<string, unknown> | undefined;
-  const pbRow = comparePb
+  const pbRow = comparePb && !pbQuery.isPlaceholderData && !chartReadDenied(pbQuery.error)
     ? (pbQuery.data?.[0] as Record<string, unknown> | undefined)
     : undefined;
 
@@ -1097,38 +1203,24 @@ function PaceCurveWidget({
     isLoading && rawChartData.length === 0,
   );
 
-  const kpiKeys = useMemo(
-    () =>
-      resolvedSport === "SWIM"
-        ? ["100m", "400m_swim", "1500m_swim"]
-        : systemUnit === "imperial"
-          ? ["1mi", "5k", "10k", "21.1k"]
-          : ["1k", "5k", "10k", "21.1k"],
-    [resolvedSport, systemUnit],
-  );
-
-  const annotations = useMemo<CurveInlineAnnotation[]>(() => {
-    const byKey = new Map<string, (typeof chartData)[number]>(
-      chartData.map((d) => [d.key, d]),
-    );
-    const items: CurveInlineAnnotation[] = [];
-    for (const key of kpiKeys) {
-      const pt = byKey.get(key);
-      if (!pt) continue;
-      items.push({
-        key: pt.key,
-        label: formatPaceSec(pt.paceSec),
-      });
-    }
-    return items;
-  }, [chartData, kpiKeys]);
-
   return (
     <AnalyticsCardShell
-      title={`${title} (${unit})`}
+      {...comparisonRetry(comparePb, pbQuery)}
+      curve={{
+        unit: unit,
+        compare: comparePb,
+        slots: keys,
+        items: chartData.map((d) => ({
+          key: d.key,
+          label: d.label,
+          current: formatPaceSec(d.paceSec),
+          best: d.pbPaceSec == null ? null : formatPaceSec(d.pbPaceSec),
+        })),
+      }}
+      title={title}
       range={range}
       onRangeChange={setRange}
-      headerExtra={
+      detailAction={
         <ComparePbToggle
           active={comparePb}
           onToggle={() => setComparePb((prev) => !prev)}
@@ -1138,17 +1230,19 @@ function PaceCurveWidget({
       highlighted={highlighted}
       onDismissFocus={onDismissFocus}
       zh={zh}
-      isLoading={isLoading}
-      isError={isError}
-      onRetry={() => void refetch()}
-      hasLoadedOnce={chartData.length > 0}
+      isLoading={!isPaused && (isLoading || isPlaceholderData)}
+      isError={isError || isPaused}
+      offline={isPaused}
+      retrying={isFetching}
+      onRetry={() => void refetch({ cancelRefetch: false })}
+      hasLoadedOnce={!chartReadDenied(error) && !isPlaceholderData && !isLoading && chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
       containerHeightClassName="h-full min-h-[288px]"
     >
       <PureCurveProfileChart
+        inlineRightAxis
         density="page"
         heightPx={218}
-        annotations={annotations}
         body={{
           curveVariant: "area",
           yAxisReversed: true,
@@ -1186,8 +1280,6 @@ const HR_POINTS = [
   { key: "60m", label: "60m" },
 ] as const;
 
-const HR_KPI_KEYS = ["1m", "5m", "20m", "60m"] as const;
-
 function HeartRateCurveWidget({
   title,
   sportType,
@@ -1208,23 +1300,21 @@ function HeartRateCurveWidget({
   const t = useTranslations("V2HomePage.deepAnalytics");
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
-  const [comparePb, setComparePb] = useState(false);
+  const [comparePb, setComparePb] = useState(true);
 
   const timeRanges = useMemo(
     () => [buildTimeForRange(range, customRange)],
     [customRange, range],
   );
-  const { data, isLoading, isError, refetch } = useHeartRateDurationCurve(
-    timeRanges,
-    sportType,
-  );
+  const { data, isLoading, isPlaceholderData, isError, error, isPaused, isFetching, refetch } =
+    useHeartRateDurationCurve(timeRanges, sportType);
   const pbQuery = useHeartRateDurationCurve(
     comparePb ? ALL_TIME_RANGE : null,
     sportType,
   );
 
   const row = data?.[0] as Record<string, unknown> | undefined;
-  const pbRow = comparePb
+  const pbRow = comparePb && !pbQuery.isPlaceholderData && !chartReadDenied(pbQuery.error)
     ? (pbQuery.data?.[0] as Record<string, unknown> | undefined)
     : undefined;
 
@@ -1249,29 +1339,24 @@ function HeartRateCurveWidget({
     isLoading && rawChartData.length === 0,
   );
 
-  const annotations = useMemo<CurveInlineAnnotation[]>(() => {
-    const byKey = new Map<string, (typeof chartData)[number]>(
-      chartData.map((d) => [d.key, d]),
-    );
-    const items: CurveInlineAnnotation[] = [];
-    for (const key of HR_KPI_KEYS) {
-      const pt = byKey.get(key);
-      if (!pt) continue;
-      items.push({
-        key: pt.key,
-        label: `${pt.bpm} bpm`,
-        compactLabel: `${pt.bpm}`,
-      });
-    }
-    return items;
-  }, [chartData]);
-
   return (
     <AnalyticsCardShell
-      title={`${title} (bpm)`}
+      {...comparisonRetry(comparePb, pbQuery)}
+      curve={{
+        unit: "bpm",
+        compare: comparePb,
+        slots: HR_POINTS,
+        items: chartData.map((d) => ({
+          key: d.key,
+          label: d.label,
+          current: String(d.bpm),
+          best: d.pbBpm == null ? null : String(d.pbBpm),
+        })),
+      }}
+      title={title}
       range={range}
       onRangeChange={setRange}
-      headerExtra={
+      detailAction={
         <ComparePbToggle
           active={comparePb}
           onToggle={() => setComparePb((prev) => !prev)}
@@ -1281,17 +1366,19 @@ function HeartRateCurveWidget({
       highlighted={highlighted}
       onDismissFocus={onDismissFocus}
       zh={zh}
-      isLoading={isLoading}
-      isError={isError}
-      onRetry={() => void refetch()}
-      hasLoadedOnce={chartData.length > 0}
+      isLoading={!isPaused && (isLoading || isPlaceholderData)}
+      isError={isError || isPaused}
+      offline={isPaused}
+      retrying={isFetching}
+      onRetry={() => void refetch({ cancelRefetch: false })}
+      hasLoadedOnce={!chartReadDenied(error) && !isPlaceholderData && !isLoading && chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
       containerHeightClassName="h-full min-h-[288px]"
     >
       <PureCurveProfileChart
+        inlineRightAxis
         density="page"
         heightPx={218}
-        annotations={annotations}
         body={{
           curveVariant: "area",
           valueUnit: "bpm",

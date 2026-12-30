@@ -608,6 +608,46 @@ describe('ChartsService strength summary', () => {
     expect(summary.previous.sessions).toBe(0);
   });
 
+  it('keeps earlier strength days separate from the comparison total', async () => {
+    const findMany = jest.fn(async () =>
+      ['2024-02-29', '2024-12-21', '2024-12-28'].map((date) => ({
+        startTime: new Date(date + 'T15:59:59Z'),
+        elapsedTime: 20,
+        strengthExercises: [],
+      })),
+    );
+    const prisma = { activity: { findMany } };
+    const service = new ChartsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      new ActivityReadService(prisma as never),
+    );
+    const opts = { endDate: '2024-12-28', timezone: 'Asia/Shanghai' };
+    const result = await service.getStrengthSummary('owner', 7, {
+      ...opts,
+      earlierDays: 360,
+    });
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(result.current.sessions).toBe(1);
+    expect(result.previous.sessions).toBe(1);
+    expect(result.daily).toHaveLength(7);
+    expect(result.earlierDaily).toHaveLength(360);
+    expect(result.earlierDaily.find((d) => d.date === '2024-02-29')?.sessions).toBe(1);
+    expect(result.earlierDaily.at(-1)?.date).toBe('2024-12-21');
+    for (const earlierDays of [undefined, -1, 7.5, 361, Infinity]) {
+      const normal = await service.getStrengthSummary('owner', 7, {
+        ...opts,
+        earlierDays,
+      });
+      expect(normal.earlierDaily).toHaveLength(7);
+    }
+  });
+
   it('HOME-03: uses IANA timezone local day bounds for getStrengthSummary when timezone + endDate are provided', async () => {
     const findMany = jest.fn(async () => [
       {

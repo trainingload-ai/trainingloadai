@@ -1,5 +1,7 @@
 "use client";
 
+import { comparisonClass } from "@/lib/overview-comparison";
+
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import {
@@ -26,6 +28,10 @@ import {
   HEALTH_RANGES,
   type HealthRange,
 } from "@/components/metrics/metric-chart-policy";
+import { chartReadDenied } from "@/api/chart-read";
+import { ChartRetry } from "@/components/charts/ChartRetry";
+import { SleepSkeleton } from "./SleepSkeleton";
+import { BaselineSkeleton } from "./BaselineSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ChartCardSkeleton,
@@ -55,7 +61,7 @@ const HealthMetricMiniChart = dynamic(
     ),
   {
     ssr: false,
-    loading: () => <ChartSkeleton variant="area" className="px-1 pt-2 pb-1" />,
+    loading: () => <Skeleton aria-hidden="true" className="h-full w-full" />,
   },
 );
 
@@ -147,6 +153,7 @@ function HealthRangeTabs({
 }
 
 export function HealthMetricCard({
+  overviewRange,
   card,
   referenceDate = card.latestDate,
   locale,
@@ -156,6 +163,7 @@ export function HealthMetricCard({
   appearance = "default",
   span,
 }: {
+  overviewRange?: HealthRange;
   card: HealthOverviewCard;
   span?: 1 | 2;
   referenceDate?: string;
@@ -167,13 +175,14 @@ export function HealthMetricCard({
 }) {
   const t = useTranslations("HealthOverview");
   const isCanvasAppearance = appearance === "canvas";
-  const [rangeDays, setRangeDays] = useState<HealthRange>(
+  const [localRange, setRangeDays] = useState<HealthRange>(
     isCanvasAppearance
       ? card.key === "sleep"
         ? "latest"
         : "7"
       : getHealthMetricChartPolicy(card.key).defaultRangeDays,
   );
+  const rangeDays = overviewRange ?? localRange;
   const isLatest = rangeDays === "latest";
   const isLatestSleep = isLatest && card.key === "sleep";
   const compactOnly = span === 1 ? "" : "@[34rem]/sleep:hidden";
@@ -193,9 +202,12 @@ export function HealthMetricCard({
     recentDate,
     card.hrvType,
   );
+  const intradayData = chartReadDenied(intradayQuery.error) || intradayQuery.isPlaceholderData
+    ? undefined
+    : intradayQuery.data;
   const intraday =
     showIntraday && recentDate
-      ? getComparableHealthIntraday(card, intradayQuery.data, recentDate)
+      ? getComparableHealthIntraday(card, intradayData, recentDate)
       : undefined;
   const period = useMemo(
     () => buildHealthCardPeriod(card, rangeDays, intraday, referenceDate),
@@ -208,6 +220,7 @@ export function HealthMetricCard({
     period.previousAggregate,
   );
   const tError = useTranslations("ErrorBoundary");
+  const shared = useTranslations("SharedUI");
   const usesPersonalBaseline =
     !isLatest && (card.key === "hrv" || card.key === "restingHeartRate");
   const hrvReference =
@@ -234,8 +247,14 @@ export function HealthMetricCard({
       : null;
   const valueColorClass = getHealthValueColorClass(
     card.key,
-    hrvReference?.status,
+    hrvReference?.status ?? baselineStatus ?? undefined,
+    locale,
   );
+  const comparisonColor = comparisonClass(locale,
+    period.currentAggregate == null || period.previousAggregate == null ? null :
+    card.key === "sleep" ? Math.round(Math.abs(period.currentAggregate - period.previousAggregate) / 60) *
+      Math.sign(period.currentAggregate - period.previousAggregate) : period.currentAggregate - period.previousAggregate);
+  const noteColor = usesPersonalBaseline ? valueColorClass : isLatestSleep ? "text-muted-foreground" : comparisonColor;
   const showsLatestValueSummary =
     isLatest && (card.key === "hrv" || card.key === "restingHeartRate");
   const periodContext = usesPersonalBaseline
@@ -249,10 +268,155 @@ export function HealthMetricCard({
         : null;
   const sleepSummary =
     card.key === "sleep" && isLatest
-      ? intradayQuery.data?.sleepClassification?.days.find(
+      ? intradayData?.sleepClassification?.days.find(
           (day) => day.date === recentDate,
         )
       : undefined;
+
+  const sleepBreakdown = sleepSummary ? (
+    <p className="min-w-0 truncate">
+      {t("sleepRole.MAIN")}{" "}
+      {formatHealthCardValue(card, locale, sleepSummary.mainAsleepSeconds)}
+      {" · "}
+      {t("sleepRole.NAP")}{" "}
+      {formatHealthCardValue(card, locale, sleepSummary.napAsleepSeconds)}
+      {sleepSummary.unknownAsleepSeconds > 0
+        ? ` · ${t("sleepRole.UNKNOWN")} ${formatHealthCardValue(card, locale, sleepSummary.unknownAsleepSeconds)}`
+        : ""}
+      {sleepSummary.conflictCount > 0 ? ` · ${t("sleepRole.conflict")}` : ""}
+    </p>
+  ) : null;
+  const plot = (
+    <HealthMetricMiniChart
+      card={card}
+      locale={locale}
+      rangeDays={rangeDays}
+      currentPoints={period.currentPoints}
+      previousPoints={period.previousPoints}
+      baseline={baseline}
+      intraday={intraday}
+      span={span}
+      hideLatestPrimaryValue={!overviewRange}
+    />
+  );
+  const sleepLabel =
+    period.sleepValueKind === "timeInBed"
+      ? copy.timeInBed
+      : isLatest
+        ? copy.timeAsleep
+        : copy.averageTimeAsleep;
+  const latestContext =
+    isLatestSleep && recentDate && card.secondaryValue != null
+      ? `${copy.sleepScoreShort} ${Math.round(card.secondaryValue)}`
+      : periodContext;
+  if (overviewRange) {
+    const isSleep = card.key === "sleep";
+    const intradayFailed = showIntraday && (intradayQuery.isPaused || intradayQuery.isError);
+    const periodDate = isLatest
+      ? recentDate && formatHealthDate(recentDate, locale, true)
+      : [period.currentPoints[0], period.currentPoints.at(-1)]
+          .map((point) => point && formatHealthDate(point.date, locale))
+          .join(" – ");
+    return (
+      <div
+        className="@container/sleep flex grow flex-col gap-3"
+        aria-busy={showIntraday && intradayQuery.isFetching}
+      >
+        {!showsLatestValueSummary && displayedAggregate != null && (
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 tabular-nums">
+            <div>
+              <div
+                className="flex items-baseline gap-1 text-3xl font-semibold leading-[1.15] tracking-tight pc:in-data-overview-column:text-display"
+                data-health-period-value={card.key}
+              >
+                {isSleep ? (
+                  <span>
+                    {value.split(/(\p{Number}+)/u).map((part, i) =>
+                      i % 2 ? (
+                        part
+                      ) : (
+                        <span
+                          key={i}
+                          className="mx-1 text-sm font-medium tracking-normal text-muted-foreground pc:in-data-overview-column:text-caption"
+                        >
+                          {part}
+                        </span>
+                      ),
+                    )}
+                  </span>
+                ) : (
+                  value
+                )}
+                {!isSleep && (
+                  <span className="text-sm font-medium tracking-normal text-muted-foreground pc:in-data-overview-column:text-caption">
+                    {card.latestUnit}
+                  </span>
+                )}
+              </div>
+              <div className="mt-1 text-caption text-muted-foreground">
+                {[periodDate, isSleep ? sleepLabel : !isLatest && copy.average]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            </div>
+            {latestContext && (
+              <span
+                className={`text-end text-sm pc:in-data-overview-column:text-caption ${noteColor}`}
+              >
+                {latestContext}
+                {baseline && (
+                  <span className="block text-caption font-medium text-foreground">
+                    {formatHealthCardValue(card, locale, baseline.lower)}–
+                    {formatHealthCardValue(card, locale, baseline.upper)}{" "}
+                    {card.latestUnit}
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
+        )}
+        {sleepBreakdown && displayedAggregate != null && (
+          <div className="text-caption text-muted-foreground">
+            {sleepBreakdown}
+          </div>
+        )}
+        {intradayFailed ? (
+          <ChartRetry
+            offline={intradayQuery.isPaused}
+            retrying={intradayQuery.isFetching}
+            onRetry={() => void intradayQuery.refetch({ cancelRefetch: false })}
+            className="grow"
+          />
+        ) : showsLatestValueSummary && displayedAggregate != null ? (
+          <div className="my-auto py-2">
+            {showIntraday && intradayQuery.isLoading && (
+              <span role="status" className="text-caption">
+                {shared("loadingEllipsis")}
+              </span>
+            )}
+            {plot}
+          </div>
+        ) : isLatestSleep && showIntraday && !intradayFailed &&
+            (intradayQuery.isLoading || intradayQuery.isPlaceholderData) ? (
+          <div className={`relative flex w-full grow flex-col ${height}`}>
+            <SleepSkeleton range={rangeDays} showReadout={displayedAggregate == null} />
+          </div>
+        ) : showIntraday && intradayQuery.isLoading ? (
+          showsLatestValueSummary ? (
+            <div className="my-auto"><BaselineSkeleton range="latest" /></div>
+          ) : (
+            <ChartSkeleton className={height} variant="area" />
+          )
+        ) : period.currentAggregate == null ? (
+          <div className="grid grow place-items-center py-8 text-sm text-muted-foreground">
+            {isLatest ? copy.noRecentData : copy.noPeriodData}
+          </div>
+        ) : (
+          <div className={`relative w-full grow ${height}`}>{plot}</div>
+        )}
+      </div>
+    );
+  }
 
   if (isCanvasAppearance) {
     const isIntradayFetching = showIntraday && intradayQuery.isFetching;
@@ -285,7 +449,7 @@ export function HealthMetricCard({
               </span>
             ) : null}
             {!showsLatestValueSummary && comparison ? (
-              <span className="text-xs font-medium tabular-nums text-muted-foreground">
+              <span className={`text-xs font-medium tabular-nums ${comparisonColor}`}>
                 {comparison}
               </span>
             ) : null}
@@ -308,38 +472,15 @@ export function HealthMetricCard({
             </div>
           ) : (
             <div className="flex min-h-0 flex-col gap-2">
-              {sleepSummary || (!showsLatestValueSummary && canvasHeaderNote) ? (
+              {sleepSummary ||
+              (!showsLatestValueSummary && canvasHeaderNote) ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-caption text-muted-foreground">
-                  {sleepSummary ? (
-                    <p className="min-w-0 truncate">
-                      {t("sleepRole.MAIN")}{" "}
-                      {formatHealthCardValue(
-                        card,
-                        locale,
-                        sleepSummary.mainAsleepSeconds,
-                      )}
-                      {" · "}
-                      {t("sleepRole.NAP")}{" "}
-                      {formatHealthCardValue(
-                        card,
-                        locale,
-                        sleepSummary.napAsleepSeconds,
-                      )}
-                      {sleepSummary.unknownAsleepSeconds > 0
-                        ? ` · ${t("sleepRole.UNKNOWN")} ${formatHealthCardValue(card, locale, sleepSummary.unknownAsleepSeconds)}`
-                        : ""}
-                      {sleepSummary.conflictCount > 0
-                        ? ` · ${t("sleepRole.conflict")}`
-                        : ""}
-                    </p>
-                  ) : (
-                    <span />
-                  )}
+                  {sleepSummary ? sleepBreakdown : <span />}
                   {canvasHeaderNote ? (
                     <span
-                      className={`shrink-0 ${card.key === "hrv" ? valueColorClass : ""}`}
+                      className={`shrink-0 ${noteColor}`}
                       data-health-period-status={
-                        card.key === "hrv" ? hrvReference?.status : undefined
+                        hrvReference?.status ?? baselineStatus ?? undefined
                       }
                     >
                       {canvasHeaderNote}
@@ -350,17 +491,7 @@ export function HealthMetricCard({
               <div
                 className={`relative w-full transition-opacity duration-200 ${height} ${isIntradayFetching ? "opacity-60" : "opacity-100"}`}
               >
-                <HealthMetricMiniChart
-                  card={card}
-                  locale={locale}
-                  rangeDays={rangeDays}
-                  currentPoints={period.currentPoints}
-                  previousPoints={period.previousPoints}
-                  baseline={baseline}
-                  intraday={intraday}
-                  span={span}
-                  hideLatestPrimaryValue
-                />
+                {plot}
               </div>
             </div>
           )}
@@ -426,13 +557,7 @@ export function HealthMetricCard({
               <div className="flex items-baseline gap-2">
                 {card.key === "sleep" || !isLatest ? (
                   <span className="shrink-0 text-caption text-muted-foreground">
-                    {card.key !== "sleep"
-                      ? copy.average
-                      : period.sleepValueKind === "timeInBed"
-                        ? copy.timeInBed
-                        : isLatest
-                          ? copy.timeAsleep
-                          : copy.averageTimeAsleep}
+                    {card.key !== "sleep" ? copy.average : sleepLabel}
                   </span>
                 ) : null}
                 <span
@@ -450,20 +575,16 @@ export function HealthMetricCard({
               <div className="flex min-w-0 max-w-full items-center gap-1 text-right text-caption text-muted-foreground">
                 {isLatest && recentDate ? (
                   <>
-                    <span className="truncate">
-                      {card.key === "sleep" && card.secondaryValue != null
-                        ? `${copy.sleepScoreShort} ${Math.round(card.secondaryValue)}`
-                        : periodContext}
-                    </span>
+                    <span className="truncate">{latestContext}</span>
                     <time className="shrink-0" dateTime={recentDate}>
                       {formatHealthDate(recentDate, locale)}
                     </time>
                   </>
                 ) : (
                   <span
-                    className={`truncate ${card.key === "hrv" ? valueColorClass : ""}`}
+                    className={`truncate ${noteColor}`}
                     data-health-period-status={
-                      card.key === "hrv" ? hrvReference?.status : undefined
+                      hrvReference?.status ?? baselineStatus ?? undefined
                     }
                   >
                     {periodContext}
@@ -474,33 +595,13 @@ export function HealthMetricCard({
           ) : null}
           {sleepSummary ? (
             <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-1 text-caption text-muted-foreground">
-              <p className="min-w-0 truncate">
-                {t("sleepRole.MAIN")}{" "}
-                {formatHealthCardValue(
-                  card,
-                  locale,
-                  sleepSummary.mainAsleepSeconds,
-                )}
-                {" · "}
-                {t("sleepRole.NAP")}{" "}
-                {formatHealthCardValue(
-                  card,
-                  locale,
-                  sleepSummary.napAsleepSeconds,
-                )}
-                {sleepSummary.unknownAsleepSeconds > 0
-                  ? ` · ${t("sleepRole.UNKNOWN")} ${formatHealthCardValue(card, locale, sleepSummary.unknownAsleepSeconds)}`
-                  : ""}
-                {sleepSummary.conflictCount > 0
-                  ? ` · ${t("sleepRole.conflict")}`
-                  : ""}
-              </p>
+              {sleepBreakdown}
               <span
                 className={`flex shrink-0 items-center gap-1 ${compactOnly}`}
               >
                 {comparison ? (
                   <span>
-                    {copy.comparison} {comparison}
+                    {copy.comparison} <span className={comparisonColor}>{comparison}</span>
                   </span>
                 ) : null}
                 {recentDate ? (
@@ -696,7 +797,10 @@ export function HealthOverviewSection({
   return (
     <section aria-labelledby="health-overview-full">
       <div className={`${sectionHeaderClassName} justify-start`}>
-        <h2 id="health-overview-full" className="text-sm font-semibold text-foreground">
+        <h2
+          id="health-overview-full"
+          className="text-sm font-semibold text-foreground"
+        >
           {copy.title}
         </h2>
         <span

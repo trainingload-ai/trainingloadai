@@ -18,13 +18,9 @@ import { MobileTopBarAction } from "@/components/mobile-app/components/MobileTop
 import ThemeLogo from "@/components/ui/ThemeLogo";
 import type { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
 
-const MobileDashboardEditorSheet = dynamic(
-  () =>
-    import("./MobileDashboardEditorSheet").then(
-      (module) => module.MobileDashboardEditorSheet,
-    ),
-  { ssr: false },
-);
+import { useEditorModule } from "./useEditorModule";
+
+const loadEditor = () => import("./MobileDashboardEditorSheet");
 
 const MobilePresetSheet = dynamic(
   () =>
@@ -151,6 +147,7 @@ export function MobileHomeHeaderControls({
 }) {
   const [presetSheetOpen, setPresetSheetOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
+  const editor = useEditorModule(editorOpen, loadEditor);
 
   const handleOpenPresets = useCallback(() => {
     setPresetSheetOpen(true);
@@ -215,8 +212,8 @@ export function MobileHomeHeaderControls({
           workbench={workbench}
         />
       ) : null}
-      {editorOpen ? (
-        <MobileDashboardEditorSheet
+      {editorOpen && editor ? (
+        <editor.MobileDashboardEditorSheet
           open={editorOpen}
           onCancel={handleCancelEditor}
           onSave={handleSaveEditor}

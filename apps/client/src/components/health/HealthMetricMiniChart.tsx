@@ -1,12 +1,18 @@
 "use client";
 
+import { comparisonClass } from "@/lib/overview-comparison";
+
+import { inlineAxisInset, useTickWidth } from "@/components/charts/svg/inline-axis";
+
 import { useTranslations } from "next-intl";
 import {
   palette as tokenPalette,
   visualColors as tokenVisual,
 } from "@trainingloadai/design-tokens/colors";
 
-import { useState } from "react";
+import { overviewBars } from "@trainingloadai/design-tokens/charts";
+import { OverviewBarGradient } from "@/components/charts/svg/OverviewBarGradient";
+import { useId, useState, type ReactNode } from "react";
 import type { HealthIntradayResponse } from "@/api/health-data";
 import type { HealthRange } from "@/components/metrics/metric-chart-policy";
 import {
@@ -216,7 +222,7 @@ function HealthTooltip({
   } else {
     if (point.value != null) {
       const hrvStatus =
-        card.key === "hrv"
+        (card.key === "hrv" || card.key === "restingHeartRate")
           ? getHealthHrvValueStatus(point.value, baseline)
           : undefined;
       rows.push({
@@ -267,7 +273,7 @@ function HealthTooltip({
         >
           <span className="flex items-center gap-2 text-muted-foreground">
             <span
-              className={`h-2.5 w-2.5 rounded-micro ${row.hrvStatus ? getHealthValueColorClass("hrv", row.hrvStatus) : ""}`}
+              className={`h-2.5 w-2.5 rounded-micro ${row.hrvStatus ? getHealthValueColorClass(card.key, row.hrvStatus, locale) : ""}`}
               style={{
                 backgroundColor: row.hrvStatus ? "currentColor" : row.color,
               }}
@@ -318,6 +324,16 @@ function averagePointValue(values: Array<number | undefined>) {
   return count > 0 ? total / count : undefined;
 }
 
+// A table retains its minimum content width in WebKit, even with sr-only.
+// Clip its wrapper so hidden columns cannot widen a mobile detail sheet.
+function ScreenReaderTable({ children }: { children: ReactNode }) {
+  return (
+    <div className="sr-only">
+      <table>{children}</table>
+    </div>
+  );
+}
+
 function LatestValueSummary({
   card,
   locale,
@@ -347,7 +363,7 @@ function LatestValueSummary({
 
   const hrvReference =
     card.key === "hrv" ? getHealthHrvReference(card, current, date) : null;
-  const valueColor = getHealthValueColorClass(card.key, hrvReference?.status);
+  const valueColor = getHealthValueColorClass(card.key, hrvReference?.status, locale);
   const hrvStatusLabel = hrvReference
     ? t(
         `overview.${hrvReference.status === "building" ? "buildingBaseline" : `${hrvReference.status}Baseline`}`,
@@ -357,9 +373,9 @@ function LatestValueSummary({
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
       {!hidePrimaryValue ? (
-        <div className="flex items-baseline gap-2">
+        <div className="flex items-baseline gap-2 pc:in-data-overview-column:gap-1">
           <span
-            className={`font-mono text-4xl font-semibold tabular-nums ${valueColor}`}
+            className={`font-mono text-4xl font-semibold tabular-nums pc:in-data-overview-column:font-sans pc:in-data-overview-column:text-display ${valueColor}`}
             data-health-value={card.key}
           >
             {current == null
@@ -368,7 +384,7 @@ function LatestValueSummary({
                   maximumFractionDigits: card.key === "hrv" ? 1 : 0,
                 }).format(hrvReference?.value ?? current)}
           </span>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-sm text-muted-foreground pc:in-data-overview-column:text-caption">
             {card.latestUnit}
           </span>
         </div>
@@ -393,9 +409,9 @@ function LatestValueSummary({
           ) : null}
         </p>
       ) : null}
-      <div className="flex items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
+      <div className={`flex items-center gap-2 text-mobile-caption pc:text-xs ${comparisonClass(locale,delta)}`}>
         <span
-          className="inline-flex min-w-7 items-center justify-center rounded-badge bg-muted px-2 py-1 font-mono text-body font-semibold text-foreground"
+          className="inline-flex min-w-7 items-center justify-center rounded-badge bg-muted px-2 py-1 font-mono text-body font-semibold"
           aria-hidden="true"
         >
           {arrow}
@@ -425,6 +441,7 @@ function LatestValueSummary({
 }
 
 function BaselineDot({
+  locale,
   cx,
   cy,
   value,
@@ -439,6 +456,7 @@ function BaselineDot({
   value?: number;
   baseline?: HealthBaseline | null;
   accentColor: string;
+  locale: string;
   metricKey?: HealthOverviewCard["key"];
   date?: string;
   radius?: number;
@@ -446,14 +464,14 @@ function BaselineDot({
   if (cx == null || cy == null || value == null) return null;
   const status = baseline ? getHealthBaselineStatus(value, baseline) : null;
   const hrvStatus =
-    metricKey === "hrv" ? getHealthHrvValueStatus(value, baseline) : undefined;
+    metricKey === "hrv" || metricKey === "restingHeartRate" ? getHealthHrvValueStatus(value, baseline) : undefined;
   return (
     <circle
       cx={cx}
       cy={cy}
       r={radius}
       className={
-        hrvStatus ? getHealthValueColorClass("hrv", hrvStatus) : undefined
+        hrvStatus && metricKey ? getHealthValueColorClass(metricKey, hrvStatus, locale) : undefined
       }
       fill={
         hrvStatus
@@ -470,18 +488,7 @@ function BaselineDot({
   );
 }
 
-export function HealthMetricMiniChart({
-  card,
-  locale,
-  rangeDays,
-  currentPoints,
-  previousPoints,
-  baseline,
-  intraday,
-  sleepByDay = false,
-  span,
-  hideLatestPrimaryValue = false,
-}: {
+type HealthMetricMiniChartProps = {
   card: HealthOverviewCard;
   locale: string;
   rangeDays: HealthRange;
@@ -492,18 +499,12 @@ export function HealthMetricMiniChart({
   sleepByDay?: boolean;
   span?: 1 | 2;
   hideLatestPrimaryValue?: boolean;
-}) {
-  const t = useTranslations("HealthOverview");
-  const [hoveredSleepStage, setHoveredSleepStage] =
-    useState<SleepHoverStage | null>(null);
-  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-  const { ref, size } = useSvgChartSize(420, 200);
+};
 
-  const hasIntraday = intraday != null && intraday.current.length > 0;
-  if (rangeDays === "latest" && card.key === "sleep" && hasIntraday) {
-    return (
-      <SleepIntradayTimeline intraday={intraday!} locale={locale} span={span} />
-    );
+export function HealthMetricMiniChart(props: HealthMetricMiniChartProps) {
+  const { card, rangeDays, intraday, locale, span } = props;
+  if (rangeDays === "latest" && card.key === "sleep" && intraday?.current.length) {
+    return <SleepIntradayTimeline intraday={intraday} locale={locale} span={span} />;
   }
   if (
     rangeDays === "latest" &&
@@ -513,14 +514,36 @@ export function HealthMetricMiniChart({
       <LatestValueSummary
         card={card}
         locale={locale}
-        currentPoints={currentPoints}
-        previousPoints={previousPoints}
+        currentPoints={props.currentPoints}
+        previousPoints={props.previousPoints}
         intraday={card.key === "hrv" ? undefined : intraday}
-        hidePrimaryValue={hideLatestPrimaryValue}
+        hidePrimaryValue={props.hideLatestPrimaryValue}
       />
     );
   }
 
+  // The plot owns its observer. Summaries and timelines have no plot node.
+  return <HealthMetricPlot {...props} key={card.key + rangeDays} />;
+}
+
+function HealthMetricPlot({
+  card,
+  locale,
+  rangeDays,
+  currentPoints,
+  previousPoints,
+  baseline,
+  intraday,
+  sleepByDay = false,
+}: HealthMetricMiniChartProps) {
+  const t = useTranslations("HealthOverview");
+  const [hoveredSleepStage, setHoveredSleepStage] =
+    useState<SleepHoverStage | null>(null);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const { ref, size } = useSvgChartSize(420, 200);
+  const barId = `health-bar-${useId().replace(/:/g, "")}`;
+
+  const hasIntraday = intraday != null && intraday.current.length > 0;
   const isIntraday = rangeDays === "latest" && hasIntraday;
   const hrvIntraday = isIntraday && card.key === "hrv";
   const usesPersonalBaseline =
@@ -571,10 +594,7 @@ export function HealthMetricMiniChart({
   const showDailyDots =
     card.chartKind === "sleep" || card.key === "hrv" || data.length === 1;
 
-  const margin = { top: 14, right: 18, bottom: 26, left: 12 };
-  const plotW = Math.max(1, size.width - margin.left - margin.right);
-  const plotH = Math.max(1, size.height - margin.top - margin.bottom);
-
+  const sleepAxis = card.chartKind === "sleep";
   const isContinuousNumericX = hrvIntraday || sleepTrend;
   const isBarLike = card.chartKind === "bar" || card.chartKind === "sleep" || card.chartKind === "range";
 
@@ -584,19 +604,6 @@ export function HealthMetricMiniChart({
   const minTs = xTimestamps.length ? Math.min(...xTimestamps) : 0;
   const maxTs = xTimestamps.length ? Math.max(...xTimestamps) : 1;
   const tsSpan = Math.max(1, maxTs - minTs);
-
-  const slotW = plotW / Math.max(1, data.length);
-  const xPos = (idx: number) => {
-    if (isContinuousNumericX) {
-      const ts = data[idx]?.timestamp ?? minTs;
-      return margin.left + ((ts - minTs) / tsSpan) * plotW;
-    }
-    if (isBarLike) {
-      return margin.left + idx * slotW + slotW / 2;
-    }
-    if (data.length <= 1) return margin.left + plotW / 2;
-    return margin.left + 16 + (idx / (data.length - 1)) * Math.max(1, plotW - 30);
-  };
 
   // Compute Y domain
   const yValues: number[] = [];
@@ -654,6 +661,24 @@ export function HealthMetricMiniChart({
     zeroBased ? Math.max(1, rawMax) : rawMax + yPad,
     4,
   );
+  const tickLabels = yTicks.map(tick => formatAxisValue(card, tick, locale));
+  const tickWidth = useTickWidth(ref, tickLabels, size.width);
+  const margin = { top: 10, right: 3, bottom: 23, left: 3 };
+  const gridW = Math.max(1, size.width - margin.left - margin.right);
+  const plotH = Math.max(1, size.height - margin.top - margin.bottom);
+  const slots = isBarLike && !isContinuousNumericX;
+  const markRadius = card.chartKind === "bar" ? overviewBars.barMaxWidth + 2 : slots ? 8 : 5;
+  const inset = slots
+    ? inlineAxisInset(gridW, data.length, tickWidth + markRadius + 6)
+    : tickWidth + markRadius + 6;
+  const start = margin.left + inset;
+  const plotW = Math.max(1, gridW - inset - (slots ? 0 : 15));
+  const slotW = plotW / Math.max(1, data.length);
+  const xPos = (idx: number) => {
+    if (data.length <= 1) return start + plotW / 2;
+    if (isContinuousNumericX) return start + (((data[idx]?.timestamp ?? minTs) - minTs) / tsSpan) * plotW;
+    return start + (slots ? (idx + 0.5) * slotW : idx * plotW / (data.length - 1));
+  };
   const ySpan = Math.max(1e-6, yMax - yMin);
   const yPos = (val: number) =>
     margin.top + plotH - ((val - yMin) / ySpan) * plotH;
@@ -677,7 +702,7 @@ export function HealthMetricMiniChart({
   const pickedOffsets = selectTickIndices(
     tickCandidateIndices.length,
     plotW,
-    48,
+    sleepAxis ? 34 : 48,
     true,
   );
   const xTickIndices = pickedOffsets.map((offset) => tickCandidateIndices[offset]);
@@ -687,27 +712,30 @@ export function HealthMetricMiniChart({
 
   const renderSharedAxesAndGrid = () => (
     <>
-      {yTicks.map((tick) => {
+      {yTicks.map((tick, index) => {
         const y = yPos(tick);
         return (
           <g key={tick}>
             <line
               x1={margin.left}
-              x2={margin.left + plotW}
+              x2={margin.left + gridW}
               y1={y}
               y2={y}
               stroke="currentColor"
-              strokeOpacity={0.05}
+              strokeOpacity={isBarLike ? 0.1 : 0.05}
+              strokeDasharray={isBarLike ? "2 3" : undefined}
             />
             <text
-              x={margin.left + 4}
-              y={y - 4}
+              data-chart-y=""
+              x={margin.left + 1}
+              y={y + 3}
               textAnchor="start"
+              pointerEvents="none"
               fontSize={10}
               fill="currentColor"
-              fillOpacity={0.45}
+              fillOpacity={0.72}
             >
-              {formatAxisValue(card, tick, locale)}
+              {tickLabels[index]}
             </text>
           </g>
         );
@@ -723,7 +751,7 @@ export function HealthMetricMiniChart({
             textAnchor="middle"
             fontSize={10}
             fill="currentColor"
-            fillOpacity={0.45}
+            fillOpacity={0.72}
           >
             {formatXTick(pt)}
           </text>
@@ -783,17 +811,14 @@ export function HealthMetricMiniChart({
     data.map((pt, idx) => {
       if (pt.trendBoundary) return null;
       const cx = xPos(idx);
-      const halfW = isBarLike
-        ? slotW / 2
-        : data.length <= 1
-          ? plotW / 2
-          : plotW / Math.max(1, data.length - 1) / 2;
+      const left = idx ? (cx + xPos(idx - 1)) / 2 : margin.left;
+      const right = idx < data.length - 1 ? (cx + xPos(idx + 1)) / 2 : margin.left + gridW;
       return (
         <rect
           key={`hit-${pt.date}-${idx}`}
-          x={Math.max(margin.left, cx - halfW)}
+          x={left}
           y={margin.top}
-          width={Math.min(plotW, halfW * 2)}
+          width={Math.max(0, right - left)}
           height={plotH}
           fill="transparent"
           onMouseEnter={() => {
@@ -806,16 +831,20 @@ export function HealthMetricMiniChart({
 
   // 1. Sleep chart
   if (card.chartKind === "sleep") {
+    const sleepColors = {
+      unclassifiedSleep: tokenPalette["slate-400"],
+      core: SLEEP_STAGE_COLORS.core,
+      deep: SLEEP_STAGE_COLORS.deep,
+      rem: SLEEP_STAGE_COLORS.rem,
+      awake: SLEEP_STAGE_COLORS.awake,
+    };
     const sleepTablePoints: ComparisonPoint[] = sleepTrend ? trendPoints : data;
-    const sleepBarW = sleepTrend
-      ? Math.max(
-          8,
-          Math.min(
-            52,
-            ((size.width - 62) / Math.max(1, trendPoints.length)) * 0.45,
-          ),
-        )
-      : Math.max(5, Math.min(20, slotW * 0.34));
+    const sleepBarW = Math.min(
+      overviewBars.barMaxWidth,
+      sleepTrend
+        ? Math.max(1, plotW / Math.max(1, trendPoints.length) * overviewBars.barWidthFactor)
+        : slotW * 0.34,
+    );
 
     const sleepAvgLayers = sleepTrend
       ? (["unclassified", "core", "deep", "rem", "awake"] as const).map(
@@ -880,7 +909,7 @@ export function HealthMetricMiniChart({
             setHoveredSleepStage(null);
         }}
       >
-        <table className="sr-only">
+        <ScreenReaderTable>
           <caption>
             {t("chart.sleep")}
             {sleepTrend ? ` · ${t("chart.recentAverage")}` : ""}
@@ -950,7 +979,7 @@ export function HealthMetricMiniChart({
               </tr>
             ))}
           </tbody>
-        </table>
+        </ScreenReaderTable>
 
         <div
           ref={ref}
@@ -968,6 +997,11 @@ export function HealthMetricMiniChart({
             viewBox={`0 0 ${size.width} ${size.height}`}
             className="block h-full w-full overflow-visible"
           >
+            <defs>
+              {Object.entries(sleepColors).map(([key, color]) => (
+                <OverviewBarGradient key={key} id={`${barId}-${key}`} color={color} />
+              ))}
+            </defs>
             {renderSharedAxesAndGrid()}
 
             {/* Stacked rolling-average area bands for sleep trend */}
@@ -992,32 +1026,14 @@ export function HealthMetricMiniChart({
                 : cx + pairGap / 2;
               const prevX = cx - sleepBarW - pairGap / 2;
 
-              const stages: Array<{
-                key: SleepHoverStage;
-                val: number;
-                fill: string;
-                stroke?: string;
-                topRound?: boolean;
-              }> = [
-                {
-                  key: "unclassifiedSleep",
-                  val:
-                    pt.sleepValueKind === "timeInBed"
-                      ? (pt.value ?? 0)
-                      : (pt.unclassifiedSleep ?? 0),
-                  fill: tokenPalette["slate-400"],
-                },
-                { key: "core", val: pt.core ?? 0, fill: SLEEP_STAGE_COLORS.core },
-                { key: "deep", val: pt.deep ?? 0, fill: SLEEP_STAGE_COLORS.deep },
-                { key: "rem", val: pt.rem ?? 0, fill: SLEEP_STAGE_COLORS.rem },
-                {
-                  key: "awake",
-                  val: pt.awake ?? 0,
-                  fill: SLEEP_STAGE_COLORS.awake,
-                  stroke: "var(--chart-grid)",
-                  topRound: true,
-                },
-              ];
+              const stages = (Object.keys(sleepColors) as (keyof typeof sleepColors)[])
+                .map((key) => ({
+                  key,
+                  val: key === "unclassifiedSleep" && pt.sleepValueKind === "timeInBed"
+                    ? pt.value ?? 0
+                    : pt[key] ?? 0,
+                }))
+                .filter(({ val }) => val > 0);
 
               let acc = 0;
               return (
@@ -1031,7 +1047,7 @@ export function HealthMetricMiniChart({
                         yPos(pt.comparisonValue),
                         sleepBarW,
                         Math.max(0, yPos(0) - yPos(pt.comparisonValue)),
-                        [3, 3, 0, 0],
+                        [overviewBars.barRadius, overviewBars.barRadius, 0, 0],
                       )}
                       fill={comparisonColor}
                       onMouseEnter={() => {
@@ -1040,8 +1056,8 @@ export function HealthMetricMiniChart({
                       }}
                     />
                   ) : null}
-                  {stages.map((st) => {
-                    if (st.val <= 0) return null;
+                  {stages.map((st, stageIndex) => {
+                    const isTop = stageIndex === stages.length - 1;
                     const yBot = yPos(acc);
                     acc += st.val;
                     const yTop = yPos(acc);
@@ -1055,11 +1071,13 @@ export function HealthMetricMiniChart({
                           yTop,
                           sleepBarW,
                           h,
-                          st.topRound ? [3, 3, 0, 0] : [0, 0, 0, 0],
+                          isTop
+                            ? [overviewBars.barRadius, overviewBars.barRadius, 0, 0]
+                            : [0, 0, 0, 0],
                         )}
-                        fill={st.fill}
-                        stroke={st.stroke}
-                        strokeWidth={st.stroke ? 0.6 : 0}
+                        fill={`url(#${barId}-${st.key})`}
+                        stroke={st.key === "awake" ? "var(--chart-grid)" : undefined}
+                        strokeWidth={0.6}
                         onMouseEnter={() => {
                           setHoverIdx(idx);
                           setHoveredSleepStage(st.key);
@@ -1130,7 +1148,7 @@ export function HealthMetricMiniChart({
     const status =
       latestValue == null || baseline == null
         ? null
-        : card.key === "hrv"
+        : (card.key === "hrv" || card.key === "restingHeartRate")
           ? getHealthHrvValueStatus(latestValue, baseline)
           : getHealthBaselineStatus(latestValue, baseline);
     const statusLabel =
@@ -1145,7 +1163,7 @@ export function HealthMetricMiniChart({
     return (
       <div className="h-full">
         {card.key === "hrv" ? (
-          <table className="sr-only">
+          <ScreenReaderTable>
             <caption>
               {t("overview.hrv")} · {t("chart.baseline")}
               {baseline
@@ -1182,7 +1200,7 @@ export function HealthMetricMiniChart({
                 );
               })}
             </tbody>
-          </table>
+          </ScreenReaderTable>
         ) : null}
         <div
           ref={ref}
@@ -1205,14 +1223,14 @@ export function HealthMetricMiniChart({
                 <rect
                   x={margin.left}
                   y={Math.min(yPos(baseline.lower), yPos(baseline.upper))}
-                  width={plotW}
+                  width={gridW}
                   height={Math.abs(yPos(baseline.upper) - yPos(baseline.lower))}
                   fill={accentColor}
                   fillOpacity={0.1}
                 />
                 <line
                   x1={margin.left}
-                  x2={margin.left + plotW}
+                  x2={margin.left + gridW}
                   y1={yPos(baseline.center)}
                   y2={yPos(baseline.center)}
                   stroke={accentColor}
@@ -1224,6 +1242,7 @@ export function HealthMetricMiniChart({
             {data.map((pt, idx) =>
               pt.value != null ? (
                 <BaselineDot
+                  locale={locale}
                   key={`${pt.date}-${idx}`}
                   cx={xPos(idx)}
                   cy={yPos(pt.value)}
@@ -1353,7 +1372,7 @@ export function HealthMetricMiniChart({
   // 4. Grouped bar chart (comparison + current)
   if (card.chartKind === "bar") {
     const pairGap = 2;
-    const barW = Math.max(3, Math.min(16, (slotW * 0.72 - pairGap) / 2));
+    const barW = Math.max(1, Math.min(overviewBars.barMaxWidth, (slotW * 0.72 - pairGap) / 2));
     const groupW = barW * 2 + pairGap;
     return (
       <div
@@ -1369,6 +1388,9 @@ export function HealthMetricMiniChart({
           viewBox={`0 0 ${size.width} ${size.height}`}
           className="block h-full w-full overflow-visible"
         >
+          <defs>
+            <OverviewBarGradient id={barId} color={accentColor} />
+          </defs>
           {renderSharedAxesAndGrid()}
           {data.map((pt, idx) => {
             const left = xPos(idx) - groupW / 2;
@@ -1389,7 +1411,7 @@ export function HealthMetricMiniChart({
                       yPos(pt.comparisonValue!),
                       barW,
                       cmpH,
-                      [3, 3, 0, 0],
+                      [overviewBars.barRadius, overviewBars.barRadius, 0, 0],
                     )}
                     fill={comparisonColor}
                   />
@@ -1401,9 +1423,9 @@ export function HealthMetricMiniChart({
                       yPos(pt.value!),
                       barW,
                       curH,
-                      [3, 3, 0, 0],
+                      [overviewBars.barRadius, overviewBars.barRadius, 0, 0],
                     )}
-                    fill={accentColor}
+                    fill={`url(#${barId})`}
                   />
                 ) : null}
               </g>

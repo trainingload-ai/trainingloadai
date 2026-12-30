@@ -17,6 +17,7 @@ import {
   formatHealthDuration as formatDuration,
 } from "./health-overview-model";
 
+import { useSleepRowLabels } from "./sleep-row-labels";
 import { SleepTimelineAxis } from "./SleepTimelineAxis";
 
 function formatTime(value: string | number, locale: string, timeZone?: string) {
@@ -82,7 +83,7 @@ export function SleepIntradayTimeline({
 
   return (
     <div className="h-full min-h-0">
-      {span === 1 ? (
+      {!selectedMain ? renderTimeline() : span === 1 ? (
         renderClock()
       ) : (
         <>
@@ -159,6 +160,7 @@ function SleepSessionChart({
     stageLabels.deep,
     t("unclassified"),
   ].slice(0, layout.rowCount);
+  const {plotRef, positions} = useSleepRowLabels(layout.segments);
   const rowPercent = 100 / stageRows.length;
   const axisMarkers = useMemo(
     () =>
@@ -376,19 +378,25 @@ function SleepSessionChart({
           ) : null}
         </div>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[4.25rem_1fr] grid-rows-[minmax(0,1fr)_auto] gap-x-2">
-          <div className="relative">
-            {stageRows.map((label, index) => (
-              <span
-                key={label}
-                className="absolute right-0 -translate-y-1/2 text-caption text-muted-foreground"
-                style={{ top: `${(index + 0.5) * rowPercent}%` }}
-              >
-                {label}
-              </span>
-            ))}
-          </div>
-          <div className="relative overflow-hidden shadow-[inset_1px_0_0_0_var(--chart-grid)]">
+        <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto]">
+          <div ref={plotRef} className="relative min-w-0 overflow-hidden">
+            {stageRows.map((label, index) => {
+              const pos = positions[index];
+              return (
+                <span
+                  key={index}
+                  data-sleep-row-label=""
+                  className="pointer-events-none absolute z-[1] -translate-y-1/2 whitespace-nowrap text-caption text-muted-foreground"
+                  style={{
+                    left: pos?.left ?? 5,
+                    top: `${index * rowPercent + (pos?.inset ?? rowPercent) / 2}%`,
+                    color: pos?.stage ? pos.stage.toLowerCase() === "deep" ? tokenPalette.white : tokenPalette.black : undefined,
+                  }}
+                >
+                  {label}
+                </span>
+              );
+            })}
             <svg
               className="absolute inset-0 h-full w-full"
               viewBox="0 0 1000 100"
@@ -439,9 +447,9 @@ function SleepSessionChart({
                     data-sleep-stage={point.stage}
                     data-sleep-session={point.sessionId}
                     x={segment.x}
-                    y={segment.top}
+                    y={segment.top + (positions[segment.row]?.inset ?? 0)}
                     width={segment.width}
-                    height={segment.height}
+                    height={segment.height - (positions[segment.row]?.inset ?? 0)}
                     rx={0.75}
                     fill={
                       SLEEP_STAGE_COLORS[

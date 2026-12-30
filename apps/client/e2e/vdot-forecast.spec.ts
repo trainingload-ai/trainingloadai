@@ -2,11 +2,11 @@ import { test, expect } from "@playwright/test";
 import { openCoachFixture } from "./fixtures/coach-page";
 
 for (const scenario of [
-  { direction: "up", step: 0.275, value: "44.1", label: "预计高于当前" },
-  { direction: "down", step: -0.275, value: "41.9", label: "预计低于当前" },
+  { direction: "up", step: 0.275, value: "43.3", label: "预计高于当前" },
+  { direction: "down", step: -0.275, value: "42.7", label: "预计低于当前" },
   { direction: "unavailable", step: 0, value: "", label: "" },
 ]) {
-  test(`home VO2max ${scenario.direction} card and detail share the four-week value`, async ({
+  test(`home VO2max ${scenario.direction} card and detail share the seven-day value`, async ({
     page,
   }, testInfo) => {
     const errors: string[] = [];
@@ -148,7 +148,7 @@ for (const scenario of [
     const card = page.locator('[data-metric="vo2Max"]').first();
     if (scenario.direction === "unavailable") {
       await expect(
-        card.getByText("积累更多跑步记录后，可查看四周预测。", { exact: true }),
+        card.getByText("积累更多跑步记录后，可查看未来 7 天的预测。", { exact: true }),
       ).toBeVisible();
       await card.screenshot({
         path: testInfo.outputPath("oxygen-unavailable-card.png"),
@@ -161,7 +161,7 @@ for (const scenario of [
         summary.getByText("当前最大摄氧量", { exact: true }),
       ).toBeVisible();
       await expect(
-        summary.getByText("积累更多跑步记录后，可查看四周预测。", {
+        summary.getByText("积累更多跑步记录后，可查看未来 7 天的预测。", {
           exact: true,
         }),
       ).toBeVisible();
@@ -173,7 +173,7 @@ for (const scenario of [
       });
       await page.getByRole("link", { name: "问教练", exact: true }).click();
       await expect(page.getByRole("textbox")).toHaveValue(
-        "帮我解读最大摄氧量的当前水平、历史变化和可用的四周预测，并结合近期训练给出建议。",
+        "帮我解读最大摄氧量的当前水平、历史变化和未来 7 天的预测（如有），并结合近期训练给出建议。",
       );
       expect(
         await page.evaluate(() => window.coachStreamFixture.requests),
@@ -182,7 +182,7 @@ for (const scenario of [
       return;
     }
     const prediction = card.getByLabel(
-      `四周后预计最大摄氧量 ${scenario.value}, ${scenario.label}`,
+      `7 天后预计最大摄氧量 ${scenario.value}, ${scenario.label}`,
     );
     await expect(prediction).toBeVisible();
     await card.scrollIntoViewIfNeeded();
@@ -219,7 +219,7 @@ for (const scenario of [
       page
         .getByTestId("vdot-forecast-summary")
         .getByLabel(
-          `四周后预计最大摄氧量 ${scenario.value}, ${scenario.label}`,
+          `7 天后预计最大摄氧量 ${scenario.value}, ${scenario.label}`,
         ),
     ).toBeVisible();
     await expect(page.getByText("所选历史范围 + 未来 7 天预测")).toBeVisible();
@@ -243,14 +243,9 @@ for (const scenario of [
       )
       .toBe(true);
     const historyChart = page.getByTestId("metric-history-chart-view");
-    for (const [tab, end] of [
-      ["7天", "2026-11-17"],
-      ["14天", "2026-11-24"],
-      ["30天", "2026-12-10"],
-      ["60天", "2026-12-10"],
-    ]) {
+    for (const tab of ["7天", "14天", "30天", "60天"]) {
       await page.getByRole("tab", { name: tab, exact: true }).click();
-      await expect(historyChart).toHaveAttribute("data-forecast-end", end);
+      await expect(historyChart).toHaveAttribute("data-forecast-end", "2026-11-17");
     }
     await expect(
       page.locator("[data-uplot-chart] canvas").last(),
@@ -280,7 +275,7 @@ for (const scenario of [
     });
     await page.getByRole("link", { name: "问教练", exact: true }).click();
     await expect(page.getByRole("textbox")).toHaveValue(
-      "帮我解读最大摄氧量的当前水平、历史变化和可用的四周预测，并结合近期训练给出建议。",
+      "帮我解读最大摄氧量的当前水平、历史变化和未来 7 天的预测（如有），并结合近期训练给出建议。",
     );
     expect(await page.evaluate(() => window.coachStreamFixture.requests)).toBe(
       0,

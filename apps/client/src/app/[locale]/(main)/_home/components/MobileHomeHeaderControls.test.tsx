@@ -81,7 +81,8 @@ vi.mock("next-intl", () => ({
         mainChartsTab: "主图表",
         statusMetricsTab: "状态与指标",
         columnTabsAria: "仪表盘分区",
-        addMetricShort: "指标",
+        addMetricAction: "添加指标",
+        addMetricShort: "添加",
         addMetricAria: "添加指标 {title}",
         addSection: "新建区块",
         newSectionPlaceholder: "输入新建区块标题...",
@@ -89,6 +90,8 @@ vi.mock("next-intl", () => ({
         emptySectionHint: "点击右上角「+」添加指标卡",
         lockedSectionBadge: "固定",
         dragSectionAria: "拖动排序区块 {title}",
+        collapseSectionAria: "收起区块 {title}",
+        expandSectionAria: "展开区块 {title}",
         dragWidgetAria: "拖动排序指标 {title}",
         deleteSectionAria: "删除区块 {title}",
         removeWidgetAria: "移除指标 {title}",
@@ -459,8 +462,14 @@ describe("MobileHomeHeaderControls", () => {
     const track = document.querySelector('[data-mobile-editor-track="true"]')!;
     expect(track).toHaveAttribute("data-active-column", "left");
 
-    // Horizontal swipe starting on a drag handle MUST NOT switch tabs
-    swipeHorizontal(handle, { x: 260, y: 200 }, { x: 100, y: 204 });
+    // jsdom has no hit testing. Keep this gesture inside the active column.
+    const originalHitTest = document.elementFromPoint;
+    document.elementFromPoint = () => handle;
+    try {
+      swipeHorizontal(handle, { x: 260, y: 200 }, { x: 100, y: 204 });
+    } finally {
+      document.elementFromPoint = originalHitTest;
+    }
     expect(track).toHaveAttribute("data-active-column", "left");
     // @dnd-kit detaches its document capture-phase click blocker after 50ms;
     // wait for teardown so subsequent click interactions are not swallowed.
@@ -475,9 +484,15 @@ describe("MobileHomeHeaderControls", () => {
     expect(track).toHaveAttribute("data-active-column", "left");
 
     // Clear horizontal left swipe switches to right column ("状态与指标")
+    const zones = screen.getByRole("button", { name: "收起区块 区间分布", expanded: true });
+    fireEvent.click(zones);
+    expect(screen.queryByText("骑行功率区间")).toBeNull();
     swipeHorizontal(swipeArea, { x: 280, y: 200 }, { x: 160, y: 206 });
     expect(track).toHaveAttribute("data-active-column", "right");
     expect(statusTab).toHaveAttribute("aria-selected", "true");
+    const statusSection = screen.getAllByRole("button", { name: /^收起区块/ })[0];
+    fireEvent.click(statusSection);
+    expect(statusSection).toHaveAttribute("aria-expanded", "false");
 
     // Clear horizontal right swipe switches back to left column ("主图表")
     swipeHorizontal(swipeArea, { x: 120, y: 200 }, { x: 250, y: 204 });
@@ -485,9 +500,13 @@ describe("MobileHomeHeaderControls", () => {
     expect(mainTab).toHaveAttribute("aria-selected", "true");
 
     // Direct tab click switches immediately
+    expect(screen.getByRole("button", { name: "展开区块 区间分布", expanded: false })).toBe(zones);
+    fireEvent.click(zones);
+    expect(screen.getByText("骑行功率区间")).toBeInTheDocument();
     fireEvent.mouseDown(statusTab);
     fireEvent.click(statusTab);
     expect(track).toHaveAttribute("data-active-column", "right");
+    expect(statusSection).toHaveAttribute("aria-expanded", "false");
   });
 
   it("supports section/widget add and remove, cancel rollback, and save persistence", async () => {
@@ -629,13 +648,17 @@ describe("MobileHomeHeaderControls", () => {
     const removeWidgetBtn = screen.getByRole("button", {
       name: "移除指标 骑行功率区间",
     });
-    expect(addMetricBtn).toHaveTextContent("");
+    expect(addMetricBtn).toHaveTextContent(/^添加$/);
     expect(addMetricBtn).toHaveAttribute("title", "添加指标 区间分布");
-    expect(addMetricBtn.className).toContain("size-8");
-    expect(deleteSectionBtn.className).toContain("size-8");
+    expect(addMetricBtn).toHaveClass("h-11", "min-w-11");
+    expect(deleteSectionBtn).toHaveClass("size-11");
     expect(removeWidgetBtn.className).toContain("size-8");
 
+    const toggle = screen.getByRole("button", { name: "收起区块 区间分布" });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(addMetricBtn);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     // Widget picker renders single-row horizontal scrollable sport filter tabs
     const sportTabList = await screen.findByRole("tablist", {
@@ -654,6 +677,8 @@ describe("MobileHomeHeaderControls", () => {
     expect(healthTab).toHaveAttribute("aria-selected", "true");
 
     fireEvent.click(await screen.findByRole("button", { name: /睡眠/ }));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("骑行功率区间")).toBeInTheDocument();
 
     const newInputAgain = screen.getAllByLabelText("输入新建区块标题...")[0];
     fireEvent.change(newInputAgain, { target: { value: "比赛备战" } });

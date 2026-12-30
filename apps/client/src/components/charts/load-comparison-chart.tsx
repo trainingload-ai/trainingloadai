@@ -1,4 +1,7 @@
 "use client";
+
+import { inlineAxisInset, useTickWidth } from "@/components/charts/svg/inline-axis";
+import { overviewBars } from "@trainingloadai/design-tokens/charts";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 
 import { useId, useState } from "react";
@@ -19,7 +22,7 @@ import { cn } from "@/lib/utils";
 export type LoadComparisonChartPoint = {
   key: string;
   label: string;
-  actual: number;
+  actual: number | null;
   planned: number;
   activityCount?: number;
   selectionKey?: string;
@@ -73,32 +76,33 @@ export function LoadComparisonChart({
     (point) => (point.selectionKey ?? point.key) === selectedKey,
   );
   const maxLoad = data.reduce(
-    (max, point) => Math.max(max, point.actual, point.planned),
+    (max, point) => Math.max(max, point.actual ?? 0, point.planned),
     0,
   );
-  const yAxisWidth = maxLoad >= 1000 ? 44 : compact ? 36 : 38;
   const { max: yMax, ticks } = computeNiceTicks(0, Math.max(1, maxLoad), 4, true);
 
+  const tickWidth = useTickWidth(ref, ticks.map(String), size.width);
   const margin = {
     top: 12,
-    right: (compact ? 4 : 8) + yAxisWidth,
+    right: 2,
     bottom: Math.max(20, xAxisHeight),
-    left: compact ? 0 : 12,
+    left: compact ? 0 : 2,
   };
   const plotW = Math.max(1, size.width - margin.left - margin.right);
   const plotH = Math.max(1, size.height - margin.top - margin.bottom);
-  const slotW = plotW / Math.max(1, data.length);
-  const barW = Math.max(4, Math.min(22, slotW * 0.52));
+  const inset = inlineAxisInset(plotW, data.length, tickWidth + overviewBars.barMaxWidth / 2 + 6);
+  const slotW = (plotW - inset) / Math.max(1, data.length);
+  const labelStep = compact && slotW < 40 ? 2 : 1;
+  const barW = Math.min(overviewBars.barMaxWidth, slotW * overviewBars.barWidthFactor);
 
   const xCenter = (index: number) => margin.left + index * slotW + slotW / 2;
   const yToPx = (val: number) =>
     margin.top + plotH - (Math.max(0, val) / Math.max(1, yMax)) * plotH;
 
   const actualLinePath = buildLinearPath(
-    data.map((pt, idx) => ({
-      x: xCenter(idx),
-      y: yToPx(pt.actual),
-    })),
+    data.map((pt, idx) =>
+      pt.actual == null ? null : { x: xCenter(idx), y: yToPx(pt.actual) },
+    ),
   );
 
   const hoveredPoint = hoverIdx != null ? data[hoverIdx] : null;
@@ -143,7 +147,7 @@ export function LoadComparisonChart({
                 <path
                   d="M-1 1L1-1 M0 6L6 0 M5 7L7 5"
                   stroke="var(--color-planned)"
-                  strokeWidth={1.5}
+                  strokeWidth={1}
                   strokeOpacity={0.42}
                 />
               </pattern>
@@ -161,11 +165,13 @@ export function LoadComparisonChart({
                     y2={y}
                     stroke="var(--chart-grid)"
                     strokeOpacity={0.45}
+                    strokeDasharray="2 3"
                   />
                   <text
-                    x={margin.left + plotW + (compact ? 6 : 8)}
+                    data-chart-y=""
+                    x={margin.left + plotW - 1}
                     y={y + 3}
-                    textAnchor="start"
+                    textAnchor="end"
                     fontSize={11}
                     fill="var(--muted-foreground)"
                   >
@@ -215,7 +221,7 @@ export function LoadComparisonChart({
                     y,
                     barW,
                     h,
-                    [2, 2, 0, 0],
+                    [overviewBars.barRadius, overviewBars.barRadius, 0, 0],
                   )}
                   fill={`url(#${patternId})`}
                   stroke="var(--color-planned)"
@@ -239,6 +245,7 @@ export function LoadComparisonChart({
 
             {/* Actual dots */}
             {data.map((point, idx) => {
+              if (point.actual == null) return null;
               const cx = xCenter(idx);
               const cy = yToPx(point.actual);
               const isActive = hoverIdx === idx;
@@ -262,15 +269,17 @@ export function LoadComparisonChart({
               const slotLeft = margin.left + idx * slotW;
               return (
                 <g key={`x-${point.key}`}>
-                  <text
-                    x={cx}
-                    y={margin.top + plotH + (compact ? 16 : 18)}
-                    textAnchor="middle"
-                    fontSize={compact ? 12 : 11}
-                    fill="var(--muted-foreground)"
-                  >
-                    {point.label}
-                  </text>
+                  {idx % labelStep === 0 && (
+                    <text
+                      x={cx}
+                      y={margin.top + plotH + (compact ? 16 : 18)}
+                      textAnchor="middle"
+                      fontSize={11}
+                      fill="var(--muted-foreground)"
+                    >
+                      {point.label}
+                    </text>
+                  )}
                   <rect
                     x={slotLeft}
                     y={margin.top}
@@ -314,7 +323,7 @@ export function LoadComparisonChart({
                       {actualLabel}
                     </span>
                     <span className="font-mono font-medium tabular-nums text-foreground">
-                      {hoveredPoint.actual.toLocaleString()}
+                      {hoveredPoint.actual?.toLocaleString() ?? "—"}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4">

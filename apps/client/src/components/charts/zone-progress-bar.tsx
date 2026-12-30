@@ -25,9 +25,9 @@ export function ZoneProgressBar({
     percent === null ? null : Math.min(100, Math.max(0, percent));
 
   return (
-    <div
+    <span
       className={cn(
-        "relative h-[22px] w-full overflow-hidden rounded-xs",
+        "relative flex h-[22px] w-full overflow-hidden rounded-xs",
         className,
       )}
     >
@@ -46,7 +46,7 @@ export function ZoneProgressBar({
         }
       />
       {safePercent !== null ? (
-        <div
+        <span
           aria-label={ariaLabel}
           className="absolute inset-y-0 left-0 overflow-hidden rounded-xs transition-[width] duration-300"
           role="img"
@@ -64,11 +64,11 @@ export function ZoneProgressBar({
               backgroundImage: `repeating-linear-gradient(118deg, transparent 0, transparent 9px, ${color} 9px, ${color} 11px)`,
             }}
           />
-        </div>
+        </span>
       ) : null}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-end px-2 text-caption font-semibold tabular-nums text-foreground/80">
+      <span className="pointer-events-none relative flex w-full items-center justify-end px-2 text-right text-caption font-semibold tabular-nums text-foreground/80">
         {valueLabel}
-      </div>
-    </div>
+      </span>
+    </span>
   );
 }

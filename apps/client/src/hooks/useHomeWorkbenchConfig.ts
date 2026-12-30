@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { moveHomeWidget, type WidgetDrop } from "./home-widget-move";
+import { storeChartChanges, type ChartChanges, type ChartDraft } from "./home-chart-preferences";
 import { useLocale, useTranslations } from "next-intl";
 import {
   useMutation,
@@ -132,6 +134,22 @@ export function useHomeWorkbenchConfig(
 
   const [demoLayout, setDemoLayout] = useState<HomeWorkbenchConfig | null>(null);
   const [draftConfig, setDraftConfig] = useState<HomeWorkbenchConfig | null>(null);
+  const [chartChanges, setChartChanges] = useState<ChartChanges>({});
+  const [failedCharts, setFailedCharts] = useState<ChartChanges>();
+  const commitCharts = useCallback((changes?: ChartChanges) => {
+    if (!changes || !Object.keys(changes).length) return;
+    try {
+      storeChartChanges(changes);
+      setFailedCharts(undefined);
+    } catch {
+      setFailedCharts(changes);
+    }
+  }, []);
+  const chartDraft = useMemo<ChartDraft | undefined>(() => draftConfig ? ({
+    changes: chartChanges,
+    set: (key, value) => setChartChanges(previous => ({ ...previous, [key]: value })),
+  }) : undefined, [chartChanges, draftConfig]);
+
   const [pending, setPending] = useState<HomeWorkbenchConfig | null>(null);
   const saveSeqRef = useRef(0);
   const { mutate: save, isError, variables } = useMutation({
@@ -143,6 +161,7 @@ export function useHomeWorkbenchConfig(
       next: HomeWorkbenchConfig;
       owner: Query | undefined;
       seq: number;
+      charts?: ChartChanges;
     }) => {
       const queryKey = queryKeys.user.settings();
       if (!owner || queryCache.find({ queryKey, exact: true }) !== owner) {
@@ -152,7 +171,7 @@ export function useHomeWorkbenchConfig(
       await updateUserSetting("HOME_WORKBENCH_LAYOUT", serialized);
       return serialized;
     },
-    onSuccess: async (serialized, { owner }) => {
+    onSuccess: async (serialized, { owner, charts }) => {
       const queryKey = queryKeys.user.settings();
       if (!serialized || !owner || queryCache.find({ queryKey, exact: true }) !== owner) {
         return;
@@ -161,6 +180,7 @@ export function useHomeWorkbenchConfig(
       if (queryCache.find({ queryKey, exact: true }) !== owner) {
         return;
       }
+      commitCharts(charts);
       queryClient.setQueryData<UserSettings>(queryKey, (prev) =>
         prev ? { ...prev, HOME_WORKBENCH_LAYOUT: serialized } : prev,
       );
@@ -177,7 +197,7 @@ export function useHomeWorkbenchConfig(
   const persistConfig = useCallback(
     (
       next: HomeWorkbenchConfig,
-      options?: { onSaved?: () => void; allowWithoutProfile?: boolean },
+      options?: { onSaved?: () => void; allowWithoutProfile?: boolean; charts?: ChartChanges },
     ) => {
       const canWrite = options?.allowWithoutProfile
         ? canExplicitlySelectPreset
@@ -186,6 +206,7 @@ export function useHomeWorkbenchConfig(
       const normalized = saveHomeWorkbenchConfig(next, locale, translateSectionTitle);
       if (publicDemo.active) {
         setDemoLayout(normalized);
+        commitCharts(options?.charts);
         options?.onSaved?.();
         return;
       }
@@ -197,7 +218,7 @@ export function useHomeWorkbenchConfig(
       const seq = ++saveSeqRef.current;
       setPending(normalized);
       save(
-        { next: normalized, owner, seq },
+        { next: normalized, owner, seq, charts: options?.charts },
         {
           onSuccess: (serialized) => {
             if (seq === saveSeqRef.current) {
@@ -216,6 +237,7 @@ export function useHomeWorkbenchConfig(
     },
     [
       canExplicitlySelectPreset,
+      commitCharts,
       isHydrated,
       locale,
       publicDemo.active,
@@ -234,7 +256,10 @@ export function useHomeWorkbenchConfig(
   );
 
   const startEditing = useCallback(() => {
-    if (isHydrated) setDraftConfig(savedConfig);
+    if (isHydrated) {
+      setChartChanges({});
+      setDraftConfig(savedConfig);
+    }
   }, [isHydrated, savedConfig]);
 
   const selectPreset = useCallback(
@@ -288,6 +313,7 @@ export function useHomeWorkbenchConfig(
   );
 
   const cancelEditing = useCallback(() => {
+    setChartChanges({});
     setDraftConfig(null);
   }, []);
 
@@ -295,8 +321,9 @@ export function useHomeWorkbenchConfig(
     if (!draftConfig) return;
     const next = draftConfig;
     setDraftConfig(null);
-    persistConfig(next);
-  }, [draftConfig, persistConfig]);
+    persistConfig(next, { charts: chartChanges });
+    setChartChanges({});
+  }, [chartChanges, draftConfig, persistConfig]);
 
   const isCurrentPresetCustomized = useMemo(
     () =>
@@ -464,27 +491,12 @@ export function useHomeWorkbenchConfig(
   );
 
   const reorderWidgets = useCallback(
-    (
-      col: HomeWorkbenchColumn,
-      sectionId: string,
-      activeId: string,
-      overId: string,
-    ) => {
-      if (activeId === overId) return;
+    (col: HomeWorkbenchColumn, activeId: string, drop: WidgetDrop) => {
       const key = sectionsKey(col);
-      updateDraft((curr) => ({
-        ...curr,
-        [key]: curr[key].map((s) => {
-          if (s.id !== sectionId) return s;
-          const list = [...s.widgets];
-          const oldIndex = list.findIndex((w) => w.id === activeId);
-          const newIndex = list.findIndex((w) => w.id === overId);
-          if (oldIndex < 0 || newIndex < 0) return s;
-          const [moved] = list.splice(oldIndex, 1);
-          list.splice(newIndex, 0, moved);
-          return { ...s, widgets: list };
-        }),
-      }));
+      updateDraft((curr) => {
+        const sections = moveHomeWidget(curr[key], activeId, drop);
+        return sections === curr[key] ? curr : { ...curr, [key]: sections };
+      });
     },
     [updateDraft],
   );
@@ -519,8 +531,10 @@ export function useHomeWorkbenchConfig(
         void refetchProfile();
       }
     }, [profileUnavailable, refetchProfile, refetchSettings, settings, settingsError]),
-    saveFailed: isError,
+    ...(chartDraft ? { chartDraft } : {}),
+    saveFailed: isError || !!failedCharts,
     retrySave: useCallback(() => {
+      if (failedCharts) commitCharts(failedCharts);
       if (isError && variables) {
         const seq = ++saveSeqRef.current;
         save(
@@ -532,7 +546,7 @@ export function useHomeWorkbenchConfig(
           },
         );
       }
-    }, [isError, save, variables]),
+    }, [commitCharts, failedCharts, isError, save, variables]),
     isCurrentPresetCustomized,
     customizedPresetIds,
     startEditing,

@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { VdotForecastSummary } from "./vdot-forecast-summary";
+import { comparisonGreen, comparisonRed } from "@/lib/overview-comparison";
 import messages from "../../../../packages/messages/client-core/en.json";
 
 const mocks = vi.hoisted(() => ({ query: vi.fn() }));
@@ -21,13 +22,16 @@ function forecast(point = 44.15) {
       status: "READY",
       cutoffDate: "2026-11-10",
       estimatedCurrentLevel: 48,
-      forecasts: [{ week: 4, point, lower80: 42.1, upper80: 45.2 }],
+      forecasts: [
+        { week: 1, endDate: "2026-11-17", point, lower80: 42.1, upper80: 45.2 },
+        { week: 4, endDate: "2026-12-08", point: 50, lower80: 49, upper80: 51 },
+      ],
     },
   });
 }
-function show(compact = false, currentValue = "43") {
+function show(compact = false, currentValue = "43", locale = "en") {
   return render(
-    <NextIntlClientProvider locale="en" messages={messages}>
+    <NextIntlClientProvider locale={locale} messages={messages}>
       <VdotForecastSummary compact={compact} currentValue={currentValue} />
     </NextIntlClientProvider>,
   );
@@ -41,21 +45,21 @@ describe("VO2max forecast presentation", () => {
         status: "READY",
         cutoffDate: "2026-11-10",
         intervalKind: "REFERENCE",
-        forecasts: [{ week: 4, point: 44.1, lower80: 42.1, upper80: 45.2 }],
+        forecasts: [{ week: 1, endDate: "2026-11-17", point: 44.1, lower80: 42.1, upper80: 45.2 }],
       },
     });
     show();
     expect(screen.getByText("Reference range 42.1–45.2")).toBeInTheDocument();
     expect(screen.queryByText(/80%/)).not.toBeInTheDocument();
   });
-  it("pairs the current value with the same fourth-week forecast on the card and detail", () => {
+  it("pairs the current value with the same seven-day forecast on the card and detail", () => {
     forecast();
     const compact = show(true);
     expect(
       screen.getByLabelText(
-        "In four weeks, estimated VO2max 44.2, Expected above current",
+        "In 7 days, estimated VO2max 44.2, Expected above current",
       ),
-    ).toHaveClass("text-success");
+    ).toHaveClass(comparisonGreen);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     compact.unmount();
     show();
@@ -63,7 +67,7 @@ describe("VO2max forecast presentation", () => {
     expect(screen.getByText("43")).toBeInTheDocument();
     expect(
       screen.getByLabelText(
-        "In four weeks, estimated VO2max 44.2, Expected above current",
+        "In 7 days, estimated VO2max 44.2, Expected above current",
       ),
     ).toBeInTheDocument();
     expect(
@@ -76,7 +80,7 @@ describe("VO2max forecast presentation", () => {
   });
 
   it.each([
-    [41.9, "Expected below current", "text-destructive"],
+    [41.9, "Expected below current", comparisonRed],
     [43.04, "Expected to stay level", "text-muted-foreground"],
   ])(
     "communicates a forecast of %s without relying on color alone",
@@ -87,11 +91,28 @@ describe("VO2max forecast presentation", () => {
     },
   );
 
+  it.each([
+    ["zh", 44, "43", comparisonRed],
+    ["zh-Hant", 42, "43", comparisonGreen],
+    ["en", 44, "43", comparisonGreen],
+    ["en", 42, "43", comparisonRed],
+    ["zh", 43.04, "43", "text-muted-foreground"],
+    ["zh", 44, "—", "text-muted-foreground"],
+    ["de", 44, "43", "text-success"],
+  ])("shows the same directional color on both surfaces in %s (%s vs %s)", (locale, point, current, expected) => {
+    forecast(point);
+    for (const compact of [true, false]) {
+      const view = show(compact, current, locale);
+      expect(view.container.querySelector("span[aria-label]")).toHaveClass(expected);
+      view.unmount();
+    }
+  });
+
   it("does not infer a change when the displayed current value is unavailable", () => {
     forecast();
     show(true, "-");
     expect(
-      screen.getByLabelText("In four weeks, estimated VO2max 44.2"),
+      screen.getByLabelText("In 7 days, estimated VO2max 44.2"),
     ).toHaveClass("text-muted-foreground");
   });
 
@@ -104,11 +125,11 @@ describe("VO2max forecast presentation", () => {
     expect(screen.getByText("43")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "More running records are needed for a four-week forecast.",
+        "More running records are needed for a 7-day forecast.",
       ),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("Expected in four weeks"),
+      screen.queryByText("Expected in 7 days"),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ask coach" })).toHaveAttribute(
       "href",

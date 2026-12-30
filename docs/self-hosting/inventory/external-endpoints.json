@@ -4385,15 +4385,15 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-status-model.ts",
-          "line": 312
-        },
-        {
-          "file": "apps/client/src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-status-model.ts",
-          "line": 314
+          "line": 313
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-status-model.ts",
           "line": 315
+        },
+        {
+          "file": "apps/client/src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-status-model.ts",
+          "line": 316
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/home-demo/metric-history/demo-fixtures.ts",

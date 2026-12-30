@@ -15,6 +15,7 @@ vi.mock("next-themes", () => ({
 }));
 
 vi.mock("@/api/charts", () => ({
+  useStrengthHistory: () => [],
   useStrengthSummary: (...args: unknown[]) => mockUseStrengthSummary(...args),
 }));
 
@@ -63,7 +64,9 @@ beforeEach(() => {
 
 describe("StrengthSummaryWidget", () => {
   it("renders stacked totalSets SVG series for warmup, working, and failure sets", () => {
-    const { container } = render(<StrengthSummaryWidget metricKey="totalSets" />);
+    const { container } = render(
+      <StrengthSummaryWidget metricKey="totalSets" />,
+    );
 
     const stackedGroups = Array.from(
       container.querySelectorAll('[data-chart-bar-series="stacked"]'),
@@ -91,7 +94,9 @@ describe("StrengthSummaryWidget", () => {
     expect(root?.className).not.toContain("shadow-card");
     expect(root?.className).not.toContain("rounded-card");
     expect(container.textContent).not.toContain("力量总容量");
-    expect(container.querySelector(".rounded-surface.bg-surface")).not.toBeNull();
+    expect(
+      container.querySelector(".rounded-surface.bg-surface"),
+    ).not.toBeNull();
   });
 
   it("HOME-27: renders error state with retry instead of empty/zero state when initial strength fetch fails", () => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { chartReadDenied } from "@/api/chart-read";
+import { ChartRetry } from "@/components/charts/ChartRetry";
 import type { HomeWidgetItem } from "@shared/home-workbench";
 import { cn } from "@/lib/utils";
 import {
@@ -59,6 +61,8 @@ import {
   type V2HomeResponse,
   type V2HomePlanWorkout,
 } from "@/api/v2-home";
+import {HomeChartDialog, ChartTitle} from "./components/HomeChartControls";
+import {HomeLoadTrend,type LoadDetail} from "./components/HomeLoadTrend";
 import { usePMCData } from "@/api/usePMC";
 import type {
   AiTodaySuggestionResponse,
@@ -450,32 +454,39 @@ function LoadComparisonChart({
   homeData,
   plannedWorkouts = [],
   planUnavailable = false,
+  retryPlan,
 }: {
   t: TranslateFn;
   homeData: ReturnType<typeof buildHomeData>;
   plannedWorkouts?: V2HomePlanWorkout[];
   planUnavailable?: boolean;
+  retryPlan?: () => void;
 }) {
   const locale = useLocale();
-  const tError = useTranslations("ErrorBoundary");
   const isMobileViewport = useMobileViewport();
   const { progressColors } = useChartPalette();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [detail,setDetail] = useState<LoadDetail>();
+  const labels = useTranslations("V2HomePage.overviewChart");
   const todayKey = String(homeData.today.isoDate).slice(0, 10);
   const { startDate, endDate, dateKeys } = useMemo(
     () => getHomeWeekRange(dayjs(todayKey)),
     [todayKey],
   );
   const {
-    data: pmcData,
-    isPending: isPmcLoading,
+    data: actualData,
+    error: pmcError,
+    isPaused: pmcOffline,
+    isFetching: pmcFetching,
+    isPending: pmcPending,
+    isPlaceholderData: pmcPlaceholder,
     isError: isPmcError,
     refetch: refetchPmc,
-  } = usePMCData({
-    startDate,
-    endDate,
-  });
-  const isActualLoadUnavailable = isPmcError && !pmcData;
+  } = usePMCData({ startDate, endDate }, { chartRead: true });
+  const pmcData = chartReadDenied(pmcError) ? undefined : actualData;
+  const isPmcLoading = (pmcPending || pmcPlaceholder) && !pmcOffline;
+  const isActualLoadUnavailable = isPmcError || (pmcOffline && (!pmcData || pmcPlaceholder));
+  const hideActualLoad = isPmcLoading || isActualLoadUnavailable;
   const pmcByDate = useMemo(
     () =>
       new Map(
@@ -498,7 +509,7 @@ function LoadComparisonChart({
       weeklyMetrics.days.map((day, index) => ({
         key: day.dateKey,
         label: homeData.loadComparison.days[index]?.day ?? day.dateKey,
-        actual: isActualLoadUnavailable ? 0 : day.actualLoad,
+        actual: day.actualLoad,
         planned: day.plannedLoad,
         activityCount: isActualLoadUnavailable
           ? day.completedCount
@@ -512,12 +523,14 @@ function LoadComparisonChart({
     ],
   );
   const hasData = chartPoints.some(
-    (point) => (!isActualLoadUnavailable && point.actual > 0) || point.planned > 0,
+    (point) => point.actual > 0 || point.planned > 0,
   );
   const plannedLoadRounded = Math.round(weeklyMetrics.plannedLoad);
-  const actualLoadRounded = isActualLoadUnavailable
+  const actualLoadRounded = hideActualLoad
     ? null
     : Math.round(weeklyMetrics.actualLoad);
+  const hideSessions = hideActualLoad || planUnavailable;
+  const sessionBarHeight = 22;
   const sessionCountScale = Math.max(
     1,
     ...weeklyMetrics.days.map((day) =>
@@ -525,7 +538,7 @@ function LoadComparisonChart({
     ),
   );
   const loadProgress =
-    !isActualLoadUnavailable && weeklyMetrics.plannedLoad > 0
+    !hideActualLoad && weeklyMetrics.plannedLoad > 0
       ? Math.min(
           100,
           Math.round(
@@ -543,9 +556,11 @@ function LoadComparisonChart({
     month: "numeric",
     day: "numeric",
   });
-  const mobileChartPoints = chartPoints.map((point) => ({
+  const weekday = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: "narrow" }), [locale]);
+  const visibleChartPoints = chartPoints.map((point) => ({
     ...point,
-    label: chartDateFormat.format(dayjs(point.key).toDate()),
+    actual: hideActualLoad ? null : point.actual,
+    label: isMobileViewport ? chartDateFormat.format(dayjs(point.key).toDate()) : point.label,
   }));
   const formatLoad = (value: number | undefined) =>
     value == null
@@ -564,7 +579,10 @@ function LoadComparisonChart({
           className="min-h-8 pb-2 @min-[480px]/weekly-load:pb-3"
           title={
             <span className="inline-flex items-center gap-1">
-              <span>{t("load.chartTitle")}</span>
+              <ChartTitle
+                title={isMobileViewport ? t("load.loadUnit") : t("load.chartTitle")}
+                onClick={() => setDetail("comparison")}
+              />
               <TooltipProvider delayDuration={150}>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -590,17 +608,25 @@ function LoadComparisonChart({
         />
       }
     >
+      {detail && <HomeChartDialog open onOpenChange={open=>{if(!open)setDetail(undefined);}}
+        title={detail==="comparison"?labels("loadComparisonTitle"):detail==="load"?labels("dailyLoadTitle"):t("workbenchWidgets.count")}>
+        <HomeLoadTrend metric={detail} today={todayKey}
+          week={chartPoints.map((point,i)=>({date:point.key,actual:point.actual,planned:point.planned,completed:weeklyMetrics.days[i].completedCount}))}
+          loading={isPmcLoading && detail!=="sessions"} unavailable={!!((detail!=="load" && planUnavailable) || (detail!=="sessions" && isActualLoadUnavailable))}/>
+      </HomeChartDialog>}
       <div
         data-testid="home-weekly-load-stats"
-        className="grid grid-cols-1 items-stretch gap-2 @min-[360px]/weekly-load:grid-cols-2 @min-[480px]/weekly-load:gap-3"
+        className="grid grid-cols-1 items-stretch gap-2 @min-[17rem]/weekly-load:grid-cols-2 @min-[480px]/weekly-load:gap-3"
       >
         <SectionSurfaceBlock className="@container/weekly-stat flex h-full min-w-0 flex-col justify-between overflow-x-clip p-2 @min-[480px]/weekly-load:p-3">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-              <div className="min-w-0 truncate text-caption font-medium text-muted-foreground">
-                {t("load.weeklyTrainingLoad")}
+              <div className="min-w-0 text-caption font-medium text-muted-foreground">
+                <button type="button" aria-haspopup="dialog" className="hover:text-primary" onClick={() => setDetail("load")}>
+                  {isMobileViewport ? t("load.chartTitle") : t("load.weeklyTrainingLoad")} ›
+                </button>
               </div>
-              {plannedLoadRounded > 0 ? (
+              {hideActualLoad ? null : plannedLoadRounded > 0 ? (
                 <div className="shrink-0 whitespace-nowrap text-right text-caption tabular-nums text-muted-foreground">
                   {t("load.goal")} {plannedLoadRounded}
                 </div>
@@ -609,7 +635,7 @@ function LoadComparisonChart({
                   —
                 </div>
               ) : (
-                <div className="shrink-0 text-right text-caption text-muted-foreground">
+                <div className="min-w-0 text-right text-caption text-muted-foreground">
                   {t("load.noPlanTarget")}
                 </div>
               )}
@@ -626,15 +652,7 @@ function LoadComparisonChart({
                   {t("load.loadUnit")}
                 </span>
               </div>
-              {isActualLoadUnavailable ? (
-                <button
-                  type="button"
-                  onClick={() => void refetchPmc()}
-                  className="shrink-0 text-right text-caption font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
-                >
-                  {tError("retry")}
-                </button>
-              ) : plannedLoadRounded > 0 && loadProgress !== null ? (
+              {loadProgress !== null ? (
                 <div className="shrink-0 text-right text-caption font-semibold tabular-nums text-success">
                   {loadProgress}%
                 </div>
@@ -670,32 +688,39 @@ function LoadComparisonChart({
 
         <SectionSurfaceBlock className="@container/weekly-stat flex h-full min-w-0 flex-col justify-between overflow-x-clip p-2 @min-[480px]/weekly-load:p-3">
           <div className="flex min-w-0 flex-col gap-1 @min-[220px]/weekly-stat:flex-row @min-[220px]/weekly-stat:flex-wrap @min-[220px]/weekly-stat:items-baseline @min-[220px]/weekly-stat:justify-between @min-[220px]/weekly-stat:gap-x-2 @min-[220px]/weekly-stat:gap-y-1">
-            <div className="min-w-0 truncate text-caption font-medium text-muted-foreground">
-              {t("load.weeklySessionCount")}
+            <div className="min-w-0 text-caption font-medium text-muted-foreground">
+              <button type="button" aria-haspopup="dialog" className="hover:text-primary" onClick={()=>setDetail("sessions")}>{t("load.weeklySessionCount")} ›</button>
             </div>
-            <div className="flex shrink-0 items-baseline gap-1 whitespace-nowrap tabular-nums @min-[220px]/weekly-stat:text-right">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-1 tabular-nums @min-[220px]/weekly-stat:text-right">
               <span className="text-body font-semibold leading-none text-foreground">
-                {weeklyMetrics.completedCount}
+                {hideSessions ? "—" : weeklyMetrics.completedCount}
               </span>
-              {weeklyMetrics.plannedCount > 0 ? (
+              {!hideSessions && weeklyMetrics.plannedCount > 0 ? (
                 <span className="text-caption text-muted-foreground">
                   / {weeklyMetrics.plannedCount}
                 </span>
               ) : null}
               <span className="text-caption text-muted-foreground">
-                {weeklyMetrics.plannedCount > 0
+                {!hideSessions && weeklyMetrics.plannedCount > 0
                   ? `${t("load.completedLabel")}/${t("load.goal")}`
                   : t("load.completedLabel")}
               </span>
             </div>
           </div>
-          <div className="mt-2 flex min-w-0 items-stretch justify-between gap-0 @min-[200px]/weekly-stat:gap-1">
+          <div className="relative mt-2 flex min-w-0 items-stretch justify-between gap-0 @min-[200px]/weekly-stat:gap-1">
+            {planUnavailable && retryPlan && !isActualLoadUnavailable && (
+              <ChartRetry
+                className="absolute inset-x-0 top-0 z-10 gap-1"
+                role="alert"
+                onRetry={retryPlan}
+              />
+            )}
             {weeklyMetrics.days.map((day, index) => {
-              const actual = day.completedCount;
-              const planned = day.plannedCount;
+              const actual = hideSessions ? 0 : day.completedCount;
+              const planned = hideSessions ? 0 : day.plannedCount;
               const plannedHeight = Math.max(
                 6,
-                Math.round((Math.max(actual, planned) / sessionCountScale) * 22),
+                Math.round((Math.max(actual, planned) / sessionCountScale) * sessionBarHeight),
               );
               const completedRatio =
                 Math.max(actual, planned) > 0
@@ -713,8 +738,8 @@ function LoadComparisonChart({
                 >
                   <div
                     aria-hidden="true"
-                    className="mx-auto flex w-full max-w-3 items-end overflow-hidden rounded-t-sm bg-track"
-                    style={{ height: plannedHeight }}
+                    className={cn("mx-auto flex w-full max-w-3 items-end overflow-hidden rounded-t-sm bg-track", planUnavailable && "invisible")}
+                    style={{ height: plannedHeight, marginTop: sessionBarHeight - plannedHeight }}
                   >
                     <div
                       data-progress-fill={progressColors.optimal.fill}
@@ -733,7 +758,7 @@ function LoadComparisonChart({
                         : "text-muted-foreground",
                     )}
                   >
-                    {homeData.loadComparison.days[index]?.day}
+                    {isMobileViewport ? weekday.format(dayjs(day.dateKey).toDate()) : homeData.loadComparison.days[index]?.day}
                   </div>
                   <div className="mt-1 flex h-2 items-center justify-center">
                     {isToday ? <TodayDot className="h-1.5 w-1.5" /> : null}
@@ -744,10 +769,17 @@ function LoadComparisonChart({
           </div>
         </SectionSurfaceBlock>
       </div>
-      <SectionSurfaceBlock className="min-w-0 overflow-x-clip px-2 pb-2 pt-3 @min-[480px]/weekly-load:px-3 @min-[480px]/weekly-load:pb-3 @min-[480px]/weekly-load:pt-4">
-            <div className="mb-1 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-caption text-muted-foreground @min-[480px]/weekly-load:mb-2 @min-[480px]/weekly-load:gap-3 @min-[480px]/weekly-load:px-4">
+      <SectionSurfaceBlock
+        className={cn(
+          "relative min-w-0 overflow-x-clip px-2 pb-2 pt-3 @min-[480px]/weekly-load:px-3 @min-[480px]/weekly-load:pb-3 @min-[480px]/weekly-load:pt-4",
+          isActualLoadUnavailable && "bg-transparent",
+        )}
+      >
+        <div className="mb-1 flex min-h-4 min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-caption text-muted-foreground @min-[480px]/weekly-load:mb-2 @min-[480px]/weekly-load:gap-3 @min-[480px]/weekly-load:px-4">
+          {!hideActualLoad && (
+            <>
               <div className="flex min-w-0 flex-wrap items-center gap-3">
-                <span className="inline-flex shrink-0 items-center gap-2">
+                <span className={cn("inline-flex shrink-0 items-center gap-2", isMobileViewport && "order-last")}>
                   <span className="block h-[3px] w-3 shrink-0 rounded-full bg-palette-violet-600 dark:bg-palette-violet-400" />
                   {t("load.actual")}
                 </span>
@@ -782,61 +814,57 @@ function LoadComparisonChart({
               <span className="min-w-0 break-words tabular-nums text-muted-foreground">
                 {isMobileViewport ? (
                   <>
-                    {t("load.actual")}{" "}
-                    <strong className="font-semibold text-foreground">
-                      {isActualLoadUnavailable
-                        ? "—"
-                        : formatLoad(selectedPoint?.actual)}
-                    </strong>
-                    {" · "}
                     {t("load.expected")}{" "}
                     <strong className="font-semibold text-foreground">
                       {formatLoad(selectedPoint?.planned)}
+                    </strong>
+                    {" · "}
+                    {t("load.actual")}{" "}
+                    <strong className="font-semibold text-foreground">
+                      {formatLoad(selectedPoint?.actual)}
                     </strong>
                   </>
                 ) : (
                   t("load.todayValues", {
                     planned: formatLoad(selectedPoint?.planned),
-                    actual: isActualLoadUnavailable
-                      ? "—"
-                      : formatLoad(selectedPoint?.actual),
+                    actual: formatLoad(selectedPoint?.actual),
                   })
                 )}
               </span>
-            </div>
-            {isPmcLoading && !hasData ? (
-              <div className="h-[130px] px-2 pt-2 pb-1 md:h-44">
-                <ChartSkeleton variant="bar" barCount={7} />
-              </div>
-            ) : isActualLoadUnavailable && !hasData ? (
-              <div className="flex h-[130px] flex-col items-center justify-center gap-2 text-sm text-muted-foreground md:mx-4 md:h-44">
-                <span>{tError("loadFailed")}</span>
-                <button
-                  type="button"
-                  onClick={() => void refetchPmc()}
-                  className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
-                >
-                  {tError("retry")}
-                </button>
-              </div>
-            ) : hasData ? (
-              <HomeWeeklyLoadChart
-                compact={isMobileViewport}
-                data={isMobileViewport ? mobileChartPoints : chartPoints}
-                className="h-[130px] md:h-44"
-                xAxisHeight={isMobileViewport ? 24 : 30}
-                selectedKey={isMobileViewport ? selectedPoint?.key : undefined}
-                onPointSelect={isMobileViewport ? setSelectedDate : undefined}
-                actualLabel={t("load.actual")}
-                plannedLabel={t("load.expected")}
-                ariaLabel={t("load.chartAria")}
-                activityCountLabel={(count) => t("load.activityCount", { count })}
-              />
-            ) : (
-              <div className="grid h-[130px] place-items-center text-sm text-muted-foreground md:mx-4 md:h-44">
-                {t("load.noData")}
-              </div>
-            )}
+            </>
+          )}
+        </div>
+        {isActualLoadUnavailable ? (
+          <div className="h-[130px] md:h-44">
+            <ChartRetry
+              className="absolute inset-0"
+              offline={pmcOffline}
+              retrying={pmcFetching}
+              onRetry={() => void refetchPmc({ cancelRefetch: false })}
+            />
+          </div>
+        ) : isPmcLoading ? (
+          <div className="h-[130px] px-2 pt-2 pb-1 md:h-44">
+            <ChartSkeleton variant="bar" barCount={7} />
+          </div>
+        ) : hasData ? (
+          <HomeWeeklyLoadChart
+            compact={isMobileViewport}
+            data={visibleChartPoints}
+            className="h-[130px] md:h-44"
+            xAxisHeight={isMobileViewport ? 24 : 30}
+            selectedKey={isMobileViewport ? selectedPoint?.key : undefined}
+            onPointSelect={isMobileViewport ? setSelectedDate : undefined}
+            actualLabel={t("load.actual")}
+            plannedLabel={t("load.expected")}
+            ariaLabel={t("load.chartAria")}
+            activityCountLabel={(count) => t("load.activityCount", { count })}
+          />
+        ) : (
+          <div className="grid h-[130px] place-items-center text-sm text-muted-foreground md:mx-4 md:h-44">
+            {t("load.noData")}
+          </div>
+        )}
       </SectionSurfaceBlock>
     </SectionCard>
   );
@@ -1440,6 +1468,7 @@ function HomeTwoColumnSection({
   timeFormat,
   plannedWorkouts,
   planUnavailable = false,
+  retryPlan,
   suggestionNode,
   workbench,
 }: {
@@ -1448,6 +1477,7 @@ function HomeTwoColumnSection({
   timeFormat: TimeFormat;
   plannedWorkouts?: V2HomePlanWorkout[];
   planUnavailable?: boolean;
+  retryPlan?: () => void;
   suggestionNode?: React.ReactNode;
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
 }) {
@@ -1508,6 +1538,7 @@ function HomeTwoColumnSection({
         homeData={homeData}
         plannedWorkouts={plannedWorkouts}
         planUnavailable={planUnavailable}
+        retryPlan={retryPlan}
         t={t}
       />
     </DeferredMount>
@@ -1556,8 +1587,15 @@ function HomeTwoColumnSection({
         <HomeWorkbenchConfigurator workbench={workbench} />
       ) : null}
 
-      {isMobileViewport === true ? (
-        <div className="flex flex-col gap-2 sm:gap-3">
+      {/* Stable parents keep in-flight reads and selections when the viewport
+          resolves after hydration or crosses the mobile breakpoint. */}
+      <div
+        data-testid={isMobileViewport ? undefined : "home-workbench-grid"}
+        className={isMobileViewport
+          ? "flex flex-col gap-2 sm:gap-3"
+          : "grid grid-cols-1 gap-3 @min-[780px]/home:grid-cols-[minmax(0,1fr)_280px] @min-[780px]/home:items-start @min-[900px]/home:grid-cols-[minmax(0,1fr)_320px]"}
+      >
+        <main className={isMobileViewport ? "contents" : "@container/home-col flex min-h-0 min-w-0 flex-col gap-3"}>
           {standaloneDeepLinkNode}
           {suggestionNode ? (
             <section className="relative">
@@ -1570,66 +1608,33 @@ function HomeTwoColumnSection({
             column="left"
             sections={workbench.config.leftSections}
             workbench={workbench}
+            singleColumn={isMobileViewport}
+            disableInlineEditing={isMobileViewport}
             renderWeeklyLoad={renderWeeklyLoad}
+            renderTodayTraining={renderTodayTraining}
+            renderSummaryShortcuts={renderSummaryShortcuts}
+            renderRecentActivities={renderRecentActivities}
             metricDeepLink={metricDeepLink}
             deepLinkTargetWidgetId={deepLinkTargetWidgetId}
             onDismissMetricDeepLink={dismissMetricDeepLink}
-            singleColumn
-            disableInlineEditing
           />
+        </main>
+        <aside className={isMobileViewport ? "contents" : "flex min-h-0 min-w-0 flex-col gap-3"}>
           <HomeWorkbenchSections
             column="right"
             sections={workbench.config.rightSections}
             workbench={workbench}
+            singleColumn={isMobileViewport}
+            disableInlineEditing={isMobileViewport}
+            renderCurrentState={renderCurrentState}
+            renderRecentActivities={renderRecentActivities}
+            renderUploadTraining={renderUploadTraining}
             metricDeepLink={metricDeepLink}
             deepLinkTargetWidgetId={deepLinkTargetWidgetId}
             onDismissMetricDeepLink={dismissMetricDeepLink}
-            singleColumn
-            disableInlineEditing
           />
-        </div>
-      ) : (
-        <div
-          data-testid="home-workbench-grid"
-          className="grid grid-cols-1 gap-3 @min-[780px]/home:grid-cols-[minmax(0,1fr)_280px] @min-[780px]/home:items-start @min-[900px]/home:grid-cols-[minmax(0,1fr)_320px]"
-        >
-          <main className="@container/home-col flex min-h-0 min-w-0 flex-col gap-3">
-            {standaloneDeepLinkNode}
-            {suggestionNode ? (
-              <section className="relative">
-                <HomeEditModeContentGuard isEditing={workbench.isEditing}>
-                  {suggestionNode}
-                </HomeEditModeContentGuard>
-              </section>
-            ) : null}
-            <HomeWorkbenchSections
-              column="left"
-              sections={workbench.config.leftSections}
-              workbench={workbench}
-              renderWeeklyLoad={renderWeeklyLoad}
-              renderTodayTraining={renderTodayTraining}
-              renderSummaryShortcuts={renderSummaryShortcuts}
-              renderRecentActivities={renderRecentActivities}
-              metricDeepLink={metricDeepLink}
-              deepLinkTargetWidgetId={deepLinkTargetWidgetId}
-              onDismissMetricDeepLink={dismissMetricDeepLink}
-            />
-          </main>
-          <aside className="flex min-h-0 min-w-0 flex-col gap-3">
-            <HomeWorkbenchSections
-              column="right"
-              sections={workbench.config.rightSections}
-              workbench={workbench}
-              renderCurrentState={renderCurrentState}
-              renderRecentActivities={renderRecentActivities}
-              renderUploadTraining={renderUploadTraining}
-              metricDeepLink={metricDeepLink}
-              deepLinkTargetWidgetId={deepLinkTargetWidgetId}
-              onDismissMetricDeepLink={dismissMetricDeepLink}
-            />
-          </aside>
-        </div>
-      )}
+        </aside>
+      </div>
     </div>
   );
 }
@@ -2332,18 +2337,10 @@ export default function V2HomePageClient({
         <AiDataConsentReminder className="mb-3 sm:mb-4" />
         {isActivePlanError ? (
           <div
-            role="alert"
             data-testid="home-active-plan-error-banner"
             className="mb-3 flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-sm text-foreground"
           >
-            <span>{tError("loadFailed")}</span>
-            <button
-              type="button"
-              onClick={() => void refreshHome()}
-              className="shrink-0 rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
-            >
-              {tError("retry")}
-            </button>
+            <ChartRetry role="alert" compact className="w-full" onRetry={() => void refreshHome()} />
           </div>
         ) : null}
         <HomeTwoColumnSection
@@ -2352,6 +2349,7 @@ export default function V2HomePageClient({
           timeFormat={timeFormat}
           plannedWorkouts={sourceData.activePlan?.currentWeekWorkouts}
           planUnavailable={isActivePlanError}
+          retryPlan={() => void queryClient.invalidateQueries({ queryKey: queryKeys.home.v2() })}
           workbench={workbench}
           suggestionNode={
             <HomeSuggestionCardStack

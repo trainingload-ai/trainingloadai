@@ -68,6 +68,8 @@ describe("MobileZonesPanel default templates and validation", () => {
     await waitFor(() => {
       expect(screen.getByText("0")).toBeInTheDocument();
       expect(screen.getAllByText("55").length).toBeGreaterThan(0);
+      // Default rows render before the saved signature is ready for tab changes.
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     });
 
     // Switch to PACE -> uses PACE default template (65-78%, not 0-55%)

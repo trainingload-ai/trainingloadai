@@ -1,5 +1,7 @@
+import type { ZoneIntensity } from "@shared/zone-intensity";
 import { Time } from "@/components/DateSelector/types";
 import { timeToRange } from "@/lib/timeRange";
+import { fetchChartRows } from "./chart-read";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -80,6 +82,7 @@ function getDistancesBySportType(sportType: SportType) {
 async function getPaceCurveByTimeRanges(
   timeRanges: Time[],
   sportType: SportType,
+  signal?: AbortSignal,
 ): Promise<PaceCurveItem[]> {
   const ranges = timeRanges.map((t) => timeToRange(t)).filter(Boolean) as {
     start?: string;
@@ -88,7 +91,7 @@ async function getPaceCurveByTimeRanges(
   if (!ranges.length) return [];
   if (sportType === "all") return [];
   const isRun = sportType === "RUN";
-  const res = await apiFetch<
+  const res = await fetchChartRows<
     Array<{
       timeRange: { start?: string; end?: string };
       values: Record<
@@ -102,6 +105,7 @@ async function getPaceCurveByTimeRanges(
       >;
     }>
   >("/pace/distance-performance", {
+    signal,
     method: "POST",
     body: JSON.stringify({
       sportType,
@@ -173,6 +177,7 @@ async function getPaceBestPerformance(
   mode: "distance" | "time" = "distance",
   targets?: number[],
   limit: number = 1,
+  signal?: AbortSignal,
 ): Promise<PaceBestPerformanceItem[]> {
   const ranges = timeRanges.map((t) => timeToRange(t)).filter(Boolean) as {
     start?: string;
@@ -180,9 +185,10 @@ async function getPaceBestPerformance(
   }[];
   if (!ranges.length) return [];
   if (sportType === "all") return [];
-  const res = await apiFetch<PaceBestPerformanceItem[]>(
+  const res = await fetchChartRows<PaceBestPerformanceItem[]>(
     "/pace/distance-performance",
     {
+      signal,
       method: "POST",
       body: JSON.stringify({
         sportType,
@@ -214,7 +220,7 @@ export function usePaceBestPerformance(
       targets,
       limit,
     ),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       getPaceBestPerformance(
         timeRanges!,
         sportType,
@@ -222,6 +228,7 @@ export function usePaceBestPerformance(
         mode,
         targets,
         limit,
+        signal,
       ),
     enabled: !!timeRanges && !!sportType && sportType !== "all",
     staleTime: PACE_ANALYTICS_STALE_TIME_MS,
@@ -236,7 +243,8 @@ export function usePaceDistanceCurve(
 ) {
   return useQuery({
     queryKey: queryKeys.pace.distanceCurve(timeRanges, sportType),
-    queryFn: () => getPaceCurveByTimeRanges(timeRanges!, sportType),
+    queryFn: ({ signal }) =>
+      getPaceCurveByTimeRanges(timeRanges!, sportType, signal),
     enabled: !!timeRanges && timeRanges.length > 0 && sportType !== "all",
     staleTime: PACE_ANALYTICS_STALE_TIME_MS,
     gcTime: PACE_ANALYTICS_GC_TIME_MS,
@@ -317,6 +325,7 @@ export function useResolvedPaceZones(
 }
 
 export interface PaceZonesDistributionByRange {
+  intensity?: ZoneIntensity;
   timeRange: { start?: string; end?: string };
   zones: PaceZoneValue[];
   benchmark?: unknown;
@@ -325,12 +334,14 @@ export interface PaceZonesDistributionByRange {
 async function getPaceZonesDistributionByTimeRanges(
   timeRanges: Time[],
   sportType: SportType,
+  signal?: AbortSignal,
 ): Promise<PaceZonesDistributionByRange[]> {
   const ranges = timeRanges
     .map((t) => timeToRange(t))
     .filter((r): r is { start?: string; end?: string } => Boolean(r));
   if (!ranges.length || sportType === "all") return [];
-  const data = await apiFetch("/activities/pace/zones", {
+  const data = await fetchChartRows("/activities/pace/zones", {
+    signal,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ timeRanges: ranges, sportType }),
@@ -344,7 +355,8 @@ export function usePaceZonesDistribution(
 ) {
   return useQuery<PaceZonesDistributionByRange[]>({
     queryKey: queryKeys.pace.zonesDistribution(timeRanges, sportType),
-    queryFn: () => getPaceZonesDistributionByTimeRanges(timeRanges!, sportType),
+    queryFn: ({ signal }) =>
+      getPaceZonesDistributionByTimeRanges(timeRanges!, sportType, signal),
     enabled: !!timeRanges && timeRanges.length > 0 && sportType !== "all",
     staleTime: PACE_ANALYTICS_STALE_TIME_MS,
     gcTime: PACE_ANALYTICS_GC_TIME_MS,
@@ -355,6 +367,7 @@ export function usePaceZonesDistribution(
 async function getPaceDistancePerformanceByTimeRanges(
   timeRanges: Time[],
   sportType: SportType,
+  signal?: AbortSignal,
 ): Promise<PaceDistancePerformanceItem[]> {
   const ranges = timeRanges.map((t) => timeToRange(t)).filter(Boolean) as {
     start?: string;
@@ -362,7 +375,7 @@ async function getPaceDistancePerformanceByTimeRanges(
   }[];
   if (!ranges.length) return [];
   if (sportType === "all") return [];
-  const res = await apiFetch<
+  const res = await fetchChartRows<
     {
       timeRange: { start?: string; end?: string };
       values: Record<
@@ -376,6 +389,7 @@ async function getPaceDistancePerformanceByTimeRanges(
       >;
     }[]
   >("/pace/distance-performance", {
+    signal,
     method: "POST",
     body: JSON.stringify({
       sportType,
@@ -407,8 +421,8 @@ export function usePaceDistancePerformance(
 ) {
   return useQuery({
     queryKey: queryKeys.pace.distancePerformance(timeRanges, sportType),
-    queryFn: () =>
-      getPaceDistancePerformanceByTimeRanges(timeRanges!, sportType),
+    queryFn: ({ signal }) =>
+      getPaceDistancePerformanceByTimeRanges(timeRanges!, sportType, signal),
     enabled: !!timeRanges && timeRanges.length > 0 && sportType !== "all",
     staleTime: PACE_ANALYTICS_STALE_TIME_MS,
     gcTime: PACE_ANALYTICS_GC_TIME_MS,

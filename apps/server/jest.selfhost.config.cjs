@@ -3,6 +3,7 @@ module.exports = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: 'src',
   testMatch: [
+    '<rootDir>/utils/spec/zone-intensity.spec.ts',
     '<rootDir>/algorithm/spec/vdot-forecast.spec.ts',
     '<rootDir>/training-load/spec/vdot-forecast.service.spec.ts',
     '<rootDir>/health-data/monthly-baseline/**/*.spec.ts',
@@ -34,6 +35,7 @@ module.exports = {
     '<rootDir>/importing/spec/trackswap-canonical.mapper.spec.ts',
     '<rootDir>/importing/spec/import-item.worker.track-file-error.spec.ts',
     '<rootDir>/analyze/power/power-engine.service.spec.ts',
+    '<rootDir>/api/charts/spec/charts.service.spec.ts',
     '<rootDir>/power/spec/power.service.zones.spec.ts',
     '<rootDir>/api/pace/pace.service.zones.spec.ts',
     '<rootDir>/api/workout/spec/workout.service.fit-sport.spec.ts',

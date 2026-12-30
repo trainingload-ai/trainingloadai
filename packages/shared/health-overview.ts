@@ -75,6 +75,7 @@ export type HealthChartPoint = {
   min?: number;
   max?: number;
   range?: [number, number];
+  extreme?: "low" | "peak";
   core?: number;
   deep?: number;
   rem?: number;
@@ -489,6 +490,31 @@ function buildStepsCard(days: DailyHealthData[]): HealthOverviewCard | null {
     unit: "steps",
   });
   return card ? { ...card, chartKind: "bar" } : null;
+}
+
+// Preserve the type of a daily fallback. A peak does not describe remaining charge.
+export function buildHomeHealthOverviewCards(days: Parameters<typeof buildHealthOverviewCards>[0]): HealthOverviewCard[] {
+  const byDay = new Map(days.map(day => [day.date, day.metrics]));
+  return buildHealthOverviewCards(days).map((card): HealthOverviewCard => {
+    if (card.key !== "bodyBattery" && card.key !== "stress" && card.key !== "spo2") return card;
+    const points = card.points.map((p): HealthChartPoint => {
+      if (p.value == null) return p;
+      const has = (type: string) => byDay.get(p.date)?.some(m => m.type === type && Number.isFinite(m.value));
+      if (card.key === "stress") {
+        const average = has("STRESS_LEVEL_AVG");
+        return { ...p, extreme: average ? undefined : "peak", range: average && has("STRESS_LEVEL_MAX") ? p.range : undefined };
+      }
+      if (card.key === "spo2") {
+        const average = has("SPO2_AVG_PERCENT");
+        return { ...p, extreme: average ? undefined : "low", range: average && has("SPO2_MIN_PERCENT") ? p.range : undefined };
+      }
+      const high = has("BODY_BATTERY_MAX");
+      const low = has("BODY_BATTERY_MIN");
+      return { ...p, range: high && low ? p.range : undefined,
+        extreme: has("BODY_BATTERY_LATEST") ? undefined : high ? "peak" : "low" };
+    });
+    return { ...card, points };
+  });
 }
 
 export function buildHealthOverviewCards(days: DailyHealthData[]) {

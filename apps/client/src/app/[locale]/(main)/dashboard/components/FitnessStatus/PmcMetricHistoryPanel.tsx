@@ -27,7 +27,7 @@ import { MetricHistoryRangeTabs } from "./MetricHistoryRangeTabs";
 import { formatMetricRangeLabel } from "./metric-history-chart-view-model";
 import type { MetricHistoryPanelProps } from "./MetricHistoryDialog";
 import type { RangeDays } from "./metric-history-chart-types";
-import { metricForecastEnd } from "@/lib/metric-forecast-window";
+import { metricForecastEnd } from "@shared/metric-forecast-window";
 
 function PmcDialogChartSkeleton() {
   return (
@@ -87,6 +87,7 @@ function resolveProjectionHistoryDays(
 }
 
 export function PmcMetricHistoryPanel({
+  overview,
   metricKey,
   title,
   sportTypeOverride,
@@ -120,7 +121,7 @@ export function PmcMetricHistoryPanel({
   const scope = resolvePmcScope(sportTypeOverride, selectedSport);
   const activeDateRange = useCustomDateRange ? dateRange : undefined;
   const historyDays = resolveProjectionHistoryDays(activeDateRange, range);
-  const query = usePmcProjection(scope, "AUTO", historyDays, enabled, 30);
+  const query = usePmcProjection(scope, "AUTO", historyDays, enabled);
 
   const needsHistoricalPmcFallback = Boolean(
     enabled &&
@@ -153,54 +154,31 @@ export function PmcMetricHistoryPanel({
 
   const result = useMemo(() => {
     if (!query.data) return null;
-    if (activeDateRange) {
-      const from = activeDateRange.from;
-      const to = activeDateRange.to;
-      if (needsHistoricalPmcFallback && historicalQuery.data) {
-        const mappedHistory = historicalQuery.data
-          .map((row) => ({
-            date: row.date.slice(0, 10),
-            basis: "ACTUAL" as const,
-            ctl: row.fitness,
-            atl: row.fatigue,
-            tsb: row.form,
-            load: row.value,
-            plannedLoad: 0,
-            habitLoad: 0,
-          }))
-          .filter((point) => point.date >= from && point.date <= to);
-        return {
-          ...query.data,
-          targetDate: to,
-          history: mappedHistory,
-          forecast: query.data.forecast.filter(
-            (point) =>
-              point.date >= from &&
-              point.date <= to &&
-              point.date > query.data!.today,
-          ),
-        };
-      }
-      return {
-        ...query.data,
-        targetDate: to,
-        history: query.data.history.filter(
-          (point) => point.date >= from && point.date <= to,
-        ),
-        forecast: query.data.forecast.filter(
-          (point) =>
-            point.date >= from &&
-            point.date <= to &&
-            point.date > query.data!.today,
-        ),
-      };
-    }
+    const { today, history, forecast } = query.data;
+    const end = metricForecastEnd(today);
+    const targetDate = activeDateRange && activeDateRange.to < end ? activeDateRange.to : end;
+    const rows = needsHistoricalPmcFallback && historicalQuery.data
+      ? historicalQuery.data.map((row) => ({
+          date: row.date.slice(0, 10),
+          basis: "ACTUAL" as const,
+          ctl: row.fitness,
+          atl: row.fatigue,
+          tsb: row.form,
+          load: row.value,
+          plannedLoad: 0,
+          habitLoad: 0,
+        }))
+      : history;
     return {
       ...query.data,
-      targetDate: metricForecastEnd(query.data.today, range),
-      history: query.data.history.slice(-Number(range)),
-      forecast: query.data.forecast.filter(
-        (point) => point.date <= metricForecastEnd(query.data!.today, range),
+      targetDate,
+      history: activeDateRange
+        ? rows.filter(point => point.date >= activeDateRange.from && point.date <= targetDate)
+        : rows.slice(-Number(range)),
+      forecast: forecast.filter(point =>
+        point.date > today &&
+        point.date <= targetDate &&
+        (!activeDateRange || point.date >= activeDateRange.from),
       ),
     };
   }, [
@@ -251,7 +229,7 @@ export function PmcMetricHistoryPanel({
               </h2>
             ) : null}
             {query.isPending ? (
-              <Skeleton className="h-9 w-24" />
+              <Skeleton className={overview ? "h-[1.875rem] w-24" : "h-9 w-24"} />
             ) : (
               <p
                 className="text-3xl font-semibold leading-none tabular-nums"
@@ -266,6 +244,9 @@ export function PmcMetricHistoryPanel({
           {ranges}
         </header>
       ) : null}
+      <div className={!overview ? "contents" : metricKey === "atl"
+        ? "grid grid-cols-1 min-h-[268px] items-center md:min-h-[338px]"
+        : "grid grid-cols-1 min-h-[280px] items-center md:min-h-[350px]"}>
       {query.isPending ? <PmcDialogChartSkeleton /> : null}
       {query.isError && !result ? (
         <div
@@ -302,6 +283,7 @@ export function PmcMetricHistoryPanel({
           </p>
         )
       ) : null}
+      </div>
       {description || links?.length ? (
         <div className="flex flex-col gap-3 pt-4 text-caption leading-relaxed text-muted-foreground">
           {description ? (

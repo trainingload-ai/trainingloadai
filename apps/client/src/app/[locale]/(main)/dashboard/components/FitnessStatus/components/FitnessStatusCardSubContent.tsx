@@ -1,5 +1,7 @@
 "use client";
 
+import { comparisonClass } from "@/lib/overview-comparison";
+
 import React from "react";
 import { useLocale } from "next-intl";
 import { clamp, cn } from "@/lib/utils";
@@ -186,10 +188,13 @@ export function FitnessStatusCardHeaderBadge({
         : delta > 5
           ? "warning"
           : "neutral";
+    const warning = statKey === "atl" && delta > 5;
+    const direction = !warning && /^(zh|en)(-|$)/i.test(locale);
     return (
       <StatusPill
+        className={direction ? comparisonClass(locale,delta) : undefined}
         label={`${zh ? "7天" : "7d"} ${formatSignedDelta(delta)}`}
-        tone={tone}
+        tone={direction ? "neutral" : tone}
       />
     );
   }
@@ -355,6 +360,7 @@ export function FitnessStatusCardSubContent({
   intensityZone?: IntensityZone;
 }) {
   const { progressColors } = useChartPalette();
+  const locale = useLocale();
 
   if (stat.key.startsWith("week")) {
     const key = stat.key as WeeklySummaryKey;
@@ -383,7 +389,7 @@ export function FitnessStatusCardSubContent({
             higherIsBetter: true,
             neutralTolerance: 0.5,
           });
-    const pctTextClass = getSemanticDeltaTextClass(deltaTone);
+    const pctTextClass = comparisonClass(locale,pct,getSemanticDeltaTextClass(deltaTone));
     const pctLabel =
       pct === null
         ? null

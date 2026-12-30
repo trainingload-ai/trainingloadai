@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useMemo, useState } from "react";
+import { overviewBars } from "@trainingloadai/design-tokens/charts";
 import { useChartPalette } from "@/hooks/useChartPalette";
 import {
   computePmcLoadBarAxisMax,
@@ -127,9 +128,11 @@ export function PurePmcDualPanelChart({
         type: "bars",
         scale: "y2",
         color: colors.actual,
-        fillOpacity: 0.18,
+        ...overviewBars,
+        // Keep the load backdrop lighter than the fitness and fatigue lines.
+        fillOpacity: 0.27,
+        gradientBottomOpacity: 0.105,
         barMaxWidth: 10,
-        barRadius: 2,
       },
       {
         key: "ctlSolid",
@@ -221,8 +224,9 @@ export function PurePmcDualPanelChart({
         barOpacities: bridgedData.map((entry) =>
           entry.projected ? 0.25 : 0.45,
         ),
+        ...overviewBars,
+        gradientBottomOpacity: 0.175,
         barMaxWidth: 8,
-        barRadius: 2,
       },
       {
         key: "tsbLine",
@@ -312,7 +316,7 @@ export function PurePmcDualPanelChart({
 
   return (
     <div
-      className="flex w-full flex-col gap-1"
+      className="flex max-h-full min-h-0 w-full flex-col gap-1"
       style={{ height: resolvedHeight }}
       onMouseLeave={() => setHoveredPanel(null)}
     >

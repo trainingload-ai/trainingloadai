@@ -39,7 +39,11 @@ vi.mock("@/api/use-power", () => ({
 vi.mock("@/api/use-pace", () => ({
   usePaceDistanceCurve: (...args: unknown[]) =>
     dataMocks.usePaceDistanceCurve(...args),
-  usePaceBestPerformance: () => ({ data: null, isLoading: false, isFetching: false }),
+  usePaceBestPerformance: () => ({
+    data: null,
+    isLoading: false,
+    isFetching: false,
+  }),
 }));
 
 vi.mock("@/api/use-heart-rate", () => ({
@@ -82,7 +86,9 @@ vi.mock("@/hooks/useChartPalette", () => ({
 vi.mock("@/components/metric-cards/PurePmcDualPanelChart", () => ({
   PurePmcDualPanelChart: ({ points }: { points: unknown[] }) => {
     dataMocks.purePmcPoints = points;
-    return <div data-testid="pure-pmc-chart" data-point-count={points.length} />;
+    return (
+      <div data-testid="pure-pmc-chart" data-point-count={points.length} />
+    );
   },
 }));
 
@@ -230,9 +236,16 @@ describe("DeepAnalyticsWidget i18n (Standards:S13)", () => {
         </NextIntlClientProvider>,
       );
 
-      const focusedCard = container.querySelector('[data-deep-link-focused="true"]');
+      const focusedCard = container.querySelector(
+        '[data-deep-link-focused="true"]',
+      );
       expect(focusedCard).not.toBeNull();
-      expect(focusedCard).toHaveClass("rounded-card", "ring-2", "ring-inset", "ring-ring");
+      expect(focusedCard).toHaveClass(
+        "rounded-card",
+        "ring-2",
+        "ring-inset",
+        "ring-ring",
+      );
       expect(focusedCard?.className).not.toMatch(/\bring-offset-/);
 
       rerender(
@@ -245,7 +258,9 @@ describe("DeepAnalyticsWidget i18n (Standards:S13)", () => {
         </NextIntlClientProvider>,
       );
 
-      expect(container.querySelector('[data-deep-link-focused="true"]')).toBeNull();
+      expect(
+        container.querySelector('[data-deep-link-focused="true"]'),
+      ).toBeNull();
       const card = container.firstElementChild;
       expect(card).not.toHaveClass("ring-2", "ring-inset", "ring-ring");
 
@@ -264,8 +279,20 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
         if (startDate === "2026-12-09" && endDate === "2026-12-15") {
           return {
             data: [
-              { date: "2026-12-09", fitness: 50, fatigue: 52, form: -2, value: 45 },
-              { date: "2026-12-15", fitness: 54.2, fatigue: 60.5, form: -6.3, value: 82 },
+              {
+                date: "2026-12-09",
+                fitness: 50,
+                fatigue: 52,
+                form: -2,
+                value: 45,
+              },
+              {
+                date: "2026-12-15",
+                fitness: 54.2,
+                fatigue: 60.5,
+                form: -6.3,
+                value: 82,
+              },
             ],
             isLoading: false,
             isError: false,
@@ -275,8 +302,20 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
         if (startDate === "2026-12-02" && endDate === "2026-12-15") {
           return {
             data: [
-              { date: "2026-12-02", fitness: 46, fatigue: 48, form: -2, value: 40 },
-              { date: "2026-12-15", fitness: 53.1, fatigue: 58.4, form: -5.3, value: 74 },
+              {
+                date: "2026-12-02",
+                fitness: 46,
+                fatigue: 48,
+                form: -2,
+                value: 40,
+              },
+              {
+                date: "2026-12-15",
+                fitness: 53.1,
+                fatigue: 58.4,
+                form: -5.3,
+                value: 74,
+              },
             ],
             isLoading: false,
             isError: false,
@@ -285,8 +324,20 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
         }
         return {
           data: [
-            { date: "2026-11-16", fitness: 42, fatigue: 44, form: -2, value: 30 },
-            { date: "2026-12-15", fitness: 51.8, fatigue: 56.2, form: -4.4, value: 65 },
+            {
+              date: "2026-11-16",
+              fitness: 42,
+              fatigue: 44,
+              form: -2,
+              value: 30,
+            },
+            {
+              date: "2026-12-15",
+              fitness: 51.8,
+              fatigue: 56.2,
+              form: -4.4,
+              value: 65,
+            },
           ],
           isLoading: false,
           isError: false,
@@ -301,15 +352,15 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
       </NextIntlClientProvider>,
     );
 
-    const buttons = screen.getAllByRole("button");
+    const buttons = screen.getAllByRole("button", { name: /^\d+天$/ });
     expect(buttons.map((b) => b.textContent)).toEqual(["7天", "14天", "30天"]);
     expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
     expect(buttons[1]).toHaveAttribute("aria-pressed", "false");
     expect(buttons[2]).toHaveAttribute("aria-pressed", "false");
-    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
-      startDate: "2026-12-09",
-      endDate: "2026-12-15",
-    });
+    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith(
+      { startDate: "2026-12-09", endDate: "2026-12-15" },
+      { chartRead: true },
+    );
     expect(screen.getByText("54.2")).toBeInTheDocument();
     expect(screen.getByTestId("pure-pmc-chart")).toHaveAttribute(
       "data-point-count",
@@ -319,28 +370,28 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
     fireEvent.click(buttons[1]);
     expect(buttons[1]).toHaveAttribute("aria-pressed", "true");
     expect(buttons[0]).toHaveAttribute("aria-pressed", "false");
-    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
-      startDate: "2026-12-02",
-      endDate: "2026-12-15",
-    });
+    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith(
+      { startDate: "2026-12-02", endDate: "2026-12-15" },
+      { chartRead: true },
+    );
     expect(screen.getByText("53.1")).toBeInTheDocument();
 
     fireEvent.click(buttons[2]);
     expect(buttons[2]).toHaveAttribute("aria-pressed", "true");
     expect(buttons[1]).toHaveAttribute("aria-pressed", "false");
-    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
-      startDate: "2026-11-16",
-      endDate: "2026-12-15",
-    });
+    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith(
+      { startDate: "2026-11-16", endDate: "2026-12-15" },
+      { chartRead: true },
+    );
     expect(screen.getByText("51.8")).toBeInTheDocument();
 
     fireEvent.click(buttons[0]);
     expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
     expect(buttons[2]).toHaveAttribute("aria-pressed", "false");
-    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
-      startDate: "2026-12-09",
-      endDate: "2026-12-15",
-    });
+    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith(
+      { startDate: "2026-12-09", endDate: "2026-12-15" },
+      { chartRead: true },
+    );
     expect(screen.getByText("54.2")).toBeInTheDocument();
   });
 
@@ -401,10 +452,10 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
         "aria-pressed",
         "true",
       );
-      expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
-        startDate: "2026-12-09",
-        endDate: "2026-12-15",
-      });
+      expect(dataMocks.usePMCData).toHaveBeenLastCalledWith(
+        { startDate: "2026-12-09", endDate: "2026-12-15" },
+        { chartRead: true },
+      );
       unmount();
     }
 
@@ -421,34 +472,63 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
       "aria-pressed",
       "true",
     );
-    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
-      startDate: "2026-11-16",
-      endDate: "2026-12-15",
-    });
+    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith(
+      { startDate: "2026-11-16", endDate: "2026-12-15" },
+      { chartRead: true },
+    );
   });
 
-  it("keeps 30d/90d/YTD intact for power and heart-rate analytics widgets alongside the PB compare toggle", () => {
-    for (const metricKey of ["powerCurve", "heartRateCurve"] as const) {
-      const { unmount } = render(
+  it.each([
+    ["paceCurve", "SWIM", "游泳 配速曲线"],
+    ["powerCurve", "CYCLING", "骑行 功率曲线"],
+    ["paceCurve", "RUN", "跑步 配速曲线"],
+    ["powerCurve", "RUN", "跑步 功率曲线"],
+    ["heartRateCurve", "RUN", "跑步 心率曲线"],
+  ] as const)(
+    "keeps %s for %s free of unit suffixes and moves PB controls into details",
+    (metricKey, sportType, title) => {
+      render(
         <NextIntlClientProvider locale="zh" messages={zhMessages}>
-          <DeepAnalyticsWidget metricKey={metricKey} title={metricKey} />
+          <DeepAnalyticsWidget
+            metricKey={metricKey}
+            sportType={sportType}
+            title={title}
+          />
         </NextIntlClientProvider>,
       );
 
-      expect(screen.getByRole("button", { name: "30天" })).toHaveAttribute("aria-pressed", "false");
-      expect(screen.getByRole("button", { name: "90天" })).toHaveAttribute("aria-pressed", "true");
-      expect(screen.getByRole("button", { name: "今年" })).toHaveAttribute("aria-pressed", "false");
-      expect(screen.getByTestId("compare-pb-toggle")).toHaveAttribute("aria-pressed", "false");
-      unmount();
-    }
-  });
+      expect(screen.getByRole("button", { name: "30天" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      expect(screen.getByRole("button", { name: "90天" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: "今年" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      expect(screen.queryByTestId("compare-pb-toggle")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: title }));
+      expect(screen.getByTestId("compare-pb-toggle")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    },
+  );
 });
 
-describe("Curve widgets PB comparison overlay and inline chart node annotations", () => {
-  it("PowerCurveWidget skips all-time PB query until toggled, annotates 5s/1m/5m/20m/60m directly on chart without bottom KPI cards, and shows PB delta in hover tooltip", () => {
+describe("Curve summary plots and expanded comparison grids", () => {
+  it("compares power to all-time by default, shows delta on hover and the grid only in details", () => {
     dataMocks.usePowerDurationCurve.mockImplementation((ranges: unknown) => {
       if (ranges == null) {
-        return { data: null, isLoading: false, isError: false, refetch: vi.fn() };
+        return {
+          data: null,
+          isLoading: false,
+          isError: false,
+          refetch: vi.fn(),
+        };
       }
       const isAllTime =
         Array.isArray(ranges) &&
@@ -456,8 +536,24 @@ describe("Curve widgets PB comparison overlay and inline chart node annotations"
       return {
         data: [
           isAllTime
-            ? { "5s": 1200, "30s": 700, "1m": 560, "3m": 380, "5m": 340, "20m": 300, "60m": 270 }
-            : { "5s": 1050, "30s": 640, "1m": 510, "3m": 350, "5m": 310, "20m": 285, "60m": 255 },
+            ? {
+                "5s": 1200,
+                "30s": 700,
+                "1m": 560,
+                "3m": 380,
+                "5m": 340,
+                "20m": 300,
+                "60m": 270,
+              }
+            : {
+                "5s": 1050,
+                "30s": 640,
+                "1m": 510,
+                "3m": 350,
+                "5m": 310,
+                "20m": 285,
+                "60m": 255,
+              },
         ],
         isLoading: false,
         isError: false,
@@ -475,15 +571,8 @@ describe("Curve widgets PB comparison overlay and inline chart node annotations"
       </NextIntlClientProvider>,
     );
 
-    // Off by default -> second hook receives null (zero extra all-time fetch)
-    expect(dataMocks.usePowerDurationCurve).toHaveBeenCalledWith(null, "CYCLING");
-    expect(screen.queryByTestId("curve-kpi-strip")).toBeNull();
-    expect(container.querySelectorAll("[data-curve-annotation]")).toHaveLength(5);
-    expect(screen.getByText("1050W")).toBeInTheDocument();
-    expect(screen.getByText("285W")).toBeInTheDocument();
-
-    // Toggle PB comparison ON -> fetches all-time and shows PB + delta % on chart hover
-    fireEvent.click(screen.getByTestId("compare-pb-toggle"));
+    expect(container.querySelector("[data-curve-annotation]")).toBeNull();
+    expect(screen.queryByText("本期")).toBeNull();
     expect(dataMocks.usePowerDurationCurve).toHaveBeenCalledWith(
       [{ mode: "all-time" }],
       "CYCLING",
@@ -494,25 +583,51 @@ describe("Curve widgets PB comparison overlay and inline chart node annotations"
     expect(screen.getByText("285 W (4.07 W/kg)")).toBeInTheDocument();
     expect(screen.getByText("300 W")).toBeInTheDocument();
     expect(screen.getByText("-5.0%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /骑行 功率曲线/ }));
+    expect(screen.getAllByText("本期")).toHaveLength(7);
+    expect(screen.getByText("1050")).toBeInTheDocument();
+    expect(screen.getByText("1200")).toBeInTheDocument();
   });
 
-  it("HeartRateCurveWidget annotates 1m/5m/20m/60m directly on chart and supports PB toggle", () => {
-    dataMocks.useHeartRateDurationCurve.mockImplementation((ranges: unknown) => {
-      if (ranges == null) return { data: null, isLoading: false, isError: false, refetch: vi.fn() };
-      const isAllTime =
-        Array.isArray(ranges) &&
-        (ranges[0] as { mode?: string })?.mode === "all-time";
-      return {
-        data: [
-          isAllTime
-            ? { "5s": 195, "30s": 192, "1m": 188, "5m": 182, "20m": 176, "60m": 168 }
-            : { "5s": 188, "30s": 185, "1m": 180, "5m": 175, "20m": 170, "60m": 162 },
-        ],
-        isLoading: false,
-        isError: false,
-        refetch: vi.fn(),
-      };
-    });
+  it("shows the heart rate plot without an inline table and supports the PB toggle", () => {
+    dataMocks.useHeartRateDurationCurve.mockImplementation(
+      (ranges: unknown) => {
+        if (ranges == null)
+          return {
+            data: null,
+            isLoading: false,
+            isError: false,
+            refetch: vi.fn(),
+          };
+        const isAllTime =
+          Array.isArray(ranges) &&
+          (ranges[0] as { mode?: string })?.mode === "all-time";
+        return {
+          data: [
+            isAllTime
+              ? {
+                  "5s": 195,
+                  "30s": 192,
+                  "1m": 188,
+                  "5m": 182,
+                  "20m": 176,
+                  "60m": 168,
+                }
+              : {
+                  "5s": 188,
+                  "30s": 185,
+                  "1m": 180,
+                  "5m": 175,
+                  "20m": 170,
+                  "60m": 162,
+                },
+          ],
+          isLoading: false,
+          isError: false,
+          refetch: vi.fn(),
+        };
+      },
+    );
 
     const { container } = render(
       <NextIntlClientProvider locale="zh" messages={zhMessages}>
@@ -524,14 +639,14 @@ describe("Curve widgets PB comparison overlay and inline chart node annotations"
       </NextIntlClientProvider>,
     );
 
-    expect(dataMocks.useHeartRateDurationCurve).toHaveBeenCalledWith(null, "RUN");
-    expect(screen.queryByTestId("curve-kpi-strip")).toBeNull();
-    const annotations = Array.from(container.querySelectorAll("[data-curve-annotation]"));
-    expect(annotations).toHaveLength(4);
-    const annotationTexts = annotations.map((el) => el.textContent);
-    expect(annotationTexts).toContain("180");
-    expect(annotationTexts).toContain("162");
-
+    expect(container.querySelector("[data-curve-annotation]")).toBeNull();
+    expect(screen.queryByText("本期")).toBeNull();
+    fireEvent.click(screen.getByText("跑步 心率曲线"));
+    fireEvent.click(screen.getByTestId("compare-pb-toggle"));
+    expect(dataMocks.useHeartRateDurationCurve).toHaveBeenLastCalledWith(
+      null,
+      "RUN",
+    );
     fireEvent.click(screen.getByTestId("compare-pb-toggle"));
     expect(dataMocks.useHeartRateDurationCurve).toHaveBeenCalledWith(
       [{ mode: "all-time" }],
@@ -539,24 +654,52 @@ describe("Curve widgets PB comparison overlay and inline chart node annotations"
     );
   });
 
-  it("PaceCurveWidget annotates 1k/5k/10k/Half for RUN and 100m/400m/1500m for SWIM directly on chart", () => {
-    dataMocks.usePaceDistanceCurve.mockImplementation((ranges: unknown, sport: string) => {
-      if (ranges == null) return { data: null, isLoading: false, isError: false, refetch: vi.fn() };
-      if (sport === "SWIM") {
+  it("keeps all pace tables inside details for RUN and SWIM", () => {
+    dataMocks.usePaceDistanceCurve.mockImplementation(
+      (ranges: unknown, sport: string) => {
+        if (ranges == null)
+          return {
+            data: null,
+            isLoading: false,
+            isError: false,
+            refetch: vi.fn(),
+          };
+        if (sport === "SWIM") {
+          return {
+            data: [
+              {
+                "50m": 78,
+                "100m": 88,
+                "200m": 94,
+                "400m_swim": 98,
+                "800m_swim": 103,
+                "1500m_swim": 108,
+              },
+            ],
+            isLoading: false,
+            isError: false,
+            refetch: vi.fn(),
+          };
+        }
         return {
-          data: [{ "50m": 78, "100m": 88, "200m": 94, "400m_swim": 98, "800m_swim": 103, "1500m_swim": 108 }],
+          data: [
+            {
+              "400m": 205,
+              "800m": 212,
+              "1k": 218,
+              "1mi": 225,
+              "3k": 232,
+              "5k": 240,
+              "10k": 252,
+              "21.1k": 265,
+            },
+          ],
           isLoading: false,
           isError: false,
           refetch: vi.fn(),
         };
-      }
-      return {
-        data: [{ "400m": 205, "800m": 212, "1k": 218, "1mi": 225, "3k": 232, "5k": 240, "10k": 252, "21.1k": 265 }],
-        isLoading: false,
-        isError: false,
-        refetch: vi.fn(),
-      };
-    });
+      },
+    );
 
     const { container, unmount } = render(
       <NextIntlClientProvider locale="zh" messages={zhMessages}>
@@ -569,11 +712,16 @@ describe("Curve widgets PB comparison overlay and inline chart node annotations"
     );
 
     expect(screen.queryByTestId("curve-kpi-strip")).toBeNull();
-    expect(container.querySelectorAll("[data-curve-annotation]")).toHaveLength(4);
-    expect(screen.getByText("3:38")).toBeInTheDocument();
-    expect(screen.getByText("4:00")).toBeInTheDocument();
-    expect(screen.getByText("4:12")).toBeInTheDocument();
-    expect(screen.getByText("4:25")).toBeInTheDocument();
+    expect(container.querySelector("[data-curve-annotation]")).toBeNull();
+    expect(screen.queryByText("本期")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /跑步 配速曲线/ }));
+    expect(
+      screen.getByRole("dialog").querySelector(".grid-cols-3"),
+    ).toBeTruthy();
+    expect(screen.getAllByText("3:38").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("4:00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("4:12").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("4:25").length).toBeGreaterThan(0);
     unmount();
 
     const swimRendered = render(
@@ -585,9 +733,75 @@ describe("Curve widgets PB comparison overlay and inline chart node annotations"
         />
       </NextIntlClientProvider>,
     );
-    expect(swimRendered.container.querySelectorAll("[data-curve-annotation]")).toHaveLength(3);
-    expect(screen.getByText("1:28")).toBeInTheDocument();
-    expect(screen.getByText("1:38")).toBeInTheDocument();
-    expect(screen.getByText("1:48")).toBeInTheDocument();
+    expect(
+      swimRendered.container.querySelector("[data-curve-annotation]"),
+    ).toBeNull();
+    expect(screen.queryByText("本期")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /游泳 配速曲线/ }));
+    expect(
+      screen.getByRole("dialog").querySelector(".grid-cols-3"),
+    ).toBeTruthy();
+    expect(screen.getByRole("dialog")).toHaveAccessibleName(
+      "游泳 配速曲线 (/100m)",
+    );
+    expect(screen.getAllByText("1:28").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1:38").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1:48").length).toBeGreaterThan(0);
   });
+});
+
+describe("overview chart details without a curve grid", () => {
+  it.each([
+    ["pmcCombined", "PMC 综合曲线", "14天"],
+    ["maxPower", "跑步 5 分钟最佳功率", "今年"],
+  ] as const)(
+    "opens %s and carries changes back to the card",
+    (metricKey, title, period) => {
+      const { container } = render(
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <DeepAnalyticsWidget metricKey={metricKey} title={title} />
+        </NextIntlClientProvider>,
+      );
+      const name = metricKey === "maxPower" ? title + " (W)" : title;
+      fireEvent.click(screen.getByRole("button", { name }));
+      const dialog = screen.getByRole("dialog", { name });
+      expect(dialog).toHaveTextContent(
+        zhMessages.V2HomePage.deepAnalytics.noDataInRange,
+      );
+      const button = Array.from(dialog.querySelectorAll("button")).find(
+        (item) => item.textContent === period,
+      );
+      expect(button).toBeDefined();
+      fireEvent.click(button!);
+      expect(
+        container.querySelector('[aria-pressed="true"]'),
+      ).toHaveTextContent(period);
+    },
+  );
+});
+
+describe("curve request recovery", () => {
+  it.each([true, false])(
+    "retries only failed series when primary failed is %s",
+    (bothFailed) => {
+      const current = vi.fn();
+      const best = vi.fn();
+      dataMocks.usePowerDurationCurve.mockImplementation((ranges) => {
+        const historical = ranges[0].mode === "all-time";
+        return {
+          data: bothFailed || historical ? undefined : [{ "5m": 250 }],
+          isError: bothFailed || historical,
+          refetch: historical ? best : current,
+        };
+      });
+      render(
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <DeepAnalyticsWidget metricKey="powerCurve" title="跑步 功率曲线" />
+        </NextIntlClientProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: /重试/ }));
+      expect(best).toHaveBeenCalledTimes(1);
+      expect(current).toHaveBeenCalledTimes(bothFailed ? 1 : 0);
+    },
+  );
 });

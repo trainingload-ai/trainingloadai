@@ -1,0 +1,49 @@
+.glass {
+  container-type: inline-size;
+}
+
+/* Keep the original title inside the inert subtree, above the z-50 shield.
+   Leave room for the card inset and half of the centered drag handle. */
+.glass [data-home-widget-title] {
+  position: relative;
+  z-index: 51;
+  min-inline-size: 0;
+  max-inline-size: calc(50cqi - 2.75rem);
+  font-weight: 600;
+}
+
+/* Two short lines fit the chart header without moving the plot. */
+.glass button[data-home-widget-title] > span,
+.glass [data-home-widget-title]:not(button) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Only the edit controls are actionable. Keep the original toolbar space. */
+.glass [data-home-widget-title] > svg {
+  display: none;
+}
+
+
+.glass [data-home-widget-title] ~ *,
+.glass [data-home-widget-tools] {
+  visibility: hidden;
+}
+
+/* Even scale: 1 on a tap target traps its title beneath the glass.
+   Inert previews don't need press feedback. */
+.glass [data-home-edit-inert] :is(button, [role="button"]):has([data-home-widget-title]) {
+  scale: none;
+}
+
+/* Keep the lifted card readable while its neighbors slide underneath. */
+[data-widget-lifted] .glass [data-home-edit-shield] {
+  backdrop-filter: none;
+  background: transparent;
+}

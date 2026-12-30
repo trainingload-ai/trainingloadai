@@ -159,10 +159,10 @@ describe("Item 140: target business pages read URL query deep-link parameters", 
       "2026-10-01 – 2026-11-15",
     );
     expect(focusedPmcCard).toHaveClass("ring-2", "ring-inset", "ring-ring");
-    expect(dataMocks.usePMCData).toHaveBeenCalledWith({
-      startDate: "2026-10-01",
-      endDate: "2026-11-15",
-    });
+    expect(dataMocks.usePMCData).toHaveBeenCalledWith(
+      { startDate: "2026-10-01", endDate: "2026-11-15" },
+      { chartRead: true },
+    );
 
     rerender(
       <NextIntlClientProvider locale="en" messages={enMessages}>

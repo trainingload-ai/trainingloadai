@@ -6,10 +6,12 @@ import {
   Remove01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations, useFormatter, useLocale } from "next-intl";
 import { useVdotForecast } from "@/api/vdot-forecast";
+import { vdotForecastWeek } from "@shared/metric-forecast-window";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
+import { comparisonClass } from "@/lib/overview-comparison";
 import { cn } from "@/lib/utils";
 
 export function VdotForecastSummary({
@@ -22,13 +24,13 @@ export function VdotForecastSummary({
   enabled?: boolean;
 }) {
   const t = useTranslations("VdotForecast");
+  const locale = useLocale();
   const format = useFormatter();
   const query = useVdotForecast(enabled);
   const forecast = query.data;
   if (!enabled) return null;
 
-  const final =
-    forecast?.status === "READY" ? forecast.forecasts.at(-1) : undefined;
+  const final = vdotForecastWeek(forecast)?.estimate;
   const current = currentValue.trim() ? Number(currentValue) : NaN;
   const hasCurrent = Number.isFinite(current) && current > 0;
   const difference =
@@ -59,16 +61,16 @@ export function VdotForecastSummary({
       className={cn("flex shrink-0 flex-col gap-1", compact && "items-end")}
       data-testid={compact ? "vdot-forecast-compact" : undefined}
     >
-      <span className="text-xs text-muted-foreground">{t("inFourWeeks")}</span>
+      <span className="text-xs text-muted-foreground">{t("inSevenDays")}</span>
       <span
         className={cn(
           "inline-flex items-center gap-1 font-semibold leading-none tabular-nums",
           compact ? "text-xl" : "text-3xl",
-          direction === "higher"
-            ? "text-success"
-            : direction === "lower"
-              ? "text-destructive"
-              : "text-muted-foreground",
+          comparisonClass(
+            locale,
+            difference,
+            direction === "higher" ? "text-success" : "text-destructive",
+          ),
         )}
         aria-label={`${t("expected", { value: number(final.point) })}${direction ? `, ${t(direction)}` : ""}`}
       >

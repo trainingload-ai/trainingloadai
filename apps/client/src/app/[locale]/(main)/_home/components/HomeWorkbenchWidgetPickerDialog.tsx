@@ -1,5 +1,6 @@
 "use client";
 
+import { widgetPickerSignature } from "@/hooks/home-widget-move";
 import { useMemo, useRef, useState } from "react";
 import { Add01Icon, Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
@@ -84,13 +85,7 @@ export type WidgetPickerItemState =
   | "in_other_section"
   | "none";
 
-export function widgetPickerSignature(widget: {
-  type: string;
-  metricKey?: string;
-  sportType?: string;
-}): string {
-  return `${widget.type}:${widget.metricKey ?? ""}:${widget.sportType ?? "all"}`;
-}
+export { widgetPickerSignature };
 
 export function resolveWidgetPickerItemState(
   signature: string,

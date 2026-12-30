@@ -1,5 +1,13 @@
 "use client";
 
+import { chartReadDenied } from "@/api/chart-read";
+import { buildHomeHealthOverviewCards as buildHealthOverviewCards } from "@shared/health-overview";
+import { DeferredMount } from "@/components/deferred-mount";
+import { HomeHealthTrend } from "./HomeHealthTrend";
+import { chartScope, ChartDraftContext } from "@/hooks/home-chart-preferences";
+import editStyles from "./HomeEditGlass.module.css";
+import { HomeChartScope } from "./HomeChartControls";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
@@ -12,16 +20,8 @@ import {
   type HomeWorkbenchSection,
 } from "@shared/home-workbench";
 import { useHealthOverview } from "@/api/health-data";
-import {
-  HealthMetricCard,
-  HealthMetricCardEmpty,
-  HealthMetricCardLoading,
-  useHealthOverviewCopy,
-} from "@/components/health/HealthOverviewSection";
-import {
-  buildHealthOverviewCards,
-  type HealthCardKey,
-} from "@/components/health/health-overview-model";
+import { useHealthOverviewCopy } from "@/components/health/HealthOverviewSection";
+import { type HealthCardKey } from "@/components/health/health-overview-model";
 import { cn } from "@/lib/utils";
 import { StrengthSummaryWidget } from "./StrengthSummaryWidget";
 import { SportZonesWidget } from "./SportZonesWidget";
@@ -43,19 +43,12 @@ import {
 } from "@/components/charts/ChartSkeleton";
 import type { MetricKey } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/metric-history-chart-types";
 
-const HomeWorkbenchEditableSections = dynamic(
-  () =>
-    import("./HomeWorkbenchEditableSections").then(
-      (module) => module.HomeWorkbenchEditableSections,
-    ),
-  { ssr: false },
-);
+import { useEditorModule } from "./useEditorModule";
+
+const loadEditor = () => import("./HomeWorkbenchEditableSections");
 
 const SummaryMetricChart = dynamic(
-  () =>
-    import(
-      "@/app/[locale]/(main)/dashboard/components/Overview/OverviewMetricCharts"
-    ).then((m) => m.SummaryMetricChart),
+  () => import("./HomeActivityTrend").then((m) => m.HomeActivityTrend),
   {
     ssr: false,
     loading: () => <ChartCardSkeleton variant="bar" />,
@@ -63,8 +56,7 @@ const SummaryMetricChart = dynamic(
 );
 
 const DeepAnalyticsWidget = dynamic(
-  () =>
-    import("./DeepAnalyticsWidget").then((m) => m.DeepAnalyticsWidget),
+  () => import("./DeepAnalyticsWidget").then((m) => m.DeepAnalyticsWidget),
   {
     ssr: false,
     loading: () => <ChartCardSkeleton variant="area" />,
@@ -73,9 +65,9 @@ const DeepAnalyticsWidget = dynamic(
 
 const MetricHistoryChartByKey = dynamic(
   () =>
-    import(
-      "@/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryChart"
-    ).then((m) => m.MetricHistoryChartByKey),
+    import("@/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryChart").then(
+      (m) => m.MetricHistoryChartByKey,
+    ),
   {
     ssr: false,
     loading: () => <ChartCardSkeleton variant="area" />,
@@ -89,6 +81,8 @@ const FitnessStateMiniCards = dynamic(
     loading: () => <MetricMiniCardSkeleton />,
   },
 );
+
+import { WEEKLY_ACTIVITY_METRICS } from "./home-chart-options";
 
 const FITNESS_TO_HISTORY_KEY: Partial<Record<string, MetricKey>> = {
   vo2Max: "vo2Max",
@@ -122,11 +116,6 @@ const THRESHOLD_TO_HISTORY_KEY: Partial<Record<string, MetricKey>> = {
   maxHeartRate: "maxHr",
   weight: "weight",
 };
-
-const BELOW_FOLD_CONTENT_VISIBILITY_STYLE = {
-  contentVisibility: "auto",
-  containIntrinsicSize: "auto none auto 420px",
-} as React.CSSProperties;
 
 export function resolveLeftWidgetRenderSpan({
   span,
@@ -164,16 +153,25 @@ export function sectionSpanClass(span: HomeSectionSpan): string {
 export function HomeEditModeContentGuard({
   isEditing,
   draggable = false,
+  frost = draggable,
   children,
   className,
 }: {
   isEditing: boolean;
   draggable?: boolean;
+  frost?: boolean;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
-    <div className={cn("relative h-full min-w-0", className)}>
+    <div
+      className={cn(
+        "relative h-full min-w-0",
+        isEditing && "isolate",
+        isEditing && frost && editStyles.glass,
+        className,
+      )}
+    >
       <div
         data-home-edit-inert={isEditing ? "true" : undefined}
         inert={isEditing || undefined}
@@ -187,7 +185,8 @@ export function HomeEditModeContentGuard({
         }
         className={cn(
           "h-full min-w-0",
-          isEditing && "pointer-events-none select-none opacity-85",
+          isEditing && "pointer-events-none select-none",
+          isEditing && !frost && "opacity-85",
         )}
       >
         {children}
@@ -198,9 +197,8 @@ export function HomeEditModeContentGuard({
           data-home-edit-shield="true"
           className={cn(
             "absolute inset-0 z-10 rounded-card",
-            draggable
-              ? "cursor-grab active:cursor-grabbing"
-              : "cursor-default",
+            frost && "z-50 bg-black/[0.12] backdrop-blur-[1px] dark:bg-black/25",
+            draggable ? "cursor-grab active:cursor-grabbing" : "cursor-default",
           )}
           onClick={(e) => {
             e.preventDefault();
@@ -212,13 +210,31 @@ export function HomeEditModeContentGuard({
   );
 }
 
+// Each placeholder must participate in layout. Skipping a whole section
+// (or its descendants) shifts the scroll target in WebKit during fast jumps.
+function DeferredChartSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      data-deferred-chart=""
+      className="flex h-[288px] flex-col gap-4 rounded-card bg-card p-3 shadow-card"
+    >
+      <div aria-hidden="true" className="flex h-7 items-center justify-between">
+        <span className="h-4 w-24 rounded-full bg-foreground/[0.09]" />
+        <span className="h-full w-28 rounded-control bg-muted" />
+      </div>
+      <div aria-hidden="true" className="flex-1 rounded-control bg-muted/40" />
+    </div>
+  );
+}
+
 function StaticWorkbenchSection({
   section,
   displayTitle,
   column,
   singleColumn,
   deferWidgets,
-  applyContentVisibility,
+  eager,
   onBecomeVisible,
   renderWidget,
 }: {
@@ -227,7 +243,7 @@ function StaticWorkbenchSection({
   column: HomeWorkbenchColumn;
   singleColumn: boolean;
   deferWidgets: boolean;
-  applyContentVisibility: boolean;
+  eager: boolean;
   onBecomeVisible?: () => void;
   renderWidget: (
     widget: HomeWidgetItem,
@@ -273,10 +289,6 @@ function StaticWorkbenchSection({
   return (
     <section
       ref={sectionRef}
-      style={
-        applyContentVisibility ? BELOW_FOLD_CONTENT_VISIBILITY_STYLE : undefined
-      }
-      data-below-fold-section={applyContentVisibility ? "true" : undefined}
       className={cn(
         "group/section relative flex min-w-0 flex-col gap-3 overflow-visible",
         column === "left" && !singleColumn && sectionSpanClass(sectionSpan),
@@ -300,7 +312,7 @@ function StaticWorkbenchSection({
               : "flex flex-col gap-3",
           )}
         >
-          {section.widgets.map((widget) => {
+          {section.widgets.map((widget, index) => {
             const normalizedSpan = resolveLeftWidgetRenderSpan({
               span: widget.span,
               sectionSpan,
@@ -312,23 +324,29 @@ function StaticWorkbenchSection({
                 key={widget.id}
                 className={cn(
                   "group/widget relative h-full min-w-0 overflow-visible",
+                  // Bound the flex item itself until the actual card takes over.
+                  "[&:has([data-deferred-chart])]:min-h-[288px]",
                   column === "left" &&
                     !singleColumn &&
                     widgetSpanClass(normalizedSpan, sectionSpan),
                 )}
               >
-                {visible ? (
-                  renderWidget(
-                    widget,
-                    column === "right" ? 1 : normalizedSpan,
+                {!visible ? (
+                  column === "right" ? (
+                    <MetricMiniCardSkeleton />
+                  ) : (
+                    <DeferredChartSkeleton />
                   )
-                ) : column === "right" ? (
-                  <MetricMiniCardSkeleton />
+                ) : !eager && column === "left" && index >= 2 ? (
+                  <DeferredMount
+                    className="h-full"
+                    rootMargin="240px 0px"
+                    fallback={<DeferredChartSkeleton />}
+                  >
+                    {renderWidget(widget, normalizedSpan)}
+                  </DeferredMount>
                 ) : (
-                  <ChartCardSkeleton
-                    variant="area"
-                    heightClassName="h-[220px]"
-                  />
+                  renderWidget(widget, column === "right" ? 1 : normalizedSpan)
                 )}
               </div>
             );
@@ -366,6 +384,7 @@ export function HomeWorkbenchSections({
   onDismissMetricDeepLink?: () => void;
 }) {
   const effectiveEditing = workbench.isEditing && !disableInlineEditing;
+  const editor = useEditorModule(effectiveEditing, loadEditor);
   const focusedDeepLinkRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!metricDeepLink || !deepLinkTargetWidgetId) return;
@@ -378,7 +397,6 @@ export function HomeWorkbenchSections({
   const zh = locale.startsWith("zh");
   const tSections = useTranslations("V2HomePage.workbenchSections");
   const tWidgets = useTranslations("V2HomePage.workbenchWidgets");
-  const tError = useTranslations("ErrorBoundary");
   const resolveDisplayTitle = (section: HomeWorkbenchSection) =>
     resolveHomeSectionDisplayTitle(section, tSections);
 
@@ -389,10 +407,7 @@ export function HomeWorkbenchSections({
     [sections],
   );
   const hasAboveFoldHealthWidget = useMemo(
-    () =>
-      Boolean(
-        sections[0]?.widgets.some((w) => w.type === "health_metric"),
-      ),
+    () => Boolean(sections[0]?.widgets.some((w) => w.type === "health_metric")),
     [sections],
   );
   const [healthSectionVisible, setHealthSectionVisible] = useState(false);
@@ -404,9 +419,9 @@ export function HomeWorkbenchSections({
     (effectiveEditing || hasAboveFoldHealthWidget || healthSectionVisible);
   const healthQuery = useHealthOverview(35, undefined, shouldFetchHealth);
   const healthCardsByKey = useMemo(() => {
-    const cards = buildHealthOverviewCards(healthQuery.data?.days ?? []);
+    const cards = buildHealthOverviewCards(chartReadDenied(healthQuery.error) ? [] : healthQuery.data?.days ?? []);
     return new Map(cards.map((card) => [card.key, card]));
-  }, [healthQuery.data?.days]);
+  }, [healthQuery.data?.days, healthQuery.error]);
 
   const fallbackSportType: "RUN" | "CYCLING" | "SWIM" =
     workbench.config.presetId === "cycling"
@@ -418,7 +433,14 @@ export function HomeWorkbenchSections({
   const titleForWidget = (widget: HomeWidgetItem) =>
     resolveHomeWidgetTitle(widget, tWidgets, zh);
 
-  const renderWidget = (
+  const renderWidget = (widget: HomeWidgetItem, span?: HomeWidgetSpan) => (
+    <HomeChartScope.Provider value={chartScope(workbench.config.presetId, widget)}>
+      <ChartDraftContext.Provider value={effectiveEditing ? workbench.chartDraft : undefined}>
+        {renderContent(widget, span)}
+      </ChartDraftContext.Provider>
+    </HomeChartScope.Provider>
+  );
+  const renderContent = (
     widget: HomeWidgetItem,
     resolvedSpan?: HomeWidgetSpan,
   ) => {
@@ -457,6 +479,7 @@ export function HomeWorkbenchSections({
               historyKey === "weekHeartRate";
             return (
               <MetricHistoryChartByKey
+                overview
                 metricKey={historyKey}
                 title={widgetTitle}
                 sportTypeOverride={effectiveSport}
@@ -469,6 +492,21 @@ export function HomeWorkbenchSections({
               />
             );
           }
+        }
+        const weeklyMetric = WEEKLY_ACTIVITY_METRICS[widget.metricKey];
+        if (column === "right" && weeklyMetric) {
+          return (
+            <RightColumnStatWidget
+              weekly
+              widget={{
+                ...widget,
+                type: "activity_chart",
+                metricKey: weeklyMetric,
+              }}
+              title={widgetTitle}
+              fallbackSportType={fallbackSportType}
+            />
+          );
         }
         return (
           <FitnessStateMiniCards
@@ -488,6 +526,7 @@ export function HomeWorkbenchSections({
           if (historyKey) {
             return (
               <MetricHistoryChartByKey
+                overview
                 metricKey={historyKey}
                 title={widgetTitle}
                 sportTypeOverride={widget.sportType}
@@ -511,11 +550,11 @@ export function HomeWorkbenchSections({
         // HOME-10: Match deep link uniquely by resolved target widget ID (metric + sport).
         const isDeepLinkMatch = Boolean(
           metricDeepLink &&
-            (deepLinkTargetWidgetId
-              ? deepLinkTargetWidgetId === widget.id
-              : metricDeepLink.widgetKey === widget.metricKey &&
-                (!metricDeepLink.sport ||
-                  widget.sportType === metricDeepLink.sport)),
+          (deepLinkTargetWidgetId
+            ? deepLinkTargetWidgetId === widget.id
+            : metricDeepLink.widgetKey === widget.metricKey &&
+              (!metricDeepLink.sport ||
+                widget.sportType === metricDeepLink.sport)),
         );
         const node = (
           <DeepAnalyticsWidget
@@ -554,9 +593,7 @@ export function HomeWorkbenchSections({
         );
       case "strength_summary":
         if (column === "right") {
-          return (
-            <RightColumnStatWidget widget={widget} title={widgetTitle} />
-          );
+          return <RightColumnStatWidget widget={widget} title={widgetTitle} />;
         }
         return <StrengthSummaryWidget metricKey={widget.metricKey} />;
       case "activity_chart":
@@ -587,13 +624,13 @@ export function HomeWorkbenchSections({
             sportTypeOverride={widget.sportType}
             fallbackSportType={fallbackSportType}
             appearance="soft"
-            height="h-[220px]"
           />
         );
       case "health_metric": {
         const key = widget.metricKey as HealthCardKey | undefined;
         if (!key) return null;
-        const isHealthError = healthQuery.isError && !healthQuery.data;
+        const isHealthError = chartReadDenied(healthQuery.error) ||
+          ((healthQuery.isError || healthQuery.isPaused) && !healthQuery.data);
         if (column === "right") {
           return (
             <RightColumnStatWidget
@@ -603,51 +640,28 @@ export function HomeWorkbenchSections({
               healthReferenceDate={healthQuery.data?.endDate}
               healthLoading={healthQuery.isLoading && !healthQuery.data}
               healthError={isHealthError}
-              onRetryHealth={() => void healthQuery.refetch()}
+              healthOffline={healthQuery.isPaused}
+              healthRetrying={healthQuery.isFetching}
+              onRetryHealth={() => void healthQuery.refetch({ cancelRefetch: false })}
             />
-          );
-        }
-        if (healthQuery.isLoading && !healthQuery.data) {
-          return (
-            <HealthMetricCardLoading
-              metricKey={key}
-              copy={healthCopy}
-              height="h-[220px]"
-              appearance="soft"
-            />
-          );
-        }
-        // HOME-17: Distinguish overview load failure from empty observations.
-        if (isHealthError) {
-          return (
-            <div
-              role="alert"
-              className="flex h-[220px] flex-col items-center justify-center gap-2 rounded-card bg-surface px-4 text-center text-sm text-muted-foreground"
-            >
-              <span>{tError("loadFailed")}</span>
-              <button
-                type="button"
-                onClick={() => void healthQuery.refetch()}
-                className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
-              >
-                {tError("retry")}
-              </button>
-            </div>
           );
         }
         const card = healthCardsByKey.get(key);
-        if (!card) {
+        if (!card || isHealthError) {
           return (
-            <HealthMetricCardEmpty
+            <HomeHealthTrend
               metricKey={key}
               copy={healthCopy}
-              height="h-[220px]"
               appearance="soft"
+              loading={healthQuery.isLoading && !healthQuery.data && !isHealthError}
+              offline={healthQuery.isPaused}
+              retrying={isHealthError && healthQuery.isFetching}
+              onRetry={isHealthError ? () => void healthQuery.refetch({ cancelRefetch: false }) : undefined}
             />
           );
         }
         return (
-          <HealthMetricCard
+          <HomeHealthTrend
             card={card}
             span={normalizeHomeWidgetSpan(widget.span)}
             referenceDate={healthQuery.data?.endDate}
@@ -664,15 +678,21 @@ export function HomeWorkbenchSections({
   };
 
   return (
-    <div className="@container/home-col flex min-w-0 flex-col gap-3">
-      {effectiveEditing ? (
-        <HomeWorkbenchEditableSections
+    <div
+      data-overview-column={column}
+      inert={(effectiveEditing && !editor) || undefined}
+      aria-busy={(effectiveEditing && !editor) || undefined}
+      className="@container/home-col flex min-w-0 flex-col gap-3"
+    >
+      {effectiveEditing && editor ? (
+        <editor.HomeWorkbenchEditableSections
           column={column}
           sections={sections}
           singleColumn={singleColumn}
           zh={zh}
           workbench={workbench}
           resolveDisplayTitle={resolveDisplayTitle}
+          widgetTitle={titleForWidget}
           renderWidget={renderWidget}
         />
       ) : (
@@ -686,21 +706,17 @@ export function HomeWorkbenchSections({
           {sections.map((section, sectionIndex) => {
             const hasDeepLinkTarget = Boolean(
               metricDeepLink &&
-                section.widgets.some(
-                  (widget) =>
-                    deepLinkTargetWidgetId
-                      ? widget.id === deepLinkTargetWidgetId
-                      : widget.type === "deep_analytics" &&
-                        widget.metricKey === metricDeepLink.widgetKey,
-                ),
+              section.widgets.some((widget) =>
+                deepLinkTargetWidgetId
+                  ? widget.id === deepLinkTargetWidgetId
+                  : widget.type === "deep_analytics" &&
+                    widget.metricKey === metricDeepLink.widgetKey,
+              ),
             );
             const hasHealthWidgets = section.widgets.some(
               (widget) => widget.type === "health_metric",
             );
             const isBelowFold = sectionIndex >= 1 && !hasDeepLinkTarget;
-            const applyContentVisibility =
-              !hasDeepLinkTarget &&
-              (sectionIndex >= 2 || (hasHealthWidgets && sectionIndex >= 1));
 
             return (
               <StaticWorkbenchSection
@@ -710,7 +726,7 @@ export function HomeWorkbenchSections({
                 column={column}
                 singleColumn={singleColumn}
                 deferWidgets={isBelowFold}
-                applyContentVisibility={applyContentVisibility}
+                eager={hasDeepLinkTarget}
                 onBecomeVisible={
                   hasHealthWidgets ? markHealthSectionVisible : undefined
                 }

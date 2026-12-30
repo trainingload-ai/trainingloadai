@@ -1,3 +1,4 @@
+import { fetchChartData } from "./chart-read";
 import { apiFetch } from "@/lib/api";
 import type {
   WorkoutDefinitionInput,
@@ -570,6 +571,15 @@ export async function getPlanDetail(
     method: "GET",
   })) as PlanResult | undefined;
   return data?.plan;
+}
+
+export async function getActivePlanRange(from: string, through: string, signal?: AbortSignal) {
+  const search = new URLSearchParams({ from, through });
+  const response = await fetchChartData<{ plan: TrainingPlanDetail | null }>(
+    "/plans/active?" + search, { signal },
+  );
+  if (response?.plan === undefined) throw new Error("Missing active plan response");
+  return response.plan;
 }
 
 export async function getActivePlan(): Promise<ActivePlanResponse> {

@@ -159,6 +159,7 @@ export function PureCurveProfileChart({
   heightPx,
   annotations,
   autoAnnotate = false,
+  inlineRightAxis = false,
   powerProfileCopy,
   highlightedKey = null,
   onHoverKeyChange,
@@ -169,6 +170,7 @@ export function PureCurveProfileChart({
   heightPx?: number;
   annotations?: readonly CurveInlineAnnotation[];
   autoAnnotate?: boolean;
+  inlineRightAxis?:boolean;
   powerProfileCopy?: PowerProfileCopy;
   highlightedKey?: string | null;
   onHoverKeyChange?: (key: string | null) => void;
@@ -350,15 +352,6 @@ export function PureCurveProfileChart({
     );
   }
 
-  const margin = {
-    top: hasAnnotations ? 28 : 14,
-    right: hasAnnotations ? 16 : 12,
-    bottom: 22,
-    left: hasAnnotations ? 12 : 10,
-  };
-  const plotW = Math.max(1, size.width - margin.left - margin.right);
-  const plotH = Math.max(1, resolvedHeight - margin.top - margin.bottom);
-
   const allVals = chartData.flatMap((d) => [
     ...(d.value != null && Number.isFinite(d.value) ? [d.value] : []),
     ...(d.comparisonValue != null && Number.isFinite(d.comparisonValue)
@@ -375,6 +368,20 @@ export function PureCurveProfileChart({
     isCompact ? 3 : 4,
   );
   const ySpan = Math.max(1e-6, yMax - yMin);
+
+  const formatTick = (tick: number) =>
+    body.valueFormat === "pace_sec" ? formatPaceSec(tick) : String(Math.round(tick));
+  // A 10px tabular digit is at most 0.7em. Keep the last point clear of the
+  // longest formatted label while extending the grid to the card edge.
+  const labelClearance = Math.max(12, ...yTicks.map(t => formatTick(t).length * 7)) + 6;
+  const margin = {
+    top: hasAnnotations ? 28 : 14,
+    right: inlineRightAxis ? labelClearance : hasAnnotations ? 16 : 12,
+    bottom: 22,
+    left: inlineRightAxis ? 16 : hasAnnotations ? 12 : 10,
+  };
+  const plotW = Math.max(1, size.width - margin.left - margin.right);
+  const plotH = Math.max(1, resolvedHeight - margin.top - margin.bottom);
 
   const xPos = (idx: number) =>
     chartData.length <= 1
@@ -536,24 +543,22 @@ export function PureCurveProfileChart({
             <g key={tick}>
               <line
                 x1={margin.left}
-                x2={margin.left + plotW}
+                x2={inlineRightAxis ? size.width - 2 : margin.left + plotW}
                 y1={y}
                 y2={y}
                 stroke="currentColor"
                 strokeOpacity={0.05}
               />
-              {!collidesWithLeftAnnotation ? (
+              {inlineRightAxis || !collidesWithLeftAnnotation ? (
                 <text
-                  x={margin.left + 4}
-                  y={y - 4}
-                  textAnchor="start"
+                  x={inlineRightAxis ? size.width - 3 : margin.left + 4}
+                  y={inlineRightAxis ? y + 3 : y - 4}
+                  textAnchor={inlineRightAxis ? "end" : "start"}
                   fontSize={10}
                   fill="currentColor"
-                  fillOpacity={0.45}
+                  fillOpacity={inlineRightAxis ? 0.75 : 0.45}
                 >
-                  {body.valueFormat === "pace_sec"
-                    ? formatPaceSec(tick)
-                    : String(Math.round(tick))}
+                  {formatTick(tick)}
                 </text>
               ) : null}
             </g>

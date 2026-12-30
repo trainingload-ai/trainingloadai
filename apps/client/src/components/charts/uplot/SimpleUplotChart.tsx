@@ -6,6 +6,7 @@ import UplotReact from "uplot-react";
 import "uplot/dist/uPlot.min.css";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { cn } from "@/lib/utils";
+import { insetPlotRange } from "./plot-labels";
 import { DEFAULT_AXIS_FONT } from "./uPlotConfig";
 
 export interface SimpleUplotSeries {
@@ -402,26 +403,14 @@ export function SimpleUplotChart({
                 const ptOpacity =
                   spec.barOpacities?.[i] ?? spec.fillOpacity ?? 0.85;
 
-                if (
-                  spec.gradientBottomOpacity != null &&
-                  !spec.barColors?.[i]
-                ) {
-                  const grad = ctx.createLinearGradient(
-                    0,
-                    barTop,
-                    0,
-                    barTop + barH,
-                  );
-                  grad.addColorStop(0, ptColor);
-                  grad.addColorStop(1, ptColor);
-                  ctx.fillStyle = grad;
-                  ctx.globalAlpha = ptOpacity;
-                  // Draw two-pass subtle vertical fade using globalAlpha gradient mask
+                const isNegative = v < zeroVal;
+                if (spec.gradientBottomOpacity != null) {
+                  // Fade towards the baseline for both signs, including per-point colors.
                   const fadeGrad = ctx.createLinearGradient(
                     0,
-                    barTop,
+                    isNegative ? barTop + barH : barTop,
                     0,
-                    barTop + barH,
+                    isNegative ? barTop : barTop + barH,
                   );
                   fadeGrad.addColorStop(
                     0,
@@ -438,7 +427,6 @@ export function SimpleUplotChart({
                   ctx.fillStyle = ptColor;
                 }
 
-                const isNegative = v < zeroVal;
                 drawRoundedRectPath(
                   ctx,
                   barX,
@@ -559,8 +547,12 @@ export function SimpleUplotChart({
               ctx.font = `${Math.round(10 * pxRatio)}px system-ui, -apple-system, sans-serif`;
               ctx.textAlign = "left";
               const seen = new Set<string>();
-
-              for (const tickVal of ticks) {
+              const labelCenters: number[] = [];
+              // In short panels, reserve room for the zero baseline first.
+              const orderedTicks = ticks.includes(0)
+                ? [0, ...ticks.filter((tick) => tick !== 0)]
+                : ticks;
+              for (const tickVal of orderedTicks) {
                 const py = u.valToPos(tickVal, "y", true);
                 if (py < top - 2 || py > top + height + 2) continue;
                 const text = yAxis?.formatTick
@@ -569,11 +561,13 @@ export function SimpleUplotChart({
                     ? String(tickVal)
                     : tickVal.toFixed(1);
                 if (!text || seen.has(text)) continue;
-                seen.add(text);
                 const nearTop = py - top < 14 * pxRatio;
-                ctx.textBaseline = nearTop ? "top" : "bottom";
-                const textY = nearTop ? py + 3 * pxRatio : py - 3 * pxRatio;
-                ctx.fillText(text, left + 4 * pxRatio, textY);
+                const center = py + (nearTop ? 8 : -8) * pxRatio;
+                if (labelCenters.some((y) => Math.abs(y - center) < 12 * pxRatio)) continue;
+                seen.add(text);
+                labelCenters.push(center);
+                ctx.textBaseline = "middle";
+                ctx.fillText(text, left + 4 * pxRatio, center);
               }
               ctx.restore();
             },
@@ -656,10 +650,15 @@ export function SimpleUplotChart({
               xValues.length >= 2
                 ? Math.max(1e-6, Math.abs(xValues[1] - xValues[0]))
                 : 1;
-            return [min - step * 0.5, max + step * 0.5];
+            min -= step * 0.5;
+            max += step * 0.5;
+          } else if (min === max) {
+            return [min - 0.5, max + 0.5];
           }
-          if (min === max) return [min - 0.5, max + 0.5];
-          return [min, max];
+          // Both PMC panels must use the same time scale for synced tooltips.
+          return ySide === "inner"
+            ? insetPlotRange([min, max], size.width - resolvedPadding[1] - resolvedPadding[3] - 6, 30, "left")
+            : [min, max];
         },
       },
       y: {

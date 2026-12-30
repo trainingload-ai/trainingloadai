@@ -1,4 +1,5 @@
-import { vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 const trackProductFunnelEvent = vi.hoisted(() => vi.fn());
 
 vi.mock("@deployment/managed-ui", () => ({ trackProductFunnelEvent }));

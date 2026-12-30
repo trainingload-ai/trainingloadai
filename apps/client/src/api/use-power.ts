@@ -1,4 +1,6 @@
+import type { ZoneIntensity } from "@shared/zone-intensity";
 import { Time } from "@/components/DateSelector/types";
+import { fetchChartRows } from "./chart-read";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { timeToRange } from "@/lib/timeRange";
@@ -151,7 +153,8 @@ export function usePowerDurationCurve(
 ) {
   return useQuery<PowerDurationCurveByRange[]>({
     queryKey: queryKeys.power.durationCurve(timeRanges, sportType),
-    queryFn: () => getPowerDurationCurveByTimeRanges(timeRanges!, sportType),
+    queryFn: ({ signal }) =>
+      getPowerDurationCurveByTimeRanges(timeRanges!, sportType, signal),
     enabled: !!timeRanges && timeRanges.length > 0,
     staleTime: POWER_ANALYTICS_STALE_TIME_MS,
     gcTime: POWER_ANALYTICS_GC_TIME_MS,
@@ -247,6 +250,7 @@ async function getPowerMmpHistory(params: {
   sportType: SportType;
   bucket: PowerMmpBucket;
   duration: PowerMmpDuration;
+  signal: AbortSignal;
 }): Promise<PowerMmpHistoryPoint[]> {
   const { time, sportType, bucket, duration } = params;
   const range = timeToRange(time);
@@ -262,8 +266,9 @@ async function getPowerMmpHistory(params: {
   if (sportType && sportType !== "all") search.set("sportType", sportType);
 
   return (
-    (await apiFetch<PowerMmpHistoryPoint[]>(
+    (await fetchChartRows<PowerMmpHistoryPoint[]>(
       `/activities/power/mmp-history?${search.toString()}`,
+      { signal: params.signal },
     )) || []
   );
 }
@@ -276,8 +281,9 @@ export function usePowerMmpHistory(
 ) {
   return useQuery({
     queryKey: queryKeys.power.mmpHistory(time, sportType, bucket, duration),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       getPowerMmpHistory({
+        signal,
         time: time!,
         sportType,
         bucket,
@@ -291,6 +297,7 @@ export function usePowerMmpHistory(
 }
 
 export interface PowerZonesDistributionByRange {
+  intensity?: ZoneIntensity;
   timeRange: { start?: string; end?: string };
   zones: PowerZoneValue[];
   benchmark?: unknown;
@@ -299,6 +306,7 @@ export interface PowerZonesDistributionByRange {
 async function getPowerZonesDistributionByTimeRanges(
   timeRanges: Time[],
   sportType: SportType,
+  signal?: AbortSignal,
 ): Promise<PowerZonesDistributionByRange[]> {
   const ranges = timeRanges
     .map((time) => timeToRange(time))
@@ -311,7 +319,8 @@ async function getPowerZonesDistributionByTimeRanges(
 
   if (sportType !== "all") payload.sportType = sportType;
 
-  const data = await apiFetch("/activities/power/zones", {
+  const data = await fetchChartRows("/activities/power/zones", {
+    signal,
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -328,8 +337,8 @@ export function usePowerZonesDistribution(
 ) {
   return useQuery<PowerZonesDistributionByRange[]>({
     queryKey: queryKeys.power.zonesDistribution(timeRanges, sportType),
-    queryFn: () =>
-      getPowerZonesDistributionByTimeRanges(timeRanges!, sportType),
+    queryFn: ({ signal }) =>
+      getPowerZonesDistributionByTimeRanges(timeRanges!, sportType, signal),
     enabled: !!timeRanges && timeRanges.length > 0,
     staleTime: POWER_ANALYTICS_STALE_TIME_MS,
     gcTime: POWER_ANALYTICS_GC_TIME_MS,
@@ -383,6 +392,7 @@ export function usePowerDurationCurvePoints(
 async function getPowerDurationCurveByTimeRanges(
   timeRanges: Time[],
   sportType: "all" | SportType,
+  signal?: AbortSignal,
 ): Promise<PowerDurationCurveByRange[]> {
   const ranges = timeRanges.map((time) => {
     const range = timeToRange(time);
@@ -392,7 +402,8 @@ async function getPowerDurationCurveByTimeRanges(
     };
   });
 
-  const data = await apiFetch("/activities/power/duration-curve", {
+  const data = await fetchChartRows("/activities/power/duration-curve", {
+    signal,
     method: "POST",
     headers: {
       "Content-Type": "application/json",

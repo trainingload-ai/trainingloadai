@@ -1476,8 +1476,15 @@ export class ChartsService {
   async getStrengthSummary(
     userId: string,
     days: 7 | 14 | 30 = 7,
-    opts?: { timezone?: string; endDate?: string },
+    opts?: { timezone?: string; endDate?: string; earlierDays?: number },
   ) {
+    // Calendar charts can request up to 12 additional 30-day blocks. Keep
+    // the comparison total scoped to the immediately preceding period.
+    const requested = opts?.earlierDays ?? days;
+    const earlierDays =
+      Number.isInteger(requested) && requested >= days && requested <= 360
+        ? requested
+        : days;
     const useLocalCalendar = Boolean(opts?.timezone || opts?.endDate);
     const tz = opts?.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
     const now = new Date();
@@ -1493,7 +1500,7 @@ export class ChartsService {
         ? parseCalendarDate(opts.endDate)
         : calendarDateInTimezone(now, tz);
       currentStartKey = addCalendarDays(currentEndKey, -(days - 1));
-      const previousStartKey = addCalendarDays(currentStartKey, -days);
+      const previousStartKey = addCalendarDays(currentStartKey, -earlierDays);
       queryStart = localDayStartUtc(previousStartKey, tz);
       queryEnd = localDayEndExclusiveUtc(currentEndKey, tz);
       exclusiveEnd = true;
@@ -1514,7 +1521,7 @@ export class ChartsService {
       );
       currentStart.setUTCHours(0, 0, 0, 0);
       const previousStart = new Date(
-        currentStart.getTime() - days * 86_400_000,
+        currentStart.getTime() - earlierDays * 86_400_000,
       );
       currentStartKey = currentStart.toISOString().slice(0, 10);
       currentEndKey = currentEnd.toISOString().slice(0, 10);
@@ -1578,8 +1585,9 @@ export class ChartsService {
     });
     const current = emptyBucket();
     const previous = emptyBucket();
+    const comparisonStart = addCalendarDays(currentStartKey, -days);
     const dailyMap = new Map<string, Bucket>();
-    for (let i = 0; i < days; i += 1) {
+    for (let i = -earlierDays; i < days; i += 1) {
       dailyMap.set(addCalendarDays(currentStartKey, i), emptyBucket());
     }
 
@@ -1590,8 +1598,13 @@ export class ChartsService {
         : row.startTime.toISOString().slice(0, 10);
       const inCurrent =
         rowDayKey >= currentStartKey && rowDayKey <= currentEndKey;
-      const target = inCurrent ? current : previous;
-      const dayBucket = inCurrent ? dailyMap.get(rowDayKey) : undefined;
+      const dayBucket = dailyMap.get(rowDayKey);
+      if (!dayBucket) continue;
+      const target = inCurrent
+        ? current
+        : rowDayKey >= comparisonStart
+          ? previous
+          : undefined;
 
       const duration = Math.round(
         Number(row.timerTime ?? row.elapsedTime ?? 0) || 0,
@@ -1629,24 +1642,15 @@ export class ChartsService {
         }
       }
 
-      target.sessions += 1;
-      target.totalSets += setsCount;
-      target.warmupSets += warmupCount;
-      target.workingSets += workingCount;
-      target.failureSets += failureCount;
-      target.totalReps += repsCount;
-      target.totalVolumeKg += volumeKg;
-      target.durationSeconds += duration;
-
-      if (dayBucket) {
-        dayBucket.sessions += 1;
-        dayBucket.totalSets += setsCount;
-        dayBucket.warmupSets += warmupCount;
-        dayBucket.workingSets += workingCount;
-        dayBucket.failureSets += failureCount;
-        dayBucket.totalReps += repsCount;
-        dayBucket.totalVolumeKg += volumeKg;
-        dayBucket.durationSeconds += duration;
+      for (const bucket of target ? [target, dayBucket] : [dayBucket]) {
+        bucket.sessions += 1;
+        bucket.totalSets += setsCount;
+        bucket.warmupSets += warmupCount;
+        bucket.workingSets += workingCount;
+        bucket.failureSets += failureCount;
+        bucket.totalReps += repsCount;
+        bucket.totalVolumeKg += volumeKg;
+        bucket.durationSeconds += duration;
       }
     }
 
@@ -1661,6 +1665,10 @@ export class ChartsService {
       durationSeconds: b.durationSeconds,
     });
 
+    const rowsByDate = [...dailyMap].map(([date, bucket]) => ({
+      date,
+      ...roundBucket(bucket),
+    }));
     return {
       days,
       range: {
@@ -1669,10 +1677,8 @@ export class ChartsService {
       },
       current: roundBucket(current),
       previous: roundBucket(previous),
-      daily: [...dailyMap.entries()].map(([date, bucket]) => ({
-        date,
-        ...roundBucket(bucket),
-      })),
+      daily: rowsByDate.slice(earlierDays),
+      earlierDaily: rowsByDate.slice(0, earlierDays),
     };
   }
 }
