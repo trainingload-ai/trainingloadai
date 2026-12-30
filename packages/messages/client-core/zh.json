@@ -2634,7 +2634,9 @@
   },
   "ActivityMap": {
     "locked": "锁定",
-    "unlocked": "未锁定"
+    "unlocked": "未锁定",
+    "webglUnavailableTitle": "交互式地图不可用",
+    "webglUnavailableDescription": "当前浏览器环境不可用 WebGL2，请启用硬件加速后查看交互式地图。"
   },
   "Overview": {
     "noData": "暂无数据",

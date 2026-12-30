@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import CardLoader from "../ui/CardLoader";
 import type { RouteCoordinate } from "./activity-route-focus";
 import { cn } from "@/lib/utils";
@@ -7,6 +8,7 @@ import {
   type ActivityMapPadding,
   useActivityLayerManager,
 } from "./hooks/userActivityMapLayerManager";
+import { MapWebGLUnavailable } from "./MapWebGLUnavailable";
 
 interface MapBoxMapProps {
   activityLayer?: ActivityLayer;
@@ -24,6 +26,8 @@ interface MapBoxMapProps {
   focusTracks?: RouteCoordinate[][] | null;
   autoFitFocus?: boolean;
   onRouteReady?: () => void;
+  onMapUnavailable?: () => void;
+  fallback?: ReactNode;
 }
 
 const MapBoxMap = ({
@@ -42,9 +46,11 @@ const MapBoxMap = ({
   focusTracks,
   autoFitFocus = true,
   onRouteReady,
+  onMapUnavailable,
+  fallback,
 }: MapBoxMapProps) => {
-  // 地图实例和图层生命周期都由 hook 管理，组件只提供容器和交互遮罩。
-  const { isMapConfigLoading } = useActivityLayerManager({
+  // Map instance and layer lifecycle are owned by the hook; this component renders container and fallbacks.
+  const { isMapConfigLoading, isMapUnavailable } = useActivityLayerManager({
     activityLayer,
     containerId,
     fitBoundsPadding,
@@ -57,7 +63,23 @@ const MapBoxMap = ({
     focusTracks,
     autoFitFocus,
     onRouteReady,
+    onMapUnavailable,
   });
+
+  if (isMapUnavailable) {
+    return (
+      <div
+        data-testid="map-webgl-unavailable"
+        className={cn(
+          "relative aspect-[16/9] min-h-[220px] w-full lg:min-h-[340px]",
+          className,
+        )}
+      >
+        {fallback ?? <MapWebGLUnavailable variant="card" />}
+      </div>
+    );
+  }
+
   return (
     <div
       id={containerId}

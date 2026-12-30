@@ -2404,7 +2404,9 @@
   },
   "ActivityMap": {
     "locked": "잠김",
-    "unlocked": "잠금 해제됨"
+    "unlocked": "잠금 해제됨",
+    "webglUnavailableTitle": "대화형 지도를 사용할 수 없음",
+    "webglUnavailableDescription": "현재 브라우저 세션에서 WebGL2를 사용할 수 없습니다. 대화형 지도를 보려면 하드웨어 가속을 활성화해 주세요."
   },
   "Overview": {
     "noData": "사용 가능한 데이터가 없습니다.",

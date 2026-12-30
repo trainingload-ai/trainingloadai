@@ -26,6 +26,12 @@ import { useTranslations } from "next-intl";
 import { queryKeys } from "@/lib/query-keys";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { routeOnlyStyle } from "@/lib/map/map-provider";
+import {
+  isMapWebGLSupported,
+  markMapWebGLUnavailable,
+} from "@/lib/map/webgl-support";
+import { useRuntimeMapConfiguration } from "@/api/runtime-capabilities";
+import { MapWebGLUnavailable } from "@/components/MapBoxMap/MapWebGLUnavailable";
 
 function clamp01(v: number) {
   if (v < 0) return 0;
@@ -172,6 +178,8 @@ export function ActivitySharePosterModal({
   const t = useTranslations("ActivitySharePoster");
   const tActivityTitle = useTranslations("ActivityTitle");
   const [isGeneratingShare, setIsGeneratingShare] = useState(false);
+  const [isMapUnavailable, setIsMapUnavailable] = useState(false);
+  const { config: mapConfig } = useRuntimeMapConfiguration();
   const { data: activity, isLoading: isLoadingActivity } = useQuery({
     queryKey: queryKeys.activity.detail(activityId ?? ""),
     queryFn: () => fetchActivity(activityId!),
@@ -198,7 +206,7 @@ export function ActivitySharePosterModal({
 
   const generateShareImage = async () => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || isMapUnavailable) return;
 
     setIsGeneratingShare(true);
     try {
@@ -364,6 +372,14 @@ export function ActivitySharePosterModal({
 
   useEffect(() => {
     if (!open) return;
+    if (!isMapWebGLSupported()) {
+      setIsMapUnavailable(true);
+      return;
+    }
+    if (mapConfig && mapengine.canInitializeMapEngine?.(mapConfig) === false) {
+      setIsMapUnavailable(true);
+      return;
+    }
     if (!activityLayer?.maps?.length) return;
     const el = document.getElementById(mapContainerId);
     if (!el) return;
@@ -377,18 +393,35 @@ export function ActivitySharePosterModal({
 
     // Initialize once per container ID and reuse while the same container stays mounted.
     if (!mapRef.current) {
-      mapengine.configureMapEngine();
-      mapRef.current = new mapengine.Map({
-        container: mapContainerId,
-        // Keep dark route-only style inside the share poster modal for readable white overlay metrics.
-        style: routeOnlyStyle("dark"),
-        center: [0, 0],
-        zoom: 2,
-        interactive: false,
-        attributionControl: false,
-        // Preserve the WebGL drawing buffer so canvas export produces a valid image.
-        ...mapengine.getMapCanvasExportOptions(),
-      });
+      let createdMap: mapengine.Map | null = null;
+      try {
+        mapengine.configureMapEngine(mapConfig ?? undefined);
+        createdMap = new mapengine.Map({
+          container: mapContainerId,
+          // Keep dark route-only style inside the share poster modal for readable white overlay metrics.
+          style: routeOnlyStyle("dark"),
+          center: [0, 0],
+          zoom: 2,
+          interactive: false,
+          attributionControl: false,
+          // Preserve the WebGL drawing buffer so canvas export produces a valid image.
+          ...mapengine.getMapCanvasExportOptions(),
+        });
+      } catch {
+        if (createdMap) {
+          try {
+            createdMap.remove();
+          } catch {
+            // Ignore teardown errors from a partially initialized map instance.
+          }
+        }
+        mapRef.current = null;
+        mapContainerIdRef.current = null;
+        markMapWebGLUnavailable();
+        setIsMapUnavailable(true);
+        return;
+      }
+      mapRef.current = createdMap;
       mapContainerIdRef.current = mapContainerId;
     } else {
       mapRef.current.setStyle(routeOnlyStyle("dark"));
@@ -396,6 +429,13 @@ export function ActivitySharePosterModal({
 
     const map = mapRef.current;
     let cancelled = false;
+    const handleContextLost = () => {
+      // Ignore WEBGL_lose_context triggered by map.remove() during teardown.
+      if (cancelled || mapRef.current !== map) return;
+      markMapWebGLUnavailable();
+      setIsMapUnavailable(true);
+    };
+    map.on("webglcontextlost", handleContextLost);
     const onLoad = () => {
       if (cancelled || mapRef.current !== map) return;
       const track = activityLayer.maps[0];
@@ -500,8 +540,9 @@ export function ActivitySharePosterModal({
     return () => {
       cancelled = true;
       map.off("load", onLoad);
+      map.off("webglcontextlost", handleContextLost);
     };
-  }, [open, activityLayer?.maps, mapContainerId, theme, speedSeries?.rows]);
+  }, [open, activityLayer?.maps, mapContainerId, theme, speedSeries?.rows, mapConfig]);
 
   const title = useMemo(() => {
     if (!activity) return t("titleFallback");
@@ -552,7 +593,7 @@ export function ActivitySharePosterModal({
                   onClick={() => {
                     void generateShareImage();
                   }}
-                  disabled={isGeneratingShare}
+                  disabled={isGeneratingShare || isMapUnavailable}
                 >
                   <HugeIcon icon={Share08Icon} className="mr-2 h-4 w-4" />
                   {isGeneratingShare
@@ -570,61 +611,70 @@ export function ActivitySharePosterModal({
               <div className="relative overflow-hidden">
                 {/* 正方形地图容器（受 max-w 约束，避免过大遮挡按钮） */}
                 <div className="relative h-[500px] w-full overflow-hidden rounded-md bg-muted">
-                  <div id={mapContainerId} className="absolute inset-0" />
+                  {isMapUnavailable ? (
+                    <MapWebGLUnavailable
+                      variant="card"
+                      className="h-full w-full rounded-none"
+                    />
+                  ) : (
+                    <>
+                      <div id={mapContainerId} className="absolute inset-0" />
 
-                  {/* 指标悬浮层：无背景、白字半透明 */}
-                  <div className="pointer-events-none absolute inset-x-3 bottom-3">
-                    {/* 指标区域渐变：上透明 → 下黑，增强可读性（只作用于底部指标区域） */}
-                    <div className="absolute inset-x-0 -bottom-4 h-36 bg-linear-to-b from-transparent via-black/35 to-black/80" />
-                    <div className="grid grid-cols-3 gap-x-3 gap-y-1">
-                      <OverlayMetricItem
-                        label={t("metrics.duration")}
-                        value={durationText}
-                      />
-                      <OverlayMetricItem
-                        label={t("metrics.paceOrSpeed")}
-                        value={activity ? formatSpeedOrPace(activity) : "-"}
-                      />
-                      <OverlayMetricItem
-                        label={t("metrics.elevationGain")}
-                        value={
-                          activity?.elevationGain != null
-                            ? String(Math.round(Number(activity.elevationGain)))
-                            : "-"
-                        }
-                        unit="m"
-                      />
-                      <OverlayMetricItem
-                        label={t("metrics.cadence")}
-                        value={
-                          activity?.averageCadence != null
-                            ? String(
-                                Math.round(Number(activity.averageCadence)),
-                              )
-                            : "-"
-                        }
-                        unit="rpm"
-                      />
-                      <OverlayMetricItem
-                        label={t("metrics.heartRate")}
-                        value={
-                          activity?.avgHeartRate != null
-                            ? String(Math.round(Number(activity.avgHeartRate)))
-                            : "-"
-                        }
-                        unit="bpm"
-                      />
-                      <OverlayMetricItem
-                        label={t("metrics.power")}
-                        value={
-                          activity?.avgPower != null
-                            ? String(Math.round(Number(activity.avgPower)))
-                            : "-"
-                        }
-                        unit="W"
-                      />
-                    </div>
-                  </div>
+                      {/* 指标悬浮层：无背景、白字半透明 */}
+                      <div className="pointer-events-none absolute inset-x-3 bottom-3">
+                        {/* 指标区域渐变：上透明 → 下黑，增强可读性（只作用于底部指标区域） */}
+                        <div className="absolute inset-x-0 -bottom-4 h-36 bg-linear-to-b from-transparent via-black/35 to-black/80" />
+                        <div className="grid grid-cols-3 gap-x-3 gap-y-1">
+                          <OverlayMetricItem
+                            label={t("metrics.duration")}
+                            value={durationText}
+                          />
+                          <OverlayMetricItem
+                            label={t("metrics.paceOrSpeed")}
+                            value={activity ? formatSpeedOrPace(activity) : "-"}
+                          />
+                          <OverlayMetricItem
+                            label={t("metrics.elevationGain")}
+                            value={
+                              activity?.elevationGain != null
+                                ? String(Math.round(Number(activity.elevationGain)))
+                                : "-"
+                            }
+                            unit="m"
+                          />
+                          <OverlayMetricItem
+                            label={t("metrics.cadence")}
+                            value={
+                              activity?.averageCadence != null
+                                ? String(
+                                    Math.round(Number(activity.averageCadence)),
+                                  )
+                                : "-"
+                            }
+                            unit="rpm"
+                          />
+                          <OverlayMetricItem
+                            label={t("metrics.heartRate")}
+                            value={
+                              activity?.avgHeartRate != null
+                                ? String(Math.round(Number(activity.avgHeartRate)))
+                                : "-"
+                            }
+                            unit="bpm"
+                          />
+                          <OverlayMetricItem
+                            label={t("metrics.power")}
+                            value={
+                              activity?.avgPower != null
+                                ? String(Math.round(Number(activity.avgPower)))
+                                : "-"
+                            }
+                            unit="W"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
               {isLoadingLayer ? (
@@ -646,7 +696,7 @@ export function ActivitySharePosterModal({
                 onClick={() => {
                   void generateShareImage();
                 }}
-                disabled={isGeneratingShare}
+                disabled={isGeneratingShare || isMapUnavailable}
               >
                 {isGeneratingShare
                   ? t("actions.generating")

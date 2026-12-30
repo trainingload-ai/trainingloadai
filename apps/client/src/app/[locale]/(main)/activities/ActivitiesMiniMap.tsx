@@ -4,6 +4,7 @@ import * as React from "react";
 import { useTheme } from "next-themes";
 import { useActivitiesLayer } from "@/api/useActivitiesLayer";
 import CardLoader from "@/components/ui/CardLoader";
+import { MapWebGLUnavailable } from "@/components/MapBoxMap/MapWebGLUnavailable";
 import { useMapInitialization } from "../map/MapBoxMap/hooks/useMapInitialization";
 
 export function ActivitiesMiniMap() {
@@ -22,13 +23,17 @@ export function ActivitiesMiniMap() {
     [],
   );
 
-  const { isMapConfigLoading } = useMapInitialization({
+  const { isMapConfigLoading, isMapUnavailable } = useMapInitialization({
     theme: resolvedTheme,
     containerId,
     activitiesLayer: layerData,
     mode: "mini",
     miniOptions,
   });
+
+  if (isMapUnavailable) {
+    return <MapWebGLUnavailable variant="mini" />;
+  }
 
   return (
     <div className="relative h-full w-full overflow-hidden rounded-md">

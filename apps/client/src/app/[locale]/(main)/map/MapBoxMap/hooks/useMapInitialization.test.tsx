@@ -25,6 +25,10 @@ const state = vi.hoisted(() => ({
   maps: [] as MapDouble[],
   ready: false,
   canInitialize: true,
+  webglSupported: true,
+  throwOnConstruct: null as Error | null,
+  fireContextLostOnRemove: false,
+  markMapWebGLUnavailable: vi.fn(),
   resizeCallbacks: [] as Array<() => void>,
   config: {
     provider: "mapbox",
@@ -35,6 +39,14 @@ const state = vi.hoisted(() => ({
     publicToken: "pk.test-token",
     tilePolicy: { browserOnly: true, bulkDownloadAllowed: false },
   } as RuntimeMapConfiguration,
+}));
+
+vi.mock("@/lib/map/webgl-support", () => ({
+  isMapWebGLSupported: () => state.webglSupported,
+  markMapWebGLUnavailable: () => {
+    state.webglSupported = false;
+    state.markMapWebGLUnavailable();
+  },
 }));
 
 vi.mock("@/api/runtime-capabilities", () => ({
@@ -66,9 +78,15 @@ vi.mock("@deployment/map-engine", () => {
         throw new Error("Map removed twice");
       }
       this.removed = true;
+      if (state.fireContextLostOnRemove) {
+        this.fire("webglcontextlost");
+      }
     });
 
     constructor() {
+      if (state.throwOnConstruct) {
+        throw state.throwOnConstruct;
+      }
       state.maps.push(this as unknown as MapDouble);
     }
 
@@ -192,6 +210,10 @@ describe("useMapInitialization lifecycle & teardown safety (Item 259)", () => {
     state.maps = [];
     state.ready = false;
     state.canInitialize = true;
+    state.webglSupported = true;
+    state.throwOnConstruct = null;
+    state.fireContextLostOnRemove = false;
+    state.markMapWebGLUnavailable.mockReset();
     state.resizeCallbacks = [];
     state.config = {
       provider: "mapbox",
@@ -326,6 +348,83 @@ describe("useMapInitialization lifecycle & teardown safety (Item 259)", () => {
     );
 
     expect(state.maps).toHaveLength(0);
+    unmount();
+  });
+
+  it("short-circuits without instantiating the map engine when WebGL2 is unavailable", () => {
+    state.webglSupported = false;
+
+    const { result, unmount } = renderHook(() =>
+      useMapInitialization({
+        theme: "light",
+        containerId: "mini-map-container",
+        activitiesLayer: sampleLayer,
+        mode: "mini",
+      }),
+    );
+
+    expect(state.maps).toHaveLength(0);
+    expect(result.current.isMapUnavailable).toBe(true);
+    unmount();
+  });
+
+  it("catches synchronous Map constructor failures, marks WebGL unavailable, and does not throw", () => {
+    state.throwOnConstruct = new Error("Failed to initialize WebGL.");
+
+    const { result, unmount } = renderHook(() =>
+      useMapInitialization({
+        theme: "light",
+        containerId: "mini-map-container",
+        activitiesLayer: sampleLayer,
+        mode: "mini",
+      }),
+    );
+
+    expect(state.maps).toHaveLength(0);
+    expect(state.markMapWebGLUnavailable).toHaveBeenCalledTimes(1);
+    expect(result.current.isMapUnavailable).toBe(true);
+    unmount();
+  });
+
+  it("does not mark WebGL unavailable when map.remove triggers webglcontextlost during normal unmount", () => {
+    state.fireContextLostOnRemove = true;
+
+    const { result, unmount } = renderHook(() =>
+      useMapInitialization({
+        theme: "light",
+        containerId: "mini-map-container",
+        activitiesLayer: sampleLayer,
+        mode: "mini",
+      }),
+    );
+
+    expect(state.maps).toHaveLength(1);
+    expect(result.current.isMapUnavailable).toBe(false);
+
+    unmount();
+
+    expect(state.maps[0]!.remove).toHaveBeenCalledTimes(1);
+    expect(state.markMapWebGLUnavailable).not.toHaveBeenCalled();
+    expect(state.webglSupported).toBe(true);
+  });
+
+  it("marks WebGL unavailable when an active map emits webglcontextlost while mounted", () => {
+    const { result, unmount } = renderHook(() =>
+      useMapInitialization({
+        theme: "light",
+        containerId: "mini-map-container",
+        activitiesLayer: sampleLayer,
+        mode: "mini",
+      }),
+    );
+
+    expect(state.maps).toHaveLength(1);
+    act(() => {
+      state.maps[0]!.fire("webglcontextlost");
+    });
+
+    expect(state.markMapWebGLUnavailable).toHaveBeenCalledTimes(1);
+    expect(result.current.isMapUnavailable).toBe(true);
     unmount();
   });
 });

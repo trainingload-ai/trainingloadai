@@ -89,8 +89,11 @@ function ActivityHero({
   const mapLabel = useTranslations("sidebar")("map");
   const noData = useTranslations("Overview")("noData");
   const [attempt, setAttempt] = React.useState(0);
-  const [frame, setFrame] = React.useState<"loading" | "ready" | "error">("loading");
+  const [frame, setFrame] = React.useState<
+    "loading" | "ready" | "error" | "unavailable"
+  >("loading");
   const onRouteReady = React.useCallback(() => setFrame("ready"), []);
+  const onMapUnavailable = React.useCallback(() => setFrame("unavailable"), []);
 
   const layer = useActivityLayer(activityId, showMap);
   const mapContainerId = React.useId().replaceAll(":", "");
@@ -150,7 +153,7 @@ function ActivityHero({
         hasMapVisual ? "h-[clamp(360px,44dvh,410px)]" : compact ? "h-[156px]" : "h-[180px]",
       )}
     >
-      {hasRouteMap && state !== "error" ? (
+      {hasRouteMap && state !== "error" && state !== "unavailable" ? (
         <ErrorBoundary key={attempt} fallback={() => retryButton}>
           <MapBoxMap
             activityLayer={layer.data}
@@ -161,6 +164,7 @@ function ActivityHero({
             interactive={false}
             showInteractionOverlay={false}
             onRouteReady={onRouteReady}
+            onMapUnavailable={onMapUnavailable}
             className="h-full min-h-0 w-full aspect-auto lg:min-h-0"
           />
         </ErrorBoundary>

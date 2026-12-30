@@ -15,15 +15,26 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
 
+const mapBehavior = vi.hoisted(() => ({
+  unavailable: false,
+}));
+
 vi.mock("next/dynamic", () => ({
   default: () =>
     function MockMap({
       containerId,
       onRouteReady,
+      onMapUnavailable,
     }: {
       containerId: string;
       onRouteReady: () => void;
+      onMapUnavailable?: () => void;
     }) {
+      React.useEffect(() => {
+        if (mapBehavior.unavailable) {
+          onMapUnavailable?.();
+        }
+      }, [onMapUnavailable]);
       return (
         <div onClick={onRouteReady} data-testid="pc-route-map" data-container-id={containerId} />
       );
@@ -51,6 +62,7 @@ const activity = {
 describe("MobileActivityMapHero", () => {
   beforeEach(() => {
     layerState.value = { data: undefined, isLoading: false };
+    mapBehavior.unavailable = false;
     useActivityLayerMock.mockClear();
   });
 
@@ -189,6 +201,44 @@ describe("MobileActivityMapHero", () => {
       "data-container-id",
       expect.stringMatching(/^calendar-/),
     );
+  });
+
+  it("silently stays on the static MapThumbnail without retry UI when WebGL2 is unavailable", () => {
+    vi.useFakeTimers();
+    try {
+      mapBehavior.unavailable = true;
+      layerState.value = {
+        data: { center: [1, 2], maps: [{ polyline: "abc" }] },
+        isLoading: false,
+      };
+
+      render(
+        <MobileActivityMapHero
+          activity={{ ...activity, mapThumbnailUrl: "https://example.test/map" }}
+          activityId="run-one"
+          metadata={{ date: "Jul 18", source: "Garmin" }}
+          sportLabel="Run"
+          title="Evening Run"
+        />,
+      );
+
+      const section = screen.getByTestId("mobile-activity-map-hero");
+      expect(section).toHaveAttribute("data-map-state", "unavailable");
+      expect(screen.getByTestId("map-thumbnail")).toBeVisible();
+      expect(screen.queryByTestId("pc-route-map")).toBeNull();
+      expect(screen.queryByRole("button", { name: /retry/ })).toBeNull();
+      expect(screen.queryByText(/loadFailed/)).toBeNull();
+
+      // Advance past the 15s timeout: must never flip to error/retry.
+      act(() => {
+        vi.advanceTimersByTime(20_000);
+      });
+      expect(section).toHaveAttribute("data-map-state", "unavailable");
+      expect(screen.getByTestId("map-thumbnail")).toBeVisible();
+      expect(screen.queryByRole("button", { name: /retry/ })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
