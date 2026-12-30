@@ -162,7 +162,14 @@ function parseSingleHttpProxy(
     return { kind: 'invalid', key };
   }
 
-  if (!parsed.hostname) {
+  if (
+    !parsed.hostname ||
+    parsed.search !== '' ||
+    parsed.hash !== '' ||
+    (parsed.pathname !== '' && parsed.pathname !== '/') ||
+    trimmed.endsWith('?') ||
+    trimmed.endsWith('#')
+  ) {
     return { kind: 'invalid', key };
   }
 
@@ -275,23 +282,42 @@ export function resolveCoachUpstreamTransportConfig(
     'https_proxy',
     warnings,
   );
-  const allResolved = resolveProxyPair(env, 'ALL_PROXY', 'all_proxy', warnings);
 
-  const httpProxy = httpResolved.httpValue ?? allResolved.httpValue;
-  const httpsProxy = httpsResolved.httpValue ?? allResolved.httpValue;
-  const hasUnsupportedHttpsProxy =
+  const hasUnsupportedHttpSlot =
+    httpResolved.hasUnsupported && !httpResolved.httpValue;
+  const hasUnsupportedHttpsSlot =
     httpsResolved.hasUnsupported && !httpsResolved.httpValue;
-  const hasHttpProxy = Boolean(httpProxy || httpsProxy);
-  const hasUnsupportedOnly =
-    !hasHttpProxy &&
-    (httpResolved.hasUnsupported ||
-      httpsResolved.hasUnsupported ||
-      allResolved.hasUnsupported);
 
-  // Never let EnvHttpProxyAgent silently fall back HTTPS traffic onto
-  // HTTP_PROXY when HTTPS_PROXY explicitly targets an unsupported scheme
-  // (e.g. socks5:// or socks5h://). Keep loopback targets direct.
-  if (hasUnsupportedHttpsProxy) {
+  // Only inspect ALL_PROXY when at least one of HTTP_PROXY / HTTPS_PROXY lacks
+  // a valid HTTP(S) proxy value. Never let ALL_PROXY overwrite an explicitly
+  // configured unsupported HTTP_PROXY or HTTPS_PROXY slot.
+  const needsAllProxyFallback =
+    !httpResolved.httpValue || !httpsResolved.httpValue;
+  const allResolved = needsAllProxyFallback
+    ? resolveProxyPair(env, 'ALL_PROXY', 'all_proxy', warnings)
+    : { httpValue: undefined, hasUnsupported: false };
+
+  const httpProxy = hasUnsupportedHttpSlot
+    ? undefined
+    : (httpResolved.httpValue ?? allResolved.httpValue);
+  const httpsProxy = hasUnsupportedHttpsSlot
+    ? undefined
+    : (httpsResolved.httpValue ?? allResolved.httpValue);
+
+  const hasUnsupportedAllFallback =
+    needsAllProxyFallback &&
+    allResolved.hasUnsupported &&
+    !allResolved.httpValue;
+  const hasEffectiveUnsupportedProxy =
+    hasUnsupportedHttpSlot ||
+    hasUnsupportedHttpsSlot ||
+    hasUnsupportedAllFallback;
+
+  // Whenever any effective proxy slot targets an unsupported scheme (e.g.
+  // socks5:// or socks5h://), fall back safely to native default fetch for
+  // remote targets instead of silently rerouting via another proxy slot.
+  // Loopback targets bypass proxies and keep the direct long-timeout Agent.
+  if (hasEffectiveUnsupportedProxy) {
     if (isLoopbackBaseUrl(options.baseUrl)) {
       return {
         effectiveTimeoutMs,
@@ -312,6 +338,7 @@ export function resolveCoachUpstreamTransportConfig(
     };
   }
 
+  const hasHttpProxy = Boolean(httpProxy || httpsProxy);
   if (hasHttpProxy) {
     const noProxy = mergeMandatoryLoopbackNoProxy(resolveRawNoProxy(env));
     const proxyFingerprint = createHash('sha256')
@@ -333,17 +360,6 @@ export function resolveCoachUpstreamTransportConfig(
       httpProxy,
       httpsProxy,
       noProxy,
-      warnings,
-    };
-  }
-
-  if (hasUnsupportedOnly && !isLoopbackBaseUrl(options.baseUrl)) {
-    return {
-      effectiveTimeoutMs,
-      headersTimeout: transportTimeoutMs,
-      bodyTimeout: transportTimeoutMs,
-      mode: 'fallback-native',
-      proxyFingerprint: 'fallback-native',
       warnings,
     };
   }

@@ -13,6 +13,7 @@ export const DESKTOP_SERVER_TIMEOUT_MIN_MS = 1_000;
 export const DESKTOP_SERVER_TIMEOUT_MAX_MS = 3_600_000;
 export const DESKTOP_USER_ENV_FILENAME = ".env";
 export const DESKTOP_USER_ENV_MAX_BYTES = 64 * 1024;
+export const DESKTOP_EXTRA_CA_CERTS_MAX_BYTES = 5 * 1024 * 1024;
 export const DESKTOP_LOOPBACK_NO_PROXY = "127.0.0.1,localhost,::1";
 export const DESKTOP_SERVER_LOOPBACK_NO_PROXY_ENTRIES = [
   "127.0.0.1",
@@ -254,8 +255,34 @@ export function validateDesktopProxyUrl(raw: unknown): string | null {
     return null;
   }
   if (!ALLOWED_PROXY_PROTOCOLS.has(parsed.protocol)) return null;
-  if (!parsed.hostname) return null;
+  if (
+    !parsed.hostname ||
+    parsed.search !== "" ||
+    parsed.hash !== "" ||
+    (parsed.pathname !== "" && parsed.pathname !== "/") ||
+    trimmed.endsWith("?") ||
+    trimmed.endsWith("#")
+  ) {
+    return null;
+  }
   return trimmed;
+}
+
+function getProxyUrlProtocol(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    return new URL(raw).protocol;
+  } catch {
+    return null;
+  }
+}
+
+function isHttpOrHttpsProxyProtocol(protocol: string | null): boolean {
+  return protocol === "http:" || protocol === "https:";
+}
+
+function isSocksProxyProtocol(protocol: string | null): boolean {
+  return protocol === "socks5:" || protocol === "socks5h:";
 }
 
 export function validateDesktopNoProxyValue(raw: unknown): string | null {
@@ -311,11 +338,38 @@ type ExtraCaCertsValidationResult =
   | { ok: true; value: string }
   | {
       ok: false;
-      reason: "invalid_value" | "symlink" | "not_regular_file" | "read_error";
+      reason:
+        | "invalid_value"
+        | "symlink"
+        | "not_regular_file"
+        | "file_too_large"
+        | "read_error";
     };
+
+const WINDOWS_DRIVE_ROOT_PATTERN = /^[A-Za-z]:[\\/]/;
+
+function isSafeLocalAbsoluteCaPath(
+  trimmed: string,
+  platform: NodeJS.Platform,
+): boolean {
+  // Reject UNC network paths (\\host\share, //host/share) and drive-less
+  // Windows root paths (\ca.pem) before touching the filesystem.
+  if (
+    trimmed.startsWith("\\\\") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("\\")
+  ) {
+    return false;
+  }
+  if (platform === "win32") {
+    return WINDOWS_DRIVE_ROOT_PATTERN.test(trimmed);
+  }
+  return isAbsolute(trimmed);
+}
 
 export function validateDesktopExtraCaCertsPath(
   raw: unknown,
+  platform: NodeJS.Platform = process.platform,
 ): ExtraCaCertsValidationResult {
   if (typeof raw !== "string") {
     return { ok: false, reason: "invalid_value" };
@@ -324,7 +378,7 @@ export function validateDesktopExtraCaCertsPath(
   if (
     !trimmed ||
     CONTROL_CHAR_PATTERN.test(trimmed) ||
-    !isAbsolute(trimmed)
+    !isSafeLocalAbsoluteCaPath(trimmed, platform)
   ) {
     return { ok: false, reason: "invalid_value" };
   }
@@ -345,6 +399,9 @@ export function validateDesktopExtraCaCertsPath(
   }
   if (!stat.isFile()) {
     return { ok: false, reason: "not_regular_file" };
+  }
+  if (stat.size > DESKTOP_EXTRA_CA_CERTS_MAX_BYTES) {
+    return { ok: false, reason: "file_too_large" };
   }
 
   try {
@@ -840,7 +897,24 @@ export function resolveDesktopServerEnv(options: {
     forkEnv.NO_PROXY = mergeDesktopServerLoopbackNoProxy(
       resolvedNoProxy ?? undefined,
     );
-    forkEnv.NODE_USE_ENV_PROXY = "1";
+    const httpProtocol = getProxyUrlProtocol(forkEnv.HTTP_PROXY);
+    const httpsProtocol = getProxyUrlProtocol(forkEnv.HTTPS_PROXY);
+    const allProtocol = getProxyUrlProtocol(forkEnv.ALL_PROXY);
+    const hasHttpOrHttpsEnvProxy =
+      isHttpOrHttpsProxyProtocol(httpProtocol) ||
+      isHttpOrHttpsProxyProtocol(httpsProtocol);
+    const hasSocksInNodeProxySlots =
+      isSocksProxyProtocol(httpProtocol) ||
+      isSocksProxyProtocol(httpsProtocol) ||
+      ((!forkEnv.HTTP_PROXY || !forkEnv.HTTPS_PROXY) &&
+        isSocksProxyProtocol(allProtocol));
+    // Node.js pre_execution setupHttpProxy instantiates EnvHttpProxyAgent from
+    // HTTP_PROXY/HTTPS_PROXY and crashes with UND_ERR_INVALID_ARG if either
+    // uses socks5:// or socks5h://. Only enable NODE_USE_ENV_PROXY when at
+    // least one HTTP(S) proxy is present and no effective slot uses SOCKS5.
+    if (hasHttpOrHttpsEnvProxy && !hasSocksInNodeProxySlots) {
+      forkEnv.NODE_USE_ENV_PROXY = "1";
+    }
   } else if (resolvedNoProxy !== null) {
     forkEnv.NO_PROXY = mergeDesktopServerLoopbackNoProxy(resolvedNoProxy);
   }

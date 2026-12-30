@@ -9,7 +9,10 @@ import {
   type SelfHostAiProvider,
 } from '@shared/self-host-ai-catalog';
 import { isSelfHostModeEnabled } from '@/utils/config-number.util';
-import { createCoachUpstreamFetch } from './coach-upstream-transport';
+import {
+  createCoachUpstreamFetch,
+  resolveCoachUpstreamTransportConfig,
+} from './coach-upstream-transport';
 export { isLocalCoachModel } from './local-model-timeout.util';
 export {
   closeCachedCoachUpstreamDispatchers,
@@ -185,21 +188,36 @@ export function getCoachModel(options?: CoachClientOptions): string {
   return providerModel(provider, options?.thinking ? 'REASONING' : 'DEFAULT');
 }
 
+const OPENAI_SDK_DEFAULT_TIMEOUT_MS = 600_000;
+
 export function createCoachClient(_options?: CoachClientOptions): OpenAI {
   // 所有上游都通过 OpenAI SDK 的 compatible client 接入，上层无需关心 baseURL/header 差异。
   const provider = getCoachUpstreamProvider();
   const baseUrlForTransport = getCoachUpstreamBaseUrl(provider);
+  const transportPlan = resolveCoachUpstreamTransportConfig({
+    provider,
+    baseUrl: baseUrlForTransport,
+  });
   const customFetch = createCoachUpstreamFetch({
     provider,
     baseUrl: baseUrlForTransport,
   });
-  const fetchOption = customFetch ? { fetch: customFetch } : {};
+  const transportOptions: {
+    fetch?: typeof globalThis.fetch;
+    timeout?: number;
+  } = {
+    ...(customFetch ? { fetch: customFetch } : {}),
+    ...(transportPlan &&
+    transportPlan.headersTimeout > OPENAI_SDK_DEFAULT_TIMEOUT_MS
+      ? { timeout: transportPlan.headersTimeout }
+      : {}),
+  };
 
   if (provider === 'openai') {
     return new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
       baseURL: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
-      ...fetchOption,
+      ...transportOptions,
     });
   }
   if (provider === 'openrouter') {
@@ -215,7 +233,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
         'HTTP-Referer': siteUrl,
         'X-Title': title,
       },
-      ...fetchOption,
+      ...transportOptions,
     });
   }
 
@@ -225,7 +243,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
       baseURL:
         process.env.DASHSCOPE_BASE_URL ??
         'https://dashscope.aliyuncs.com/compatible-mode/v1',
-      ...fetchOption,
+      ...transportOptions,
     });
   }
 
@@ -233,7 +251,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
     return new OpenAI({
       apiKey: process.env.DEEPSEEK_API_KEY,
       baseURL: process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com',
-      ...fetchOption,
+      ...transportOptions,
     });
   }
 
@@ -241,7 +259,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
     return new OpenAI({
       apiKey: process.env.AI_API_KEY || 'not-required',
       baseURL: process.env.AI_BASE_URL,
-      ...fetchOption,
+      ...transportOptions,
     });
   }
 
@@ -249,7 +267,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
     return new OpenAI({
       apiKey: providerApiKey(provider) || 'not-required',
       baseURL: providerBaseUrl(provider),
-      ...fetchOption,
+      ...transportOptions,
     });
   }
 

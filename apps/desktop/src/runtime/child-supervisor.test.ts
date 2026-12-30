@@ -435,3 +435,116 @@ process.once("message", async (message) => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("ChildSupervisor real fork() boots cleanly without crashing for socks5, socks5h, mixed HTTP+socks5h, and rejected /proxy.pac URLs", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tl-desktop-fork-socks-"));
+  const probeEntry = join(dir, "boot-probe.mjs");
+
+  const scenarios: Array<{
+    name: string;
+    parentEnv: NodeJS.ProcessEnv;
+    expected: {
+      HTTP_PROXY: string | null;
+      HTTPS_PROXY: string | null;
+      NO_PROXY: string | null;
+      NODE_USE_ENV_PROXY: string | null;
+    };
+  }> = [
+    {
+      name: "socks5h",
+      parentEnv: { HTTPS_PROXY: "socks5h://127.0.0.1:1080" },
+      expected: {
+        HTTP_PROXY: null,
+        HTTPS_PROXY: "socks5h://127.0.0.1:1080",
+        NO_PROXY: "127.0.0.1,localhost,::1,[::1]",
+        NODE_USE_ENV_PROXY: null,
+      },
+    },
+    {
+      name: "socks5",
+      parentEnv: { HTTPS_PROXY: "socks5://127.0.0.1:1080" },
+      expected: {
+        HTTP_PROXY: null,
+        HTTPS_PROXY: "socks5://127.0.0.1:1080",
+        NO_PROXY: "127.0.0.1,localhost,::1,[::1]",
+        NODE_USE_ENV_PROXY: null,
+      },
+    },
+    {
+      name: "mixed-http-and-socks5h",
+      parentEnv: {
+        HTTP_PROXY: "http://127.0.0.1:8080",
+        HTTPS_PROXY: "socks5h://127.0.0.1:1080",
+      },
+      expected: {
+        HTTP_PROXY: "http://127.0.0.1:8080",
+        HTTPS_PROXY: "socks5h://127.0.0.1:1080",
+        NO_PROXY: "127.0.0.1,localhost,::1,[::1]",
+        NODE_USE_ENV_PROXY: null,
+      },
+    },
+    {
+      name: "rejected-proxy-pac-path",
+      parentEnv: {
+        HTTP_PROXY: "http://proxy.local:8080/proxy.pac",
+      },
+      expected: {
+        HTTP_PROXY: null,
+        HTTPS_PROXY: null,
+        NO_PROXY: null,
+        NODE_USE_ENV_PROXY: null,
+      },
+    },
+  ];
+
+  try {
+    for (const scenario of scenarios) {
+      const outputPath = join(dir, `${scenario.name}.json`);
+      writeFileSync(
+        probeEntry,
+        `
+import { writeFileSync } from "node:fs";
+writeFileSync(${JSON.stringify(outputPath)}, JSON.stringify({
+  HTTP_PROXY: process.env.HTTP_PROXY ?? null,
+  HTTPS_PROXY: process.env.HTTPS_PROXY ?? null,
+  NO_PROXY: process.env.NO_PROXY ?? null,
+  NODE_USE_ENV_PROXY: process.env.NODE_USE_ENV_PROXY ?? null,
+}), "utf8");
+setInterval(() => {}, 60_000);
+`,
+        "utf8",
+      );
+
+      const resolved = resolveDesktopServerEnv({
+        userDataDir: join(dir, `empty-${scenario.name}`),
+        parentEnv: scenario.parentEnv,
+      });
+
+      const supervisor = new ChildSupervisor({
+        name: `server-${scenario.name}`,
+        bootstrap: bootstrapPath,
+        entry: probeEntry,
+        forkEnv: resolved.forkEnv,
+        env: resolved.env,
+        maximumRestarts: 0,
+      });
+
+      try {
+        const loaded = waitForLoaded(supervisor);
+        supervisor.start();
+        await loaded;
+
+        const observed = JSON.parse(readFileSync(outputPath, "utf8"));
+        assert.deepEqual(
+          observed,
+          scenario.expected,
+          `unexpected fork env for scenario ${scenario.name}`,
+        );
+      } finally {
+        await supervisor.stop();
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

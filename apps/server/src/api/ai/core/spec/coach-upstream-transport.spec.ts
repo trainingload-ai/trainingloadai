@@ -319,6 +319,27 @@ describe('coach-upstream-transport (undici long-timeout & proxy-aware dispatcher
       }),
     ).not.toThrow();
 
+    // Reject non-root pathname, query string, or fragment in proxy URLs
+    for (const badProxy of [
+      'http://alice:path-secret@proxy.local:8080/proxy.pac',
+      'http://alice:ui-secret@127.0.0.1:7890/ui',
+      'http://alice:query-secret@proxy.local:8080?a=1',
+      'http://alice:hash-secret@proxy.local:8080#frag',
+    ]) {
+      const badPlan = resolveCoachUpstreamTransportConfig({
+        env: {
+          AI_COACH_STEP_TIMEOUT_MS: '420000',
+          HTTP_PROXY: badProxy,
+        },
+        provider: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+      });
+      expect(badPlan?.mode).toBe('direct');
+      expect(badPlan?.warnings).toEqual([
+        { key: 'HTTP_PROXY', reason: 'invalid_proxy_url' },
+      ]);
+    }
+
     const allWarnOutput = warnSpy.mock.calls
       .map((args) => args.join(' '))
       .join('\n');
@@ -425,6 +446,100 @@ describe('coach-upstream-transport (undici long-timeout & proxy-aware dispatcher
     expect(allWarnOutput).not.toContain('http-secret');
     expect(allWarnOutput).not.toContain('127.0.0.1:1080');
     expect(allWarnOutput).not.toContain('127.0.0.1:8080');
+  });
+
+  it('falls back to native fetch across all mixed socks5 and http(s) proxy combinations without letting ALL_PROXY overwrite unsupported slots', () => {
+    const mixedCases: Array<{
+      label: string;
+      env: NodeJS.ProcessEnv;
+      expectedWarningKey: string;
+    }> = [
+      {
+        label: 'HTTP_PROXY=socks5 + HTTPS_PROXY=http',
+        env: {
+          AI_COACH_STEP_TIMEOUT_MS: '420000',
+          HTTP_PROXY: 'socks5://127.0.0.1:1080',
+          HTTPS_PROXY: 'http://127.0.0.1:8080',
+        },
+        expectedWarningKey: 'HTTP_PROXY',
+      },
+      {
+        label: 'HTTPS_PROXY=http + ALL_PROXY=socks5 (HTTP_PROXY unset)',
+        env: {
+          AI_COACH_STEP_TIMEOUT_MS: '420000',
+          HTTPS_PROXY: 'http://127.0.0.1:8080',
+          ALL_PROXY: 'socks5://127.0.0.1:1080',
+        },
+        expectedWarningKey: 'ALL_PROXY',
+      },
+      {
+        label: 'HTTP_PROXY=http + ALL_PROXY=socks5 (HTTPS_PROXY unset)',
+        env: {
+          AI_COACH_STEP_TIMEOUT_MS: '420000',
+          HTTP_PROXY: 'http://127.0.0.1:8080',
+          ALL_PROXY: 'socks5://127.0.0.1:1080',
+        },
+        expectedWarningKey: 'ALL_PROXY',
+      },
+      {
+        label:
+          'HTTP_PROXY=socks5 + ALL_PROXY=http (must not overwrite HTTP_PROXY)',
+        env: {
+          AI_COACH_STEP_TIMEOUT_MS: '420000',
+          HTTP_PROXY: 'socks5://127.0.0.1:1080',
+          ALL_PROXY: 'http://127.0.0.1:8080',
+        },
+        expectedWarningKey: 'HTTP_PROXY',
+      },
+    ];
+
+    for (const testCase of mixedCases) {
+      const plan = resolveCoachUpstreamTransportConfig({
+        env: testCase.env,
+        provider: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+      });
+      expect(plan?.mode).toBe('fallback-native');
+      expect(plan?.warnings).toEqual(
+        expect.arrayContaining([
+          {
+            key: testCase.expectedWarningKey,
+            reason: 'unsupported_proxy_scheme',
+          },
+        ]),
+      );
+      expect(
+        createCoachUpstreamFetch({
+          env: testCase.env,
+          provider: 'openai',
+          baseUrl: 'https://api.openai.com/v1',
+        }),
+      ).toBeUndefined();
+
+      // Loopback target remains direct Agent
+      expect(
+        resolveCoachUpstreamDispatcher({
+          env: testCase.env,
+          provider: 'ollama',
+          baseUrl: 'http://127.0.0.1:11434/v1',
+        }),
+      ).toBeInstanceOf(Agent);
+    }
+
+    // Both HTTP_PROXY and HTTPS_PROXY explicitly valid HTTP(S) alongside ALL_PROXY=socks5 still uses EnvHttpProxyAgent
+    const clashPlan = resolveCoachUpstreamTransportConfig({
+      env: {
+        AI_COACH_STEP_TIMEOUT_MS: '420000',
+        HTTP_PROXY: 'http://127.0.0.1:7890',
+        HTTPS_PROXY: 'http://127.0.0.1:7890',
+        ALL_PROXY: 'socks5://127.0.0.1:7890',
+      },
+      provider: 'openai',
+      baseUrl: 'https://api.openai.com/v1',
+    });
+    expect(clashPlan?.mode).toBe('env-proxy');
+    expect(clashPlan?.httpProxy).toBe('http://127.0.0.1:7890');
+    expect(clashPlan?.httpsProxy).toBe('http://127.0.0.1:7890');
   });
 
   it('bypasses a configured HTTP proxy for loopback LLM endpoints via mandatory NO_PROXY', async () => {

@@ -246,4 +246,42 @@ describe('AI Coach self-host provider selection', () => {
       await closeCachedCoachUpstreamDispatchers();
     }
   });
+
+  it('passes timeout to OpenAI SDK in createCoachClient only when transport headersTimeout exceeds 600_000ms', async () => {
+    try {
+      // <= 600_000ms transport timeout (420_000 + 30_000 = 450_000) keeps SDK default timeout
+      process.env = {
+        ...original,
+        SELF_HOST_MODE: 'core-local',
+        AI_PROVIDER: 'openai',
+        OPENAI_API_KEY: 'sk-test',
+        AI_COACH_STEP_TIMEOUT_MS: '420000',
+      };
+      delete process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+      delete process.env.REVIEW_MODEL_CALL_TIMEOUT_MS;
+      const clientUnder600s = createCoachClient() as unknown as {
+        _options?: { timeout?: number };
+        timeout?: number;
+      };
+      expect(clientUnder600s._options?.timeout).toBeUndefined();
+      expect(clientUnder600s.timeout).toBe(600_000);
+
+      // > 600_000ms transport timeout (900_000 + 30_000 = 930_000) forwards timeout to OpenAI SDK
+      process.env = {
+        ...original,
+        SELF_HOST_MODE: 'core-local',
+        AI_PROVIDER: 'openai',
+        OPENAI_API_KEY: 'sk-test',
+        AI_COACH_STEP_TIMEOUT_MS: '900000',
+      };
+      const clientOver600s = createCoachClient() as unknown as {
+        _options?: { timeout?: number };
+        timeout?: number;
+      };
+      expect(clientOver600s._options?.timeout).toBe(930_000);
+      expect(clientOver600s.timeout).toBe(930_000);
+    } finally {
+      await closeCachedCoachUpstreamDispatchers();
+    }
+  });
 });

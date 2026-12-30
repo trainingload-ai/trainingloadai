@@ -12,10 +12,12 @@ import test from "node:test";
 
 import {
   DESKTOP_CLIENT_FORK_ENV,
+  DESKTOP_EXTRA_CA_CERTS_MAX_BYTES,
   DESKTOP_SERVER_IPC_ALLOWED_ENV_KEYS,
   DESKTOP_USER_ENV_MAX_BYTES,
   formatDesktopServerEnvWarning,
   resolveDesktopServerEnv,
+  validateDesktopExtraCaCertsPath,
 } from "./server-env.js";
 
 test("forwards all whitelisted IPC server env keys and routes TZ into forkEnv with trimming and canonical formatting", () => {
@@ -288,19 +290,72 @@ test("normalizes proxy variables into forkEnv with mandatory loopback NO_PROXY, 
     assert.equal("no_proxy" in merged.forkEnv, false);
     assert.deepEqual(merged.warnings, []);
 
-    // 2. Proxy without explicit NO_PROXY still forces loopback NO_PROXY + NODE_USE_ENV_PROXY=1
-    const autoNoProxy = resolveDesktopServerEnv({
+    // 2. SOCKS5 proxy must NEVER set NODE_USE_ENV_PROXY=1 (prevents Node 22+ pre_execution crash),
+    //    while still forcing loopback NO_PROXY. Same for mixed HTTP + SOCKS5 or ALL_PROXY-only HTTP.
+    const socksOnly = resolveDesktopServerEnv({
       userDataDir: join(dir, "empty-subdir"),
       parentEnv: {
         https_proxy: "socks5://proxy.internal:1080",
       },
     });
-    assert.deepEqual(autoNoProxy.forkEnv, {
+    assert.deepEqual(socksOnly.forkEnv, {
       HTTPS_PROXY: "socks5://proxy.internal:1080",
+      NO_PROXY: "127.0.0.1,localhost,::1,[::1]",
+    });
+    assert.equal("NODE_USE_ENV_PROXY" in socksOnly.forkEnv, false);
+    assert.deepEqual(socksOnly.warnings, []);
+
+    const mixedHttpAndSocks = resolveDesktopServerEnv({
+      userDataDir: join(dir, "empty-subdir"),
+      parentEnv: {
+        HTTP_PROXY: "http://127.0.0.1:8080",
+        HTTPS_PROXY: "socks5h://127.0.0.1:1080",
+      },
+    });
+    assert.deepEqual(mixedHttpAndSocks.forkEnv, {
+      HTTP_PROXY: "http://127.0.0.1:8080",
+      HTTPS_PROXY: "socks5h://127.0.0.1:1080",
+      NO_PROXY: "127.0.0.1,localhost,::1,[::1]",
+    });
+    assert.equal("NODE_USE_ENV_PROXY" in mixedHttpAndSocks.forkEnv, false);
+    assert.deepEqual(mixedHttpAndSocks.warnings, []);
+
+    const allProxyOnly = resolveDesktopServerEnv({
+      userDataDir: join(dir, "empty-subdir"),
+      parentEnv: {
+        ALL_PROXY: "http://127.0.0.1:8080",
+      },
+    });
+    assert.deepEqual(allProxyOnly.forkEnv, {
+      ALL_PROXY: "http://127.0.0.1:8080",
+      NO_PROXY: "127.0.0.1,localhost,::1,[::1]",
+    });
+    assert.equal("NODE_USE_ENV_PROXY" in allProxyOnly.forkEnv, false);
+    assert.deepEqual(allProxyOnly.warnings, []);
+
+    const httpProxyWithAllSocks = resolveDesktopServerEnv({
+      userDataDir: join(dir, "empty-subdir"),
+      parentEnv: {
+        HTTP_PROXY: "http://127.0.0.1:8080",
+        ALL_PROXY: "socks5h://127.0.0.1:1080",
+      },
+    });
+    assert.equal("NODE_USE_ENV_PROXY" in httpProxyWithAllSocks.forkEnv, false);
+    assert.deepEqual(httpProxyWithAllSocks.warnings, []);
+
+    // Pure HTTP/HTTPS proxy without explicit NO_PROXY sets NODE_USE_ENV_PROXY=1 + loopback NO_PROXY
+    const pureHttpProxy = resolveDesktopServerEnv({
+      userDataDir: join(dir, "empty-subdir"),
+      parentEnv: {
+        https_proxy: "http://proxy.internal:8080",
+      },
+    });
+    assert.deepEqual(pureHttpProxy.forkEnv, {
+      HTTPS_PROXY: "http://proxy.internal:8080",
       NO_PROXY: "127.0.0.1,localhost,::1,[::1]",
       NODE_USE_ENV_PROXY: "1",
     });
-    assert.deepEqual(autoNoProxy.warnings, []);
+    assert.deepEqual(pureHttpProxy.warnings, []);
 
     // 3. Explicit NO_PROXY without any proxy still merges mandatory loopback but does NOT set NODE_USE_ENV_PROXY
     const onlyNoProxy = resolveDesktopServerEnv({
@@ -358,6 +413,27 @@ test("normalizes proxy variables into forkEnv with mandatory loopback NO_PROXY, 
       assert.deepEqual(badResult.env, {});
       assert.deepEqual(badResult.forkEnv, {});
       assert.ok(badResult.warnings.length >= 4);
+
+      // 4b. Rejects proxy URLs with non-root pathname, query string, or fragment (prevents undici parseOrigin crash)
+      for (const badPathProxy of [
+        "http://alice:supersecret@proxy.local:8080/proxy.pac",
+        "http://alice:supersecret@127.0.0.1:7890/ui",
+        "http://alice:supersecret@proxy.local:8080?a=1",
+        "http://alice:supersecret@proxy.local:8080#frag",
+      ]) {
+        const res = resolveDesktopServerEnv({
+          userDataDir: join(dir, "empty-subdir"),
+          parentEnv: { HTTP_PROXY: badPathProxy },
+        });
+        assert.deepEqual(res.forkEnv, {});
+        assert.deepEqual(res.warnings, [
+          { source: "process.env", reason: "invalid_value", key: "HTTP_PROXY" },
+        ]);
+        const formatted = formatDesktopServerEnvWarning(res.warnings[0]);
+        assert.equal(formatted.includes("alice"), false);
+        assert.equal(formatted.includes("supersecret"), false);
+        assert.equal(formatted.includes("proxy.pac"), false);
+      }
 
       const serialized = JSON.stringify({
         warnings: badResult.warnings,
@@ -424,13 +500,23 @@ test("validates NODE_EXTRA_CA_CERTS as an existing regular non-symlink file with
     });
     assert.deepEqual(fromParent.warnings, []);
 
-    // 3. Invalid parentEnv (symlink/dir/missing/relative/control) warns sanitized and falls back to valid userData/.env
+    // 3. Invalid parentEnv (symlink/dir/missing/relative/control/UNC/drive-less/oversized) warns sanitized and falls back to valid userData/.env
+    const oversizedCa = join(baseDir, "oversized-ca.pem");
+    writeFileSync(
+      oversizedCa,
+      Buffer.alloc(DESKTOP_EXTRA_CA_CERTS_MAX_BYTES + 1, "A"),
+    );
+
     for (const [badPath, expectedReason] of [
       [symlinkCa, "symlink"],
       [dirCa, "not_regular_file"],
       [missingCa, "invalid_value"],
       ["relative/ca.pem", "invalid_value"],
       [`${validCaFromParent}\0evil`, "invalid_value"],
+      ["\\\\host\\share\\ca.pem", "invalid_value"],
+      ["//host/share/ca.pem", "invalid_value"],
+      ["\\ca.pem", "invalid_value"],
+      [oversizedCa, "file_too_large"],
     ] as const) {
       const fallback = resolveDesktopServerEnv({
         userDataDir: baseDir,
@@ -451,6 +537,20 @@ test("validates NODE_EXTRA_CA_CERTS as an existing regular non-symlink file with
       assert.equal(formatted.includes("secret-ca"), false);
       assert.equal(formatted.includes("BEGIN CERTIFICATE"), false);
     }
+
+    // Explicit win32 path validation check: reject drive-less root and UNC paths on win32
+    assert.deepEqual(validateDesktopExtraCaCertsPath("\\ca.pem", "win32"), {
+      ok: false,
+      reason: "invalid_value",
+    });
+    assert.deepEqual(
+      validateDesktopExtraCaCertsPath("\\\\server\\share\\ca.pem", "win32"),
+      { ok: false, reason: "invalid_value" },
+    );
+    assert.deepEqual(
+      validateDesktopExtraCaCertsPath("/unix/style/ca.pem", "win32"),
+      { ok: false, reason: "invalid_value" },
+    );
 
     // 4. Rejects invalid CA in userData/.env without throwing or blocking startup
     const badDotEnvDir = mkdtempSync(join(tmpdir(), "tl-desktop-env-ca-bad-"));
