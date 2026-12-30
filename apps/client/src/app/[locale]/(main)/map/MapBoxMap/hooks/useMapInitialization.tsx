@@ -9,6 +9,10 @@ import {
 } from "@/lib/map/activities-layer-shared";
 import { useRuntimeMapConfiguration } from "@/api/runtime-capabilities";
 import { createMapProvider, routeOnlyStyle } from "@/lib/map/map-provider";
+import {
+  isMapWebGLSupported,
+  markMapWebGLUnavailable,
+} from "@/lib/map/webgl-support";
 
 const loadActivitySharePosterModal = () =>
   import("../components/ActivitySharePosterModal");
@@ -78,6 +82,7 @@ export const useMapInitialization = ({
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(
     null,
   );
+  const [isMapUnavailable, setIsMapUnavailable] = useState(false);
   const hoveredFeatureIdRef = useRef<number | string | null>(null);
   const selectedFeatureIdRef = useRef<number | string | null>(null);
   const hasSelectionRef = useRef(false);
@@ -383,6 +388,10 @@ export const useMapInitialization = ({
   };
 
   useEffect(() => {
+    if (!isMapWebGLSupported()) {
+      setIsMapUnavailable(true);
+      return;
+    }
     if (!mapProvider) return;
     if (mapengine.canInitializeMapEngine?.(mapConfig ?? undefined) === false) {
       return;
@@ -410,51 +419,76 @@ export const useMapInitialization = ({
       if (initialBounds) {
         lastFittedBoundsKeyRef.current = initialBounds.join(",");
       }
-      mapRef.current = new mapengine.Map({
-        container: containerId,
-        style: nextStyle,
-        ...(initialBounds
-          ? {
-              bounds: initialBounds,
-              fitBoundsOptions: {
-                padding: mode === "mini" ? (miniOptions?.fitPadding ?? 22) : 80,
-                maxZoom:
-                  mode === "mini" ? (miniOptions?.fitMaxZoom ?? 9.5) : 16,
-                duration: 0,
-              },
-            }
-          : {
-              center:
-                mode === "mini" ? (miniOptions?.center ?? [104, 35]) : [0, 0],
-              zoom: mode === "mini" ? (miniOptions?.zoom ?? 2.3) : 2,
-            }),
-        ...(mode === "mini"
-          ? {
-              minZoom: miniOptions?.minZoom ?? 1.8,
-              maxZoom: miniOptions?.maxZoom ?? 12,
-              interactive: false,
-              attributionControl: false,
-            }
-          : {
-              maxZoom: mapConfig?.maxZoom ?? 18,
-              ...mapengine.getMapAttributionOptions(
-                mapProvider.attributionControl,
-              ),
-            }),
-        bearing: 0, // 初始方向
-      });
-      if (mode === "full") {
-        mapRef.current.addControl(
-          new mapengine.ScaleControl({ maxWidth: 120, unit: "metric" }),
-          "bottom-left",
-        );
+      let createdMap: mapengine.Map | null = null;
+      try {
+        createdMap = new mapengine.Map({
+          container: containerId,
+          style: nextStyle,
+          ...(initialBounds
+            ? {
+                bounds: initialBounds,
+                fitBoundsOptions: {
+                  padding: mode === "mini" ? (miniOptions?.fitPadding ?? 22) : 80,
+                  maxZoom:
+                    mode === "mini" ? (miniOptions?.fitMaxZoom ?? 9.5) : 16,
+                  duration: 0,
+                },
+              }
+            : {
+                center:
+                  mode === "mini" ? (miniOptions?.center ?? [104, 35]) : [0, 0],
+                zoom: mode === "mini" ? (miniOptions?.zoom ?? 2.3) : 2,
+              }),
+          ...(mode === "mini"
+            ? {
+                minZoom: miniOptions?.minZoom ?? 1.8,
+                maxZoom: miniOptions?.maxZoom ?? 12,
+                interactive: false,
+                attributionControl: false,
+              }
+            : {
+                maxZoom: mapConfig?.maxZoom ?? 18,
+                ...mapengine.getMapAttributionOptions(
+                  mapProvider.attributionControl,
+                ),
+              }),
+          bearing: 0, // 初始方向
+        });
+        if (mode === "full") {
+          createdMap.addControl(
+            new mapengine.ScaleControl({ maxWidth: 120, unit: "metric" }),
+            "bottom-left",
+          );
+        }
+      } catch {
+        if (createdMap) {
+          try {
+            createdMap.remove();
+          } catch {
+            // Ignore teardown errors from a partially initialized map instance.
+          }
+        }
+        mapRef.current = null;
+        markMapWebGLUnavailable();
+        setIsMapUnavailable(true);
+        return;
       }
+      mapRef.current = createdMap;
     } else {
       // 仅更新 style（不要因为数据变化重建 map）
       mapRef.current.setStyle(nextStyle);
     }
 
     const currentMap = mapRef.current;
+    const handleContextLost = () => {
+      // Both Mapbox GL and MapLibre GL call WEBGL_lose_context.loseContext()
+      // inside map.remove(), so ignore context loss during/after teardown.
+      if (disposed || mapRef.current !== currentMap) return;
+      markMapWebGLUnavailable();
+      setIsMapUnavailable(true);
+    };
+    currentMap.on("webglcontextlost", handleContextLost);
+
     const handleStyleData = () => {
       if (disposed || mapRef.current !== currentMap) return;
       hideTextLabels();
@@ -504,6 +538,7 @@ export const useMapInitialization = ({
       currentMap.off("style.load", clearStyleFallback);
       currentMap.off("load", handleLoad);
       currentMap.off("styledata", handleStyleData);
+      currentMap.off("webglcontextlost", handleContextLost);
       resizeObserver?.disconnect();
       listenersBoundRef.current = false;
       lastFittedBoundsKeyRef.current = null;
@@ -557,5 +592,6 @@ export const useMapInitialization = ({
     mapRef,
     posterModal,
     isMapConfigLoading,
+    isMapUnavailable,
   };
 };

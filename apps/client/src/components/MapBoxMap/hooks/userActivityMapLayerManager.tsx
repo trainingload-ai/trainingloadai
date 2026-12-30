@@ -11,6 +11,10 @@ import { attachFocusMarker } from "../focus-marker";
 import { useRuntimeMapConfiguration } from "@/api/runtime-capabilities";
 import { createMapProvider, routeOnlyStyle } from "@/lib/map/map-provider";
 import {
+  isMapWebGLSupported,
+  markMapWebGLUnavailable,
+} from "@/lib/map/webgl-support";
+import {
   coordinateAtRouteDistance,
   decodeActivityTracks,
   sliceRouteByDistance,
@@ -44,6 +48,7 @@ interface UseActivityLayerManagerProps {
   focusTracks?: RouteCoordinate[][] | null;
   autoFitFocus?: boolean;
   onRouteReady?: () => void;
+  onMapUnavailable?: () => void;
 }
 
 const FOCUS_SOURCE_ID = "activity-focus-source";
@@ -93,11 +98,18 @@ export const useActivityLayerManager = ({
   focusTracks,
   autoFitFocus = true,
   onRouteReady,
+  onMapUnavailable,
 }: UseActivityLayerManagerProps) => {
   const [map, setMap] = useState<mapengine.Map | null>(null);
+  const [isMapUnavailable, setIsMapUnavailable] = useState(false);
   const mapRef = useRef<mapengine.Map | null>(null);
+  const onMapUnavailableRef = useRef(onMapUnavailable);
   const focusMarkerRef = useRef<null | mapengine.Marker>(null);
   const hadFocusRangeRef = useRef(false);
+
+  useEffect(() => {
+    onMapUnavailableRef.current = onMapUnavailable;
+  }, [onMapUnavailable]);
   const { systemUnit } = useStore();
   const { theme } = useTheme();
   const { config: mapConfig, isLoading: isMapConfigLoading } =
@@ -142,30 +154,65 @@ export const useActivityLayerManager = ({
 
   // Route/focus updates must not tear down the basemap or reset its camera.
   useEffect(() => {
+    if (!isMapWebGLSupported()) {
+      setIsMapUnavailable(true);
+      onMapUnavailableRef.current?.();
+      return;
+    }
     if (centerLng == null || centerLat == null || !mapProvider) return;
     if (mapengine.canInitializeMapEngine?.(mapConfig ?? undefined) === false) {
       return;
     }
     mapengine.configureMapEngine(mapConfig ?? undefined);
-    const currentMap = new mapengine.Map({
-      container: containerId,
-      style: mapProvider.style(theme === "dark" ? "dark" : "light"),
-      center: [centerLng, centerLat],
-      zoom: 9,
-      interactive: false,
-      maxZoom: mapConfig?.maxZoom ?? 18,
-      ...mapengine.getMapAttributionOptions(mapProvider.attributionControl),
-    });
-    currentMap.addControl(
-      new mapengine.ScaleControl({ maxWidth: 120, unit: "metric" }),
-      "bottom-left",
-    );
+
+    let createdMap: mapengine.Map | null = null;
+    try {
+      createdMap = new mapengine.Map({
+        container: containerId,
+        style: mapProvider.style(theme === "dark" ? "dark" : "light"),
+        center: [centerLng, centerLat],
+        zoom: 9,
+        interactive: false,
+        maxZoom: mapConfig?.maxZoom ?? 18,
+        ...mapengine.getMapAttributionOptions(mapProvider.attributionControl),
+      });
+      createdMap.addControl(
+        new mapengine.ScaleControl({ maxWidth: 120, unit: "metric" }),
+        "bottom-left",
+      );
+    } catch {
+      if (createdMap) {
+        try {
+          createdMap.remove();
+        } catch {
+          // Ignore teardown errors from a partially initialized map instance.
+        }
+      }
+      mapRef.current = null;
+      setMap(null);
+      markMapWebGLUnavailable();
+      setIsMapUnavailable(true);
+      onMapUnavailableRef.current?.();
+      return;
+    }
+
+    const currentMap = createdMap;
     let disposed = false;
     let styleFallbackTimer: ReturnType<typeof setTimeout> | undefined;
     const clearStyleFallback = () => {
       clearTimeout(styleFallbackTimer);
       styleFallbackTimer = undefined;
     };
+    const handleContextLost = () => {
+      // Both Mapbox GL and MapLibre GL call WEBGL_lose_context.loseContext()
+      // inside map.remove(), so ignore context loss during/after teardown.
+      if (disposed || mapRef.current !== currentMap) return;
+      markMapWebGLUnavailable();
+      setIsMapUnavailable(true);
+      onMapUnavailableRef.current?.();
+    };
+    currentMap.on("webglcontextlost", handleContextLost);
+
     if (!mapProvider.routeOnly) {
       currentMap.once("style.load", clearStyleFallback);
       styleFallbackTimer = setTimeout(() => {
@@ -189,11 +236,13 @@ export const useActivityLayerManager = ({
       disposed = true;
       clearStyleFallback();
       currentMap.off("style.load", clearStyleFallback);
+      currentMap.off("webglcontextlost", handleContextLost);
       resizeObserver.disconnect();
       focusMarkerRef.current?.remove();
       focusMarkerRef.current = null;
       hadFocusRangeRef.current = false;
       if (mapRef.current === currentMap) mapRef.current = null;
+      setMap((prev) => (prev === currentMap ? null : prev));
       currentMap.remove();
     };
   }, [
@@ -535,5 +584,5 @@ export const useActivityLayerManager = ({
     return syncMapStyle(map, updateMarker);
   }, [map, activityLayer, focusDistanceM, focusCoordinate]);
 
-  return { map, isMapConfigLoading };
+  return { map, isMapConfigLoading, isMapUnavailable };
 };

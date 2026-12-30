@@ -3,6 +3,8 @@
 import * as React from "react";
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { MapWebGLUnavailable } from "@/components/MapBoxMap/MapWebGLUnavailable";
 
 type IdleWindow = Window & {
   requestIdleCallback?: (
@@ -24,6 +26,10 @@ export function ActivitiesMiniMapFallback() {
       className="h-full w-full rounded-control bg-muted/40"
     />
   );
+}
+
+function ActivitiesMiniMapErrorFallback() {
+  return <MapWebGLUnavailable variant="mini" />;
 }
 
 const ActivitiesMiniMap = dynamic(
@@ -140,7 +146,13 @@ export function DeferredActivitiesMiniMap({
       style={{ contain: "layout style paint" }}
       className="relative h-[200px] overflow-hidden rounded-control bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pc:h-[144px]"
     >
-      {shouldMountMap ? <ActivitiesMiniMap /> : <ActivitiesMiniMapFallback />}
+      {shouldMountMap ? (
+        <ErrorBoundary fallback={ActivitiesMiniMapErrorFallback}>
+          <ActivitiesMiniMap />
+        </ErrorBoundary>
+      ) : (
+        <ActivitiesMiniMapFallback />
+      )}
     </div>
   );
 }

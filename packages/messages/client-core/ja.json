@@ -2404,7 +2404,9 @@
   },
   "ActivityMap": {
     "locked": "ロック済み",
-    "unlocked": "ロック解除"
+    "unlocked": "ロック解除",
+    "webglUnavailableTitle": "インタラクティブマップを利用できません",
+    "webglUnavailableDescription": "このブラウザ環境では WebGL2 を利用できません。インタラクティブマップを表示するにはハードウェアアクセラレーションを有効にしてください。"
   },
   "Overview": {
     "noData": "利用可能なデータがありません",

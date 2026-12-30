@@ -2497,7 +2497,9 @@
   },
   "ActivityMap": {
     "locked": "已鎖定",
-    "unlocked": "未鎖定"
+    "unlocked": "未鎖定",
+    "webglUnavailableTitle": "互動式地圖無法使用",
+    "webglUnavailableDescription": "目前瀏覽器環境無法使用 WebGL2，請啟用硬體加速後檢視互動式地圖。"
   },
   "Overview": {
     "noData": "暫無資料",

@@ -2405,7 +2405,9 @@
   },
   "ActivityMap": {
     "locked": "bloqueado",
-    "unlocked": "desbloqueado"
+    "unlocked": "desbloqueado",
+    "webglUnavailableTitle": "Mapa interactivo no disponible",
+    "webglUnavailableDescription": "WebGL2 no está disponible en esta sesión del navegador. Activa la aceleración por hardware para ver los mapas interactivos."
   },
   "Overview": {
     "noData": "No hay datos disponibles",

@@ -411,6 +411,33 @@ describe("safeBrowserProperties and safeBrowserPersonProperties", () => {
     ).toBeUndefined();
   });
 
+  it("preserves all client and docs error boundary names while dropping unknown values", () => {
+    const allowedClientBoundaries = [
+      "main",
+      "map",
+      "activity-detail",
+      "ai-coach",
+      "calendar",
+      "locale",
+      "locale-global",
+      "root-global",
+    ] as const;
+
+    for (const boundary of allowedClientBoundaries) {
+      expect(
+        safeBrowserProperties({ boundary }, "client").boundary,
+      ).toBe(boundary);
+    }
+
+    expect(
+      safeBrowserProperties({ boundary: "docs-home" }, "docs").boundary,
+    ).toBe("docs-home");
+    expect(
+      safeBrowserProperties({ boundary: "unlisted-boundary" }, "client")
+        .boundary,
+    ).toBeUndefined();
+  });
+
   it("keeps shared analytics privacy sources free of forbidden self-host deliverable markers", () => {
     const repoRoot = resolve(__dirname, "../../../..");
     const finalizeScript = readFileSync(

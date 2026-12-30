@@ -2680,7 +2680,9 @@
   },
   "ActivityMap": {
     "locked": "Locked",
-    "unlocked": "Unlocked"
+    "unlocked": "Unlocked",
+    "webglUnavailableTitle": "Interactive map unavailable",
+    "webglUnavailableDescription": "WebGL2 is unavailable in this browser session. Enable hardware acceleration to view interactive maps."
   },
   "Overview": {
     "noData": "No data available",

@@ -2405,7 +2405,9 @@
   },
   "ActivityMap": {
     "locked": "Gesperrt",
-    "unlocked": "Entsperrt"
+    "unlocked": "Entsperrt",
+    "webglUnavailableTitle": "Interaktive Karte nicht verfügbar",
+    "webglUnavailableDescription": "WebGL2 ist in dieser Browsersitzung nicht verfügbar. Aktiviere die Hardwarebeschleunigung, um interaktive Karten anzuzeigen."
   },
   "Overview": {
     "noData": "Keine Daten verfügbar",
