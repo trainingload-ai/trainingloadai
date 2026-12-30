@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@/prisma/prisma.service';
 import type { PrismaTx } from '@/prisma/prisma-db';
+import { parseNonNegativeIntEnv } from '@/utils/config-number.util';
 
 export type StateUpdateTrigger = {
   triggerType: string;
@@ -30,8 +31,10 @@ export type StateUpdateJob = {
 };
 
 export function stateUpdateDelayMs() {
-  const value = Number(process.env.ATHLETE_STATE_UPDATE_DELAY_MS ?? 1_200_000);
-  return Number.isFinite(value) && value >= 0 ? value : 1_200_000;
+  return parseNonNegativeIntEnv(
+    process.env.ATHLETE_STATE_UPDATE_DELAY_MS,
+    1_200_000,
+  );
 }
 export const STATE_UPDATE_LEASE_MS = 300_000;
 

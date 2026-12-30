@@ -3,6 +3,7 @@ import { validateFitnessMetricCandidate } from './fitness-metric-validator';
 
 export type EffectiveFitnessMetricCandidate = {
   recordedAt: Date;
+  createdAt?: Date | null;
   source: string;
   sport: string;
   type: string;
@@ -10,9 +11,47 @@ export type EffectiveFitnessMetricCandidate = {
   value2?: unknown;
 };
 
-function asUserFitnessMetricType(
-  value: string,
-): UserFitnessMetricType | null {
+const LEGACY_MANUAL_BASELINE_CUTOFF_MS = Date.UTC(1970, 0, 2, 23, 59, 59, 999);
+const LEGACY_SAME_DAY_MIDNIGHT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function isUtcMidnight(date: Date): boolean {
+  return (
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
+  );
+}
+
+function isInitialManualBaseline(
+  candidate: EffectiveFitnessMetricCandidate,
+): boolean {
+  return (
+    candidate.source === 'MANUAL' &&
+    candidate.recordedAt.getTime() <= LEGACY_MANUAL_BASELINE_CUTOFF_MS &&
+    candidate.createdAt instanceof Date &&
+    Number.isFinite(candidate.createdAt.getTime()) &&
+    candidate.createdAt.getTime() > LEGACY_MANUAL_BASELINE_CUTOFF_MS
+  );
+}
+
+function isLegacySameDayMidnightManual(
+  candidate: EffectiveFitnessMetricCandidate,
+): boolean {
+  if (
+    candidate.source !== 'MANUAL' ||
+    !(candidate.createdAt instanceof Date) ||
+    !Number.isFinite(candidate.createdAt.getTime()) ||
+    !isUtcMidnight(candidate.recordedAt)
+  ) {
+    return false;
+  }
+  const deltaMs =
+    candidate.createdAt.getTime() - candidate.recordedAt.getTime();
+  return deltaMs > 0 && deltaMs < LEGACY_SAME_DAY_MIDNIGHT_WINDOW_MS;
+}
+
+function asUserFitnessMetricType(value: string): UserFitnessMetricType | null {
   return (Object.values(UserFitnessMetricType) as string[]).includes(value)
     ? (value as UserFitnessMetricType)
     : null;
@@ -67,9 +106,31 @@ export function selectEffectiveFitnessMetric<
       ? sportSpecific
       : unknownPool;
 
-  return [...pool].sort((left, right) => {
-    const timeDifference =
-      right.recordedAt.getTime() - left.recordedAt.getTime();
+  // Onboarding / first-time MANUAL metrics use recordedAt = 1970-01-01 as an
+  // initial baseline so they cover historical activities. A historical AUTO
+  // observation dated BEFORE the user authored that baseline (createdAt) must
+  // never overwrite the user's explicit manual setting during history import.
+  const latestManualBaselineAuthoredMs = pool.reduce((latest, candidate) => {
+    if (!isInitialManualBaseline(candidate)) return latest;
+    return Math.max(latest, candidate.createdAt!.getTime());
+  }, 0);
+  const eligiblePool =
+    latestManualBaselineAuthoredMs > 0
+      ? pool.filter(
+          (candidate) =>
+            candidate.source === 'MANUAL' ||
+            candidate.recordedAt.getTime() >= latestManualBaselineAuthoredMs,
+        )
+      : pool;
+
+  const effectiveTimestamp = (candidate: T): number =>
+    isInitialManualBaseline(candidate) ||
+    isLegacySameDayMidnightManual(candidate)
+      ? candidate.createdAt!.getTime()
+      : candidate.recordedAt.getTime();
+
+  return [...eligiblePool].sort((left, right) => {
+    const timeDifference = effectiveTimestamp(right) - effectiveTimestamp(left);
     if (timeDifference !== 0) return timeDifference;
     if (left.source === right.source) return 0;
     return left.source === 'MANUAL' ? -1 : 1;

@@ -471,6 +471,7 @@ export default async function AgeGradingCalculatorPage({
       </div>
 
       <CalculatorPromo
+        toolId="age_grading_calculator"
         lang="en"
         namespace="toolExperience.plans.promo"
         variant="fitness"

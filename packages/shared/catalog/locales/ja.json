@@ -1,0 +1,1118 @@
+{
+  "barbell-back-squat": {
+    "name": "バーベルバックスクワット"
+  },
+  "barbell-front-squat": {
+    "name": "バーベルフロントスクワット"
+  },
+  "goblet-squat": {
+    "name": "ゴブレットスクワット"
+  },
+  "bodyweight-squat": {
+    "name": "自重スクワット"
+  },
+  "hack-squat": {
+    "name": "ハックスクワット"
+  },
+  "leg-press": {
+    "name": "レッグプレス"
+  },
+  "leg-extension": {
+    "name": "レッグエクステンション"
+  },
+  "dumbbell-sumo-squat": {
+    "name": "ダンベル スモウスクワット"
+  },
+  "box-squat": {
+    "name": "ボックススクワット"
+  },
+  "smith-machine-squat": {
+    "name": "スミスマシン スクワット"
+  },
+  "sissy-squat": {
+    "name": "シシースクワット"
+  },
+  "wall-sit": {
+    "name": "ウォールシット（空気椅子）"
+  },
+  "spanish-squat": {
+    "name": "スパニッシュスクワット"
+  },
+  "pendulum-squat": {
+    "name": "ペンデュラムスクワット"
+  },
+  "belt-squat": {
+    "name": "ベルトスクワット"
+  },
+  "kettlebell-front-rack-squat": {
+    "name": "ダブルケトルベル フロントスクワット"
+  },
+  "heel-elevated-goblet-squat": {
+    "name": "ヒールアップ ゴブレットスクワット"
+  },
+  "barbell-pause-squat": {
+    "name": "バーベル ポーズスクワット"
+  },
+  "conventional-deadlift": {
+    "name": "コンベンショナルデッドリフト"
+  },
+  "romanian-deadlift": {
+    "name": "バーベルルーマニアンデッドリフト"
+  },
+  "dumbbell-romanian-deadlift": {
+    "name": "ダンベルルーマニアンデッドリフト"
+  },
+  "sumo-deadlift": {
+    "name": "スモウデッドリフト"
+  },
+  "trap-bar-deadlift": {
+    "name": "トラップバーデッドリフト"
+  },
+  "barbell-hip-thrust": {
+    "name": "バーベルヒップスラスト"
+  },
+  "glute-bridge": {
+    "name": "自重グルートブリッジ"
+  },
+  "single-leg-glute-bridge": {
+    "name": "片脚 グルートブリッジ"
+  },
+  "nordic-hamstring-curl": {
+    "name": "ノルディックハムストリングカール"
+  },
+  "lying-leg-curl": {
+    "name": "ライイングレッグカール"
+  },
+  "seated-leg-curl": {
+    "name": "シーテッドレッグカール"
+  },
+  "kettlebell-swing": {
+    "name": "ケトルベルスイング"
+  },
+  "back-extension": {
+    "name": "45度バックエクステンション"
+  },
+  "good-morning": {
+    "name": "バーベルグッドモーニング"
+  },
+  "cable-pull-through": {
+    "name": "ケーブル プルスルー"
+  },
+  "swiss-ball-hamstring-curl": {
+    "name": "バランスボール ハムストリングカール"
+  },
+  "cable-glute-kickback": {
+    "name": "ケーブル グルートキックバック"
+  },
+  "hip-abduction-machine": {
+    "name": "シーテッド ヒップアブダクション マシン"
+  },
+  "bulgarian-split-squat": {
+    "name": "ブルガリアンスプリットスクワット"
+  },
+  "dumbbell-walking-lunge": {
+    "name": "ダンベル ウォーキングランジ"
+  },
+  "reverse-lunge": {
+    "name": "ダンベル リバースランジ"
+  },
+  "forward-lunge": {
+    "name": "自重 フォワードランジ"
+  },
+  "dumbbell-step-up": {
+    "name": "ダンベル ステップアップ"
+  },
+  "single-leg-romanian-deadlift": {
+    "name": "片脚 ルーマニアンデッドリフト"
+  },
+  "cossack-squat": {
+    "name": "コサックスクワット"
+  },
+  "lateral-lunge": {
+    "name": "ダンベル サイドランジ"
+  },
+  "split-squat": {
+    "name": "ダンベル スプリットスクワット"
+  },
+  "pistol-squat": {
+    "name": "ピストルスクワット（片脚）"
+  },
+  "curtsy-lunge": {
+    "name": "ダンベル カーツィーランジ"
+  },
+  "single-leg-box-squat": {
+    "name": "片脚 ボックススクワット"
+  },
+  "single-leg-leg-press": {
+    "name": "片脚 プレス"
+  },
+  "poliquin-step-up": {
+    "name": "ポリクインステップアップ"
+  },
+  "standing-calf-raise": {
+    "name": "スタンディング カーフレイズ"
+  },
+  "seated-calf-raise": {
+    "name": "シーテッド カーフレイズ"
+  },
+  "single-leg-calf-raise": {
+    "name": "片脚 スタンディング カーフレイズ"
+  },
+  "bent-knee-single-leg-calf-raise": {
+    "name": "膝曲げ 片脚 カーフレイズ"
+  },
+  "tibialis-raise": {
+    "name": "ウォール 前脛骨筋レイズ"
+  },
+  "eccentric-heel-drop": {
+    "name": "エキセントリック ヒールドロップ"
+  },
+  "leg-press-calf-raise": {
+    "name": "レッグプレスカーフレイズ"
+  },
+  "banded-ankle-dorsiflexion": {
+    "name": "バンド 足首背屈モビリティ"
+  },
+  "banded-ankle-eversion": {
+    "name": "バンド 足首外反強化"
+  },
+  "short-foot-exercise": {
+    "name": "ショートフット足底アーチ運動"
+  },
+  "barbell-bench-press": {
+    "name": "バーベルベンチプレス"
+  },
+  "dumbbell-bench-press": {
+    "name": "ダンベルベンチプレス"
+  },
+  "incline-dumbbell-press": {
+    "name": "インクラインダンベルベンチプレス"
+  },
+  "incline-barbell-bench-press": {
+    "name": "インクライン バーベル ベンチ プレス"
+  },
+  "push-up": {
+    "name": "プッシュアップ（腕立て伏せ）"
+  },
+  "incline-push-up": {
+    "name": "インクライン プッシュアップ"
+  },
+  "diamond-push-up": {
+    "name": "ダイヤモンド プッシュアップ"
+  },
+  "chest-dip": {
+    "name": "パラレルバーディップス（胸）"
+  },
+  "cable-chest-fly": {
+    "name": "ケーブルチェストフライ（クロスオーバー）"
+  },
+  "pec-deck-fly": {
+    "name": "ペックデックフライ"
+  },
+  "dumbbell-chest-fly": {
+    "name": "フラット ダンベル フライ"
+  },
+  "machine-chest-press": {
+    "name": "シーテッド マシン チェストプレス"
+  },
+  "dumbbell-floor-press": {
+    "name": "ダンベル フロア プレス"
+  },
+  "low-to-high-cable-fly": {
+    "name": "ロートゥハイ ケーブル フライ"
+  },
+  "barbell-overhead-press": {
+    "name": "バーベルオーバーヘッドプレス"
+  },
+  "seated-dumbbell-shoulder-press": {
+    "name": "シーテッドダンベルショルダープレス"
+  },
+  "arnold-press": {
+    "name": "アーノルドプレス"
+  },
+  "dumbbell-lateral-raise": {
+    "name": "ダンベルサイドレイズ"
+  },
+  "cable-lateral-raise": {
+    "name": "ワンアーム ケーブル サイドレイズ"
+  },
+  "face-pull": {
+    "name": "ケーブルフェイスプル"
+  },
+  "rear-delt-dumbbell-fly": {
+    "name": "ベントオーバー ダンベル リアデルトフライ"
+  },
+  "reverse-pec-deck": {
+    "name": "リバースペックデック マシン"
+  },
+  "landmine-press": {
+    "name": "ワンアームランドマインプレス"
+  },
+  "dumbbell-front-raise": {
+    "name": "ダンベル フロントレイズ"
+  },
+  "upright-row": {
+    "name": "ケーブル/ダンベル アップライトロウ"
+  },
+  "dumbbell-shrug": {
+    "name": "ダンベル シュラッグ"
+  },
+  "band-pull-apart": {
+    "name": "レジスタンスバンド プルアパート"
+  },
+  "cable-external-rotation": {
+    "name": "ケーブル 肩外旋"
+  },
+  "barbell-bent-over-row": {
+    "name": "バーベルベントオーバーロウ"
+  },
+  "single-arm-dumbbell-row": {
+    "name": "ワンアーム ダンベル ロウ"
+  },
+  "seated-cable-row": {
+    "name": "シーテッドケーブルロウ（Vグリップ）"
+  },
+  "chest-supported-dumbbell-row": {
+    "name": "チェストサポート ダンベル ロウ"
+  },
+  "t-bar-row": {
+    "name": "チェストサポートTバーロウ"
+  },
+  "pendlay-row": {
+    "name": "ペンドレイロウ"
+  },
+  "inverted-row": {
+    "name": "自重インバーテッドロウ"
+  },
+  "meadows-row": {
+    "name": "ワンアームメドウズロウ"
+  },
+  "machine-seated-row": {
+    "name": "マシン シーテッド ロウ"
+  },
+  "seal-row": {
+    "name": "シールロウ"
+  },
+  "wide-grip-seated-cable-row": {
+    "name": "ワイドグリップ シーテッド ケーブル ロウ"
+  },
+  "renegade-row": {
+    "name": "ダンベルレネゲードロウ"
+  },
+  "trx-face-pull": {
+    "name": "サスペンションY-T-W / ハイロウ"
+  },
+  "prone-y-t-w-raise": {
+    "name": "うつ伏せY-T-Wレイズ"
+  },
+  "pull-up": {
+    "name": "懸垂（順手プルアップ）"
+  },
+  "chin-up": {
+    "name": "チンアップ（逆手懸垂）"
+  },
+  "neutral-grip-pull-up": {
+    "name": "ニュートラルグリップ プルアップ"
+  },
+  "assisted-pull-up": {
+    "name": "補助付き プルアップ"
+  },
+  "lat-pulldown": {
+    "name": "ワイドグリップラットプルダウン"
+  },
+  "close-grip-lat-pulldown": {
+    "name": "クローズニュートラルグリップ ラットプルダウン"
+  },
+  "single-arm-lat-pulldown": {
+    "name": "ワンアーム ケーブル ラットプルダウン"
+  },
+  "straight-arm-pulldown": {
+    "name": "ストレートアーム ケーブル プルダウン"
+  },
+  "dumbbell-pullover": {
+    "name": "ダンベル プルオーバー"
+  },
+  "scapular-pull-up": {
+    "name": "肩甲骨 プルアップ"
+  },
+  "barbell-bicep-curl": {
+    "name": "バーベル バイセップカール"
+  },
+  "dumbbell-bicep-curl": {
+    "name": "ダンベルバイセップカール"
+  },
+  "hammer-curl": {
+    "name": "ダンベルハンマーカール"
+  },
+  "incline-dumbbell-curl": {
+    "name": "インクライン ダンベル カール"
+  },
+  "preacher-curl": {
+    "name": "EZバープリーチャーカール"
+  },
+  "cable-bicep-curl": {
+    "name": "ケーブル ストレートバー カール"
+  },
+  "triceps-rope-pushdown": {
+    "name": "ロープトライセプスプッシュダウン"
+  },
+  "overhead-cable-triceps-extension": {
+    "name": "オーバーヘッド ケーブル トライセプスエクステンション"
+  },
+  "skull-crusher": {
+    "name": "EZバースカルクラッシャー"
+  },
+  "close-grip-bench-press": {
+    "name": "クローズグリップ ベンチ プレス"
+  },
+  "bench-dip": {
+    "name": "ベンチ トライセプスディップス"
+  },
+  "wrist-curl": {
+    "name": "ダンベル リストカール"
+  },
+  "front-plank": {
+    "name": "フォアアームプランク"
+  },
+  "side-plank": {
+    "name": "サイドプランク"
+  },
+  "copenhagen-plank": {
+    "name": "コペンハーゲンプランク"
+  },
+  "dead-bug": {
+    "name": "デッドバグ"
+  },
+  "bird-dog": {
+    "name": "バードドッグ"
+  },
+  "pallof-press": {
+    "name": "パロフプレス"
+  },
+  "hanging-leg-raise": {
+    "name": "ハンギングレッグレイズ"
+  },
+  "ab-wheel-rollout": {
+    "name": "アブローラーロールアウト"
+  },
+  "cable-woodchopper": {
+    "name": "ケーブル ウッドチョッパー"
+  },
+  "cable-crunch": {
+    "name": "ニーリング ケーブル クランチ"
+  },
+  "bicycle-crunch": {
+    "name": "バイシクルクランチ"
+  },
+  "russian-twist": {
+    "name": "ウェイテッドロシアンツイスト"
+  },
+  "hollow-body-hold": {
+    "name": "ホローボディホールド"
+  },
+  "mountain-climber": {
+    "name": "マウンテンクライマー"
+  },
+  "farmers-walk": {
+    "name": "ファーマーズウォーク"
+  },
+  "suitcase-carry": {
+    "name": "スーツケースキャリー"
+  },
+  "box-jump": {
+    "name": "ボックスジャンプ"
+  },
+  "pogo-hop": {
+    "name": "両脚ポゴホップ"
+  },
+  "single-leg-hop": {
+    "name": "片脚フォワードホップ＆着地安定"
+  },
+  "jump-squat": {
+    "name": "自重 ジャンプスクワット"
+  },
+  "medicine-ball-slam": {
+    "name": "オーバーヘッド メディシンボール スラム"
+  },
+  "sled-push": {
+    "name": "スレッドプッシュ"
+  },
+  "banded-monster-walk": {
+    "name": "ミニバンドモンスターウォーク"
+  },
+  "clamshell": {
+    "name": "バンドクラムシェル"
+  },
+  "worlds-greatest-stretch": {
+    "name": "ワールドグレイテストストレッチ"
+  },
+  "hip-90-90-switch": {
+    "name": "90/90ヒップモビリティスイッチ"
+  },
+  "decline-barbell-bench-press": {
+    "name": "デクライン バーベル ベンチ プレス"
+  },
+  "decline-dumbbell-bench-press": {
+    "name": "デクライン ダンベル ベンチ プレス"
+  },
+  "smith-machine-bench-press": {
+    "name": "スミスマシン ベンチ プレス"
+  },
+  "smith-machine-incline-bench-press": {
+    "name": "スミスマシン インクラインベンチ プレス"
+  },
+  "high-to-low-cable-fly": {
+    "name": "ハイトゥロー ケーブル クロスオーバー"
+  },
+  "seated-cable-chest-fly": {
+    "name": "シーテッド ケーブル チェストフライ"
+  },
+  "incline-dumbbell-fly": {
+    "name": "インクライン ダンベル フライ"
+  },
+  "plate-loaded-chest-press": {
+    "name": "プレートロード インクライン チェストプレス"
+  },
+  "decline-push-up": {
+    "name": "デクライン プッシュアップ"
+  },
+  "wide-grip-push-up": {
+    "name": "ワイドグリップ プッシュアップ"
+  },
+  "dumbbell-squeeze-press": {
+    "name": "ダンベルスクイーズプレス"
+  },
+  "plate-svend-press": {
+    "name": "プレートスヴェンドプレス"
+  },
+  "standing-cable-chest-press": {
+    "name": "スタンディング ケーブル チェストプレス"
+  },
+  "trx-chest-press": {
+    "name": "サスペンション チェストプレス"
+  },
+  "weighted-chest-dip": {
+    "name": "加重 チェストディップス"
+  },
+  "weighted-pull-up": {
+    "name": "加重 プルアップ"
+  },
+  "weighted-chin-up": {
+    "name": "加重 チンアップ"
+  },
+  "underhand-lat-pulldown": {
+    "name": "リバースグリップ ラットプルダウン"
+  },
+  "v-bar-lat-pulldown": {
+    "name": "Vバー ラットプルダウン"
+  },
+  "plate-loaded-lat-pulldown": {
+    "name": "プレートロード ハイロウ/ラットプルダウン"
+  },
+  "single-arm-cable-row-kneeling": {
+    "name": "ニーリング ワンアーム ケーブル ロウ"
+  },
+  "rope-straight-arm-pulldown": {
+    "name": "ロープ ストレートアーム プルダウン"
+  },
+  "machine-pullover": {
+    "name": "マシン プルオーバー"
+  },
+  "band-assisted-pull-up": {
+    "name": "バンド補助 プルアップ"
+  },
+  "behind-the-neck-lat-pulldown": {
+    "name": "ミディアムグリップ ラットプルダウン"
+  },
+  "barbell-pullover": {
+    "name": "バーベル プルオーバー"
+  },
+  "seated-cable-row-straight-bar": {
+    "name": "シーテッド ケーブル ロウ (ストレートバー)"
+  },
+  "smith-machine-bent-over-row": {
+    "name": "スミスマシン ベントオーバー ロウ"
+  },
+  "landmine-t-bar-row": {
+    "name": "ランドマインTバーロウ"
+  },
+  "bent-over-dumbbell-row": {
+    "name": "ベントオーバー ダブルダンベル ロウ"
+  },
+  "single-arm-machine-row": {
+    "name": "ワンアーム マシン ロウ"
+  },
+  "reverse-grip-barbell-row": {
+    "name": "リバースグリップ バーベル ロウ"
+  },
+  "high-cable-row": {
+    "name": "シーテッド High ケーブル ロウ"
+  },
+  "plate-loaded-low-row": {
+    "name": "プレートロード ロウロウ"
+  },
+  "banded-seated-row": {
+    "name": "レジスタンスバンド シーテッド ロウ"
+  },
+  "trx-low-row": {
+    "name": "サスペンション ロウロウ"
+  },
+  "kettlebell-gorilla-row": {
+    "name": "ケトルベル ゴリラ ロウ"
+  },
+  "chest-supported-barbell-row": {
+    "name": "インクラインベンチ バーベル ロウ"
+  },
+  "barbell-shrug": {
+    "name": "バーベル シュラッグ"
+  },
+  "smith-machine-shrug": {
+    "name": "スミスマシン シュラッグ"
+  },
+  "trap-bar-shrug": {
+    "name": "トラップバー シュラッグ"
+  },
+  "cable-shrug": {
+    "name": "ケーブル シュラッグ"
+  },
+  "machine-shrug": {
+    "name": "マシン シュラッグ"
+  },
+  "incline-dumbbell-shrug": {
+    "name": "チェストサポート インクライン ダンベル シュラッグ"
+  },
+  "kelso-shrug": {
+    "name": "ケルソーシュラッグ"
+  },
+  "superman-hold": {
+    "name": "スーパーマンバックエクステンション"
+  },
+  "weighted-back-extension": {
+    "name": "加重 45度 バックエクステンション"
+  },
+  "reverse-hyperextension": {
+    "name": "Reverse ハイパーエクステンション"
+  },
+  "machine-back-extension": {
+    "name": "シーテッド マシン バックエクステンション"
+  },
+  "stability-ball-back-extension": {
+    "name": "バランスボール バックエクステンション"
+  },
+  "seated-good-morning": {
+    "name": "シーテッド バーベル グッドモーニング"
+  },
+  "smith-machine-good-morning": {
+    "name": "スミスマシン グッドモーニング"
+  },
+  "rack-pull": {
+    "name": "バーベル ラックプル"
+  },
+  "prone-back-extension-hold": {
+    "name": "アイソメトリック バックエクステンション ホールド"
+  },
+  "dumbbell-shoulder-press": {
+    "name": "ダンベルショルダープレス"
+  },
+  "smith-machine-shoulder-press": {
+    "name": "スミスマシン シーテッド ショルダープレス"
+  },
+  "seated-barbell-overhead-press": {
+    "name": "シーテッド バーベル オーバーヘッド プレス"
+  },
+  "machine-shoulder-press": {
+    "name": "シーテッド マシン ショルダープレス"
+  },
+  "barbell-push-press": {
+    "name": "バーベル プッシュプレス"
+  },
+  "cable-rear-delt-fly": {
+    "name": "ケーブル リアデルトフライ"
+  },
+  "seated-dumbbell-lateral-raise": {
+    "name": "シーテッド ダンベル サイドレイズ"
+  },
+  "machine-lateral-raise": {
+    "name": "マシン サイドレイズ"
+  },
+  "plate-front-raise": {
+    "name": "プレート フロントレイズ"
+  },
+  "cable-front-raise": {
+    "name": "ケーブル フロントレイズ"
+  },
+  "single-arm-kettlebell-press": {
+    "name": "ワンアーム ケトルベル オーバーヘッド プレス"
+  },
+  "band-shoulder-external-rotation": {
+    "name": "バンド 肩外旋"
+  },
+  "cable-internal-rotation": {
+    "name": "ケーブル 肩内旋"
+  },
+  "wall-angel": {
+    "name": "ウォールエンジェル"
+  },
+  "pike-push-up": {
+    "name": "パイク プッシュアップ"
+  },
+  "barbell-upright-row": {
+    "name": "バーベル アップライトロウ"
+  },
+  "incline-y-raise": {
+    "name": "インクライン ダンベル Yレイズ"
+  },
+  "ez-bar-bicep-curl": {
+    "name": "EZバー バイセップカール"
+  },
+  "dumbbell-preacher-curl": {
+    "name": "ダンベル プリーチャーカール"
+  },
+  "machine-preacher-curl": {
+    "name": "マシン プリーチャーカール"
+  },
+  "cable-rope-hammer-curl": {
+    "name": "ケーブル ロープ ハンマーカール"
+  },
+  "concentration-curl": {
+    "name": "ダンベル コンセントレーションカール"
+  },
+  "spider-curl": {
+    "name": "ダンベル スパイダーカール"
+  },
+  "bayesian-cable-curl": {
+    "name": "ベイズ ワンアーム ケーブル カール"
+  },
+  "seated-dumbbell-curl": {
+    "name": "シーテッド ダンベル バイセップカール"
+  },
+  "reverse-barbell-curl": {
+    "name": "リバースグリップ バーベル カール"
+  },
+  "reverse-cable-curl": {
+    "name": "リバースグリップ ケーブル カール"
+  },
+  "high-cable-bicep-curl": {
+    "name": "オーバーヘッド High ケーブル カール"
+  },
+  "plate-bicep-curl": {
+    "name": "プレート バイセップカール"
+  },
+  "cross-body-hammer-curl": {
+    "name": "クロスボディ ハンマーカール"
+  },
+  "barbell-drag-curl": {
+    "name": "バーベル ドラッグカール"
+  },
+  "band-bicep-curl": {
+    "name": "レジスタンスバンド バイセップカール"
+  },
+  "trx-bicep-curl": {
+    "name": "サスペンション バイセップカール"
+  },
+  "triceps-pushdown": {
+    "name": "ケーブルトライセプスプッシュダウン"
+  },
+  "single-arm-cable-triceps-pushdown": {
+    "name": "ワンアーム ケーブル トライセプスプッシュダウン"
+  },
+  "reverse-grip-triceps-pushdown": {
+    "name": "リバースグリップ ケーブル プッシュダウン"
+  },
+  "triceps-dip": {
+    "name": "パラレルバー トライセプスディップス"
+  },
+  "weighted-triceps-dip": {
+    "name": "加重 トライセプスディップス"
+  },
+  "assisted-dip-machine": {
+    "name": "マシン補助 ディップス"
+  },
+  "machine-seated-dip": {
+    "name": "シーテッド ディップス マシン"
+  },
+  "dumbbell-overhead-triceps-extension": {
+    "name": "両腕 ダンベル オーバーヘッド トライセプスエクステンション"
+  },
+  "single-arm-dumbbell-overhead-extension": {
+    "name": "ワンアーム ダンベル オーバーヘッド トライセプスエクステンション"
+  },
+  "dumbbell-skull-crusher": {
+    "name": "ダンベル ライイング トライセプスエクステンション"
+  },
+  "dumbbell-triceps-kickback": {
+    "name": "ダンベル トライセプスキックバック"
+  },
+  "cable-triceps-kickback": {
+    "name": "ワンアーム ケーブル トライセプスキックバック"
+  },
+  "machine-triceps-extension": {
+    "name": "マシン トライセプスエクステンション"
+  },
+  "jm-press": {
+    "name": "バーベルJMプレス"
+  },
+  "band-triceps-pushdown": {
+    "name": "レジスタンスバンド トライセプスプッシュダウン"
+  },
+  "trx-triceps-extension": {
+    "name": "サスペンション トライセプスエクステンション"
+  },
+  "barbell-wrist-curl": {
+    "name": "バーベル リストカール"
+  },
+  "reverse-wrist-curl": {
+    "name": "Reverse ダンベル リストカール"
+  },
+  "behind-the-back-barbell-wrist-curl": {
+    "name": "ビハインドザバック バーベル リストカール"
+  },
+  "wrist-roller": {
+    "name": "リストローラー"
+  },
+  "dead-hang": {
+    "name": "バーデッドハング（ぶら下がり）"
+  },
+  "plate-pinch-hold": {
+    "name": "プレート ピンチホールド"
+  },
+  "towel-dead-hang": {
+    "name": "タオルハンググリップ"
+  },
+  "zottman-curl": {
+    "name": "ダンベルゾットマンカール"
+  },
+  "zercher-squat": {
+    "name": "バーベルザーチャースクワット"
+  },
+  "kettlebell-goblet-squat": {
+    "name": "ケトルベル ゴブレットスクワット"
+  },
+  "smith-machine-bulgarian-split-squat": {
+    "name": "スミスマシン ブルガリアンスプリットスクワット"
+  },
+  "smith-machine-lunge": {
+    "name": "スミスマシン スプリットランジ"
+  },
+  "barbell-walking-lunge": {
+    "name": "バーベル ウォーキングランジ"
+  },
+  "barbell-reverse-lunge": {
+    "name": "バーベル リバースランジ"
+  },
+  "single-leg-extension": {
+    "name": "片脚 エクステンション"
+  },
+  "v-squat-machine": {
+    "name": "Vスクワット マシン"
+  },
+  "backward-sled-drag": {
+    "name": "バックワードスレッドドラッグ"
+  },
+  "petersen-step-up": {
+    "name": "ピーターセンスラントステップアップ"
+  },
+  "barbell-stiff-leg-deadlift": {
+    "name": "バーベル スティッフレッグデッドリフト"
+  },
+  "dumbbell-stiff-leg-deadlift": {
+    "name": "ダンベル スティッフレッグデッドリフト"
+  },
+  "smith-machine-romanian-deadlift": {
+    "name": "スミスマシン ルーマニアンデッドリフト"
+  },
+  "single-leg-lying-leg-curl": {
+    "name": "片脚 ライイング レッグカール"
+  },
+  "standing-leg-curl-machine": {
+    "name": "スタンディング 片脚 カール マシン"
+  },
+  "slider-hamstring-curl": {
+    "name": "スライダー ハムストリングカール"
+  },
+  "trx-hamstring-curl": {
+    "name": "サスペンション ハムストリングカール"
+  },
+  "kettlebell-romanian-deadlift": {
+    "name": "ケトルベル ルーマニアンデッドリフト"
+  },
+  "single-leg-kettlebell-deadlift": {
+    "name": "片手片脚 ケトルベル デッドリフト"
+  },
+  "smith-machine-hip-thrust": {
+    "name": "スミスマシン ヒップスラスト"
+  },
+  "machine-hip-thrust": {
+    "name": "ヒップスラスト マシン"
+  },
+  "single-leg-hip-thrust": {
+    "name": "片脚 ダンベル ヒップスラスト"
+  },
+  "frog-pump": {
+    "name": "フロッグポンプ"
+  },
+  "glute-focused-back-extension": {
+    "name": "臀部重視 45度 バックエクステンション"
+  },
+  "smith-machine-reverse-lunge": {
+    "name": "スミスマシン リバースランジ"
+  },
+  "barbell-step-up": {
+    "name": "バーベル ステップアップ"
+  },
+  "dumbbell-sumo-deadlift": {
+    "name": "ダンベル スモウデッドリフト"
+  },
+  "banded-hip-thrust": {
+    "name": "レジスタンスバンド ヒップスラスト"
+  },
+  "glute-kickback-machine": {
+    "name": "グルートキックバック マシン"
+  },
+  "dumbbell-hip-thrust": {
+    "name": "ダンベル ヒップスラスト"
+  },
+  "cable-hip-abduction": {
+    "name": "スタンディング ケーブル ヒップアブダクション"
+  },
+  "side-lying-hip-abduction": {
+    "name": "側臥位 レッグレイズ"
+  },
+  "banded-side-lying-abduction": {
+    "name": "バンド 側臥位 レッグレイズ"
+  },
+  "fire-hydrant": {
+    "name": "ファイヤーハイドラント"
+  },
+  "banded-standing-hip-abduction": {
+    "name": "スタンディング バンド ヒップアブダクション"
+  },
+  "lateral-band-walk": {
+    "name": "ラテラルミニバンドウォーク"
+  },
+  "hip-adduction-machine": {
+    "name": "シーテッド ヒップアダクション マシン"
+  },
+  "cable-hip-adduction": {
+    "name": "スタンディング ケーブル ヒップアダクション"
+  },
+  "isometric-ball-squeeze": {
+    "name": "仰向け アイソメトリック 内転筋ボールスクイーズ"
+  },
+  "side-lying-adductor-lift": {
+    "name": "側臥位 内ももレッグリフト"
+  },
+  "smith-machine-sumo-squat": {
+    "name": "スミスマシン スモウスクワット"
+  },
+  "smith-machine-calf-raise": {
+    "name": "スミスマシン スタンディング カーフレイズ"
+  },
+  "dumbbell-standing-calf-raise": {
+    "name": "ダンベル スタンディング カーフレイズ"
+  },
+  "barbell-seated-calf-raise": {
+    "name": "バーベル シーテッド カーフレイズ"
+  },
+  "donkey-calf-raise": {
+    "name": "ドンキーカーフレイズ"
+  },
+  "single-leg-seated-calf-raise": {
+    "name": "片脚 シーテッド カーフレイズ"
+  },
+  "tib-bar-raise": {
+    "name": "加重 ティビバー レイズ"
+  },
+  "bodyweight-crunch": {
+    "name": "フロア クランチ"
+  },
+  "machine-ab-crunch": {
+    "name": "シーテッド マシン アブクランチ"
+  },
+  "stability-ball-crunch": {
+    "name": "バランスボール クランチ"
+  },
+  "reverse-crunch": {
+    "name": "リバースクランチ"
+  },
+  "decline-bench-crunch": {
+    "name": "デクラインベンチ クランチ"
+  },
+  "hanging-knee-raise": {
+    "name": "Hanging ニーレイズ"
+  },
+  "captains-chair-leg-raise": {
+    "name": "キャプテンズチェアレッグレイズ"
+  },
+  "dragon-flag": {
+    "name": "ドラゴンフラッグ"
+  },
+  "v-up": {
+    "name": "自重Vアップ"
+  },
+  "heel-touch-crunch": {
+    "name": "オルタネイトヒールタッチ"
+  },
+  "dumbbell-side-bend": {
+    "name": "ダンベル サイドベンド"
+  },
+  "trx-pike": {
+    "name": "サスペンション パイク"
+  },
+  "plank-shoulder-tap": {
+    "name": "ハイプランクショルダータップ"
+  },
+  "l-sit-hold": {
+    "name": "Lシットホールド"
+  },
+  "barbell-power-clean": {
+    "name": "バーベルパワークリーン"
+  },
+  "barbell-hang-clean": {
+    "name": "バーベルハングパワークリーン"
+  },
+  "barbell-snatch": {
+    "name": "バーベルパワースナッチ"
+  },
+  "barbell-clean-and-jerk": {
+    "name": "バーベルクリーン＆ジャーク"
+  },
+  "barbell-thruster": {
+    "name": "バーベルスラスター"
+  },
+  "dumbbell-thruster": {
+    "name": "ダンベルスラスター"
+  },
+  "kettlebell-turkish-get-up": {
+    "name": "ケトルベルターキッシュゲットアップ"
+  },
+  "kettlebell-snatch": {
+    "name": "ワンアーム ケトルベル スナッチ"
+  },
+  "kettlebell-clean-and-press": {
+    "name": "ケトルベル クリーン＆プレス"
+  },
+  "burpee": {
+    "name": "バーピー"
+  },
+  "burpee-box-jump": {
+    "name": "Burpee ボックスジャンプオーバー"
+  },
+  "medicine-ball-rotational-throw": {
+    "name": "メディシンボール Rotational ウォール Throw"
+  },
+  "wall-ball-shot": {
+    "name": "ウォールボールショット"
+  },
+  "battle-rope-alternating-waves": {
+    "name": "バトルロープ交互ウェーブ"
+  },
+  "battle-rope-power-slams": {
+    "name": "バトルロープ両手スラム"
+  },
+  "bear-crawl": {
+    "name": "ベアクロール"
+  },
+  "sled-pull": {
+    "name": "スレッドプル"
+  },
+  "dumbbell-clean-and-press": {
+    "name": "ダンベル クリーン＆プレス"
+  },
+  "rowing-machine": {
+    "name": "ローイングマシン（エルゴ）"
+  },
+  "ski-erg": {
+    "name": "スキーエルゴマシン"
+  },
+  "air-bike": {
+    "name": "エアバイク（アサルトバイク）"
+  },
+  "jump-rope": {
+    "name": "縄跳び（シングルアンダー）"
+  },
+  "double-unders": {
+    "name": "二重跳び（ダブルアンダー）"
+  },
+  "jumping-jacks": {
+    "name": "ジャンピングジャック"
+  },
+  "high-knees": {
+    "name": "その場ハイニー（腿上げ）"
+  },
+  "treadmill-incline-walk": {
+    "name": "トレッドミル傾斜ウォーキング"
+  },
+  "stair-climber": {
+    "name": "ステアクライマー"
+  },
+  "shuttle-run": {
+    "name": "シャトルランスプリント"
+  },
+  "elliptical-trainer": {
+    "name": "エリプティカルクロストレーナー"
+  },
+  "stationary-bike-warmup": {
+    "name": "エアロバイク"
+  },
+  "lying-neck-flexion": {
+    "name": "仰向け 首屈曲"
+  },
+  "lying-neck-extension": {
+    "name": "うつ伏せ 首伸展"
+  },
+  "side-lying-neck-flexion": {
+    "name": "側臥位 首側屈"
+  },
+  "band-four-way-neck": {
+    "name": "レジスタンスバンド 4方向 首強化"
+  },
+  "isometric-neck-press": {
+    "name": "4方向 アイソメトリック 首アイソメトリックホールド"
+  },
+  "plate-neck-extension": {
+    "name": "加重 プレート 首伸展"
+  },
+  "thoracic-open-book": {
+    "name": "側臥位胸椎オープンブック"
+  },
+  "cat-cow-stretch": {
+    "name": "キャット＆カウ（脊椎モビリティ）"
+  },
+  "supine-windshield-wiper": {
+    "name": "仰向けウィンドシールドワイパー"
+  },
+  "band-shoulder-dislocation": {
+    "name": "バンド 肩パススルー"
+  },
+  "kneeling-hip-flexor-stretch": {
+    "name": "ハーフニーリング 腸腰筋ストレッチ"
+  },
+  "pigeon-pose-stretch": {
+    "name": "ピジョンポーズ臀部ストレッチ"
+  },
+  "dynamic-hamstring-scoop": {
+    "name": "動的ハムストリングストレッチ"
+  },
+  "wall-calf-stretch": {
+    "name": "スタンディング ウォール ふくらはぎ・ヒラメ筋ストレッチ"
+  },
+  "foam-roll-thoracic": {
+    "name": "フォームローラー 胸椎伸展"
+  },
+  "foam-roll-it-band-quad": {
+    "name": "フォームローラー 大腿四頭筋・外側リリース"
+  },
+  "single-leg-balance-hold": {
+    "name": "片脚 バランス安定ホールド"
+  },
+  "a-skip-drill": {
+    "name": "ランニングAスキップドリル"
+  },
+  "b-skip-drill": {
+    "name": "ランニングBスキップドリル"
+  },
+  "banded-hip-flexor-march": {
+    "name": "スタンディング バンド ヒップフレクサーマーチ"
+  }
+}

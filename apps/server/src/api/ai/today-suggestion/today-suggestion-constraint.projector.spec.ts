@@ -549,6 +549,9 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
       draftId: 'draft-1',
       revision: 3,
       stage: 'READY',
+      confirmed: false,
+      ageHours: 0,
+      note: 'Unconfirmed draft only — NOT on the athlete calendar yet.',
       totalEditCount: 3,
       affectingTodayOrTomorrow: [
         {
@@ -574,7 +577,7 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
     expect(withDraft.lightContext.pendingCalendarDraft).toEqual(
       withDraft.pendingCalendarDraft,
     );
-    expect(withDraft.factHash).not.toBe(baseline.factHash);
+    expect(withDraft.planTriggerHash).toBe(baseline.planTriggerHash);
     expect(withDraft.constraintHash).not.toBe(baseline.constraintHash);
   });
 
@@ -643,9 +646,9 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
           },
           activities: {
             latestReadyAt: '2026-12-23T10:00:00.000Z',
-            readyCount,
+            readyCount: 10,
             bySource: [],
-            processing,
+            processing: [],
           },
           imports: { activeBatchCount: 0, recentBatches: [] },
           signals: {
@@ -654,7 +657,7 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
             hasRecentFileImport: false,
             syncInProgress: false,
             syncError: false,
-            activityProcessingPending: processing.some((p) => p.count > 0),
+            activityProcessingPending: false,
           },
           integrations: [],
         })),

@@ -1,3 +1,4 @@
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 import { PlanStartService } from '../plan/application/plan-start.service';
 import { PlanStartAssessmentService } from './plan-start-assessment.service';
 import { TodaySuggestionGuidanceService } from './today-suggestion/today-suggestion-guidance.service';
@@ -217,8 +218,8 @@ function createCoachUiMessageSink(args: { response: Response }): CoachTurnSink {
 
 /** 教练历史只读接口：与 SSE 生成共用类级 `ai` 桶时易 429，此处单独放宽（仍走全局限流 default + ai 两套） */
 const coachReadThrottle = {
-  ttl: Number(process.env.AI_COACH_READ_THROTTLE_TTL_MS || 60_000),
-  limit: Number(process.env.AI_COACH_READ_THROTTLE_LIMIT || 120),
+  ttl: parsePositiveIntEnv(process.env.AI_COACH_READ_THROTTLE_TTL_MS, 60_000),
+  limit: parsePositiveIntEnv(process.env.AI_COACH_READ_THROTTLE_LIMIT, 120),
 } as const;
 
 @Controller('ai')
@@ -226,8 +227,8 @@ const coachReadThrottle = {
 @SkipThrottle({ default: true })
 @Throttle({
   ai: {
-    ttl: Number(process.env.AI_THROTTLE_TTL_MS || 60_000),
-    limit: Number(process.env.AI_THROTTLE_LIMIT || 20),
+    ttl: parsePositiveIntEnv(process.env.AI_THROTTLE_TTL_MS, 60_000),
+    limit: parsePositiveIntEnv(process.env.AI_THROTTLE_LIMIT, 20),
   },
 })
 export class AiController {
@@ -1018,8 +1019,9 @@ export class AiController {
         message: this.i18n.t('common.error.missing_activity_id', { lang }),
       });
     }
-    const maxHashIdChars = Number(
-      process.env.AI_ACTIVITY_MAX_HASHID_CHARS || 128,
+    const maxHashIdChars = parsePositiveIntEnv(
+      process.env.AI_ACTIVITY_MAX_HASHID_CHARS,
+      128,
     );
     if (String(hashId).length > maxHashIdChars) {
       throw new BusinessException({

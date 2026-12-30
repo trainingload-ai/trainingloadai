@@ -1735,11 +1735,19 @@
         "source": "Source"
       },
       "sourceLabels": {
-        "manual": "Manual",
-        "auto": "System estimate",
-        "imported": "Third-party sync",
-        "intervals_icu": "Intervals.icu sync",
-        "unknown": "Unknown source"
+        "manual": "Manuale",
+        "auto": "Stima di sistema",
+        "monthly_baseline": "Calibrazione mensile",
+        "imported": "Importazione esterna",
+        "intervals_icu": "Intervals.icu",
+        "apple_health": "Apple Health",
+        "garmin": "Garmin",
+        "coros": "COROS",
+        "polar": "Polar",
+        "strava": "Strava",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "unknown": "Fonte sconosciuta"
       },
       "validation": {
         "completeRowFirst": "Completa prima la riga corrente",
@@ -2262,6 +2270,7 @@
     "activityFeed": "Feed attività",
     "source": "Origine",
     "sourceUpload": "Caricamento manuale",
+    "sourceManual": "Manuale",
     "coachReview": "Analisi dell'allenatore",
     "bestIntervals": {
       "title": "Migliori prestazioni dell’attività",
@@ -2327,19 +2336,19 @@
     "sportTypeRecalculateConfirmCancel": "Cancellare",
     "sportTypeRecalculateConfirmContinue": "Continuare",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "Informazioni sulla sessione RPE",
-      "label": "Sessione RPE",
+      "chipLabel": "Sensazione",
+      "helpAriaLabel": "Informazioni sulla sensazione",
+      "label": "Sensazione",
       "notSet": "Non impostato",
       "notSetShort": "—",
-      "hint": "Sforzo soggettivo (1–10). Utilizzato quando la priorità del carico di lavoro include Session RPE.",
+      "hint": "Sensazione di sforzo (1–10). Utilizzata quando la priorità del carico di allenamento include la sensazione.",
       "placeholder": "per esempio. 7",
       "save": "Salva",
       "clear": "Chiaro",
-      "saved": "RPE della sessione salvata",
-      "cleared": "Sessione RPE cancellata",
+      "saved": "Sensazione salvata",
+      "cleared": "Sensazione cancellata",
       "invalid": "Inserisci un numero compreso tra 1 e 10",
-      "failed": "Impossibile aggiornare la sessione RPE"
+      "failed": "Impossibile aggiornare la sensazione"
     },
     "strength": {
       "title": "Registro dell’allenamento di forza",
@@ -2356,8 +2365,8 @@
       "completed": "Completato",
       "notCompleted": "Non completato",
       "plan": "Piano: {count} serie di lavoro",
-      "sessionRpe": "RPE della sessione {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "Sensazione {value}",
+      "rpe": "Sensazione {value}",
       "emptyPlanned": "È collegata una prescrizione di forza; non sono state registrate serie eseguite.",
       "empty": "Nessuna prescrizione di forza collegata né serie eseguite.",
       "unrecognizedExercise": "Esercizio non riconosciuto",
@@ -2366,6 +2375,23 @@
         "open": "Carico libero",
         "bodyweight": "Peso corporeo",
         "assisted": "Assistenza {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "Attività unita",
+        "badgeAriaLabel": "Attività di forza unita: {physiology} e {strength}. Mostra sorgenti",
+        "popoverTitle": "Origine dei dati",
+        "popoverDescription": "Frequenza cardiaca e carico di allenamento provengono dall’orologio, mentre esercizi e serie provengono dall’app di forza.",
+        "physiologySourceLabel": "Frequenza cardiaca e carico",
+        "strengthSourceLabel": "Esercizi e serie",
+        "exerciseSetSummary": "{exercises} esercizi · {sets} serie",
+        "unmergeAction": "Dividi in due attività",
+        "confirmTitle": "Dividere in due attività indipendenti?",
+        "confirmDescription": "{physiology} e {strength} torneranno a essere due attività separate. Il carico verrà ricalcolato e queste due registrazioni non verranno più unite automaticamente.",
+        "confirmCancel": "Annulla",
+        "confirmProceed": "Dividi attività",
+        "confirmPending": "Divisione…",
+        "unmergeSuccess": "Diviso in due attività indipendenti",
+        "unmergeFailed": "Impossibile dividere le attività"
       }
     }
   },
@@ -2383,7 +2409,9 @@
   },
   "ActivityMap": {
     "locked": "Bloccato",
-    "unlocked": "Sbloccato"
+    "unlocked": "Sbloccato",
+    "webglUnavailableTitle": "Mappa interattiva non disponibile",
+    "webglUnavailableDescription": "WebGL2 non è disponibile in questa sessione. Attiva l'accelerazione hardware per visualizzare le mappe interattive."
   },
   "Overview": {
     "noData": "Nessun dato disponibile",
@@ -2406,6 +2434,32 @@
       "aerobicEfficiencyPower": "Efficienza energetica",
       "runningEffectiveness": "Efficacia della corsa",
       "efficiencyIndex": "Indice di efficienza"
+    },
+    "loadSource": {
+      "heartRate": {
+        "short": "FC · TRIMP100",
+        "detail": "Carico interno · Frequenza cardiaca (TRIMP100)"
+      },
+      "power": {
+        "short": "Potenza · TSS",
+        "detail": "Carico esterno · Potenza (Coggan TSS)"
+      },
+      "paceRun": {
+        "short": "Passo · GOVSS",
+        "detail": "Carico esterno · Passo corsa (GOVSS)"
+      },
+      "paceSwim": {
+        "short": "Passo · SwimScore",
+        "detail": "Carico esterno · Passo nuoto (SwimScore)"
+      },
+      "paceCycling": {
+        "short": "Passo · BikeScore",
+        "detail": "Carico esterno · Ciclismo (BikeScore)"
+      },
+      "sessionRpe": {
+        "short": "sRPE",
+        "detail": "Carico interno · Soggettivo (Session RPE)"
+      }
     }
   },
   "HeartRatePage": {
@@ -2425,7 +2479,7 @@
       "maxPct": "% FC massima",
       "energy": "Energia",
       "trimp": "TRIM",
-      "tss": "TSS(ore)",
+      "tss": "Carico FC",
       "powerDecoupling": "Pw:Hr",
       "paceDecoupling": "Pa:Ora",
       "peakEpoc": "EPOC di picco",
@@ -2481,7 +2535,7 @@
     },
     "trimpInfo": {
       "title": "Impulso formativo",
-      "description": "TRIMP (Training Impulse) è stato proposto da Eric Banister. Questa applicazione utilizza principalmente <highlight>TRIMPexp (scaling esponenziale della frequenza cardiaca)</highlight>. (Se la FC massima e la FC a riposo non sono disponibili, si torna a TRIMPavg (ridimensionamento della frequenza cardiaca media).)",
+      "description": "Il TRIMP (Training Impulse) è stato proposto da Eric Banister. Questa applicazione calcola <highlight>TRIMPexp (scaling esponenziale della frequenza cardiaca)</highlight> usando frequenza cardiaca, FC massima e FC a riposo.",
       "details": "Questo algoritmo introduce un fattore esponenziale per simulare l'aumento non lineare della concentrazione di lattato nel sangue. <highlight>All'aumentare dell'intensità della frequenza cardiaca, lo stress dell'allenamento aumenta in modo esponenziale</highlight>, quantificando così in modo più accurato il carico fisiologico dell'allenamento ad alta intensità.",
       "source": "Sorgente dell'algoritmo",
       "sourceLink": "Fellrnr.com - Scaling esponenziale TRIMPexp",
@@ -2493,7 +2547,7 @@
         "hard": "Alta intensità/soglia",
         "severe": "Intensità/resistenza estrema"
       },
-      "note": "Nota: il valore TRIMP mostrato in questa pagina è TRIMP(100), normalizzato per essere confrontabile con parametri come TSS.",
+      "note": "Nota: questa pagina mostra il TRIMP di Banister grezzo. Il carico di allenamento unificato (Load) e il PMC (CTL/ATL/TSB) utilizzano il TRIMP100 normalizzato (100 = 1 ora a intensità LTHR).",
       "hrPercentage": "% frequenza cardiaca",
       "cumulativeTrimp": "TRIMP cumulativo",
       "noData": "Nessun dato TRIMP"
@@ -2743,7 +2797,7 @@
       "avgPower": "Potenza media",
       "maxPower": "Potenza massima",
       "normalizedPower": "Potenza normalizzata (NP)",
-      "trainingStressScore": "Punteggio dello stress da allenamento (eTSS)",
+      "trainingStressScore": "Power TSS",
       "intensityFactor": "Fattore di intensità (IF)",
       "variabilityIndex": "Indice di variabilità (VI)",
       "relativeIntensity": "Intensità relativa (RI)",
@@ -2823,7 +2877,7 @@
       "sourceLink": "Skiba / Ghepardo dorato"
     },
     "tssInfo": {
-      "title": "TSS (punteggio dello stress da allenamento)",
+      "title": "Power TSS (Training Stress Score)",
       "description": "Il TSS deriva dal sistema Coggan e misura lo stress totale di un allenamento sul corpo.",
       "details": "Calcolo di base: <b>TSS = 100 × IF² × Ore</b><br></br>IF (fattore di intensità) = NP / FTP<br></br>NP (potenza normalizzata) riflette il carico metabolico aerobico",
       "source": "Fonte",
@@ -3381,8 +3435,8 @@
       "weekPressure": {
         "title": "Carico settimanale",
         "description": "Carico di allenamento",
-        "details": "Carico di allenamento totale per la settimana corrente.",
-        "unit": "TSS"
+        "details": "Carico di allenamento settimanale totale sulla scala unificata (100 = 1 h alla soglia), calcolato in base alla priorità delle fonti da carico esterno (Power TSS, Pace GOVSS, SwimScore) o interno (FC TRIMP100, sRPE).",
+        "unit": "Load"
       },
       "weekCount": {
         "title": "Sessioni settimanali",
@@ -4571,7 +4625,7 @@
       "restDay": "Giorno di riposo",
       "chooseWorkoutType": "Seleziona il tipo di allenamento",
       "enduranceTypeHint": "Corri, vai in bicicletta, nuota o fai stretching.",
-      "strengthTypeHint": "Organizza i tuoi allenamenti per la forza per movimento, serie, peso e RPE.",
+      "strengthTypeHint": "Organizza i tuoi allenamenti per la forza per esercizi, serie, peso e sensazione.",
       "emptyDayHint": "Per quel giorno non è previsto alcun allenamento.",
       "sessionLabel": "Sezione {index}",
       "trainingDays": "Giornata di formazione",
@@ -4742,7 +4796,7 @@
       "session": {
         "title": "Impostazioni sessione",
         "durationMinutes": "Durata (min)",
-        "plannedSessionRpe": "RPE previsto della sessione"
+        "plannedSessionRpe": "Sensazione prevista"
       },
       "exercise": {
         "title": "Esercizio {number}",
@@ -4786,7 +4840,7 @@
         },
         "efforts": {
           "none": "Nessun obiettivo",
-          "rpe": "RPE",
+          "rpe": "Sensazione",
           "rir": "RIR"
         }
       },
@@ -4799,7 +4853,8 @@
         "openLoad": "libero",
         "bodyweight": "PC",
         "unnamedExercise": "Esercizio senza nome",
-        "moreExercises": "+{count} altri esercizi"
+        "moreExercises": "+{count} altri esercizi",
+        "rpe": "Sensazione {value}"
       },
       "buttons": {
         "addSetGroup": "Aggiungi gruppo di serie",
@@ -5142,7 +5197,7 @@
       "chartAria": "Carico effettivo e pianificato della settimana corrente",
       "noData": "Nessun dato di carico per questa settimana",
       "loadUnitHintLabel": "Informazioni sul carico di allenamento",
-      "loadUnitHint": "Il carico di allenamento quantifica lo stress in base a durata e intensità (equivalente al TSS, Training Stress Score)."
+      "loadUnitHint": "Il carico di allenamento utilizza una scala unificata (100 = 1 h alla soglia) per guidare CTL, ATL e TSB, calcolato da carico esterno (Power TSS / Pace GOVSS / SwimScore) o carico interno (FC TRIMP100 / sRPE) secondo la tua priorità di fonti."
     },
     "summary": {
       "title": "Riepilogo",
@@ -5420,7 +5475,7 @@
       "rangeYtd": "Anno",
       "closeFocusedView": "Chiudi vista focalizzata",
       "noDataInRange": "Nessun dato nell’intervallo selezionato",
-      "dailyTss": "TSS giornaliero",
+      "dailyTss": "Carico giornaliero",
       "dailyLoad": "Carico giornaliero",
       "tsbPanelTitle": "Forma TSB",
       "optimalBandLabel": "-30 a -10 ottimale",
@@ -5799,7 +5854,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Manuale"
+      "manual": "Manuale",
+      "upload": "Caricamento manuale"
     },
     "common": {
       "unknownTime": "Ora sconosciuta",
@@ -5877,7 +5933,7 @@
     },
     "logStrength": {
       "cardTitle": "Registra forza",
-      "description": "Registra manualmente una sessione di forza con serie, carichi e RPE.",
+      "description": "Registra manualmente una sessione di forza con serie, carichi e sensazione.",
       "action": "Registra forza"
     }
   },
@@ -6159,7 +6215,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Manuale"
+      "manual": "Manuale",
+      "upload": "Caricamento manuale"
     },
     "common": {
       "unknownTime": "Ora sconosciuta",
@@ -6580,15 +6637,48 @@
         "back": "Schiena",
         "shoulders": "Spalle",
         "arms": "Braccia",
-        "legs": "Gambe e glutei",
+        "legs": "Gambe",
         "core": "Core",
-        "unclassified": "Non classificato"
+        "unclassified": "Non classificato",
+        "other": "Corpo intero e altro",
+        "glutes": "Glutei",
+        "full_body_cardio": "Full body e cardio"
       },
       "equipment": {
         "cable": "Cavi",
         "suspension_trainer": "Trainer in sospensione",
         "medicine_ball": "Palla medica",
-        "box": "Box"
+        "box": "Box",
+        "smith_machine": "Multipower",
+        "plate": "Disco",
+        "suspension": "Sospensione (TRX)",
+        "other": "Altro",
+        "bodyweight_filter": "Corpo libero",
+        "cable_filter": "Cavi",
+        "bands_and_other": "Elastici e altro"
+      },
+      "allInSection": "Tutto ({section})",
+      "muscles": {
+        "chest": "Petto",
+        "lats": "Dorsali",
+        "upper_back": "Parte alta schiena",
+        "traps": "Trapezi",
+        "lower_back": "Lombari",
+        "shoulders": "Spalle",
+        "biceps": "Bicipiti",
+        "triceps": "Tricipiti",
+        "forearms": "Avambracci",
+        "quadriceps": "Quadricipiti",
+        "hamstrings": "Femorali",
+        "glutes": "Glutei",
+        "abductors": "Abduttori",
+        "adductors": "Adduttori",
+        "calves": "Polpacci",
+        "abdominals": "Addominali",
+        "full_body": "Corpo intero",
+        "cardio": "Cardio",
+        "neck": "Collo",
+        "other": "Altro / Mobilità"
       }
     },
     "table": {
@@ -6597,7 +6687,17 @@
       "actions": "Azioni",
       "reps": "{value} rip.",
       "seconds": "{value} s"
-    }
+    },
+    "popularSection": "Esercizi popolari",
+    "allExercisesSection": "Tutti gli esercizi",
+    "personalSection": "Preset personali",
+    "anatomyFront": "Fronte",
+    "anatomyBack": "Retro",
+    "viewIllustration": "Esecuzione",
+    "viewMuscles": "Muscoli",
+    "emptyGuide": "Seleziona un esercizio a destra per configurare le serie e salvarlo qui.",
+    "emptyGuideMobile": "Passa a Tutti gli esercizi e seleziona un movimento per configurare le serie e salvarlo qui.",
+    "presetSavedBadge": "Salvato"
   },
   "StrengthCatalog": {
     "equipment": {
@@ -7172,6 +7272,7 @@
   "CoachTurnErrors": {
     "questionStale": "Questa domanda è scaduta. Rispondi all’ultima domanda o invia un nuovo messaggio.",
     "modelUnavailable": "Il modello al momento non riesce a rispondere. Cambia modello e riprova.",
+    "stepBudgetExhausted": "Questa richiesta ha raggiunto il limite di passaggi di ricerca prima di poter formulare una risposta finale. Prova a restringere la domanda e riprova.",
     "aborted": "Questa risposta è stata interrotta. Puoi inviarla di nuovo.",
     "business": "Non è stato possibile completare la richiesta. Controllala e riprova.",
     "internal": "Si è verificato un errore nel sistema. Riprova più tardi.",
@@ -7891,8 +7992,8 @@
       "date": "Date",
       "startTime": "Tempo",
       "durationMinutes": "Durata",
-      "sessionRpe": "RPE della sessione (facoltativo)",
-      "sessionRpeShort": "RPE sessione"
+      "sessionRpe": "Sensazione (facoltativo)",
+      "sessionRpeShort": "Sensazione"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -7942,7 +8043,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "La sensazione deve essere compresa tra 1 e 10.",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

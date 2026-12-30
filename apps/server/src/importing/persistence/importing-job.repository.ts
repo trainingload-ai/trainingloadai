@@ -19,7 +19,15 @@ import {
 import {
   asImportJsonRecord,
   IMPORT_ACTIVITY_START_IN_FUTURE,
+  IMPORT_ACTIVITY_START_IN_FUTURE_MESSAGE,
+  type ImportJsonRecord,
 } from '../import-item-job.types';
+
+export type RejectFutureActivitiesResult = {
+  rejectedItemCount: number;
+  failedActivityCount: number;
+  softDeletedActivityCount: number;
+};
 
 const ACTIVE_REVISION_STATUSES = [
   'QUEUED',
@@ -491,7 +499,12 @@ export class ImportingJobRepository {
     userId: string;
     lockToken?: string;
     cutoff: Date;
-  }) {
+  }): Promise<RejectFutureActivitiesResult> {
+    const emptyResult: RejectFutureActivitiesResult = {
+      rejectedItemCount: 0,
+      failedActivityCount: 0,
+      softDeletedActivityCount: 0,
+    };
     const futureItems = {
       batchJobId: args.batchJobId,
       userId: args.userId,
@@ -502,13 +515,15 @@ export class ImportingJobRepository {
       where: futureItems,
       select: { id: true },
     });
-    if (!hasFutureItem) return;
+    if (!hasFutureItem) return emptyResult;
 
-    await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
       await lockFitnessUser(tx, args.userId);
       await this.lockBatch(args.batchJobId, tx);
-      const lease = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM t_user_post_process_job
+      const lease = await tx.$queryRaw<
+        Array<{ id: string; summary: Prisma.JsonValue | null }>
+      >`
+        SELECT id, summary FROM t_user_post_process_job
         WHERE id = ${args.jobId} AND batch_job_id = ${args.batchJobId}
           AND user_id = ${args.userId} AND status = 'RUNNING'
           ${args.lockToken ? Prisma.sql`AND lock_token = ${args.lockToken}` : Prisma.empty}
@@ -520,35 +535,127 @@ export class ImportingJobRepository {
 
       const rejected = await this.itemJobs(tx).findMany({
         where: futureItems,
-        select: { id: true, activity: { select: { id: true } } },
+        select: {
+          id: true,
+          sourceObjectId: true,
+          activity: { select: { id: true } },
+        },
       });
-      if (!rejected.length) return;
+      if (!rejected.length) return emptyResult;
+
+      const rejectedItemIds = rejected.map((item) => item.id);
+      const rejectedSourceObjectIds = Array.from(
+        new Set(rejected.map((item) => item.sourceObjectId)),
+      );
+      const candidateActivityIds = Array.from(
+        new Set(
+          rejected.flatMap((item) => (item.activity ? [item.activity.id] : [])),
+        ),
+      );
+      const now = new Date();
+
       await this.itemJobs(tx).updateMany({
-        where: { id: { in: rejected.map((item) => item.id) }, status: 'DONE' },
+        where: { id: { in: rejectedItemIds }, status: 'DONE' },
         data: {
           status: 'DEAD',
+          outcome: 'REJECTED',
           lastErrorCode: IMPORT_ACTIVITY_START_IN_FUTURE,
-          lastError: 'Activity start time is more than 24 hours ahead',
+          lastError: IMPORT_ACTIVITY_START_IN_FUTURE_MESSAGE,
         },
       });
-      await tx.activity.updateMany({
-        where: {
-          userId: args.userId,
-          startTime: { gt: args.cutoff },
-          id: {
-            in: rejected.flatMap((item) =>
-              item.activity ? [item.activity.id] : [],
-            ),
+
+      let failedActivityCount = 0;
+      let softDeletedActivityCount = 0;
+      if (candidateActivityIds.length > 0) {
+        const failed = await tx.activity.updateMany({
+          where: {
+            userId: args.userId,
+            startTime: { gt: args.cutoff },
+            id: { in: candidateActivityIds },
+            processingStatus: { not: 'READY' },
+            readyAt: null,
           },
-          processingStatus: { not: 'READY' },
-        },
-        data: {
-          processingStatus: 'FAILED',
-          processingUpdatedAt: new Date(),
-          readyAt: null,
-        },
+          data: {
+            processingStatus: 'FAILED',
+            processingUpdatedAt: now,
+            readyAt: null,
+          },
+        });
+        failedActivityCount = failed.count;
+
+        // Soft-delete only newly-created non-READY orphan activities that have
+        // no remaining non-rejected import items or other active sources.
+        const softDeleted = await tx.activity.updateMany({
+          where: {
+            userId: args.userId,
+            startTime: { gt: args.cutoff },
+            id: { in: candidateActivityIds },
+            state: 1,
+            processingStatus: { not: 'READY' },
+            readyAt: null,
+            importItemJobs: {
+              none: {
+                id: { notIn: rejectedItemIds },
+                status: { notIn: ['DEAD', 'SKIPPED'] },
+              },
+            },
+            activitySources: {
+              none: {
+                isActive: true,
+                OR: [
+                  { sourceObjectId: null },
+                  { sourceObjectId: { notIn: rejectedSourceObjectIds } },
+                ],
+              },
+            },
+          },
+          data: {
+            state: 0,
+          },
+        });
+        softDeletedActivityCount = softDeleted.count;
+      }
+
+      const refreshedBatch = await this.refreshBatchProgress(
+        args.batchJobId,
+        tx,
+      );
+      const existingSummary = asImportJsonRecord(lease[0]?.summary);
+      const refreshedSummary: ImportJsonRecord = {
+        ...existingSummary,
+        batchStatus: summarizeBatchStatus({
+          totalCount: refreshedBatch.totalCount,
+          successCount: refreshedBatch.successCount,
+          failedCount: refreshedBatch.failedCount,
+          skippedCount: refreshedBatch.skippedCount,
+        }),
+        totalCount: refreshedBatch.totalCount,
+        successCount: refreshedBatch.successCount,
+        failedCount: refreshedBatch.failedCount,
+        skippedCount: refreshedBatch.skippedCount,
+        ...(existingSummary.correctnessReplayActivityCount !== undefined
+          ? {
+              correctnessReplayActivityCount: await this.itemJobs(tx).count({
+                where: {
+                  batchJobId: args.batchJobId,
+                  activityId: { not: null },
+                  analysisRequired: true,
+                  status: ImportItemJobStatus.DONE,
+                },
+              }),
+            }
+          : {}),
+      };
+      await this.postProcessJobs(tx).update({
+        where: { id: args.jobId },
+        data: { summary: refreshedSummary as Prisma.InputJsonValue },
       });
-      await this.refreshBatchProgress(args.batchJobId, tx);
+
+      return {
+        rejectedItemCount: rejected.length,
+        failedActivityCount,
+        softDeletedActivityCount,
+      };
     });
   }
 

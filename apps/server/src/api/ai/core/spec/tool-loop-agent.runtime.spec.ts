@@ -137,18 +137,319 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
   });
 
   it('uses provider-specific stream idle timeouts', () => {
-    const previousGlobal = process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
-    delete process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
+    const keys = [
+      'AI_COACH_STREAM_IDLE_TIMEOUT_MS',
+      'OLLAMA_STREAM_IDLE_TIMEOUT_MS',
+      'DEEPSEEK_STREAM_IDLE_TIMEOUT_MS',
+      'ALIYUN_STREAM_IDLE_TIMEOUT_MS',
+      'OPENROUTER_STREAM_IDLE_TIMEOUT_MS',
+      'SELF_HOST_MODE',
+      'DEPLOYMENT_MODE',
+      'AI_BASE_URL',
+    ] as const;
+    const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+    for (const k of keys) delete process.env[k];
     try {
       expect(resolveStreamIdleTimeoutMs('deepseek')).toBe(60_000);
       expect(resolveStreamIdleTimeoutMs('aliyun')).toBe(30_000);
       expect(resolveStreamIdleTimeoutMs('openrouter')).toBe(20_000);
+      expect(resolveStreamIdleTimeoutMs('openai')).toBe(20_000);
+      expect(resolveStreamIdleTimeoutMs('gemini')).toBe(20_000);
+      expect(resolveStreamIdleTimeoutMs('xai')).toBe(20_000);
     } finally {
-      if (previousGlobal === undefined) {
+      for (const k of keys) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    }
+  });
+
+  it('defaults local ollama and self-host loopback custom providers to 180s without affecting cloud defaults', () => {
+    const keys = [
+      'AI_COACH_STREAM_IDLE_TIMEOUT_MS',
+      'OLLAMA_STREAM_IDLE_TIMEOUT_MS',
+      'DEEPSEEK_STREAM_IDLE_TIMEOUT_MS',
+      'ALIYUN_STREAM_IDLE_TIMEOUT_MS',
+      'OPENROUTER_STREAM_IDLE_TIMEOUT_MS',
+      'SELF_HOST_MODE',
+      'DEPLOYMENT_MODE',
+      'AI_BASE_URL',
+    ] as const;
+    const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+    const resetEnv = () => {
+      for (const k of keys) delete process.env[k];
+    };
+    try {
+      resetEnv();
+      expect(resolveStreamIdleTimeoutMs('ollama')).toBe(180_000);
+
+      // Global override takes precedence over OLLAMA_STREAM_IDLE_TIMEOUT_MS and default
+      process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS = '90000';
+      process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS = '240000';
+      expect(resolveStreamIdleTimeoutMs('ollama')).toBe(90_000);
+
+      // OLLAMA_STREAM_IDLE_TIMEOUT_MS applies when global override is unset
+      delete process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
+      expect(resolveStreamIdleTimeoutMs('ollama')).toBe(240_000);
+
+      // Local models and non-OpenRouter remote providers must never read OPENROUTER_STREAM_IDLE_TIMEOUT_MS
+      resetEnv();
+      process.env.OPENROUTER_STREAM_IDLE_TIMEOUT_MS = '15000';
+      expect(resolveStreamIdleTimeoutMs('ollama')).toBe(180_000);
+      expect(resolveStreamIdleTimeoutMs('openrouter')).toBe(15_000);
+      expect(resolveStreamIdleTimeoutMs('openai')).toBe(20_000);
+      expect(resolveStreamIdleTimeoutMs('gemini')).toBe(20_000);
+      expect(resolveStreamIdleTimeoutMs('xai')).toBe(20_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'https://api.example.com/v1',
+        ),
+      ).toBe(20_000);
+
+      // Cloud mode guardrail keeps remote default even for ollama
+      process.env.DEPLOYMENT_MODE = 'cloud';
+      expect(resolveStreamIdleTimeoutMs('ollama')).toBe(20_000);
+      delete process.env.DEPLOYMENT_MODE;
+
+      process.env.SELF_HOST_MODE = 'core-local';
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://127.0.0.1:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://localhost:1234/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://LOCALHOST.:1234/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://[::1]:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://host.docker.internal:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://HOST.DOCKER.INTERNAL.:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://192.168.1.50:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://mac-studio.local:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://[fd00::1]:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://[fe80::1]:11434/v1',
+        ),
+      ).toBe(180_000);
+
+      // Runtime env AI_BASE_URL (e.g. written by SelfHostAiConfigurationService) is picked up when baseUrl arg is omitted
+      process.env.AI_BASE_URL = 'http://127.0.0.1:11434/v1';
+      expect(resolveStreamIdleTimeoutMs('custom-openai-compatible')).toBe(
+        180_000,
+      );
+      delete process.env.AI_BASE_URL;
+
+      // Remote HTTPS or invalid baseUrl stays at remote/openrouter timeout even in self-host mode
+      delete process.env.OPENROUTER_STREAM_IDLE_TIMEOUT_MS;
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'https://api.example.com/v1',
+        ),
+      ).toBe(20_000);
+      expect(
+        resolveStreamIdleTimeoutMs('custom-openai-compatible', 'not-a-url'),
+      ).toBe(20_000);
+
+      // Cloud mode (unset or invalid SELF_HOST_MODE like "false"/"off") keeps 20_000 for custom-openai-compatible
+      delete process.env.SELF_HOST_MODE;
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://127.0.0.1:11434/v1',
+        ),
+      ).toBe(20_000);
+      process.env.SELF_HOST_MODE = 'false';
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://127.0.0.1:11434/v1',
+        ),
+      ).toBe(20_000);
+      process.env.SELF_HOST_MODE = 'off';
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://127.0.0.1:11434/v1',
+        ),
+      ).toBe(20_000);
+
+      // Invalid, non-positive, or int32-overflow env values fall back safely
+      resetEnv();
+      process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS = 'not-a-number';
+      process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS = 'Infinity';
+      expect(resolveStreamIdleTimeoutMs('ollama')).toBe(180_000);
+      process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS = '0';
+      process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS = '-100';
+      expect(resolveStreamIdleTimeoutMs('ollama')).toBe(180_000);
+      process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS = '9999999999999';
+      expect(resolveStreamIdleTimeoutMs('ollama')).toBe(180_000);
+    } finally {
+      for (const k of keys) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    }
+  });
+
+  it('ignores non-finite, non-positive, and overflowing step timeout overrides', () => {
+    const keys = [
+      'AI_COACH_STEP_TIMEOUT_MS',
+      'DEEPSEEK_STEP_TIMEOUT_MS',
+      'ALIYUN_STEP_TIMEOUT_MS',
+      'OPENROUTER_STEP_TIMEOUT_MS',
+    ] as const;
+    const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+    for (const k of keys) delete process.env[k];
+    try {
+      process.env.AI_COACH_STEP_TIMEOUT_MS = 'invalid';
+      process.env.OPENROUTER_STEP_TIMEOUT_MS = 'Infinity';
+      expect(resolveStepTimeoutMs('ollama')).toBe(300_000);
+
+      process.env.AI_COACH_STEP_TIMEOUT_MS = '0';
+      process.env.DEEPSEEK_STEP_TIMEOUT_MS = '-1';
+      expect(resolveStepTimeoutMs('deepseek')).toBe(300_000);
+
+      process.env.AI_COACH_STEP_TIMEOUT_MS = '9999999999999';
+      expect(resolveStepTimeoutMs('openrouter')).toBe(300_000);
+
+      // OPENROUTER_STEP_TIMEOUT_MS applies only to openrouter, never other providers
+      delete process.env.AI_COACH_STEP_TIMEOUT_MS;
+      process.env.OPENROUTER_STEP_TIMEOUT_MS = '90000';
+      expect(resolveStepTimeoutMs('openrouter')).toBe(90_000);
+      expect(resolveStepTimeoutMs('openai')).toBe(300_000);
+      expect(resolveStepTimeoutMs('gemini')).toBe(300_000);
+      expect(resolveStepTimeoutMs('xai')).toBe(300_000);
+      expect(resolveStepTimeoutMs('ollama')).toBe(300_000);
+      expect(resolveStepTimeoutMs('custom-openai-compatible')).toBe(300_000);
+    } finally {
+      for (const k of keys) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    }
+  });
+
+  it('allows a 25s local ollama prefill under the default idle timeout and still times out past the limit', async () => {
+    jest.useFakeTimers();
+    const savedGlobal = process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
+    const savedOllama = process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS;
+    const savedDeploymentMode = process.env.DEPLOYMENT_MODE;
+    delete process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
+    delete process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS;
+    delete process.env.DEPLOYMENT_MODE;
+    try {
+      const ollamaIdleTimeoutMs = resolveStreamIdleTimeoutMs('ollama');
+      const onTimeout = jest.fn();
+      const slowPrefillIterator: AsyncIterator<{ type: string; text: string }> =
+        {
+          next: () =>
+            new Promise((resolve) => {
+              setTimeout(() => {
+                resolve({
+                  done: false,
+                  value: { type: 'text-delta', text: 'Ready' },
+                });
+              }, 25_000);
+            }),
+        };
+
+      const prefillPromise = nextStreamPartWithTimeouts({
+        iterator: slowPrefillIterator,
+        stepDeadlineAt: Date.now() + 300_000,
+        step: 1,
+        streamIdleTimeoutMs: ollamaIdleTimeoutMs,
+        stepTimeoutMs: 300_000,
+        onTimeout,
+      });
+
+      await jest.advanceTimersByTimeAsync(25_000);
+      await expect(prefillPromise).resolves.toEqual({
+        done: false,
+        value: { type: 'text-delta', text: 'Ready' },
+      });
+      expect(onTimeout).not.toHaveBeenCalled();
+
+      let stalledKind: string | null = null;
+      const stalledIterator: AsyncIterator<unknown> = {
+        next: () => new Promise(() => undefined),
+      };
+      const stalledPromise = nextStreamPartWithTimeouts({
+        iterator: stalledIterator,
+        stepDeadlineAt: Date.now() + 300_000,
+        step: 1,
+        streamIdleTimeoutMs: ollamaIdleTimeoutMs,
+        stepTimeoutMs: 300_000,
+        onTimeout: (kind) => {
+          stalledKind = kind;
+        },
+      });
+      // Attach rejection expectation before advancing timers to avoid unhandled rejection warnings
+      const stalledAssertion = expect(stalledPromise).rejects.toMatchObject({
+        code: 'AI_COACH_STREAM_IDLE_TIMEOUT',
+      });
+      await jest.advanceTimersByTimeAsync(ollamaIdleTimeoutMs);
+      await stalledAssertion;
+      expect(stalledKind).toBe('stream_idle');
+    } finally {
+      if (savedGlobal === undefined) {
         delete process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
       } else {
-        process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS = previousGlobal;
+        process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS = savedGlobal;
       }
+      if (savedOllama === undefined) {
+        delete process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS;
+      } else {
+        process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS = savedOllama;
+      }
+      if (savedDeploymentMode === undefined) {
+        delete process.env.DEPLOYMENT_MODE;
+      } else {
+        process.env.DEPLOYMENT_MODE = savedDeploymentMode;
+      }
+      jest.useRealTimers();
     }
   });
 

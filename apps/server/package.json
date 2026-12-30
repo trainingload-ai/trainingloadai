@@ -1,6 +1,6 @@
 {
   "name": "@trainingloadai/server",
-  "version": "1.4.11",
+  "version": "1.4.18",
   "description": "",
   "author": "",
   "private": true,
@@ -26,6 +26,8 @@
     "activity-data:migrate": "TS_NODE_PROJECT=tsconfig.selfhost.json node -r tsconfig-paths/register dist-selfhost/apps/server/src/importing/activity-data-migration.command.js",
     "prebackfill:activity-titles": "pnpm build:selfhost",
     "backfill:activity-titles": "TS_NODE_PROJECT=tsconfig.selfhost.json node -r tsconfig-paths/register dist-selfhost/apps/server/src/importing/backfill-activity-titles.command.js",
+    "prebackfill:virtual-activity-timezones": "pnpm build:selfhost",
+    "backfill:virtual-activity-timezones": "TS_NODE_PROJECT=tsconfig.selfhost.json node -r tsconfig-paths/register dist-selfhost/apps/server/src/importing/backfill-virtual-activity-timezones.command.js",
     "vdot:fit": "TS_NODE_PROJECT=tsconfig.selfhost.json ts-node -r tsconfig-paths/register src/training-load/vdot-forecast-fit.command.ts",
     "vdot:export": "TS_NODE_PROJECT=tsconfig.selfhost.json ts-node -r tsconfig-paths/register src/training-load/vdot-forecast-export.command.ts",
     "test:oauth-authorization": "node --experimental-strip-types --test src/auth/spec/oauth-authorization-revision.runtime.test.mjs"
@@ -78,8 +80,9 @@
     "rxjs": "^7.8.2",
     "saxes": "6.0.0",
     "sharp": "0.35.5",
-    "trackswap": "0.3.0",
+    "trackswap": "0.4.0",
     "tz-lookup": "^6.1.25",
+    "undici": "7.30.1",
     "uuid": "^11.1.0",
     "yauzl": "^3.3.2",
     "zod": "^4.6.7"
@@ -155,6 +158,10 @@
       "types": "./src/account-lifecycle/account-deletion-obligations.port.ts",
       "default": "./src/account-lifecycle/account-deletion-obligations.port.ts"
     },
+    "./activity/indoor-virtual-activity.policy": {
+      "types": "./src/activity/indoor-virtual-activity.policy.ts",
+      "default": "./src/activity/indoor-virtual-activity.policy.ts"
+    },
     "./ai-data-consent/ai-data-consent.module": {
       "types": "./src/ai-data-consent/ai-data-consent.module.ts",
       "default": "./src/ai-data-consent/ai-data-consent.module.ts"
@@ -162,6 +169,10 @@
     "./ai-data-consent/ai-data-consent.service": {
       "types": "./src/ai-data-consent/ai-data-consent.service.ts",
       "default": "./src/ai-data-consent/ai-data-consent.service.ts"
+    },
+    "./analyze/activity-ready.events": {
+      "types": "./src/analyze/activity-ready.events.ts",
+      "default": "./src/analyze/activity-ready.events.ts"
     },
     "./analyze/activity-recompute-job.writer": {
       "types": "./src/analyze/activity-recompute-job.writer.ts",
@@ -475,6 +486,10 @@
       "types": "./src/health-data/health-data.module.ts",
       "default": "./src/health-data/health-data.module.ts"
     },
+    "./health-data/health-fact-eligibility": {
+      "types": "./src/health-data/health-fact-eligibility.ts",
+      "default": "./src/health-data/health-fact-eligibility.ts"
+    },
     "./health-data/health-file-query.service": {
       "types": "./src/health-data/health-file-query.service.ts",
       "default": "./src/health-data/health-file-query.service.ts"
@@ -535,6 +550,10 @@
       "types": "./src/importing/import-batch.service.ts",
       "default": "./src/importing/import-batch.service.ts"
     },
+    "./importing/importing.events": {
+      "types": "./src/importing/importing.events.ts",
+      "default": "./src/importing/importing.events.ts"
+    },
     "./importing/import-completion-presenter.port": {
       "types": "./src/importing/import-completion-presenter.port.ts",
       "default": "./src/importing/import-completion-presenter.port.ts"
@@ -590,6 +609,14 @@
     "./importing/source-adapters/trackswap-canonical.mapper": {
       "types": "./src/importing/source-adapters/trackswap-canonical.mapper.ts",
       "default": "./src/importing/source-adapters/trackswap-canonical.mapper.ts"
+    },
+    "./importing/strength-dual-record-fusion.policy": {
+      "types": "./src/importing/strength-dual-record-fusion.policy.ts",
+      "default": "./src/importing/strength-dual-record-fusion.policy.ts"
+    },
+    "./importing/strength-dual-record-fusion.service": {
+      "types": "./src/importing/strength-dual-record-fusion.service.ts",
+      "default": "./src/importing/strength-dual-record-fusion.service.ts"
     },
     "./importing/trackswap-file": {
       "types": "./src/importing/trackswap-file.ts",
@@ -814,6 +841,10 @@
     "./third-party-scheduler/third-party-scheduler.service": {
       "types": "./src/third-party-scheduler/third-party-scheduler.service.ts",
       "default": "./src/third-party-scheduler/third-party-scheduler.service.ts"
+    },
+    "./timezone/activity-temporal.util": {
+      "types": "./src/timezone/activity-temporal.util.ts",
+      "default": "./src/timezone/activity-temporal.util.ts"
     },
     "./timezone/user-timezone-initializer.service": {
       "types": "./src/timezone/user-timezone-initializer.service.ts",

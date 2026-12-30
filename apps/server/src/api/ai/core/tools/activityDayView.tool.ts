@@ -4,7 +4,15 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
-import { COACH_ACTIVITY_SECTIONS, type CoachActivitySection } from '@shared/ai-coach-schema';
+import {
+  COACH_ACTIVITY_SECTIONS,
+  type CoachActivitySection,
+} from '@shared/ai-coach-schema';
+import {
+  formatActivityTemporalFactsFromRow,
+  weekdayFromYmd,
+  type ActivityTemporalRow,
+} from '@/timezone/activity-temporal.util';
 
 type Input = {
   /** 日历日 YYYY-MM-DD */
@@ -20,11 +28,25 @@ export type ActivityDayViewToolOutput = {
   section?: CoachActivitySection;
   items: Array<{
     hashId: string;
+    activityName?: string;
+    displayTitle?: string;
     sportType: string;
+    sportDefinitionCode?: string;
     mapThumbnailUrl?: string;
     startTime?: string;
+    timezone?: string;
     activityDate?: string | null;
-    linkedWorkout?: { id: string; planId: string | null; name: string | null } | null;
+    localDate?: string;
+    dayOfWeek?: string;
+    localTime?: string;
+    localDateTime?: string;
+    localTimeOfDay?: string;
+    relativeDay?: string;
+    linkedWorkout?: {
+      id: string;
+      planId: string | null;
+      name: string | null;
+    } | null;
     durationMin?: number;
     distanceKm?: number;
     avgHr?: number;
@@ -69,11 +91,60 @@ export const activityDayViewTool: AiToolDef<Input, ActivityDayViewToolOutput> =
       },
     },
     checkPermissions: async (ctx) => requireSignedInUser(ctx),
-    summarizeForModel: ({ output }) => ({
-      date: output.date,
-      count: output.items.length,
-      items: output.items.slice(0, 15),
-    }),
+    summarizeForModel: ({ ctx, output }) => {
+      const athleteTz = ctx?.currentTurnCalendar?.timezone ?? 'UTC';
+      const anchorDate = ctx?.currentTurnCalendar?.date ?? null;
+      return {
+        date: output.date,
+        dayOfWeek: weekdayFromYmd(output.date),
+        count: output.items.length,
+        items: output.items.slice(0, 15).map((item) => {
+          const { startTime, ...rest } = item;
+          const temporal = formatActivityTemporalFactsFromRow(
+            {
+              ...(item as ActivityTemporalRow),
+              startTime,
+              activityName: item.activityName ?? item.displayTitle,
+            },
+            {
+              athleteTimezone: athleteTz,
+              anchorLocalDate: anchorDate,
+            },
+          );
+          const localDate =
+            item.localDate ??
+            item.activityDate ??
+            temporal?.localDate ??
+            output.date;
+          return {
+            ...rest,
+            localDate,
+            dayOfWeek:
+              item.dayOfWeek ??
+              temporal?.dayOfWeek ??
+              weekdayFromYmd(localDate),
+            ...((item.localTime ?? temporal?.localTime)
+              ? { localTime: item.localTime ?? temporal?.localTime }
+              : {}),
+            ...((item.localDateTime ?? temporal?.localDateTime)
+              ? { localDateTime: item.localDateTime ?? temporal?.localDateTime }
+              : {}),
+            ...((item.localTimeOfDay ?? temporal?.localTimeOfDay)
+              ? {
+                  localTimeOfDay:
+                    item.localTimeOfDay ?? temporal?.localTimeOfDay,
+                }
+              : {}),
+            ...((item.timezone ?? temporal?.timezone)
+              ? { timezone: item.timezone ?? temporal?.timezone }
+              : {}),
+            ...((item.relativeDay ?? temporal?.relativeDay)
+              ? { relativeDay: item.relativeDay ?? temporal?.relativeDay }
+              : {}),
+          };
+        }),
+      };
+    },
     execute: async (ctx, { date, sportType, section }) => ({
       ...(await ctx.coachTools.activitiesDayView(ctx, { date, sportType })),
       ...(section ? { section } : {}),

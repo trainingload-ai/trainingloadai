@@ -19,13 +19,18 @@ type Output = {
     import: 'third_party_to_trainingload';
     export: 'trainingload_to_third_party';
   };
+  planSyncSemantics: {
+    rollingWindowModel: string;
+    degradedMeaning: string;
+    outOfWindowMeaning: string;
+  };
   statuses: ExternalProviderStatusSnapshot[];
 };
 
 export const integrationStatusTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'integration.status',
   description:
-    "Fetch the authoritative signed-in user's third-party integration state: product support, effective capabilities after environment/OAuth permissions, the user's own sync settings, connection state, operation readiness, and public sync error state. Call this before answering whether activities or planned workouts can sync, import, export, or reach a device.",
+    "Fetch the authoritative signed-in user's server-side third-party integration state (Garmin, COROS, Intervals.icu, etc.). Note: this tool does NOT cover on-device iOS Apple Health sync, mobile/web navigation paths, or MCP setup — for Apple Health sleep/permissions/30-day resync or app settings paths, call docs.search instead.",
   cost: 'low',
   searchHint:
     'third party integration connection sync import export planned workouts device',
@@ -68,6 +73,14 @@ export const integrationStatusTool: AiToolDef<Input, Output> = buildAiTool({
       directionSemantics: {
         import: 'third_party_to_trainingload',
         export: 'trainingload_to_third_party',
+      },
+      planSyncSemantics: {
+        rollingWindowModel:
+          'Automatic planned workout export uses a rolling sync window (default 7 days: windowStartDate through windowEndDate). Workouts scheduled beyond windowEndDate are queued automatically as each day rolls into the window.',
+        degradedMeaning:
+          'DEGRADED means the workout WAS synced successfully to the provider/watch, with non-native details (such as open effort cues or custom exercise notes) preserved in step notes — it is NOT a sync failure.',
+        outOfWindowMeaning:
+          'outOfWindowPlannedCount counts future PLANNED workouts scheduled after windowEndDate; they are not missing or unsupported and will sync automatically ~7 days before their scheduled date.',
       },
       statuses,
     };

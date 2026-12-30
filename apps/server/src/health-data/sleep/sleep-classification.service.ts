@@ -13,8 +13,8 @@ import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { HealthDataRepository } from '../persistence/health-data.repository';
 import {
-  healthDailyFactSource,
-  healthSessionFactSource,
+  healthDailyFactSourceWhere,
+  healthSessionFactSourceWhere,
 } from '../health-fact-eligibility';
 import {
   classifySleep,
@@ -102,7 +102,7 @@ export class SleepClassificationService {
         deletedAt: null,
         sessionType: { in: ['SLEEP', 'NAP'] },
         endTime: { gte: lower, lt: upper },
-        ...healthSessionFactSource,
+        ...healthSessionFactSourceWhere(),
         ...ready,
       },
       select: sourceSelect,
@@ -118,7 +118,7 @@ export class SleepClassificationService {
           startTime: { lt: upper, lte: asOf },
           endTime: { gt: lower },
           value: { gte: 0 },
-          ...healthDailyFactSource,
+          ...healthDailyFactSourceWhere(),
         },
         select: {
           provider: true,
@@ -228,7 +228,7 @@ export class SleepClassificationService {
           userId,
           deletedAt: null,
           sessionType: { in: ['SLEEP', 'NAP'] },
-          ...healthSessionFactSource,
+          ...healthSessionFactSourceWhere(),
           ...ready,
         },
         select: sourceSelect,

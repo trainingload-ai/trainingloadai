@@ -45,7 +45,9 @@ function legacyActivity() {
 function createMaterializerPrisma(overrides?: Record<string, unknown>) {
   const prisma = {
     canonicalActivitySnapshot: {
-      upsert: jest.fn(async () => ({ id: 'snapshot-1' })),
+      upsert: jest.fn(async (_input: { create: object; update: object }) => ({
+        id: 'snapshot-1',
+      })),
     },
     activitySource: {
       findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(
@@ -344,6 +346,105 @@ describe('CanonicalActivityMaterializer sport resolution', () => {
       externalCode: 'cycling',
       externalSubCode: 'indoor_cycling',
     });
+  });
+
+  it('checks third-party provider sport codes before generic upload/trackswap fallback (CI-19A-2)', async () => {
+    const providerTable: Record<string, string> = {
+      'strava:Walk': 'WALKING',
+      'strava:Hike': 'HIKING',
+      'strava:TrailRun': 'TRAIL_RUNNING',
+      'strava:VirtualRide': 'INDOOR_CYCLING',
+      'strava:GravelRide': 'GRAVEL_CYCLING',
+      'strava:MountainBikeRide': 'MOUNTAIN_BIKING',
+      'upload:RUN': 'ROAD_RUNNING',
+      'upload:CYCLING': 'ROAD_CYCLING',
+    };
+    const fromProvider = jest.fn(
+      async ({
+        provider,
+        externalCode,
+      }: {
+        provider: string;
+        externalCode: string;
+      }) => {
+        const mapped = providerTable[`${provider}:${externalCode}`];
+        return mapped ? { sport: { code: mapped } } : null;
+      },
+    );
+    const sportCatalog = {
+      fromProvider,
+      get: jest.fn(async (code: string) => ({ code, active: true })),
+      resolve: jest.fn(async () => ({ code: 'OTHER' })),
+    };
+    const materializer = new CanonicalActivityMaterializer(
+      {} as never,
+      {} as never,
+      sportCatalog as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      new SensorFileQueryService(new SensorFileRepository({} as never)),
+      new ActivityIngestService({} as never),
+      new ImportingJobService(importingJobRepository({} as never)),
+    );
+
+    const cases = [
+      {
+        sportType: 'RUN',
+        trackswapSport: 'RUN',
+        providerSportType: 'Walk',
+        expected: 'WALKING',
+      },
+      {
+        sportType: 'RUN',
+        trackswapSport: 'RUN',
+        providerSportType: 'Hike',
+        expected: 'HIKING',
+      },
+      {
+        sportType: 'RUN',
+        trackswapSport: 'RUN',
+        providerSportType: 'TrailRun',
+        expected: 'TRAIL_RUNNING',
+      },
+      {
+        sportType: 'CYCLING',
+        trackswapSport: 'CYCLING',
+        providerSportType: 'VirtualRide',
+        expected: 'INDOOR_CYCLING',
+      },
+      {
+        sportType: 'CYCLING',
+        trackswapSport: 'CYCLING',
+        providerSportType: 'GravelRide',
+        expected: 'GRAVEL_CYCLING',
+      },
+      {
+        sportType: 'CYCLING',
+        trackswapSport: 'CYCLING',
+        providerSportType: 'MountainBikeRide',
+        expected: 'MOUNTAIN_BIKING',
+      },
+    ];
+
+    for (const c of cases) {
+      fromProvider.mockClear();
+      const code = await materializer.resolveSportDefinitionCode(
+        {
+          summary: { sportType: c.sportType },
+          metadata: {
+            trackswapSport: c.trackswapSport,
+            providerSportType: c.providerSportType,
+          },
+        } as never,
+        'strava' as never,
+      );
+      expect(code).toBe(c.expected);
+      expect(fromProvider).toHaveBeenNthCalledWith(1, {
+        provider: 'strava',
+        externalCode: c.providerSportType,
+      });
+    }
   });
 });
 

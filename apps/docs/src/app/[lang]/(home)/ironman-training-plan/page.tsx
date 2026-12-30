@@ -552,7 +552,9 @@ export default async function IronmanTrainingPlanPage({
         lang="en"
         namespace="toolExperience.plans.promo"
         variant="plan"
-        appHref="https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&placement=footer"
+        toolId="ironman_training_plan_scheduler"
+        destination="plan_create"
+        appHref="https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&from=docs-tool&tool=ironman_training_plan_scheduler&cta=tool_footer&placement=footer"
       />
     </div>
   );

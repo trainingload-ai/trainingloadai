@@ -128,4 +128,26 @@ describe("OAuth consent and auth redirects preserve loopback query strings", () 
     );
     expect(source).toContain('matcher: ["/((?!api|mcp|_next|_vercel|.*\\\\..*).*)"]');
   });
+
+  it("does not redirect /login to /setup when NEXT_PUBLIC_SELF_HOST_MODE is false or 0", () => {
+    for (const falsy of ["false", "FALSE", "0", "off", "no", ""]) {
+      vi.stubEnv("NEXT_PUBLIC_SELF_HOST_MODE", falsy);
+      const req = new NextRequest("https://app.trainingload.ai/login", {
+        headers: { "accept-language": "en-US,en;q=0.9" },
+      });
+      const res = middleware(req);
+      expect(res.headers.get("location")).toBe(
+        "https://app.trainingload.ai/en/login",
+      );
+    }
+
+    vi.stubEnv("NEXT_PUBLIC_SELF_HOST_MODE", "core-local");
+    const selfHostReq = new NextRequest("https://app.trainingload.ai/login", {
+      headers: { "accept-language": "en-US,en;q=0.9" },
+    });
+    const selfHostRes = middleware(selfHostReq);
+    expect(selfHostRes.headers.get("location")).toBe(
+      "https://app.trainingload.ai/en/setup",
+    );
+  });
 });

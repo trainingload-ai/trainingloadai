@@ -2,6 +2,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import Link from "next/link";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TopographicPageHero, splitCjkTitleClauses } from "./TopographicPageHero";
@@ -204,6 +205,37 @@ describe("TopographicPageHero", () => {
     expect(doc.querySelectorAll("h1")).toHaveLength(1);
   });
 
+  it("renders optional breadcrumb trail without a green-dot badge when breadcrumb is passed", () => {
+    const html = renderToStaticMarkup(
+      <TopographicPageHero
+        breadcrumb={
+          <nav aria-label="Breadcrumbs">
+            <ol>
+              <li>
+                <Link href="/">Home</Link>
+              </li>
+              <li>
+                <Link href="/trust" aria-current="page">
+                  Trust &amp; Security
+                </Link>
+              </li>
+            </ol>
+          </nav>
+        }
+        title="Trust, Privacy & Security"
+        subtitle="Open-source and auditable."
+      />,
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const header = doc.querySelector('header[data-shared-hero="topographic"]');
+
+    expect(header?.querySelector('[data-hero-badge="true"]')).toBeNull();
+    expect(header?.querySelector('nav[aria-label="Breadcrumbs"]')).not.toBeNull();
+    expect(header?.querySelector('a[aria-current="page"]')?.textContent).toBe(
+      "Trust & Security",
+    );
+  });
+
   it("splits multi-clause CJK headings at punctuation boundaries while preserving exact H1 text", () => {
     expect(splitCjkTitleClauses("完赛时间预测")).toBeNull();
     expect(splitCjkTitleClauses("VDOT 计算器")).toBeNull();
@@ -214,6 +246,19 @@ describe("TopographicPageHero", () => {
     expect(
       splitCjkTitleClauses("把训练负荷与 24×7 恢复信号，直接变成下一堂课的决策"),
     ).toEqual(["把训练负荷与 24×7 恢复信号，", "直接变成下一堂课的决策"]);
+    expect(
+      splitCjkTitleClauses("ハーフマラソン平均タイム｜男女・年代別レベル目安"),
+    ).toEqual(["ハーフマラソン平均タイム｜", "男女・年代別レベル目安"]);
+    expect(
+      splitCjkTitleClauses("5km（5キロ）ランニング平均タイム｜男女・年代別レベル目安"),
+    ).toEqual(["5km（5キロ）ランニング平均タイム｜", "男女・年代別レベル目安"]);
+    expect(
+      splitCjkTitleClauses("10km（10キロ）ランニング平均タイム｜男女・年代別レベル目安"),
+    ).toEqual(["10km（10キロ）ランニング平均タイム｜", "男女・年代別レベル目安"]);
+    expect(
+      splitCjkTitleClauses("フルマラソン平均タイム（男女・年齢別）"),
+    ).toEqual(["フルマラソン平均タイム", "（男女・年齢別）"]);
+    expect(splitCjkTitleClauses("歩数から距離（km）を自動計算")).toBeNull();
 
     const html = renderToStaticMarkup(
       <TopographicPageHero

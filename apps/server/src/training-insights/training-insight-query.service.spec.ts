@@ -526,4 +526,103 @@ describe('TrainingInsightQueryService timezone boundaries', () => {
       countingRule: expect.stringContaining('Missing PMC dates'),
     });
   });
+
+  it('CI-19A-1: resolves RUN/WALKING as WALKING in getSnapshot (recentActivities + activityStreak) and getActivityStatistics', async () => {
+    const recentRows = [
+      {
+        hashId: 'act-8483',
+        sportType: 'RUN',
+        sportDefinitionCode: 'WALKING',
+        activityName: 'Walking',
+        startTime: new Date('2026-12-25T10:00:00.000Z'),
+        timezone: 'UTC',
+        timerTime: 499,
+        distance: 532.72,
+        aiLoad: 4,
+      },
+      {
+        hashId: 'act-8482',
+        sportType: 'RUN',
+        sportDefinitionCode: 'TREADMILL_RUNNING',
+        activityName: 'Treadmill Run',
+        startTime: new Date('2026-12-07T10:00:00.000Z'),
+        timezone: 'UTC',
+        timerTime: 1595,
+        distance: 2070,
+        aiLoad: 18,
+      },
+    ];
+    const getStatisticsRowsForMcp = jest.fn(async () => [
+      {
+        id: 8483,
+        startTime: new Date('2026-12-25T10:00:00.000Z'),
+        sportType: 'RUN',
+        sportDefinitionCode: 'WALKING',
+        timerTime: 499,
+        elapsedTime: 499,
+        distance: 532.72,
+        actualLoad: 4,
+      },
+      {
+        id: 8482,
+        startTime: new Date('2026-12-07T10:00:00.000Z'),
+        sportType: 'RUN',
+        sportDefinitionCode: 'TREADMILL_RUNNING',
+        timerTime: 1595,
+        elapsedTime: 1595,
+        distance: 2070,
+        actualLoad: 18,
+      },
+    ]);
+    const service = new TrainingInsightQueryService(
+      { listRange: jest.fn(async () => []) } as never,
+      {
+        getRecentActivitiesForAi: jest.fn(async () => recentRows),
+        getStatisticsRowsForMcp,
+      } as never,
+      { listWorkoutsForMcp: jest.fn(async () => []) } as never,
+      {
+        getPreferredCalendarWeekStart: async () => 'monday',
+        bodyMetrics: () => ({
+          findFirst: jest.fn(async () => ({ value: 'UTC' })),
+        }),
+      } as never,
+    );
+
+    const snapshot = await service.getSnapshot({
+      userId: 'u_027b128af15d',
+      asOf: '2026-12-28',
+    });
+    expect(snapshot.recentActivities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          hashId: 'act-8483',
+          sportType: 'WALKING',
+          sportDefinitionCode: 'WALKING',
+        }),
+        expect.objectContaining({
+          hashId: 'act-8482',
+          sportType: 'RUN',
+          sportDefinitionCode: 'TREADMILL_RUNNING',
+        }),
+      ]),
+    );
+    expect(snapshot.activityStreak.last7dBySport).toEqual({ WALKING: 1 });
+    expect(snapshot.activityStreak.last7dBySport.RUN).toBeUndefined();
+
+    const stats = await service.getActivityStatistics({
+      userId: 'u_027b128af15d',
+      from: '2026-12-01',
+      to: '2026-12-28',
+    });
+    expect(stats.bySport).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ sportType: 'WALKING', activityCount: 1 }),
+        expect.objectContaining({ sportType: 'RUN', activityCount: 1 }),
+      ]),
+    );
+    expect(stats.bySport.find((b) => b.sportType === 'RUN')?.activityCount).toBe(
+      1,
+    );
+  });
 });

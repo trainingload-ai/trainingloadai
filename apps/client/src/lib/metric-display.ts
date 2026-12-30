@@ -49,18 +49,18 @@ export const METRIC_DISPLAY_SPECS: Record<UnifiedMetricKey, MetricDisplaySpec> =
     load: {
       zhLabel: "训练负荷",
       enLabel: "Training Load",
-      abbr: "TSS",
-      unit: "TSS",
+      abbr: "Load",
+      unit: "Load",
       zhUnit: "负荷",
       decimals: 0,
       useGrouping: true,
     },
     tss: {
-      zhLabel: "训练负荷",
-      enLabel: "Training Load",
+      zhLabel: "功率 TSS",
+      enLabel: "Power TSS",
       abbr: "TSS",
       unit: "TSS",
-      zhUnit: "负荷",
+      zhUnit: "TSS",
       decimals: 0,
       useGrouping: true,
     },
@@ -182,7 +182,7 @@ export function normalizeLoadUnitLabel(
   locale: string,
 ): string | undefined {
   if (!unit) return unit;
-  if (locale.startsWith("zh") && unit.trim().toUpperCase() === "TSS") {
+  if (unit.trim().toUpperCase() === "TSS") {
     return getMetricDisplayUnit("load", locale);
   }
   return unit;

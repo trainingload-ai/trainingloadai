@@ -1,82 +1,79 @@
 ---
-title: "トレーニングインパルス（TRIMP）"
-description: "TRIMP（トレーニングインパルス）は心拍数と時間から内部トレーニング負荷を数値化します。Banister 指数式、Edwards ゾーン、TSS との使い分けを解説します。"
+title: "トレーニングインパルス（TRIMP と TRIMP100）"
+description: "Trainingload.ai が心拍ページに表示する元の Banister 指数 TRIMP と、統一トレーニング負荷・PMC に用いる正規化 TRIMP100（100 = LTHR 強度 1 時間）の正確な計算式を解説します。"
 keywords:
   [
     "TRIMP",
+    "TRIMP100",
     "トレーニングインパルス",
     "Banister TRIMP",
     "心拍トレーニング負荷",
-    "Edwards TRIMP",
-    "内部負荷",
   ]
 ---
 
-# トレーニングインパルス（TRIMP）
+# トレーニングインパルス（TRIMP と TRIMP100）
 
-**TRIMP（トレーニングインパルス）**は、心拍数と時間から**内部トレーニング負荷**を推定する指標です。運動時間に非線形の強度重みを掛けることで、高心拍で過ごした1分を低心拍の1分より重く評価します。パワーや信頼できるペースがない場合に内部負荷を測る方法として Banister によって提案・発展されました。
+**TRIMP（Training Impulse）**は Banister が提唱した代表的な**内部トレーニング負荷**指標です。時間と心拍予備率の指数重みを掛け合わせることで、高心拍域の負荷増大を非線形に反映します。
 
-## 基本概念
+Trainingload.ai では **`HEART_RATE`（`TRIMP100`）**が負荷優先順位（**`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**）の**デフォルト第1順位**であり、設定から変更できます。
 
-基本構造は **負荷 = 時間 × 強度** です。心拍が 130→140 bpm に上がる負担と、限界付近の 180→190 bpm に上がる負担は同じではないため、指数重み付けによって高強度側の負担を反映します。
+## 元の Banister TRIMP と正規化 `TRIMP100`
 
-## 計算式（Banister TRIMP）
+1. **元の Banister TRIMP（アクティビティの「心拍」タブに表示）**：閾値正規化前の心血管インパルス値。
+2. **正規化 `TRIMP100`（統一 `Training Load` と PMC に使用）**：**100 = LTHR 強度 1 時間**に正規化し、`Power TSS`・`GOVSS`・`SwimScore`・`BikeScore`・`SESSIONRPE` と同一スケールで [CTL](/ja/docs/metrics/pmc/chronic-training-load)・[ATL](/ja/docs/metrics/pmc/acute-training-load)・[TSB](/ja/docs/metrics/pmc/training-stress-balance) に統合します。
 
-必要な心拍入力が揃っている場合、古典的な **Banister TRIMP（指数モデル）** を使用します。
+## Trainingload.ai の計算式
 
-```text
-TRIMP = t_min * HR_ratio * 0.64 * exp(k * HR_ratio)
-```
+### 1. 元の Banister 指数 TRIMP（`TRIMPexp`）
 
-- $t_{min}$：運動時間（分）
-- $HR_{ratio} = (HR_{avg} - HR_{rest}) / (HR_{max} - HR_{rest})$
-- $k$：性別係数（男性 **1.92**、女性 **1.67**）
+$$
+\text{HR}_r = \frac{\text{HR}_{\text{avg}} - \text{HR}_{\text{rest}}}{\text{HR}_{\text{max}} - \text{HR}_{\text{rest}}}
+$$
 
-### 計算例（男性・最大心拍 200・安静心拍 50）
-1. **140 bpm で1時間ジョグ**（$HR_{ratio} = 0.6$）：`TRIMP ≈ 72`
-2. **185 bpm で1時間レース**（$HR_{ratio} = 0.9$）：`TRIMP ≈ 194`
+$$
+\text{TRIMP} = t_{\text{min}} \times \text{HR}_r \times 0.64 \times e^{k \times \text{HR}_r}
+$$
 
-同じ1時間でも高強度では約3倍のスコアになります。
+男性 $k = 1.92$、女性 $k = 1.67$、安静時心拍数未設定時は 60 bpm を既定値とします。
 
-## 主なバリエーション
+> **重要**：`TRIMPexp` には有効な `MAX_HR` と `RESTING_HR` が必要です。Trainingload.ai は平均心拍の簡易版 `TRIMPavg` へはフォールバック**しません**。
 
-| 方式 | 正式名称 | 特徴 | メリット・注意点 |
-| :--- | :--- | :--- | :--- |
-| **TRIMP** | **Banister TRIMP** | 指数重み付き心拍 | ⭐⭐⭐⭐ 定常有酸素に好適。短時間インターバルは過小評価しやすい。 |
-| **TRIMP_zone** | **Edwards TRIMP** | 5心拍ゾーン積算 | ⭐⭐⭐ Z1=1〜Z5=5 で直感的だがゾーン境界の段差が大きい。 |
-| **TRIMP_avg** | **Average HR** | 時間 × 平均心拍 | ⭐⭐ 単純すぎて高強度の負荷を過小評価しやすい。 |
-| **sRPE** | **Session RPE** | 時間 × RPE (1–10) | ⭐ 心拍計がないときの代替として有効。自己評価の一貫性が必要。 |
+### 2. 正規化 `TRIMP100`（`HEART_RATE` トラック）
 
-## Trainingload.ai での TRIMP の扱い方
+`LTHR` 未設定時は実行時に **`0.88 × MAX_HR`** を基準値として使用します：
 
-スイム・トレイル・ジムなどパワーを取りにくい種目で [ATL](/ja/docs/metrics/pmc/acute-training-load) や [CTL](/ja/docs/metrics/pmc/chronic-training-load) を支える内部負荷入力として機能します。外部出力が低くても身体の負担が大きかった理由を説明でき、RPE やメモと照らし合わせて心拍ドリフトや過度な疲労の兆候を見抜くのにも役立ちます。
+$$
+\text{LTHR}_{\text{norm}} = \text{LTHR} \;\text{または}\; (0.88 \times \text{HR}_{\text{max}})
+$$
 
-## 限界と注意点
+$$
+\text{ratio}_{\text{th}} = \frac{\text{LTHR}_{\text{norm}} - \text{HR}_{\text{rest}}}{\text{HR}_{\text{max}} - \text{HR}_{\text{rest}}}
+$$
 
-1. **心拍の応答遅延（Cardiac Lag）**：30秒スプリントなどでは心拍が後から上がるため短時間無酸素負荷を過小評価します。
-2. **環境ノイズ**：暑熱・脱水・カフェイン・睡眠不足で心拍が上がると TRIMP が実態以上に膨らみます。
-3. **機械的負荷の違い**：スイム 100 TRIMP とラン 100 TRIMP では筋骨格への衝撃がまったく異なります。
+$$
+\text{TRIMP100} = 100 \times \frac{\text{TRIMP}}{60 \times \text{ratio}_{\text{th}} \times 0.64 \times e^{k \times \text{ratio}_{\text{th}}}}
+$$
+
+## 内部負荷と外部負荷の差・注意点
+
+暑熱・脱水・疲労で心拍ドリフトが起きると内部 `TRIMP100` は外部ペース/パワー負荷より高くなります（正常な生理シグナル）。一方、**心拍の応答遅延**により 15–60 秒の短時間スプリントでは負荷が低めに出る傾向があります。
 
 ## よくある質問
 
-### TRIMP とは何ですか？
-時間と心拍強度（高強度ほど重み増）から内部負荷を推定するスコアです。
+### 心拍タブの TRIMP とアクティビティ概要の Load が異なるのはなぜですか？
 
-### Banister TRIMP の計算式は？
-`分 × HR比 × 0.64 × exp(k × HR比)` です（男性 `k=1.92`、女性 `k=1.67`）。
+心拍タブは**元の Banister TRIMP** を表示し、概要の **Training Load** と PMC は **正規化 `TRIMP100`**（`100 = 1 時間 @ LTHR`）を使用しているためです。
 
-### TRIMP と TSS はどちらを使えばいいですか？
-パワーや信頼できるペースがあるなら TSS、スイム・トレイル・ジムや心拍主体の管理には TRIMP を使います。
+### Trainingload.ai は `hrTSS` や `TRIMPavg` を使いますか？
 
-### 短いインターバルで TRIMP が低く出るのはなぜですか？
-パワーより心拍の上昇が遅れるためです。RPE やパワー／ペース系スコアと併用してください。
+いいえ。心拍トラックは **Banister 指数 `TRIMP100`** のみを使用します。心拍データや `MAX_HR` がない場合は優先順位に従い `POWER`、`PACE`、`SESSIONRPE` を使用します。
 
 ## 次のステップ
 
-- [プランで CTL・ATL・TSB 負荷を管理する](/ja/training-load)
-- [トレーニングストレススコア（TSS）](/ja/docs/metrics/training-load/training-stress-score)
+- [CTL・ATL・TSB によるトレーニング負荷管理](/ja/training-load)
+- [パワー TSS とトレーニング負荷トラック](/ja/docs/metrics/training-load/training-stress-score)
 - [心拍ゾーン計算機](/ja/heart-rate-zones-calculator)
-- [負荷変化に合わせて AI コーチとプランを調整する](/ja/ai-training-plan)
+- [AI コーチでトレーニング計画を調整](/ja/ai-training-plan)
 
 ## 参考資料
 

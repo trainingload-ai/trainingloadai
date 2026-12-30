@@ -158,6 +158,9 @@ export const trainingAggregateTool: AiToolDef<
           query: output.query,
           timezone: output.timezone,
           summary: output.summary,
+          ...(output.coverageWindow
+            ? { coverageWindow: output.coverageWindow }
+            : {}),
           coverage: output.coverage,
           complete: output.complete,
           truncated: output.truncated,

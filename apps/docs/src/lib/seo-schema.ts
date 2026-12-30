@@ -111,10 +111,10 @@ export function normalizeSchemaFaqItems(raw: unknown) {
       if (!name || !text) return null;
       return {
         "@type": "Question",
-        name,
+        name: name.replace(/\\\$/g, "$"),
         acceptedAnswer: {
           "@type": "Answer",
-          text,
+          text: text.replace(/\\\$/g, "$"),
         },
       };
     })

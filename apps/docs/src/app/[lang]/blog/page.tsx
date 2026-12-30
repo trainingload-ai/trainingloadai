@@ -34,6 +34,10 @@ function shouldOptimizeImage(src: string) {
   }
 }
 
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({
   params,
 }: {

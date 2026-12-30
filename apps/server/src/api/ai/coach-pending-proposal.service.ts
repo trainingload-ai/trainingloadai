@@ -194,6 +194,16 @@ export class CoachPendingProposalService {
     dedupeKey?: string;
     payload: CoachPendingEntityProposalPayload;
   }): Promise<CoachPendingEntityProposal> {
+    if (
+      args.category === 'memory' ||
+      args.payload.kind === 'athlete_memory_update'
+    ) {
+      throw new BadRequestException({
+        code: 'MEMORY_PROPOSAL_RETIRED',
+        message:
+          'Athlete memory updates are maintained directly and no longer create pending confirmation proposals.',
+      });
+    }
     const decisionType = decisionTypeForProposalPayload(
       args.category,
       args.payload,

@@ -1,6 +1,9 @@
 import type { Response } from 'express';
 import type { I18nService } from 'nestjs-i18n';
-import { COACH_MODEL_UNAVAILABLE_ERROR_CODE } from '@shared/coach-turn-error';
+import {
+  COACH_MODEL_UNAVAILABLE_ERROR_CODE,
+  COACH_STEP_BUDGET_EXHAUSTED_ERROR_CODE,
+} from '@shared/coach-turn-error';
 import type { AiOperationErrorCode } from '../ai-operation.error';
 import { COACH_PLAN_CALENDAR_TOOL } from './coach-plan-calendar';
 import type {
@@ -132,6 +135,29 @@ export function coachSsePayloadForModelUnavailable(args: {
         lang: args.lang,
       }) ??
       'The model is temporarily unable to respond. Try switching models and retry.',
+  };
+}
+
+/**
+ * Terminal error when a turn exhausts its tool/lookup step budget without
+ * producing visible text (and with no upstream model error). Does NOT suggest
+ * switching models.
+ */
+export function coachSsePayloadForStepBudgetExhausted(args: {
+  i18n: I18nService;
+  lang: string;
+}): {
+  error_code: typeof COACH_STEP_BUDGET_EXHAUSTED_ERROR_CODE;
+  result: string;
+} {
+  const key = 'common.error.ai_coach_step_budget_exhausted';
+  const translated = args.i18n.t(key, { lang: args.lang });
+  return {
+    error_code: COACH_STEP_BUDGET_EXHAUSTED_ERROR_CODE,
+    result:
+      typeof translated === 'string' && translated.trim() && translated !== key
+        ? translated
+        : 'This request reached the information lookup step limit before a final answer was formed. Try narrowing your question and retry.',
   };
 }
 

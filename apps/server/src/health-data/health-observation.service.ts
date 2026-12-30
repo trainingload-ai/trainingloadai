@@ -4,15 +4,15 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { HealthDataProvider, type Prisma } from '@prisma/client';
+import { HealthDataProvider } from '@prisma/client';
 import { z } from 'zod';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { ImportingJobService } from '@/importing/importing-job.service';
 import { AthleteClockService } from '@/timezone/athlete-clock.service';
 import { HealthDataRepository } from './persistence/health-data.repository';
 import {
-  HEALTH_FACT_PROVIDERS,
   healthDataProviderPriority,
+  resolveHealthFactProviders,
 } from './health-data-provider-policy.port';
 import {
   healthObservationCandidate,
@@ -251,7 +251,7 @@ export class HealthObservationService {
       where: {
         userId,
         localDate: { gte: start, lte: end },
-        provider: { in: [...HEALTH_FACT_PROVIDERS] },
+        provider: { in: resolveHealthFactProviders() },
         kind: 'BLOOD_PRESSURE',
         scope: 'MEASUREMENT',
         deletedAt: null,

@@ -1,3 +1,4 @@
+import { makeBaseProjection } from './today-suggestion-projection.test-util';
 import { TodaySuggestionWorkoutGeneratorService } from './today-suggestion-workout-generator.service';
 import type {
   TodaySuggestionConstraintProjection,
@@ -42,14 +43,14 @@ describe('TodaySuggestionWorkoutGeneratorService', () => {
       { runBackgroundCoachTask } as never,
       definitions as never,
     );
-    const projection = {
+    const projection = makeBaseProjection({
       userId: 'user-1',
       locale: 'en',
       date: '2026-10-29',
       factHash: 'fact',
       constraintHash: 'constraint',
       lightContext: { load: { ctl: 0, atl: 0 } },
-    } as TodaySuggestionConstraintProjection;
+    });
     const draft = {
       headline: 'Restart gently today',
       summary: 'Use one short easy session to restore rhythm.',

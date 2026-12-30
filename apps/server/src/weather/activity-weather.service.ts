@@ -22,6 +22,7 @@ import {
   WEATHER_PROVIDER,
   type WeatherProvider,
 } from './providers/weather-provider';
+import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 
 export type ClaimedActivityWeatherJob = {
   id: string;
@@ -217,8 +218,19 @@ export class ActivityWeatherService {
       where: { id: job.activityId, userId: job.userId, state: 1 },
       select: {
         id: true,
+        sportType: true,
         sportDefinitionCode: true,
+        subSport: true,
+        activityName: true,
+        startLat: true,
+        startLng: true,
         timezone: true,
+        activitySources: {
+          select: {
+            metadata: true,
+            fileName: true,
+          },
+        },
       },
     });
     if (!activity) {
@@ -229,7 +241,19 @@ export class ActivityWeatherService {
     }
 
     const sportDefinitionCode = activity.sportDefinitionCode?.toUpperCase();
-    if (sportDefinitionCode && INDOOR_SPORT_DENYLIST.has(sportDefinitionCode)) {
+    const activityEnvironment = classifyActivityEnvironment({
+      sportType: activity.sportType ? String(activity.sportType) : null,
+      sportDefinitionCode: activity.sportDefinitionCode ?? null,
+      subSport: activity.subSport ?? null,
+      activityName: activity.activityName ?? null,
+      startLat: activity.startLat != null ? Number(activity.startLat) : null,
+      startLng: activity.startLng != null ? Number(activity.startLng) : null,
+      activitySources: activity.activitySources,
+    });
+    if (
+      (sportDefinitionCode && INDOOR_SPORT_DENYLIST.has(sportDefinitionCode)) ||
+      activityEnvironment.isIndoorOrVirtual
+    ) {
       await this.finishUnavailable(job, {
         reason: ActivityWeatherUnavailableReason.INDOOR_ACTIVITY,
         inputFingerprint: terminalFingerprint({

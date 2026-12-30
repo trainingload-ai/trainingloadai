@@ -47,6 +47,7 @@ export type DirectMemoryUpdateInput = {
   afterMarkdown?: string;
   sourceMessageId?: string | null;
   sessionId?: string | null;
+  asOfLocalDate?: string | null;
   now?: Date;
   maxAttempts?: number;
 };
@@ -106,6 +107,7 @@ export interface AthleteMemoryDocumentStore {
       jobId: string;
       leaseOwner: string;
       sourceMessageId: string;
+      asOfLocalDate?: string | null;
       model: string;
     },
   ): Promise<{

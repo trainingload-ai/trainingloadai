@@ -9,7 +9,8 @@ export type MemoryValidationErrorCode =
   | 'UNGROUNDED_NEW_LINE'
   | 'MISSING_LINEAGE_FOR_CHANGED_LINE'
   | 'INVALID_SECTION_TIMING'
-  | 'INVALID_REPORTED_DATE';
+  | 'INVALID_REPORTED_DATE'
+  | 'PAST_TARGET_GOAL_DATE';
 
 export type MemoryValidationErrorOptions = {
   code?: MemoryValidationErrorCode;

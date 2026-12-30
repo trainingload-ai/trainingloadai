@@ -273,9 +273,13 @@ async function verifyDecoderParity(corpusRoot: string, files: string[]) {
         });
         continue;
       }
+      // Verify raw FIT decoder parity against @garmin/fitsdk before optional
+      // distance anomaly repair; verifyFullPipeline exercises decodeTrackFile
+      // with repairDistanceAnomalies enabled.
       const document = await trackSwap.decode(buffer, {
         format: 'fit',
         includeNative: true,
+        repairDistanceAnomalies: false,
       });
       const messages = official.messages as GarminMessages;
       const native = (document.native ?? {}) as Record<string, unknown>;
@@ -325,17 +329,21 @@ async function verifyDecoderParity(corpusRoot: string, files: string[]) {
       ) {
         aggregate.genericFiles += 1;
       }
-      if (records.length !== canonicalRecords.length) {
+      const removedRecordCount =
+        document.diagnostics.timestampSanitization?.removedRecordCount ?? 0;
+      if (records.length !== canonicalRecords.length + removedRecordCount) {
         failures.push({
           file: basename(path),
           stage: 'record-count',
           official: records.length,
           canonical: canonicalRecords.length,
+          sanitizedRemoved: removedRecordCount,
         });
       }
       const recordDifferences: string[] = [];
       for (
         let index = 0;
+        removedRecordCount === 0 &&
         index < Math.min(records.length, canonicalRecords.length);
         index += 1
       ) {
@@ -397,7 +405,7 @@ async function verifyDecoderParity(corpusRoot: string, files: string[]) {
         relativePath: relative(corpusRoot, path),
         filename: basename(path),
         buffer,
-        recordCount: records.length,
+        recordCount: canonicalRecords.length,
         setCount: sets.length,
       });
     }

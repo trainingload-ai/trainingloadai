@@ -18,6 +18,7 @@ import {
   MONTHLY_BASELINE_WINDOW_DAYS,
 } from './monthly-health-baseline.algorithm';
 import { MonthlyHealthBaselineService } from './monthly-health-baseline.service';
+import { parseNonNegativeIntEnv } from '@/utils/config-number.util';
 
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
@@ -42,11 +43,11 @@ function parseBoundedIntEnv(
   min: number,
   max: number,
 ): number {
-  const raw = process.env[key];
-  if (!raw) return fallback;
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.max(min, Math.min(max, parsed));
+  return parseNonNegativeIntEnv(process.env[key], fallback, {
+    min,
+    max,
+    outOfRange: 'clamp',
+  });
 }
 
 @Injectable()

@@ -782,8 +782,8 @@ function PmcCombinedWidget({
           dotColor: colors.form,
         },
         {
-          label: t("dailyTss"),
-          value: `${formatMetricValue("tss", latest.tss)} ${getMetricDisplayUnit("tss", localeKey)}`,
+          label: t("dailyLoad"),
+          value: `${formatMetricValue("load", latest.tss)} ${getMetricDisplayUnit("load", localeKey)}`,
           dotColor: colors.actual,
         },
       ]

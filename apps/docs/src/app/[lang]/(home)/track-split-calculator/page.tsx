@@ -217,7 +217,7 @@ export default async function TrackSplitCalculatorPage({
 
       <CalculatorPromo
         lang="en"
-        toolId="running_pace_calculator"
+        toolId="track_split_calculator"
         namespace="runningPaceCalculator.page.promo"
         variant="plan"
       />

@@ -43,6 +43,19 @@ test("generated inventory covers the self-host release configuration", async () 
     false,
   );
   for (const name of [
+    "AI_COACH_CONTEXT_WINDOW_TOKENS",
+    "AI_COACH_RESERVED_OUTPUT_TOKENS",
+    "AI_DEFAULT_MODEL_CONTEXT_TOKENS",
+    "AI_REASONING_MODEL_CONTEXT_TOKENS",
+    "PUBLIC_AI_REVIEW_MAX_COMPLETION_TOKENS",
+  ]) {
+    assert.equal(
+      entries.get(name)?.sensitive,
+      false,
+      `${name} is a token count, not a secret`,
+    );
+  }
+  for (const name of [
     "NEXT_PUBLIC_GA_MEASUREMENT_ID",
     "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN",
     "NEXT_PUBLIC_TELEMETRY_ENABLED",

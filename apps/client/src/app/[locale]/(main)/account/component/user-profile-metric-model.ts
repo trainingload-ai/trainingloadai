@@ -22,10 +22,64 @@ export type MetricHistoryRow = {
 export const KNOWN_METRIC_SOURCE_LABEL_KEYS = new Set([
   "manual",
   "auto",
+  "monthly_baseline",
   "imported",
   "intervals_icu",
+  "apple_health",
+  "garmin",
+  "coros",
+  "polar",
+  "strava",
+  "wahoo",
+  "suunto",
   "unknown",
 ]);
+
+const MONTHLY_BASELINE_ORIGIN_PREFIX = "monthly-health-baseline:";
+
+const ORIGIN_PROVIDER_LABEL_MAP: Record<string, string> = {
+  apple_health: "apple_health",
+  applehealth: "apple_health",
+  apple_healthkit: "apple_health",
+  healthkit: "apple_health",
+  garmin: "garmin",
+  garmin_connect: "garmin",
+  garmin_fit: "garmin",
+  garmin_health: "garmin",
+  garmin_personal_api: "garmin",
+  coros: "coros",
+  coros_mcp: "coros",
+  intervals_icu: "intervals_icu",
+  intervals: "intervals_icu",
+  polar: "polar",
+  polar_flow: "polar",
+  strava: "strava",
+  wahoo: "wahoo",
+  wahoo_fitness: "wahoo",
+  suunto: "suunto",
+  suunto_app: "suunto",
+  upload: "imported",
+  file: "imported",
+};
+
+function cleanMetricOriginProviderToken(
+  provider: string | null | undefined,
+): string | null {
+  const normalized = String(provider ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+  return normalized || null;
+}
+
+export function normalizeMetricOriginProvider(
+  provider: string | null | undefined,
+): string | null {
+  const normalized = cleanMetricOriginProviderToken(provider);
+  if (!normalized || normalized === "unknown") return null;
+  return ORIGIN_PROVIDER_LABEL_MAP[normalized] ?? null;
+}
 
 export function normalizeMetricNumber(value: unknown): number | null {
   const normalized = typeof value === "number" ? value : Number(value);
@@ -79,8 +133,8 @@ export function formatMetricDateInput(date: Date) {
   return `${y}-${m}-${d}`;
 }
 
-export function getDefaultMetricEffectiveDate(hasExistingRows: boolean) {
-  return hasExistingRows ? new Date().toISOString().slice(0, 10) : "1970-01-01";
+export function getDefaultMetricEffectiveDate(_hasExistingRows = false) {
+  return new Date().toISOString().slice(0, 10);
 }
 
 const STANDARD_TIMEZONE_OPTIONS = getSharedTimezoneOptions();
@@ -220,8 +274,27 @@ export function metricSourceLabelKey(
   sourceInfo: TrainingSettingSourceInfo | null | undefined,
   source?: MetricSource,
 ) {
-  const provider = String(sourceInfo?.originProvider ?? "").trim();
-  if (provider) return provider;
+  // Explicit user-manual edits always take top precedence (aligned with editable=true).
+  if (sourceInfo?.changeSource === "USER_MANUAL") {
+    return "manual";
+  }
+
+  const externalId = String(sourceInfo?.originExternalId ?? "").trim();
+  if (externalId.startsWith(MONTHLY_BASELINE_ORIGIN_PREFIX)) {
+    return "monthly_baseline";
+  }
+
+  const providerToken = cleanMetricOriginProviderToken(
+    sourceInfo?.originProvider,
+  );
+  if (providerToken && providerToken !== "unknown") {
+    const mappedProvider = ORIGIN_PROVIDER_LABEL_MAP[providerToken];
+    if (mappedProvider) return mappedProvider;
+    return sourceInfo?.changeSource === "SYSTEM_IMPORTED"
+      ? "imported"
+      : "unknown";
+  }
+
   if (source === "AUTO" || source === "ESTIMATED") return "auto";
 
   switch (sourceInfo?.changeSource) {
@@ -229,9 +302,7 @@ export function metricSourceLabelKey(
       return "auto";
     case "SYSTEM_IMPORTED":
       return "imported";
-    case "USER_MANUAL":
-      return "manual";
     default:
-      return "manual";
+      return providerToken === "unknown" ? "unknown" : "manual";
   }
 }

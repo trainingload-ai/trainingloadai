@@ -51,15 +51,21 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
 
   it('initializes MAX_HR from a sustained observed peak when no baseline exists', async () => {
     const observedAt = new Date('2026-11-03T03:53:16.000Z');
-    const findFirst = jest.fn(async () => ({
-      activityId: 50,
-      scaleValue: 5,
-      value: 184,
-      activity: { hashId: 'activity-50', startTime: observedAt },
-    }));
+    const findMany = jest.fn(async () => [
+      {
+        activityId: 50,
+        scaleValue: 5,
+        value: 184,
+        activity: {
+          hashId: 'activity-50',
+          startTime: observedAt,
+          avgHeartRate: 158,
+        },
+      },
+    ]);
     const upsertFitnessMetric = jest.fn(async () => undefined);
     const service = new AnalyzeFitnessOrchestratorService(
-      { activityPeakMetric: { findFirst } } as never,
+      { activityPeakMetric: { findMany } } as never,
       {
         checkAutoUpdatePermission: jest.fn(async () => true),
         getEffectiveUserFitnessMetric: jest.fn(async () => null),
@@ -74,7 +80,7 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
       new Date('2026-11-04T23:59:59.000Z'),
     );
 
-    expect(findFirst).toHaveBeenCalledWith(
+    expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ scaleValue: 5 }),
       }),
@@ -101,9 +107,9 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
 
   it('does not initialize MAX_HR from an uncorroborated one-second spike', async () => {
     const upsertFitnessMetric = jest.fn(async () => undefined);
-    const findFirst = jest.fn(async () => null);
+    const findMany = jest.fn(async () => []);
     const service = new AnalyzeFitnessOrchestratorService(
-      { activityPeakMetric: { findFirst } } as never,
+      { activityPeakMetric: { findMany } } as never,
       {
         checkAutoUpdatePermission: jest.fn(async () => true),
         getEffectiveUserFitnessMetric: jest.fn(async () => null),
@@ -115,8 +121,8 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
 
     await service.observeMaxHrFromActivitiesAndUpdate('user-1');
 
-    expect(findFirst).toHaveBeenCalledTimes(1);
-    expect(findFirst).toHaveBeenCalledWith(
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ scaleValue: 5 }),
       }),
@@ -124,21 +130,35 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
     expect(upsertFitnessMetric).not.toHaveBeenCalled();
   });
 
-  it('keeps one-second observations for raising an existing MAX_HR baseline', async () => {
+  it('requires a sustained 5s peak and rejects optical HR spikes even when raising an existing MAX_HR baseline', async () => {
     const calculationDate = new Date('2026-11-04T23:59:59.000Z');
     const upsertFitnessMetric = jest.fn(async () => undefined);
+    const findMany = jest.fn(async () => [
+      {
+        activityId: 49,
+        scaleValue: 5,
+        value: 220,
+        activity: {
+          hashId: 'activity-49',
+          startTime: new Date('2014-03-01T08:00:00.000Z'),
+          avgHeartRate: 126,
+        },
+      },
+      {
+        activityId: 50,
+        scaleValue: 5,
+        value: 184,
+        activity: {
+          hashId: 'activity-50',
+          startTime: new Date('2026-11-03T03:53:16.000Z'),
+          avgHeartRate: 162,
+        },
+      },
+    ]);
     const service = new AnalyzeFitnessOrchestratorService(
       {
         activityPeakMetric: {
-          findFirst: jest.fn(async () => ({
-            activityId: 50,
-            scaleValue: 1,
-            value: 184,
-            activity: {
-              hashId: 'activity-50',
-              startTime: new Date('2026-11-03T03:53:16.000Z'),
-            },
-          })),
+          findMany,
         },
       } as never,
       {
@@ -155,6 +175,14 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
       calculationDate,
     );
 
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          scaleValue: 5,
+          value: expect.objectContaining({ lte: 210 }),
+        }),
+      }),
+    );
     expect(upsertFitnessMetric).toHaveBeenCalledWith(
       'user-1',
       'MAX_HR',
@@ -754,5 +782,380 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
     expect(csVal).toBeGreaterThan(9);
     expect(dPrimeVal).toBeGreaterThanOrEqual(10);
     expect(dPrimeVal).toBeLessThanOrEqual(2000);
+  });
+
+  it('writes ESTIMATED only when MANUAL TP exists (even on faster breakthrough) and resumes AUTO once all MANUAL rows are deleted (CI-23-1)', async () => {
+    const manualRecordedAt = new Date('2026-12-27T14:00:00.000Z');
+    const findFirst = jest.fn(async () => ({
+      activityId: 1216,
+      value: 1000 / 272, // 4:32/km 5K -> +20s = 4:52/km TP (slower than MANUAL 4:40/km)
+      activity: {
+        startTime: new Date('2026-12-16T07:00:00.000Z'),
+        endTime: new Date('2026-12-16T08:00:00.000Z'),
+      },
+    }));
+    const upsertFitnessMetric = jest.fn(async () => undefined);
+    let hasManual = true;
+    const getEffectiveUserFitnessMetric = jest.fn(async () =>
+      hasManual
+        ? {
+            source: MetricSource.MANUAL,
+            value: 1000 / 280, // 4:40/km
+            recordedAt: manualRecordedAt,
+            createdAt: manualRecordedAt,
+          }
+        : null,
+    );
+    const getUserFitnessMetric = jest.fn(async () =>
+      hasManual
+        ? {
+            source: MetricSource.MANUAL,
+            value: 1000 / 280,
+            recordedAt: manualRecordedAt,
+          }
+        : null,
+    );
+    const service = new AnalyzeFitnessOrchestratorService(
+      { activityPeakMetric: { findFirst } } as never,
+      {
+        upsertFitnessMetric,
+        getEffectiveUserFitnessMetric,
+        getUserFitnessMetric,
+      } as never,
+      {} as never,
+      {} as never,
+    );
+
+    // Slower stale estimate while MANUAL exists -> ESTIMATED only
+    await service.recalculateUserTP(
+      'u_4d8525db78c4',
+      new Date('2026-12-28T23:59:59.000Z'),
+    );
+    expect(upsertFitnessMetric).toHaveBeenLastCalledWith(
+      'u_4d8525db78c4',
+      'TP',
+      expect.any(Number),
+      SportType.RUN,
+      expect.closeTo(292, 1),
+      MetricSource.ESTIMATED,
+      new Date('2026-12-28T23:59:59.000Z'),
+    );
+
+    // Faster breakthrough 5K on 12-29 (4:30/km) while MANUAL still exists -> STILL ESTIMATED only!
+    findFirst.mockResolvedValueOnce({
+      activityId: 1229,
+      value: 1000 / 250, // 4:10/km 5K -> +20s = 4:30/km TP
+      activity: {
+        startTime: new Date('2026-12-29T08:00:00.000Z'),
+        endTime: new Date('2026-12-29T09:00:00.000Z'),
+      },
+    });
+    await service.recalculateUserTP(
+      'u_4d8525db78c4',
+      new Date('2026-12-29T23:59:59.000Z'),
+    );
+    expect(upsertFitnessMetric).toHaveBeenLastCalledWith(
+      'u_4d8525db78c4',
+      'TP',
+      expect.any(Number),
+      SportType.RUN,
+      expect.closeTo(270, 1),
+      MetricSource.ESTIMATED,
+      new Date('2026-12-29T23:59:59.000Z'),
+    );
+
+    // After user deletes all MANUAL records -> resumes AUTO (writes both ESTIMATED & AUTO)
+    hasManual = false;
+    findFirst.mockResolvedValueOnce({
+      activityId: 1229,
+      value: 1000 / 250,
+      activity: {
+        startTime: new Date('2026-12-29T08:00:00.000Z'),
+        endTime: new Date('2026-12-29T09:00:00.000Z'),
+      },
+    });
+    await service.recalculateUserTP(
+      'u_4d8525db78c4',
+      new Date('2026-12-30T23:59:59.000Z'),
+    );
+    expect(upsertFitnessMetric).toHaveBeenLastCalledWith(
+      'u_4d8525db78c4',
+      'TP',
+      expect.any(Number),
+      SportType.RUN,
+      expect.closeTo(270, 1),
+      MetricSource.AUTO,
+      new Date('2026-12-30T23:59:59.000Z'),
+    );
+  });
+
+  it('downgrades power-model FTP to ESTIMATED when MANUAL FTP exists (even on higher breakthrough) while allowing AUTO on metrics without MANUAL (CI-23-2)', async () => {
+    const manualRecordedAt = new Date('2026-12-27T10:15:30.000Z');
+    const durations = [30, 60, 180, 600, 1200, 3600];
+    // High breakthrough power curve yielding FTP = 381W (> MANUAL 282W)
+    const powers = [800, 650, 500, 430, 330, 280];
+    const findMany = jest.fn(async () =>
+      durations.map((scaleValue, index) => ({
+        activityId: 2000 + index,
+        scaleValue,
+        value: powers[index],
+        activity: {
+          startTime: new Date('2026-12-28T08:00:00.000Z'),
+          endTime: new Date('2026-12-28T09:30:00.000Z'),
+          activitySources: [
+            { metadata: { datasetQuality: { powerCoverage: 1 } } },
+          ],
+        },
+      })),
+    );
+    const upsertAutoFitnessMetrics = jest.fn(async () => []);
+    const getEffectiveUserFitnessMetric = jest.fn(
+      async (_userId: string, type: string) =>
+        type === 'FTP'
+          ? {
+              source: MetricSource.MANUAL,
+              value: 282,
+              recordedAt: manualRecordedAt,
+              createdAt: manualRecordedAt,
+            }
+          : null,
+    );
+    const service = new AnalyzeFitnessOrchestratorService(
+      { activityPeakMetric: { findMany } } as never,
+      { upsertAutoFitnessMetrics, getEffectiveUserFitnessMetric } as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.recalculateUserCPAndFTP(
+      'u_4cce03ab81aa',
+      SportType.CYCLING,
+      new Date('2026-12-28T10:15:30.200Z'),
+    );
+
+    expect(upsertAutoFitnessMetrics).toHaveBeenCalledTimes(1);
+    const publishedCandidates = (
+      upsertAutoFitnessMetrics.mock.calls[0] as unknown[]
+    )[2] as Array<{ type: string; value: number; source?: MetricSource }>;
+    const ftpCandidate = publishedCandidates.find((c) => c.type === 'FTP');
+    const cpCandidate = publishedCandidates.find((c) => c.type === 'CP');
+    expect(ftpCandidate?.value).toBeGreaterThan(282);
+    expect(ftpCandidate?.source).toBe(MetricSource.ESTIMATED);
+    expect(cpCandidate?.source).toBeUndefined(); // no MANUAL CP -> defaults to AUTO
+  });
+
+  it('writes ESTIMATED only for MAX_HR and LTHR breakthroughs when MANUAL exists', async () => {
+    // 1. MAX_HR: observed 196 > MANUAL 185 -> ESTIMATED only (never AUTO)
+    const upsertMaxHr = jest.fn(async () => undefined);
+    const maxHrService = new AnalyzeFitnessOrchestratorService(
+      {
+        activityPeakMetric: {
+          findMany: jest.fn(async () => [
+            {
+              activityId: 90,
+              scaleValue: 5,
+              value: 196,
+              activity: {
+                hashId: 'activity-90',
+                startTime: new Date('2026-12-29T08:00:00.000Z'),
+                endTime: new Date('2026-12-29T09:00:00.000Z'),
+                avgHeartRate: 168,
+              },
+            },
+          ]),
+        },
+      } as never,
+      {
+        checkAutoUpdatePermission: jest.fn(async () => true),
+        getEffectiveUserFitnessMetric: jest.fn(async () => ({
+          source: MetricSource.MANUAL,
+          value: 185,
+          recordedAt: new Date('2026-12-27T10:00:00.000Z'),
+        })),
+        upsertFitnessMetric: upsertMaxHr,
+      } as never,
+      {} as never,
+      {} as never,
+    );
+    await maxHrService.observeMaxHrFromActivitiesAndUpdate(
+      'user-manual-hr',
+      new Date('2026-12-29T23:59:59.000Z'),
+    );
+    expect(upsertMaxHr).toHaveBeenCalledWith(
+      'user-manual-hr',
+      'MAX_HR',
+      196,
+      SportType.UNKNOWN,
+      undefined,
+      MetricSource.ESTIMATED,
+      new Date('2026-12-29T23:59:59.000Z'),
+      expect.any(Object),
+    );
+
+    // 2. LTHR: corroborated 178 > MANUAL 170 -> ESTIMATED only (never AUTO)
+    const upsertLthr = jest.fn(async () => undefined);
+    const lthrService = new AnalyzeFitnessOrchestratorService(
+      {
+        activityLthrObservation: {
+          findMany: jest.fn(async () => [
+            {
+              id: 'obs-a',
+              activityId: 201,
+              candidateBpm: 177,
+              observedAt: new Date('2026-12-28T06:00:00.000Z'),
+              protocol: 'OBSERVED',
+              algorithmVersion: 1,
+            },
+            {
+              id: 'obs-b',
+              activityId: 202,
+              candidateBpm: 178,
+              observedAt: new Date('2026-12-29T06:00:00.000Z'),
+              protocol: 'OBSERVED',
+              algorithmVersion: 1,
+            },
+          ]),
+        },
+      } as never,
+      {
+        upsertFitnessMetric: upsertLthr,
+        getEffectiveUserFitnessMetric: jest.fn(
+          async (_userId: string, type: string) => {
+            if (type === 'MAX_HR') return { value: 195 };
+            if (type === 'RESTING_HR') return { value: 52 };
+            return {
+              source: MetricSource.MANUAL,
+              value: 170,
+              recordedAt: new Date('2026-12-27T10:00:00.000Z'),
+            };
+          },
+        ),
+        getUserFitnessMetric: jest.fn(
+          async (
+            _userId: string,
+            _type: string,
+            _at: unknown,
+            _sport: unknown,
+            source: MetricSource,
+          ) =>
+            source === MetricSource.MANUAL
+              ? {
+                  source: MetricSource.MANUAL,
+                  value: 170,
+                  recordedAt: new Date('2026-12-27T10:00:00.000Z'),
+                }
+              : null,
+        ),
+      } as never,
+      {} as never,
+      {} as never,
+    );
+    await lthrService.recalculateUserLTHR(
+      'user-manual-lthr',
+      new Date('2026-12-29T23:59:59.000Z'),
+      [SportType.RUN],
+    );
+    expect(upsertLthr).toHaveBeenCalledWith(
+      'user-manual-lthr',
+      'LTHR',
+      178,
+      SportType.RUN,
+      undefined,
+      MetricSource.ESTIMATED,
+      new Date('2026-12-29T23:59:59.000Z'),
+      expect.any(Object),
+    );
+  });
+
+  it('skips low-HR easy jog 5K peaks in recalculateUserTP so easy runs do not pollute AUTO TP (I-26 B)', async () => {
+    const findFirst = jest.fn().mockResolvedValue({
+      activityId: 901,
+      value: 1000 / 461, // 7:41/km easy jog -> would produce 8:01/km TP
+      activity: {
+        startTime: new Date('2026-12-20T08:00:00.000Z'),
+        endTime: new Date('2026-12-20T08:40:00.000Z'),
+        avgHeartRate: 138, // < 0.82 * 185 (151.7) and < 0.88 * 168 (147.8)
+        sessionRpe: 4,
+      },
+    });
+    const findMany = jest.fn().mockResolvedValue([
+      {
+        activityId: 901,
+        value: 1000 / 461,
+        activity: {
+          startTime: new Date('2026-12-20T08:00:00.000Z'),
+          endTime: new Date('2026-12-20T08:40:00.000Z'),
+          avgHeartRate: 138,
+          sessionRpe: 4,
+        },
+      },
+    ]);
+    const upsertFitnessMetric = jest.fn();
+    const getEffectiveUserFitnessMetric = jest.fn(
+      async (_u: string, type: string) =>
+        type === 'MAX_HR'
+          ? { value: 185, source: MetricSource.MANUAL }
+          : type === 'LTHR'
+            ? { value: 168, source: MetricSource.MANUAL }
+            : null,
+    );
+
+    const service = new AnalyzeFitnessOrchestratorService(
+      { activityPeakMetric: { findFirst, findMany } } as never,
+      { upsertFitnessMetric, getEffectiveUserFitnessMetric } as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.recalculateUserTP(
+      'u-easy-jog',
+      new Date('2026-12-30T00:00:00.000Z'),
+    );
+
+    expect(upsertFitnessMetric).not.toHaveBeenCalled();
+  });
+
+  it('allows hard-effort 5K runs (high HR or high RPE or no HR) to update TP in recalculateUserTP (I-26 B)', async () => {
+    const findFirst = jest.fn().mockResolvedValue({
+      activityId: 902,
+      value: 1000 / 345, // 5:45/km hard 5K -> 6:05/km TP
+      activity: {
+        startTime: new Date('2026-12-22T08:00:00.000Z'),
+        endTime: new Date('2026-12-22T08:30:00.000Z'),
+        avgHeartRate: 162, // >= 0.82 * 185 (151.7)
+        sessionRpe: 8,
+      },
+    });
+    const upsertFitnessMetric = jest.fn();
+    const getEffectiveUserFitnessMetric = jest.fn(
+      async (_u: string, type: string) =>
+        type === 'MAX_HR'
+          ? { value: 185, source: MetricSource.MANUAL }
+          : type === 'LTHR'
+            ? { value: 168, source: MetricSource.MANUAL }
+            : null,
+    );
+
+    const service = new AnalyzeFitnessOrchestratorService(
+      { activityPeakMetric: { findFirst } } as never,
+      { upsertFitnessMetric, getEffectiveUserFitnessMetric } as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.recalculateUserTP(
+      'u-hard-5k',
+      new Date('2026-12-30T00:00:00.000Z'),
+    );
+
+    expect(upsertFitnessMetric).toHaveBeenCalledWith(
+      'u-hard-5k',
+      'TP',
+      expect.closeTo(1000 / 365, 5),
+      SportType.RUN,
+      expect.closeTo(365, 5),
+      MetricSource.AUTO,
+      new Date('2026-12-30T00:00:00.000Z'),
+    );
   });
 });

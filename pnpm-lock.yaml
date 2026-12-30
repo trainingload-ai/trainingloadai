@@ -49,8 +49,8 @@ importers:
         specifier: 9.1.7
         version: 9.1.7
       trackswap:
-        specifier: 0.3.0
-        version: 0.3.0
+        specifier: 0.4.0
+        version: 0.4.0
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -327,6 +327,9 @@ importers:
       tailwindcss-safe-area:
         specifier: ^1.3.0
         version: 1.3.0(tailwindcss@4.3.3)
+      undici:
+        specifier: 7.30.1
+        version: 7.30.1
       uplot:
         specifier: ^1.6.32
         version: 1.6.32(patch_hash=wrmuh3e5t5ue65547agkhgr2oq)
@@ -790,11 +793,14 @@ importers:
         specifier: 0.35.5
         version: 0.35.5(@types/node@22.19.19)
       trackswap:
-        specifier: 0.3.0
-        version: 0.3.0
+        specifier: 0.4.0
+        version: 0.4.0
       tz-lookup:
         specifier: ^6.1.25
         version: 6.1.25
+      undici:
+        specifier: 7.30.1
+        version: 7.30.1
       uuid:
         specifier: ^11.1.0
         version: 11.1.1
@@ -10825,8 +10831,8 @@ packages:
     resolution: {integrity: sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==}
     engines: {node: '>=20'}
 
-  trackswap@0.3.0:
-    resolution: {integrity: sha512-eWSY4/8bkix5q1X2+h7vXhe/LZ64zCWzMCp1tNlLeZDkBn4Ibs0RJOdZpBM9ieo5qppb2CsXKlScHhY1PO7r3g==}
+  trackswap@0.4.0:
+    resolution: {integrity: sha512-2PkDGJQar5FZDrSMMwu/uOqMB/uIyMsiCHI0M1YZX4VfKryFKdCSkAGpwq+XAJErvVFCbPDVNdOPrr7yNTrTxw==}
     engines: {node: '>=18.0.0'}
 
   trim-lines@3.0.1:
@@ -23134,7 +23140,7 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  trackswap@0.3.0:
+  trackswap@0.4.0:
     dependencies:
       '@garmin/fitsdk': 21.212.0
       dayjs: 1.11.21

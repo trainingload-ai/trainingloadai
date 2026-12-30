@@ -1,15 +1,20 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { Dumbbell01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { PlanWorkout, PlanSportType } from "@/api/plans";
 import type { ParsedPlan } from "@/api/workout";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
+import { normalizeStrengthEquipment } from "@shared/strength-exercise-taxonomy";
+import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
+import { StrengthExerciseThumbnail } from "@/components/strength-library/strength-exercise-thumbnail";
 import {
-  getStrengthExerciseKey,
-  getStrengthEquipmentKey,
-} from "@/lib/strength-catalog";
+  StrengthExercisePreviewDialog,
+  type StrengthExercisePreviewTarget,
+} from "@/components/strength-library/strength-exercise-preview-dialog";
+import { useStrengthLibraryLabels } from "@/components/strength-library/strength-library-labels";
 import type {
   StrengthLoadV1,
   StrengthSetGroupIrV1,
@@ -94,7 +99,11 @@ export function formatStrengthPrescription(
           ? String(group.prescription.repsMin)
           : `${group.prescription.repsMin}-${group.prescription.repsMax}`;
   const effort = group.effort
-    ? ` · ${group.effort.kind} ${group.effort.value}`
+    ? ` · ${
+        group.effort.kind === "RPE"
+          ? t("rpe", { value: group.effort.value })
+          : `${group.effort.kind} ${group.effort.value}`
+      }`
     : "";
   const rest = group.restSeconds
     ? ` · ${t("rest", { seconds: group.restSeconds })}`
@@ -112,10 +121,14 @@ function StrengthRenderer({
   density: WorkoutRendererDensity;
 }) {
   const t = useTranslations("WorkoutEditor.strength.preview");
-  const tCatalog = useTranslations("StrengthCatalog.exercise");
-  const tEquipment = useTranslations("StrengthCatalog.equipment");
+  const localizeExerciseName = useLocalizedStrengthExerciseName();
+  const { equipmentLabel } = useStrengthLibraryLabels();
   const tSetType = useTranslations("LogStrengthActivityDialog.setType");
   const sheet = density === "SHEET";
+  const allowPreview = density === "DETAIL" || density === "SHEET";
+  const [previewExercise, setPreviewExercise] =
+    useState<StrengthExercisePreviewTarget | null>(null);
+  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const strengthSummary = summary?.kind === "STRENGTH" ? summary : null;
   if (density === "COMPACT") {
     const exerciseCount =
@@ -165,10 +178,10 @@ function StrengthRenderer({
       ) : null}
       <div className="space-y-3">
         {visibleExercises.map((exercise, exerciseIndex) => {
-          const exerciseKey = getStrengthExerciseKey(exercise);
-          const exerciseName = exerciseKey
-            ? tCatalog(exerciseKey)
-            : exercise.name;
+          const exerciseName = localizeExerciseName(exercise);
+          const normalizedEquipment = normalizeStrengthEquipment(
+            exercise.equipmentCode,
+          );
           return (
             <div
               key={exercise.id ?? `${exercise.name}-${exerciseIndex}`}
@@ -178,15 +191,44 @@ function StrengthRenderer({
                   : "rounded-card bg-card p-3 shadow-card"
               }
             >
-              <div className="break-words text-body font-medium">
-                {exerciseName || t("unnamedExercise")}
-              </div>
+              {allowPreview ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    previewTriggerRef.current = event.currentTarget;
+                    setPreviewExercise({
+                      exerciseCode: exercise.exerciseCode,
+                      name: exerciseName || t("unnamedExercise"),
+                      equipmentCode: exercise.equipmentCode,
+                    });
+                  }}
+                  className="group/preview flex min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <StrengthExerciseThumbnail
+                    exercise={exercise}
+                    onSurface={sheet}
+                    className="size-8"
+                  />
+                  <span className="min-w-0 flex-1 break-words text-body font-medium text-foreground underline-offset-2 group-hover/preview:underline">
+                    {exerciseName || t("unnamedExercise")}
+                  </span>
+                </button>
+              ) : (
+                <div className="flex min-w-0 items-center gap-2">
+                  <StrengthExerciseThumbnail
+                    exercise={exercise}
+                    onSurface={sheet}
+                    className="size-8"
+                  />
+                  <div className="min-w-0 flex-1 break-words text-body font-medium">
+                    {exerciseName || t("unnamedExercise")}
+                  </div>
+                </div>
+              )}
               {sheet && exercise.equipmentCode ? (
                 <div className="mt-1 text-caption text-muted-foreground">
-                  {getStrengthEquipmentKey(exercise.equipmentCode)
-                    ? tEquipment(
-                        getStrengthEquipmentKey(exercise.equipmentCode)!,
-                      )
+                  {normalizedEquipment
+                    ? equipmentLabel(normalizedEquipment)
                     : exercise.equipmentCode}
                 </div>
               ) : null}
@@ -210,6 +252,19 @@ function StrengthRenderer({
         <div className="text-mobile-caption pc:text-xs text-muted-foreground">
           {t("moreExercises", { count: structure.exercises.length - 3 })}
         </div>
+      ) : null}
+      {allowPreview ? (
+        <StrengthExercisePreviewDialog
+          exercise={previewExercise}
+          onOpenChange={(open) => {
+            if (!open) setPreviewExercise(null);
+          }}
+          onRestoreFocus={() => {
+            if (previewTriggerRef.current?.isConnected) {
+              previewTriggerRef.current.focus({ preventScroll: true });
+            }
+          }}
+        />
       ) : null}
     </div>
   );

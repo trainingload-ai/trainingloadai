@@ -267,23 +267,57 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
       },
     });
 
-    // Stage Memory Update
-    const mem = await f.service.createProposal({
-      userId: 'u-1',
-      category: 'memory',
-      summary: 'Remember Tue/Thu/Sat 50m availability',
-      dedupeKey: 'athlete-memory-document',
-      payload: {
-        kind: 'athlete_memory_update',
-        operation: 'UPDATE',
+    // Creating new memory proposals is retired (direct athlete.md maintenance)
+    await expect(
+      f.service.createProposal({
+        userId: 'u-1',
+        category: 'memory',
         summary: 'Remember Tue/Thu/Sat 50m availability',
-        expectedDocumentVersion: 1,
-        beforeMarkdown: '# Athlete memory',
-        afterMarkdown:
-          '# Athlete memory\n\n## Preferences and regular constraints\n- Available Tue/Thu/Sat for 50 min',
-        addedLines: ['- Available Tue/Thu/Sat for 50 min'],
-        removedLines: [],
+        dedupeKey: 'athlete-memory-document',
+        payload: {
+          kind: 'athlete_memory_update',
+          operation: 'UPDATE',
+          summary: 'Remember Tue/Thu/Sat 50m availability',
+          expectedDocumentVersion: 1,
+          beforeMarkdown: '# Athlete memory',
+          afterMarkdown:
+            '# Athlete memory\n\n## Preferences and regular constraints\n- Available Tue/Thu/Sat for 50 min',
+          addedLines: ['- Available Tue/Thu/Sat for 50 min'],
+          removedLines: [],
+        },
+      }),
+    ).rejects.toThrow();
+
+    // Seed a legacy pre-retirement PROPOSED memory row directly in DB
+    const mem = { id: 'dec-legacy-mem-1' };
+    f.stored.push({
+      id: mem.id,
+      branchId: 'br-1',
+      contextId: 'ctx-1',
+      state: CoachDecisionState.PROPOSED,
+      riskTier: 'HIGH',
+      decisionType: 'ENTITY_ATHLETE_MEMORY_UPDATE',
+      payload: {
+        summary: 'Remember Tue/Thu/Sat 50m availability',
+        dedupeKey: 'athlete-memory-document',
+        payload: {
+          kind: 'athlete_memory_update',
+          operation: 'UPDATE',
+          summary: 'Remember Tue/Thu/Sat 50m availability',
+          expectedDocumentVersion: 1,
+          beforeMarkdown: '# Athlete memory',
+          afterMarkdown:
+            '# Athlete memory\n\n## Preferences and regular constraints\n- Available Tue/Thu/Sat for 50 min',
+          addedLines: ['- Available Tue/Thu/Sat for 50 min'],
+          removedLines: [],
+        },
       },
+      rationale: null,
+      createdBy: 'u-1',
+      userId: 'u-1',
+      createdAt: new Date(),
+      decidedAt: null,
+      decidedBy: null,
     });
 
     // Nothing touched before UI confirmation
@@ -337,20 +371,34 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
       new Error('Memory document version conflict'),
     );
 
-    const mem = await f.service.createProposal({
-      userId: 'u-1',
-      category: 'memory',
-      summary: 'Update goal',
+    // Seed a legacy pre-retirement PROPOSED memory row directly
+    const mem = { id: 'dec-legacy-mem-2' };
+    f.stored.push({
+      id: mem.id,
+      branchId: 'br-1',
+      contextId: 'ctx-1',
+      state: CoachDecisionState.PROPOSED,
+      riskTier: 'HIGH',
+      decisionType: 'ENTITY_ATHLETE_MEMORY_UPDATE',
       payload: {
-        kind: 'athlete_memory_update',
-        operation: 'UPDATE',
         summary: 'Update goal',
-        expectedDocumentVersion: 1,
-        beforeMarkdown: '# Athlete memory',
-        afterMarkdown: '# Athlete memory\n\n## Current goals\n- Sub-90 half',
-        addedLines: ['- Sub-90 half'],
-        removedLines: [],
+        payload: {
+          kind: 'athlete_memory_update',
+          operation: 'UPDATE',
+          summary: 'Update goal',
+          expectedDocumentVersion: 1,
+          beforeMarkdown: '# Athlete memory',
+          afterMarkdown: '# Athlete memory\n\n## Current goals\n- Sub-90 half',
+          addedLines: ['- Sub-90 half'],
+          removedLines: [],
+        },
       },
+      rationale: null,
+      createdBy: 'u-1',
+      userId: 'u-1',
+      createdAt: new Date(),
+      decidedAt: null,
+      decidedBy: null,
     });
 
     // Strictly excluded from read-only listPending

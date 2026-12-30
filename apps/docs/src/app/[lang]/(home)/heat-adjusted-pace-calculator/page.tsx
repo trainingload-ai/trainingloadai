@@ -356,7 +356,7 @@ export default async function HeatAdjustedPaceCalculatorPage({
                         download="heat-dew-point-running-pace-chart.png"
                         eventName="tool_exported"
                         eventProperties={{
-                          tool_id: "running_pace_calculator",
+                          tool_id: "heat_adjusted_pace_calculator",
                           output_format: "png",
                         }}
                       />
@@ -515,7 +515,7 @@ export default async function HeatAdjustedPaceCalculatorPage({
 
       <CalculatorPromo
         lang="en"
-        toolId="running_pace_calculator"
+        toolId="heat_adjusted_pace_calculator"
         namespace="heatAdjustedPaceCalculator.page.promo"
         variant="recording"
       />

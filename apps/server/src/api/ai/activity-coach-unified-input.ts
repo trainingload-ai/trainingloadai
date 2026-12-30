@@ -17,6 +17,11 @@ import {
 } from '@prisma/client';
 import type { PmcListRangeOptions } from '@/training-load/pmc.service';
 import { localDateKeyToUtcDate } from '@/training-load/activity-local-date';
+import {
+  formatActivityTemporalFacts,
+  resolveEffectiveActivityTimezone,
+} from '@/timezone/activity-temporal.util';
+import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 import ComposedProfile, {
   UnifiedActivityAnalysisInput,
   type UnifiedActivityZone,
@@ -25,7 +30,10 @@ import {
   activityCoachAllows,
   resolveActivityCoachSportContext,
 } from './activity-coach-sport-context';
-import { resolveEffectiveAiSportType } from './core/ai-activity-sport.util';
+import {
+  extractProviderSportTypeFromSources,
+  resolveEffectiveAiSportType,
+} from './core/ai-activity-sport.util';
 import {
   labelHeartRateZoneModel,
   labelPaceZoneModel,
@@ -283,16 +291,40 @@ export async function buildUnifiedActivityAnalysisInput(
       cadence.unit = running ? 'spm' : cycling ? 'rpm' : undefined;
     }
   }
-  // 用户时区
-  let userTimezone = activity?.timezone || profile?.timezone || undefined;
-  // 如果活动有经纬度，则尝试查找用户时区
-  const activityTimezone = inferActivityTimezone(activity);
-  userTimezone = userTimezone || activityTimezone || 'UTC';
+  const activityEnvironment = classifyActivityEnvironment({
+    sportType: activity.sportType ? String(activity.sportType) : null,
+    sportDefinitionCode: activity.sportDefinitionCode ?? null,
+    subSport: (activity as { subSport?: number | null }).subSport ?? null,
+    activityName:
+      (activity as { activityName?: string | null }).activityName ?? null,
+    startLat: activity.startLat ?? null,
+    startLng: activity.startLng ?? null,
+    activitySources: activity.activitySources,
+  });
 
-  // 活动开始时间
-  const start_time = activity.startTime
-    ? dayjs(activity.startTime).tz(userTimezone).format('YYYY-MM-DD HH:mm')
-    : undefined;
+  // Never run tzLookup on synthetic/indoor GPS coordinates.
+  const inferredActivityTimezone = activityEnvironment.isIndoorOrVirtual
+    ? undefined
+    : inferActivityTimezone(activity);
+  const effectiveTimezone = resolveEffectiveActivityTimezone({
+    activityTimezone: activity?.timezone ?? inferredActivityTimezone,
+    athleteTimezone: profile?.timezone ?? undefined,
+    preferAthleteTimezone: activityEnvironment.isIndoorOrVirtual,
+  });
+  const userTimezone = effectiveTimezone;
+
+  // Format activity temporal facts via the single authoritative formatter.
+  const temporalFacts = formatActivityTemporalFacts({
+    startTime: activity.startTime,
+    activityTimezone: activity?.timezone ?? inferredActivityTimezone,
+    athleteTimezone: profile?.timezone ?? undefined,
+    preferAthleteTimezone: activityEnvironment.isIndoorOrVirtual,
+  });
+  const start_time =
+    temporalFacts?.localDateTime ??
+    (activity.startTime
+      ? dayjs(activity.startTime).tz(userTimezone).format('YYYY-MM-DD HH:mm')
+      : undefined);
 
   // 主心率区间
   const mainHeartRateZone = primaryActivityZone(
@@ -312,6 +344,108 @@ export async function buildUnifiedActivityAnalysisInput(
   const baselineFtp = snapshot?.ftpValue ?? undefined;
   const baselineCp = snapshot?.cpValue ?? undefined;
   const baselineWPrime = snapshot?.cpValue2 ?? undefined;
+  const snapshotRecord = snapshot as
+    | (typeof snapshot & {
+        tpValue?: number | null;
+        provenance?: Record<string, { value?: number | null } | null> | null;
+      })
+    | null;
+  const baselineTp =
+    (typeof snapshotRecord?.tpValue === 'number' &&
+    Number.isFinite(snapshotRecord.tpValue)
+      ? snapshotRecord.tpValue
+      : undefined) ??
+    (typeof snapshotRecord?.provenance?.TP?.value === 'number' &&
+    Number.isFinite(snapshotRecord.provenance.TP.value)
+      ? snapshotRecord.provenance.TP.value
+      : undefined);
+
+  const driftThresholdRatio = 0.05;
+  const hasSignificantDrift = (
+    snapshotValue: number | undefined,
+    currentValue: number | null | undefined,
+  ): boolean => {
+    if (
+      typeof snapshotValue !== 'number' ||
+      !Number.isFinite(snapshotValue) ||
+      snapshotValue <= 0 ||
+      typeof currentValue !== 'number' ||
+      !Number.isFinite(currentValue) ||
+      currentValue <= 0
+    ) {
+      return false;
+    }
+    return Math.abs(currentValue - snapshotValue) / snapshotValue >= driftThresholdRatio;
+  };
+  const currentProfileFtp =
+    profile?.ftp ??
+    (activity.sportType === SportType.CYCLING
+      ? profile?.cyclingFtp
+      : activity.sportType === SportType.RUN
+        ? profile?.runFtp
+        : undefined);
+  const driftParts: string[] = [];
+  if (hasSignificantDrift(baselineFtp, currentProfileFtp)) {
+    driftParts.push(
+      `activity_time_ftp=${round(baselineFtp!)}W vs current_ftp=${round(currentProfileFtp!)}W`,
+    );
+  }
+  if (hasSignificantDrift(baselineTp, profile?.tp)) {
+    driftParts.push(
+      `activity_time_tp=${round(baselineTp!, 3)} vs current_tp=${round(profile!.tp!, 3)}`,
+    );
+  }
+  if (hasSignificantDrift(baselineLthr, profile?.lthr)) {
+    driftParts.push(
+      `activity_time_lthr=${round(baselineLthr!)}bpm vs current_lthr=${round(profile!.lthr!)}bpm`,
+    );
+  }
+  const currentAccountBaseline =
+    driftParts.length > 0
+      ? {
+          ...(typeof currentProfileFtp === 'number' &&
+          Number.isFinite(currentProfileFtp) &&
+          currentProfileFtp > 0
+            ? { ftp: round(currentProfileFtp) }
+            : {}),
+          ...(typeof profile?.tp === 'number' &&
+          Number.isFinite(profile.tp) &&
+          profile.tp > 0
+            ? { tp: round(profile.tp, 3) }
+            : {}),
+          ...(typeof profile?.lthr === 'number' &&
+          Number.isFinite(profile.lthr) &&
+          profile.lthr > 0
+            ? { lthr: round(profile.lthr) }
+            : {}),
+        }
+      : undefined;
+  let currentFtpRecalcNote = '';
+  if (
+    hasSignificantDrift(baselineFtp, currentProfileFtp) &&
+    currentProfileFtp &&
+    currentProfileFtp > 0
+  ) {
+    const refPower = activity.coggan?.isopower ?? activity.avgPower;
+    if (typeof refPower === 'number' && Number.isFinite(refPower) && refPower > 0) {
+      const recalcIf = round(refPower / currentProfileFtp, 2);
+      const zoneHint =
+        recalcIf < 0.55
+          ? 'Z1 active recovery'
+          : recalcIf <= 0.75
+            ? 'Z2 endurance'
+            : recalcIf <= 0.9
+              ? 'Z3 tempo'
+              : recalcIf <= 1.05
+                ? 'Z4 threshold'
+                : 'Z5+ above threshold';
+      currentFtpRecalcNote = ` (recalculated at current ${round(currentProfileFtp)}W FTP: IF=${recalcIf}, ${zoneHint})`;
+    }
+  }
+  const baselineMismatchNote =
+    driftParts.length > 0
+      ? `${driftParts.join(', ')}; stored IF/TSS reflect historical baseline, not current account baseline${currentFtpRecalcNote}.`
+      : undefined;
 
   const activityDay = activity.startTime
     ? dayjs(activity.startTime).tz(userTimezone).startOf('day')
@@ -346,14 +480,22 @@ export async function buildUnifiedActivityAnalysisInput(
     sportType: resolveEffectiveAiSportType(
       activity.sportType,
       activity.sportDefinitionCode,
+      extractProviderSportTypeFromSources(activity.activitySources),
     ) as SportType,
     sport_context: sportContext,
     start_time,
     temporal_context:
       activityLocalDate && loadDate
         ? {
-            activity_local_date: activityLocalDate,
-            activity_timezone: userTimezone,
+            activity_local_date: temporalFacts?.localDate ?? activityLocalDate,
+            ...(temporalFacts
+              ? {
+                  activity_day_of_week: temporalFacts.dayOfWeek,
+                  activity_local_time: temporalFacts.localTime,
+                  activity_time_of_day: temporalFacts.localTimeOfDay,
+                }
+              : {}),
+            activity_timezone: temporalFacts?.timezone ?? userTimezone,
             historical_load_as_of: loadDate,
             historical_load_window_days: 14,
           }
@@ -408,8 +550,10 @@ export async function buildUnifiedActivityAnalysisInput(
         ? presentPrimaryZone(mainHeartRateZone)
         : undefined,
       paHr:
-        activityCoachAllows(sportContext, 'pace') && activity.paHr
-          ? round(activity.paHr)
+        activityCoachAllows(sportContext, 'pace') &&
+        typeof activity.paHr === 'number' &&
+        Number.isFinite(activity.paHr)
+          ? round(activity.paHr, 1)
           : undefined,
     },
     power: {
@@ -422,8 +566,10 @@ export async function buildUnifiedActivityAnalysisInput(
           ? round(activity.maxPower)
           : undefined,
       pw_hr:
-        activityCoachAllows(sportContext, 'power') && activity.pwHr
-          ? round(activity.pwHr)
+        activityCoachAllows(sportContext, 'power') &&
+        typeof activity.pwHr === 'number' &&
+        Number.isFinite(activity.pwHr)
+          ? round(activity.pwHr, 1)
           : undefined,
       zone_type: labelPowerZoneModel(profile?.powerZoneModel),
       primary_zone: activityCoachAllows(sportContext, 'power')
@@ -541,6 +687,7 @@ export async function buildUnifiedActivityAnalysisInput(
         })()
       : undefined,
     user_baseline: {
+      baseline_scope: 'activity_time_snapshot',
       max_hr: baselineMaxHr,
       rest_hr: baselineRestHr,
       lthr: baselineLthr,
@@ -549,8 +696,15 @@ export async function buildUnifiedActivityAnalysisInput(
           ? baselineMaxHr - baselineRestHr
           : undefined,
       ftp: baselineFtp,
+      ...(baselineTp != null ? { tp: baselineTp } : {}),
       cp: baselineCp,
       w_prime: baselineWPrime,
+      ...(currentAccountBaseline
+        ? { current_account_baseline: currentAccountBaseline }
+        : {}),
+      ...(baselineMismatchNote
+        ? { baseline_mismatch_note: baselineMismatchNote }
+        : {}),
     },
   };
 }

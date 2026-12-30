@@ -205,7 +205,7 @@ function createHarness(
 
   let runCounter = 0;
   const agent = {
-    run: jest.fn(async () => {
+    run: jest.fn(async (_input: { triggerReason: string }) => {
       if (options.agentImpl) return options.agentImpl();
       runCounter += 1;
       return {

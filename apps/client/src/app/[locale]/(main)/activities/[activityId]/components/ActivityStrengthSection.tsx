@@ -1,20 +1,27 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   CheckmarkCircle02Icon,
   DashedLineCircleIcon,
-  Dumbbell01Icon,
   Loading03Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { STRENGTH_SPORT_ICON } from "@/components/icons/sport-icon";
 import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import { fetchActivityStrength } from "@/api/activity";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { queryKeys } from "@/lib/query-keys";
-import { getStrengthExerciseKey } from "@/lib/strength-catalog";
+import { ActivityStrengthFusionBadge } from "./ActivityStrengthFusionBadge";
+import { StrengthExerciseThumbnail } from "@/components/strength-library/strength-exercise-thumbnail";
+import {
+  StrengthExercisePreviewDialog,
+  type StrengthExercisePreviewTarget,
+} from "@/components/strength-library/strength-exercise-preview-dialog";
+import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
 import type {
   ActivityStrengthExerciseV1,
   ActivityStrengthResponse,
@@ -25,7 +32,12 @@ import type {
   StrengthSetGroupIrV1,
 } from "../../../../../../../../../packages/shared/strength-workout-ir";
 
-type Props = { activity: Activity; showPlanned?: boolean; presentation?: "page" | "embedded" };
+type Props = {
+  activity: Activity;
+  showPlanned?: boolean;
+  presentation?: "page" | "embedded";
+  readOnly?: boolean;
+};
 
 type StrengthTranslator = (
   key: string,
@@ -169,10 +181,14 @@ export function ActivityStrengthSection({
   activity,
   showPlanned = true,
   presentation = "page",
+  readOnly = false,
 }: Props) {
   const embedded = presentation === "embedded";
   const t = useTranslations("ActivityDetail.strength");
-  const tCatalog = useTranslations("StrengthCatalog.exercise");
+  const localizeExerciseName = useLocalizedStrengthExerciseName();
+  const [previewExercise, setPreviewExercise] =
+    useState<StrengthExercisePreviewTarget | null>(null);
+  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const hashId = activity.hashId ?? "";
   const sportCode =
     activity.subSportType ?? activity.sportDefinitionCode ?? activity.sportType;
@@ -231,7 +247,7 @@ export function ActivityStrengthSection({
       {!embedded ? <CardHeader className="flex-row items-center justify-between p-4 pb-3">
         <div>
           <CardTitle className="flex items-center gap-2 text-subheading">
-            <HugeIcon icon={Dumbbell01Icon} className="h-4 w-4" />
+            <HugeIcon icon={STRENGTH_SPORT_ICON} className="h-4 w-4 text-warning/80" />
             {t("title")}
           </CardTitle>
           <p className="mt-1 text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
@@ -252,7 +268,16 @@ export function ActivityStrengthSection({
             </p>
           ) : null}
         </div>
-        <Badge variant="secondary">{t("readOnly")}</Badge>
+        <div className="flex shrink-0 items-center gap-2">
+          {activity.strengthFusion ? (
+            <ActivityStrengthFusionBadge
+              activity={activity}
+              strengthSummary={response.summary}
+              readOnly={readOnly}
+            />
+          ) : null}
+          <Badge variant="secondary">{t("readOnly")}</Badge>
+        </div>
       </CardHeader> : null}
       <CardContent className={embedded ? "flex flex-col gap-3 p-0" : "space-y-3 px-5 pb-5 pt-0"}>
         {showPlanned && response.planned ? (
@@ -275,20 +300,38 @@ export function ActivityStrengthSection({
           </p>
         ) : (
           displayExercises.map((exercise) => {
-            const exerciseKey = getStrengthExerciseKey(exercise);
-            const exerciseName = exerciseKey
-              ? tCatalog(exerciseKey)
-              : exercise.name === "Unrecognized exercise"
+            const exerciseName =
+              exercise.name === "Unrecognized exercise"
                 ? t("unrecognizedExercise")
-                : exercise.name;
+                : localizeExerciseName(exercise);
             return (
               <div
                 key={exercise.id ?? exercise.name}
                 className={embedded ? "rounded-control bg-surface px-3 py-1" : "rounded-control bg-surface px-4 py-2"}
               >
-                <div className="flex items-center justify-between px-2 py-2">
-                  <span className="text-body font-semibold">{exerciseName}</span>
-                  <span className="text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
+                <div className="flex items-center justify-between gap-2 px-2 py-2">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      previewTriggerRef.current = event.currentTarget;
+                      setPreviewExercise({
+                        exerciseCode: exercise.exerciseCode,
+                        name: exerciseName,
+                        equipmentCode: exercise.equipmentCode,
+                      });
+                    }}
+                    className="group/preview flex min-w-0 cursor-pointer items-center gap-2 rounded-control text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <StrengthExerciseThumbnail
+                      exercise={exercise}
+                      onSurface
+                      className="size-8"
+                    />
+                    <span className="truncate text-body font-semibold text-foreground underline-offset-2 group-hover/preview:underline">
+                      {exerciseName}
+                    </span>
+                  </button>
+                  <span className="shrink-0 text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
                     {exercise.sets.filter((set) => set.completedAt).length}/
                     {exercise.sets.length}
                   </span>
@@ -324,6 +367,17 @@ export function ActivityStrengthSection({
           </p>
         ) : null}
       </CardContent>
+      <StrengthExercisePreviewDialog
+        exercise={previewExercise}
+        onOpenChange={(open) => {
+          if (!open) setPreviewExercise(null);
+        }}
+        onRestoreFocus={() => {
+          if (previewTriggerRef.current?.isConnected) {
+            previewTriggerRef.current.focus({ preventScroll: true });
+          }
+        }}
+      />
     </Card>
   );
 }

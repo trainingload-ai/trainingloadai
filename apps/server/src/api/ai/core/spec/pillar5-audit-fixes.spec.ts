@@ -20,6 +20,7 @@ describe('Pillar 5 audit fixes (I-11, I-12, I-13, I-14)', () => {
   describe('I-11: Pace zone formatting, legacy guard, and VO2_MAX Daniels explanation', () => {
     it('omits raw sec_per_meter from profile.zone_ranges unitHints.pace', () => {
       const summarized = zoneRangesProfileTool.summarizeForModel!({
+        maxChars: 16000,
         ctx: {} as never,
         input: { sportType: 'RUN' },
         output: {
@@ -399,6 +400,7 @@ describe('Pillar 5 audit fixes (I-11, I-12, I-13, I-14)', () => {
       });
 
       const summary = planScheduleViewTool.summarizeForModel!({
+        maxChars: 16000,
         ctx: {} as never,
         input: {},
         output: {

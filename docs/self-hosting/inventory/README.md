@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 286 |
-| External URL literals | 245 |
-| Filesystem write sites | 230 |
-| Runtime variables missing from configuration docs | 220 |
+| Environment variables | 293 |
+| External URL literals | 244 |
+| Filesystem write sites | 231 |
+| Runtime variables missing from configuration docs | 227 |
 
 ## Undocumented runtime variables
 
@@ -56,14 +56,17 @@
 - `AI_COACH_CONTEXT_WINDOW_TOKENS` — apps
 - `AI_COACH_DEBUG_PLAN_DRAFT` — apps
 - `AI_COACH_DEBUG_TOOLS` — apps
+- `AI_COACH_EXPLAINER_TIMEOUT_MS` — apps
 - `AI_COACH_MAX_AGENT_STEPS` — apps
 - `AI_COACH_MAX_CHARS` — apps
+- `AI_COACH_MAX_OUTPUT_TOKENS` — apps
 - `AI_COACH_MAX_PROMPT_CHARS` — apps
 - `AI_COACH_MAX_SID_CHARS` — apps
 - `AI_COACH_PROVIDER` — apps
 - `AI_COACH_READ_THROTTLE_LIMIT` — apps
 - `AI_COACH_READ_THROTTLE_TTL_MS` — apps
 - `AI_COACH_REASONING_EFFORT` — apps
+- `AI_COACH_REASONING_MAX_OUTPUT_TOKENS` — apps
 - `AI_COACH_REBASE_COPY_MESSAGES` — apps
 - `AI_COACH_RECENT_TURNS` — apps
 - `AI_COACH_RESERVED_OUTPUT_TOKENS` — apps
@@ -71,9 +74,11 @@
 - `AI_COACH_STREAM_IDLE_TIMEOUT_MS` — apps
 - `AI_COACH_TOTAL_TIMEOUT_MS` — apps
 - `AI_COMPETITION_IMPACT_MODEL` — apps
+- `AI_COMPETITION_IMPACT_TIMEOUT_MS` — apps
 - `AI_DEFAULT_MODEL_CONTEXT_TOKENS` — apps
 - `AI_DEFAULT_MODEL_PURPOSE` — apps
 - `AI_DOCS_BASE_URL` — apps
+- `AI_DOCS_FETCH_TIMEOUT_MS` — apps
 - `AI_LOG_TOOL_OUTPUTS` — apps
 - `AI_MODEL_CATALOG_JSON` — apps
 - `AI_PLAN_EXECUTION_ADVICE_TIMEOUT_MS` — apps
@@ -83,6 +88,7 @@
 - `AI_TODAY_SUGGESTION_TIMEOUT_MS` — apps
 - `AI_TODAY_WEATHER_ROLLOUT_PERCENT` — apps
 - `AI_WEB_SEARCH_ENABLED` — apps
+- `AI_WEB_TOOL_TIMEOUT_MS` — apps
 - `ALIYUN_STEP_TIMEOUT_MS` — apps
 - `ALIYUN_STREAM_IDLE_TIMEOUT_MS` — apps
 - `ANALYZE_RECOMPUTE_WINDOW_DAYS` — apps
@@ -100,7 +106,6 @@
 - `COACH_ASSESSMENT_PLAN_DECISION_ENABLED` — apps
 - `COACH_E2E` — apps
 - `COACH_REVIEW_RUNTIME_V4_ENABLED` — apps
-- `COACH_REVIEW_UPSTREAM_TIMEOUT_MS` — apps
 - `CORE_MIGRATION_DIALECT` — apps, packages
 - `DATABASE_DATABASE` — apps
 - `DATABASE_HOST` — apps
@@ -174,10 +179,12 @@
 - `NEXT_PUBLIC_REACT_SCAN` — apps
 - `NEXT_PUBLIC_SELF_HOST_MODE` — apps
 - `NEXT_PUBLIC_TELEMETRY_ENABLED` — apps
+- `NO_PROXY` — apps
 - `NODE_ENV` — apps
 - `OAUTH_MOBILE_CLIENT_ID` — apps
 - `OAUTH_MOBILE_REDIRECT_URI` — apps
 - `OAUTH_MOBILE_REDIRECT_URIS` — apps
+- `OLLAMA_STREAM_IDLE_TIMEOUT_MS` — apps
 - `OPENROUTER_APP_TITLE` — apps
 - `OPENROUTER_FALLBACK_MODELS` — apps
 - `OPENROUTER_RETRY_BASE_MS` — apps

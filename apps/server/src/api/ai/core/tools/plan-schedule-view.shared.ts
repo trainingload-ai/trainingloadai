@@ -19,7 +19,11 @@ import {
   summarizePlanWorkoutRow,
   type PlanWorkoutSummary,
 } from './plan-snapshot.shared';
-import { dayOfWeekLabel } from '../calendar-facts.util';
+import {
+  dayOfWeekLabel,
+  relativeDayAnchor,
+  resolveWorkoutExecutionState,
+} from '../calendar-facts.util';
 
 export type ProjectedWorkoutState =
   | 'PUBLISHED'
@@ -48,6 +52,15 @@ export type ProjectedScheduleRules = {
   maxMinutesByIsoWeekday?: Record<string, number>;
 };
 
+export type UpcomingScheduledTestSummary = {
+  date: string;
+  dayOfWeek: string | null;
+  dayOffset: number | null;
+  relativeDay: string | null;
+  sportType: string | null;
+  name: string;
+};
+
 export type ProjectedScheduleSnapshot = {
   from: string;
   to: string;
@@ -66,10 +79,53 @@ export type ProjectedScheduleSnapshot = {
   };
   scheduleRules?: ProjectedScheduleRules;
   workouts: ProjectedScheduleWorkout[];
+  upcomingScheduledTests?: UpcomingScheduledTestSummary[];
   dayMarkers: CalendarDateContext['markers'];
   competitions: CalendarDateContext['competitions'];
   calendarContext?: CalendarDateContext;
 };
+
+const UPCOMING_SCHEDULED_TEST_RE =
+  /\b(?:ramp|threshold|ftp|lthr|vo2|css|time\s*trial|assessment|test)\b|测试|阈值测|坡道/i;
+
+/**
+ * Surfaces upcoming scheduled test/assessment workouts in the active plan beyond
+ * the current schedule window (up to 60 days ahead) with zero extra DB queries.
+ */
+export function extractUpcomingScheduledTests(args: {
+  published: PlanWorkoutSummary[];
+  startDate: string | null;
+  afterYmd: string;
+  todayYmd: string;
+  horizonDays?: number;
+  limit?: number;
+}): UpcomingScheduledTestSummary[] {
+  const horizon = addCalendarDays(args.todayYmd, args.horizonDays ?? 60);
+  const limit = args.limit ?? 3;
+  const rows: UpcomingScheduledTestSummary[] = [];
+  for (const w of args.published) {
+    if (String(w.status ?? '').toUpperCase() !== 'PLANNED') continue;
+    const date =
+      normalizePlanDate(w.scheduledDate) ??
+      (args.startDate && Number.isInteger(w.dayOffset)
+        ? addCalendarDays(args.startDate, w.dayOffset!)
+        : null);
+    if (!date || date <= args.afterYmd || date > horizon) continue;
+    const label = `${w.name ?? ''} ${w.notes ?? ''}`.trim();
+    if (!label || !UPCOMING_SCHEDULED_TEST_RE.test(label)) continue;
+    const anchor = relativeDayAnchor(date, args.todayYmd);
+    rows.push({
+      date,
+      dayOfWeek: dayOfWeekLabel(date).dayOfWeek,
+      dayOffset: anchor?.dayOffset ?? null,
+      relativeDay: anchor?.relativeDay ?? null,
+      sportType: w.sportType ?? null,
+      name: w.name ?? label,
+    });
+  }
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  return rows.slice(0, limit);
+}
 
 const ISO_WEEKDAY_NAMES: Record<number, string> = {
   1: 'Monday',
@@ -438,8 +494,10 @@ export async function loadProjectedSchedule(args: {
   from: string;
   to: string;
   planId?: string;
+  includePendingDraft?: boolean;
 }): Promise<ProjectedScheduleSnapshot> {
   const { ctx, from, to } = args;
+  const includePendingDraft = args.includePendingDraft !== false;
   const userId = ctx.session?.user?.id;
   const today = dayjs(ctx.currentTurnCalendar?.date).startOf('day');
   const todayYmd = (today.isValid() ? today : dayjs().startOf('day')).format(
@@ -480,9 +538,12 @@ export async function loadProjectedSchedule(args: {
 
   const [detail, rawDraft] = await Promise.all([
     ctx.planService.getPlanDetail(userId!, plan.id),
-    ctx.calendarDrafts?.current?.(userId!, plan.id) ?? Promise.resolve(null),
+    includePendingDraft
+      ? (ctx.calendarDrafts?.current?.(userId!, plan.id) ??
+        Promise.resolve(null))
+      : Promise.resolve(null),
   ]);
-  const activeDraft = activeDraftOrNull(rawDraft);
+  const activeDraft = includePendingDraft ? activeDraftOrNull(rawDraft) : null;
   const workoutsRaw = Array.isArray(detail.plan?.workouts)
     ? detail.plan.workouts
     : Array.isArray(plan.workouts)
@@ -564,6 +625,13 @@ export async function loadProjectedSchedule(args: {
     draft: activeDraft,
   });
 
+  const upcomingScheduledTests = extractUpcomingScheduledTests({
+    published,
+    startDate,
+    afterYmd: to,
+    todayYmd,
+  });
+
   return {
     from,
     to,
@@ -584,15 +652,31 @@ export async function loadProjectedSchedule(args: {
       : null,
     ...(scheduleRules ? { scheduleRules } : {}),
     workouts: projected,
+    ...(upcomingScheduledTests.length > 0 ? { upcomingScheduledTests } : {}),
     dayMarkers,
     competitions,
     calendarContext,
   };
 }
 
-export function summarizeProjectedWorkoutForModel(w: ProjectedScheduleWorkout) {
+export function summarizeProjectedWorkoutForModel(
+  w: ProjectedScheduleWorkout,
+  todayYmd?: string | null,
+) {
   const origin = normalizeWorkoutOrigin(w.origin);
   const readOnlyOrigin = origin !== 'TRAININGLOADAI';
+  const anchor =
+    w.date && todayYmd ? relativeDayAnchor(w.date, todayYmd) : null;
+  const execInfo = todayYmd
+    ? resolveWorkoutExecutionState(
+        {
+          date: w.date,
+          status: w.status,
+          linkedActivityCount: w.linkedActivityCount,
+        },
+        todayYmd,
+      )
+    : null;
   return {
     state: w.state,
     ...(w.state === 'PENDING_ADD'
@@ -603,6 +687,12 @@ export function summarizeProjectedWorkoutForModel(w: ProjectedScheduleWorkout) {
     mutable: w.mutable,
     date: w.date,
     ...(w.date ? { dayOfWeek: dayOfWeekLabel(w.date).dayOfWeek } : {}),
+    ...(anchor
+      ? {
+          dayOffset: anchor.dayOffset,
+          relativeDay: anchor.relativeDay,
+        }
+      : {}),
     ...(w.originalDate && w.originalDate !== w.date
       ? {
           originalDate: w.originalDate,
@@ -621,6 +711,12 @@ export function summarizeProjectedWorkoutForModel(w: ProjectedScheduleWorkout) {
     estimatedLoad: w.estimatedLoad ?? null,
     status: w.status,
     linkedActivityCount: w.linkedActivityCount,
+    ...(execInfo
+      ? {
+          executionState: execInfo.executionState,
+          completed: execInfo.completed,
+        }
+      : {}),
     ...(w.text ? { text: w.text } : {}),
     ...(w.notes ? { notes: w.notes } : {}),
   };

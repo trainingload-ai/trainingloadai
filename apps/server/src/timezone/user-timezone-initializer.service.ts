@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { BodyMetricType, ChangeSource, Prisma } from '@prisma/client';
 
 import { PrismaService } from '@/prisma/prisma.service';
@@ -8,6 +8,7 @@ import { ActivityReadService } from '@/api/activity/activity-read.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 
 import { normalizeIanaTimezone } from './athlete-timezone';
+import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 export { normalizeIanaTimezone } from './athlete-timezone';
 
 export type TimezoneInitializationSource =
@@ -45,11 +46,45 @@ export class UserTimezoneInitializerService {
         startLng: { not: null },
       }),
       orderBy: [{ startTime: 'desc' }, { createdAt: 'desc' }],
-      select: { id: true, timezone: true },
+      select: {
+        id: true,
+        timezone: true,
+        sportType: true,
+        sportDefinitionCode: true,
+        subSport: true,
+        activityName: true,
+        startLat: true,
+        startLng: true,
+        activitySources: {
+          select: {
+            metadata: true,
+            fileName: true,
+          },
+        },
+      },
     });
-    const activityTimezone = normalizeIanaTimezone(
-      coordinateActivity?.timezone,
-    );
+    const candidateEnvironment = coordinateActivity
+      ? classifyActivityEnvironment({
+          sportType: coordinateActivity.sportType
+            ? String(coordinateActivity.sportType)
+            : null,
+          sportDefinitionCode: coordinateActivity.sportDefinitionCode ?? null,
+          subSport: coordinateActivity.subSport ?? null,
+          activityName: coordinateActivity.activityName ?? null,
+          startLat:
+            coordinateActivity.startLat != null
+              ? Number(coordinateActivity.startLat)
+              : null,
+          startLng:
+            coordinateActivity.startLng != null
+              ? Number(coordinateActivity.startLng)
+              : null,
+          activitySources: coordinateActivity.activitySources,
+        })
+      : null;
+    const activityTimezone = candidateEnvironment?.isIndoorOrVirtual
+      ? null
+      : normalizeIanaTimezone(coordinateActivity?.timezone);
     const normalizedClientTimezone = normalizeIanaTimezone(clientTimezone);
 
     if (activityTimezone) {
@@ -73,6 +108,16 @@ export class UserTimezoneInitializerService {
       timezone?: string | null;
       startLat?: unknown;
       startLng?: unknown;
+      sportType?: string | null;
+      sportDefinitionCode?: string | null;
+      subSport?: number | null;
+      activityName?: string | null;
+      metadata?: unknown;
+      fileName?: string | null;
+      activitySources?: ReadonlyArray<{
+        metadata?: unknown;
+        fileName?: string | null;
+      }>;
     },
   ): Promise<TimezoneInitializationResult> {
     const timezone = normalizeIanaTimezone(activity.timezone);
@@ -83,6 +128,20 @@ export class UserTimezoneInitializerService {
       activity.startLng === null ||
       activity.startLng === undefined
     ) {
+      return this.currentOrEmpty(userId);
+    }
+    const env = classifyActivityEnvironment({
+      sportType: activity.sportType ? String(activity.sportType) : null,
+      sportDefinitionCode: activity.sportDefinitionCode ?? null,
+      subSport: activity.subSport ?? null,
+      activityName: activity.activityName ?? null,
+      startLat: Number(activity.startLat),
+      startLng: Number(activity.startLng),
+      fileName: activity.fileName ?? null,
+      metadata: activity.metadata,
+      activitySources: activity.activitySources,
+    });
+    if (env.isIndoorOrVirtual) {
       return this.currentOrEmpty(userId);
     }
     return this.initializeIfAbsent(userId, timezone, {

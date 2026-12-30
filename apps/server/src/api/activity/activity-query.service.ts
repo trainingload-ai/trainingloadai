@@ -13,6 +13,17 @@ import {
   resolveActivityCalendarDayStr,
   scheduledDateFromCalendar,
 } from '@/api/plan/plan-link-calendar.util';
+import {
+  ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+  formatActivityTemporalFactsFromRow,
+  resolveActivityEffectiveTimezoneFromRow,
+  type ActivityTemporalRow,
+} from '@/timezone/activity-temporal.util';
+import {
+  buildAiSportTypePrismaFilter,
+  extractProviderSportTypeFromSources,
+  resolveEffectiveAiSportType,
+} from '@/api/ai/core/ai-activity-sport.util';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
@@ -39,6 +50,7 @@ import {
 } from '@/importing/external-activity-mirror.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
 import { resolveEffectiveActivityVo2Max } from '@/analyze/vo2max/vo2max-source';
+import type { ActivityStrengthFusionSummary } from '@shared/strength-activity';
 
 export interface ActivityFilters {
   sportType?: string;
@@ -91,6 +103,8 @@ const ACTIVITY_LIST_SELECT = {
   sportType: true,
   sportDefinitionCode: true,
   subSport: true,
+  startLat: true,
+  startLng: true,
   endTime: true,
   elapsedTime: true,
   distance: true,
@@ -286,7 +300,12 @@ const ACTIVITY_FOR_AI_INCLUDE = {
       { lastImportedAt: 'desc' as const },
     ],
     take: 2,
-    select: { isPrimary: true, metadata: true },
+    select: {
+      isPrimary: true,
+      sourceKind: true,
+      provider: true,
+      metadata: true,
+    },
   },
 } satisfies Prisma.ActivityInclude;
 
@@ -299,24 +318,33 @@ const ACTIVITY_METRIC_BASE_SELECT = {
 
 const ACTIVITY_AI_SUMMARY_SELECT = {
   ...ACTIVITY_METRIC_BASE_SELECT,
+  ...ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
   hashId: true,
-  activityName: true,
   titleSource: true,
-  sportDefinitionCode: true,
-  timezone: true,
   timerTime: true,
   elapsedTime: true,
   distance: true,
+  ascent: true,
   avgHeartRate: true,
   avgPower: true,
+  pwHr: true,
+  paHr: true,
   trimp: { select: { trimp100: true } },
-  coggan: { select: { bikeStress: true } },
+  coggan: {
+    select: {
+      bikeStress: true,
+      isopower: true,
+      intensityFactor: true,
+      efficiencyFactor: true,
+    },
+  },
   vo2max: ACTIVITY_LIST_SELECT.vo2max,
   fitnessMetricsSnapshot: {
     select: {
       ...FROZEN_LOAD_SELECT,
       resolvedVo2maxValue: true,
       resolvedVo2maxSource: true,
+      ftpValue: true,
     },
   },
 } satisfies Prisma.ActivitySelect;
@@ -361,6 +389,17 @@ const ACTIVITY_DETAIL_INCLUDE = {
       externalId: true,
       isPrimary: true,
       metadata: true,
+    },
+  },
+  strengthFusions: {
+    where: { status: 'ACTIVE' as const },
+    take: 1,
+    orderBy: { fusedAt: 'desc' as const },
+    select: {
+      id: true,
+      physiologySourceUid: true,
+      strengthSourceUid: true,
+      matchEvidence: true,
     },
   },
 } satisfies Prisma.ActivityInclude;
@@ -489,6 +528,14 @@ export class ActivityQueryService {
             activitySources: {
               some: {
                 sourceKind: $Enums.ImportSourceKind.FILE,
+                isActive: true,
+              },
+            },
+          },
+          {
+            thirdPartyProvider: null,
+            activitySources: {
+              none: {
                 isActive: true,
               },
             },
@@ -708,9 +755,13 @@ export class ActivityQueryService {
         continue;
       }
       if (!activity.startTime) continue;
+      const effectiveTimezone = resolveActivityEffectiveTimezoneFromRow(
+        activity,
+        args.userTzFallback,
+      );
       const day = resolveActivityCalendarDayStr(
         activity.startTime,
-        activity.timezone,
+        effectiveTimezone,
         null,
         args.userTzFallback,
       );
@@ -768,7 +819,10 @@ export class ActivityQueryService {
         subSport: activity.subSport ?? null,
         startTime: activity.startTime,
         endTime: activity.endTime,
-        timezone: activity.timezone ?? args.userTzFallback,
+        timezone: resolveActivityEffectiveTimezoneFromRow(
+          activity,
+          args.userTzFallback,
+        ),
         duration: activity.elapsedTime,
         elapsedTime: activity.elapsedTime,
         distance: activity.distance,
@@ -945,9 +999,13 @@ export class ActivityQueryService {
       const localDayMatchedActivities = filterByActivityLocalDay
         ? rawActivities.filter((row) => {
             if (!row.startTime) return false;
+            const effectiveTimezone = resolveActivityEffectiveTimezoneFromRow(
+              row,
+              effectiveFallbackTz,
+            );
             const day = resolveActivityCalendarDayStr(
               row.startTime,
-              row.timezone,
+              effectiveTimezone,
               null,
               effectiveFallbackTz,
             );
@@ -1261,15 +1319,29 @@ export class ActivityQueryService {
           }),
         true,
       );
-    const [urlMap, actualLoad, weather] = await Promise.all([
-      this.thumbJobs.getSucceededThumbUrlVariantMap([activity.id]),
-      frozenSnapshotLoad(fitnessMetricsSnapshot) ??
-        this.loadReadout.getActualLoadForActivity(activity.id),
-      this.activityWeather.read(activity.id, activity.userId),
-    ]);
+    const [urlMap, actualLoad, weather, fusionStrengthStats] =
+      await Promise.all([
+        this.thumbJobs.getSucceededThumbUrlVariantMap([activity.id]),
+        frozenSnapshotLoad(fitnessMetricsSnapshot) ??
+          this.loadReadout.getActualLoadForActivity(activity.id),
+        this.activityWeather.read(activity.id, activity.userId),
+        Array.isArray(activity.strengthFusions) &&
+        activity.strengthFusions.length > 0
+          ? this.readStrengthFusionStats(activity.id)
+          : Promise.resolve(null),
+      ]);
     const urls = urlMap.get(activity.id) ?? null;
+    const aliased = this.withAliases(activity);
     return {
-      ...this.withAliases(activity),
+      ...aliased,
+      ...(aliased.strengthFusion && fusionStrengthStats
+        ? {
+            strengthFusion: {
+              ...aliased.strengthFusion,
+              ...fusionStrengthStats,
+            },
+          }
+        : {}),
       actualLoadSource: actualLoad.actualLoadSource,
       load: actualLoad.actualLoad,
       mapThumbnailUrl: urls?.lightUrl ?? null,
@@ -1296,7 +1368,15 @@ export class ActivityQueryService {
       activitySources?: ReadonlyArray<{
         isPrimary?: boolean | null;
         metadata?: unknown;
+        provider?: string | null;
+        sourceKind?: string | null;
         [key: string]: unknown;
+      }>;
+      strengthFusions?: ReadonlyArray<{
+        id: string;
+        physiologySourceUid: string;
+        strengthSourceUid: string;
+        matchEvidence?: unknown;
       }>;
     },
   >(activity: T) {
@@ -1305,7 +1385,7 @@ export class ActivityQueryService {
     const sanitizedSources = Array.isArray(activity.activitySources)
       ? activity.activitySources.map(({ metadata: _metadata, ...rest }) => rest)
       : undefined;
-    const { planWorkoutLinks, ...restActivity } = activity;
+    const { planWorkoutLinks, strengthFusions, ...restActivity } = activity;
     const primaryLink = Array.isArray(planWorkoutLinks)
       ? planWorkoutLinks[0]
       : undefined;
@@ -1320,17 +1400,135 @@ export class ActivityQueryService {
             source: primaryLink.source,
           }
         : null;
+    const strengthFusion = this.sanitizeStrengthFusionSummary(
+      strengthFusions,
+      activity,
+    );
     return {
       ...restActivity,
       ...(sanitizedSources !== undefined
         ? { activitySources: sanitizedSources }
         : {}),
       ...(planWorkoutLinks !== undefined ? { linkedPlanWorkout } : {}),
+      ...(strengthFusions !== undefined ? { strengthFusion } : {}),
       subSportType: activity.sportDefinitionCode ?? null,
       fitSubSport: activity.subSport ?? null,
       averageSpeed: activity.avgSpeed ?? null,
       deviceName,
       recordingSource,
+    };
+  }
+
+  private sanitizeStrengthFusionSummary(
+    fusions:
+      | ReadonlyArray<{
+          id: string;
+          physiologySourceUid: string;
+          strengthSourceUid: string;
+          matchEvidence?: unknown;
+        }>
+      | undefined,
+    activity: {
+      thirdPartyProvider?: string | null;
+      startTime?: Date | null;
+      elapsedTime?: number | null;
+      timerTime?: number | null;
+    },
+  ): ActivityStrengthFusionSummary | null {
+    const active = Array.isArray(fusions) ? fusions[0] : undefined;
+    if (!active) return null;
+    const evidence =
+      active.matchEvidence &&
+      typeof active.matchEvidence === 'object' &&
+      !Array.isArray(active.matchEvidence)
+        ? (active.matchEvidence as Record<string, unknown>)
+        : null;
+    const physiologyProvider =
+      typeof evidence?.physiologyProvider === 'string' &&
+      evidence.physiologyProvider.trim().length > 0
+        ? evidence.physiologyProvider.trim().toLowerCase()
+        : (activity.thirdPartyProvider?.toLowerCase() ?? 'upload');
+    const strengthProvider =
+      typeof evidence?.strengthProvider === 'string' &&
+      evidence.strengthProvider.trim().length > 0
+        ? evidence.strengthProvider.trim().toLowerCase()
+        : 'unknown';
+    const physiologyStartedAt =
+      typeof evidence?.physiologyStartedAt === 'string'
+        ? evidence.physiologyStartedAt
+        : activity.startTime instanceof Date
+          ? activity.startTime.toISOString()
+          : null;
+    const physiologyDurationSeconds =
+      typeof evidence?.physiologyDurationSecondsSnapshot === 'number' &&
+      Number.isFinite(evidence.physiologyDurationSecondsSnapshot)
+        ? Math.round(evidence.physiologyDurationSecondsSnapshot)
+        : (activity.elapsedTime ?? activity.timerTime ?? null);
+    const strengthStartedAt =
+      typeof evidence?.strengthStartedAt === 'string'
+        ? evidence.strengthStartedAt
+        : null;
+    const strengthDurationSeconds =
+      typeof evidence?.strengthDurationSecondsSnapshot === 'number' &&
+      Number.isFinite(evidence.strengthDurationSecondsSnapshot)
+        ? Math.round(evidence.strengthDurationSecondsSnapshot)
+        : null;
+    return {
+      fusionId: active.id,
+      physiologyProvider,
+      strengthProvider,
+      canUnmerge: true,
+      physiologyStartedAt,
+      physiologyDurationSeconds,
+      strengthStartedAt,
+      strengthDurationSeconds,
+    };
+  }
+
+  private async readStrengthFusionStats(activityId: number) {
+    if (typeof this.prisma.activityStrengthExercise?.findMany !== 'function') {
+      return null;
+    }
+    const exercises = await this.prisma.activityStrengthExercise.findMany({
+      where: { activityId },
+      select: {
+        id: true,
+        sets: {
+          select: {
+            setType: true,
+            completedReps: true,
+            completedAt: true,
+            loadType: true,
+            loadValue: true,
+            loadUnit: true,
+          },
+        },
+      },
+    });
+    let setCount = 0;
+    let volumeLoadKg = 0;
+    let volumeLoadLb = 0;
+    for (const exercise of exercises) {
+      for (const set of exercise.sets) {
+        setCount += 1;
+        if (!set.completedAt || set.setType === 'WARMUP') continue;
+        const reps = Math.max(0, Number(set.completedReps ?? 0));
+        if (
+          (set.loadType === 'ABSOLUTE' ||
+            set.loadType === 'BODYWEIGHT_OFFSET') &&
+          typeof set.loadValue === 'number'
+        ) {
+          const volume = Math.max(0, set.loadValue) * reps;
+          if (set.loadUnit === 'KG') volumeLoadKg += volume;
+          if (set.loadUnit === 'LB') volumeLoadLb += volume;
+        }
+      }
+    }
+    return {
+      strengthExerciseCount: exercises.length,
+      strengthSetCount: setCount,
+      strengthVolumeLoadKg: Math.round(volumeLoadKg * 100) / 100,
+      strengthVolumeLoadLb: Math.round(volumeLoadLb * 100) / 100,
     };
   }
 
@@ -1395,11 +1593,11 @@ export class ActivityQueryService {
     const { userId, limit, sportType, to } = args;
     this.assertUserId(userId);
     const take = Math.max(1, Math.min(20, Math.floor(limit || 10)));
-    const value = String(sportType ?? '').trim();
+    const sportFilter = buildAiSportTypePrismaFilter(sportType);
     const rows = await this.prisma.activity.findMany({
       where: readyActivityWhere({
         userId,
-        ...(isSportType(value) ? { sportType: value } : {}),
+        ...(sportFilter ? { AND: [sportFilter] } : {}),
         ...(to ? { startTime: { lte: to } } : {}),
       }),
       orderBy: { startTime: 'desc' },
@@ -1423,6 +1621,11 @@ export class ActivityQueryService {
     ]);
     return vo2Rows.map((row) => ({
       ...row,
+      sportType: resolveEffectiveAiSportType(
+        row.sportType ? String(row.sportType) : null,
+        row.sportDefinitionCode ?? null,
+        extractProviderSportTypeFromSources(row.activitySources),
+      ),
       aiLoad: loads.get(row.id)?.actualLoad ?? null,
       aiLoadSource: loads.get(row.id)?.actualLoadSource ?? null,
     }));
@@ -1437,6 +1640,9 @@ export class ActivityQueryService {
     from?: Date;
     to?: Date;
     calendar?: { from?: string; to?: string; timezone: string };
+    timezone?: string;
+    weekdays?: ReadonlyArray<string | number>;
+    minDurationMin?: number;
     sortBy?: 'startTime' | 'distance' | 'duration' | 'load';
     order?: 'asc' | 'desc';
   }) {
@@ -1449,17 +1655,50 @@ export class ActivityQueryService {
       from,
       to,
       calendar,
+      timezone,
+      weekdays,
+      minDurationMin,
       sortBy,
       order,
     } = args;
     this.assertUserId(userId);
     const take = Math.max(1, Math.min(21, Math.floor(limit || 8)));
     const skip = Math.max(0, Math.min(10_000, Math.floor(offset || 0)));
-    const value = String(sportType ?? '').trim();
     const direction: 'asc' | 'desc' = order === 'asc' ? 'asc' : 'desc';
-    const where: Prisma.ActivityWhereInput = isSportType(value)
-      ? readyActivityWhere({ userId, sportType: value })
-      : readyActivityWhere({ userId });
+    const andFilters: Prisma.ActivityWhereInput[] = [];
+    const sportFilter = buildAiSportTypePrismaFilter(sportType);
+    if (sportFilter) {
+      andFilters.push(sportFilter);
+    }
+    const minDurationSec =
+      typeof minDurationMin === 'number' &&
+      Number.isFinite(minDurationMin) &&
+      minDurationMin > 0
+        ? minDurationMin * 60
+        : null;
+    if (minDurationSec != null) {
+      andFilters.push({
+        OR: [
+          { timerTime: { gte: minDurationSec } },
+          {
+            AND: [{ timerTime: null }, { elapsedTime: { gte: minDurationSec } }],
+          },
+        ],
+      });
+    }
+    const query = String(search ?? '').trim();
+    if (query) {
+      andFilters.push({
+        OR: [
+          { activityName: { contains: query, mode: 'insensitive' } },
+          { description: { contains: query, mode: 'insensitive' } },
+        ],
+      });
+    }
+    const where: Prisma.ActivityWhereInput = readyActivityWhere({
+      userId,
+      ...(andFilters.length > 0 ? { AND: andFilters } : {}),
+    });
     if (calendar) {
       const dayMs = 86_400_000;
       // Query the UTC superset first, then apply each activity's calendar day.
@@ -1482,13 +1721,26 @@ export class ActivityQueryService {
     } else if (from || to) {
       where.startTime = { gte: from, lte: to };
     }
-    const query = String(search ?? '').trim();
-    if (query) {
-      where.OR = [
-        { activityName: { contains: query, mode: 'insensitive' } },
-        { description: { contains: query, mode: 'insensitive' } },
-      ];
-    }
+    const weekdaySet = normalizeWeekdayFilterSet(weekdays);
+    const effectiveTimezone = calendar?.timezone ?? timezone ?? 'UTC';
+    const needsPostFilter = Boolean(calendar || weekdaySet.size > 0);
+    const matchesRowPostFilters = (
+      row: ActivityTemporalRow & {
+        startTime: Date | null;
+        timezone: string | null;
+      },
+    ) => {
+      if (calendar && !matchesAiActivityCalendar(row, calendar)) return false;
+      if (weekdaySet.size > 0) {
+        const temporal = formatActivityTemporalFactsFromRow(row, {
+          athleteTimezone: effectiveTimezone,
+        });
+        if (!temporal?.dayOfWeek || !weekdaySet.has(temporal.dayOfWeek)) {
+          return false;
+        }
+      }
+      return true;
+    };
     const orderBy =
       sortBy === 'distance'
         ? ({ distance: direction } as const)
@@ -1496,12 +1748,12 @@ export class ActivityQueryService {
           ? ({ timerTime: direction } as const)
           : ({ startTime: direction } as const);
     const loadSort = sortBy === 'load';
-    const queryBatch = (offset: number, limit: number) =>
+    const queryBatch = (batchOffset: number, batchLimit: number) =>
       this.prisma.activity.findMany({
         where,
         orderBy: [orderBy, { id: direction }],
-        ...(offset ? { skip: offset } : {}),
-        take: limit,
+        ...(batchOffset ? { skip: batchOffset } : {}),
+        take: batchLimit,
         select: {
           ...ACTIVITY_AI_SUMMARY_SELECT,
           description: true,
@@ -1509,14 +1761,16 @@ export class ActivityQueryService {
         },
       });
     let rows: Awaited<ReturnType<typeof queryBatch>>;
-    if (calendar && !loadSort) {
+    if (needsPostFilter && !loadSort) {
       rows = [];
       const batchSize = 100;
-      for (let offset = 0; rows.length < skip + take; offset += batchSize) {
-        const batch = await queryBatch(offset, batchSize);
-        rows.push(
-          ...batch.filter((row) => matchesAiActivityCalendar(row, calendar)),
-        );
+      for (
+        let batchOffset = 0;
+        rows.length < skip + take;
+        batchOffset += batchSize
+      ) {
+        const batch = await queryBatch(batchOffset, batchSize);
+        rows.push(...batch.filter(matchesRowPostFilters));
         if (batch.length < batchSize) break;
       }
       rows = rows.slice(skip, skip + take);
@@ -1528,8 +1782,8 @@ export class ActivityQueryService {
       if (loadSort && rows.length > MAX_AI_LOAD_SORT_CANDIDATES) {
         throw new ActivityLoadSortLimitError();
       }
-      if (calendar) {
-        rows = rows.filter((row) => matchesAiActivityCalendar(row, calendar));
+      if (needsPostFilter) {
+        rows = rows.filter(matchesRowPostFilters);
       }
     }
     if (!loadSort) return this.enrichAiActivityRows(userId, rows);
@@ -1582,12 +1836,12 @@ export class ActivityQueryService {
     limit: number;
   }) {
     this.assertUserId(args.userId);
-    const sportType = String(args.sportType ?? '').trim();
+    const sportFilter = buildAiSportTypePrismaFilter(args.sportType);
     const rows = await this.prisma.activity.findMany({
       where: readyActivityWhere({
         userId: args.userId,
         startTime: { gte: args.from, lte: args.to },
-        ...(isSportType(sportType) ? { sportType } : {}),
+        ...(sportFilter ? { AND: [sportFilter] } : {}),
       }),
       orderBy: [{ startTime: 'desc' }, { id: 'desc' }],
       take: Math.max(1, Math.min(1_001, Math.floor(args.limit + 1))),
@@ -1595,6 +1849,8 @@ export class ActivityQueryService {
         id: true,
         startTime: true,
         sportType: true,
+        sportDefinitionCode: true,
+        activitySources: ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT.activitySources,
         timerTime: true,
         elapsedTime: true,
         distance: true,
@@ -1638,14 +1894,63 @@ export class ActivityQueryService {
   }
 }
 
+function normalizeWeekdayFilterSet(
+  weekdays?: ReadonlyArray<string | number>,
+): Set<string> {
+  const result = new Set<string>();
+  if (!Array.isArray(weekdays) || weekdays.length === 0) return result;
+  const aliases: Record<string, string> = {
+    '0': 'Sunday',
+    '7': 'Sunday',
+    sun: 'Sunday',
+    sunday: 'Sunday',
+    '1': 'Monday',
+    mon: 'Monday',
+    monday: 'Monday',
+    '2': 'Tuesday',
+    tue: 'Tuesday',
+    tues: 'Tuesday',
+    tuesday: 'Tuesday',
+    '3': 'Wednesday',
+    wed: 'Wednesday',
+    wednesday: 'Wednesday',
+    '4': 'Thursday',
+    thu: 'Thursday',
+    thur: 'Thursday',
+    thurs: 'Thursday',
+    thursday: 'Thursday',
+    '5': 'Friday',
+    fri: 'Friday',
+    friday: 'Friday',
+    '6': 'Saturday',
+    sat: 'Saturday',
+    saturday: 'Saturday',
+  };
+  for (const item of weekdays) {
+    const key = String(item ?? '')
+      .trim()
+      .toLowerCase();
+    const canonical = aliases[key];
+    if (canonical) result.add(canonical);
+  }
+  return result;
+}
+
 function matchesAiActivityCalendar(
-  row: { startTime: Date | null; timezone: string | null },
+  row: ActivityTemporalRow & {
+    startTime: Date | null;
+    timezone: string | null;
+  },
   calendar: { from?: string; to?: string; timezone: string },
 ) {
   if (!row.startTime) return false;
+  const effectiveTimezone = resolveActivityEffectiveTimezoneFromRow(
+    row,
+    calendar.timezone,
+  );
   const date = resolveActivityCalendarDayStr(
     row.startTime,
-    row.timezone,
+    effectiveTimezone,
     null,
     calendar.timezone,
   );

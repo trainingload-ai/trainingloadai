@@ -5,86 +5,7 @@ import {
 } from './today-suggestion-agent.service';
 import type { TodaySuggestionConstraintProjection } from './today-suggestion.types';
 
-function makeBaseProjection(
-  overrides: Partial<TodaySuggestionConstraintProjection> = {},
-): TodaySuggestionConstraintProjection {
-  return {
-    userId: 'user-1',
-    locale: 'en',
-    date: '2026-12-24',
-    timezone: 'Asia/Shanghai',
-    edition: 'self-host',
-    allowAi: true,
-    featureAllowed: true,
-    accessState: 'ENABLED',
-    factHash: 'whitelist-hash-1',
-    whitelistTriggerHash: 'whitelist-hash-1',
-    activityTriggerHash: 'act-hash-1',
-    planTriggerHash: 'plan-hash-1',
-    isSyncing: false,
-    constraintHash: 'constraint-1',
-    continuityHash: 'continuity-1',
-    validUntil: new Date('2026-12-24T15:59:59.000Z'),
-    localTime: '09:30',
-    minutesUntilDayEnd: 870,
-    constraints: [],
-    requiredToolNames: [],
-    activePlan: {
-      id: 'plan-default-shell',
-      title: 'Training Plan',
-      goal: null,
-      currentWeekIndex: 1,
-    },
-    todayWorkouts: [],
-    tomorrowWorkouts: [],
-    dayMarkers: [],
-    pendingCalendarDraft: null,
-    latestActivityId: null,
-    latestActivityAt: null,
-    activityEvidence: {
-      kind: 'activity_evidence',
-      asOf: '2026-12-24T01:30:00.000Z',
-      window: { days: 35, since: '2026-11-19T01:30:00.000Z' },
-      activities: {
-        readyCount: 0,
-        latestReadyAt: null,
-        processing: [],
-        bySource: [],
-      },
-    } as TodaySuggestionConstraintProjection['activityEvidence'],
-    coachState: {
-      decisionReadStatus: 'AVAILABLE',
-      assessmentReadStatus: 'AVAILABLE',
-      assessmentCoverage: 'CURRENT',
-      decisions: [],
-      recentReviews: [],
-      athleteState: null,
-    },
-    pendingInquiry: null,
-    activeDecisionId: null,
-    highConcern: false,
-    userFeedback: null,
-    weatherImpact: { status: 'unavailable' },
-    weatherAttribution: null,
-    lightContext: {
-      activityCoverage: { readyCount: 0, daysSinceLatestReady: null },
-      planCompletionState: 'REST_DAY',
-      sharedFacts: {
-        memory: { markdown: '' },
-        training: {
-          facts: {
-            plan: { id: 'plan-default-shell', title: 'Training Plan' },
-            day: { completionState: 'REST_DAY' },
-            currentWeek: {
-              days: [{ date: '2026-12-23', state: 'REST_MARKER' }],
-            },
-          },
-        },
-      },
-    },
-    ...overrides,
-  };
-}
+import { makeBaseProjection } from './today-suggestion-projection.test-util';
 
 describe('TodaySuggestionAgentService', () => {
   it('rejects Chinese prose submitted for an English suggestion', async () => {
@@ -248,7 +169,11 @@ describe('TodaySuggestionAgentService', () => {
           sportType: 'RUN',
           localDate: '2026-12-24',
           dayOfWeek: 'Thursday',
-          startTime: '2026-12-24T00:30:00.000Z',
+          localTime: '08:30',
+          localDateTime: '2026-12-24 08:30',
+          localTimeOfDay: 'morning',
+          timezone: 'Asia/Shanghai',
+          relativeDay: 'today',
           durationMinutes: 58,
           distanceKm: 12.12,
           avgHeartRate: 168,
@@ -261,7 +186,11 @@ describe('TodaySuggestionAgentService', () => {
           sportType: 'CYCLING',
           localDate: '2026-12-23',
           dayOfWeek: 'Wednesday',
-          startTime: '2026-12-23T01:00:00.000Z',
+          localTime: '09:00',
+          localDateTime: '2026-12-23 09:00',
+          localTimeOfDay: 'morning',
+          timezone: 'Asia/Shanghai',
+          relativeDay: 'yesterday',
           durationMinutes: 45,
         },
       ],
@@ -300,6 +229,9 @@ describe('TodaySuggestionAgentService', () => {
           draftId: 'draft-1',
           revision: 2,
           stage: 'PENDING',
+          confirmed: false,
+          ageHours: 2,
+          note: 'Unconfirmed draft only — NOT on the athlete calendar yet.',
           totalEditCount: 1,
           affectingTodayOrTomorrow: [],
         },
@@ -318,13 +250,16 @@ describe('TodaySuggestionAgentService', () => {
           plannedDurationMinutes: 90,
         },
       ],
-      pendingCalendarDraft: {
-        draftId: 'draft-1',
-        revision: 2,
-        stage: 'PENDING',
-        totalEditCount: 1,
-        affectingTodayOrTomorrow: [],
-      },
+    });
+    expect(planChangedSeed.baseContext.unconfirmedCalendarDraft).toEqual({
+      draftId: 'draft-1',
+      revision: 2,
+      stage: 'PENDING',
+      confirmed: false,
+      ageHours: 2,
+      note: 'Unconfirmed draft only — NOT on the athlete calendar yet.',
+      totalEditCount: 1,
+      affectingTodayOrTomorrow: [],
     });
 
     const rolloverSeed = buildTodaySuggestionSeedContext(
@@ -394,7 +329,7 @@ describe('TodaySuggestionAgentService', () => {
   });
 
   it('passes a stable dedupeKey independent of localTime and minutesUntilDayEnd', async () => {
-    const runBackgroundCoachTask = jest.fn(async () => ({
+    const runBackgroundCoachTask = jest.fn(async (_input: { dedupeKey: string }) => ({
       result: {},
       provider: 'test',
       model: 'test-model',
@@ -464,5 +399,173 @@ describe('TodaySuggestionAgentService', () => {
     expect(output.draft.summary).toContain('\n\n');
     expect(output.draft.proactiveSignal).toEqual({ kind: 'OVERLOAD_WARNING' });
     expect(output.draft.evidenceCodes).toEqual(['RECENT_LOAD']);
+  });
+
+  it('reproduces I-25 (u_ee2a82257df0): surfaces yesterday MISSED_OR_UNLINKED, latestActivityDate 12/27, and cross-year upcoming dayOffsets (+1d Thu, +3d Sat)', async () => {
+    const projection = makeBaseProjection({
+      locale: 'zh',
+      date: '2026-12-30',
+      timezone: 'Asia/Shanghai',
+      todayWorkouts: [],
+      tomorrowWorkouts: [
+        {
+          id: 'w-1231',
+          planId: 'plan-1',
+          scheduledDate: '2026-12-31',
+          name: '轻松跑',
+          sportType: 'RUN',
+          status: 'PLANNED',
+          plannedDurationSeconds: 1500,
+          linkedActivityCount: 0,
+        },
+      ],
+      latestActivityAt: '2026-12-27T08:30:00+08:00',
+      lightContext: {
+        activityCoverage: {
+          readyCount: 5,
+          daysSinceLatestReady: 3,
+        },
+        recentActivities: [
+          {
+            hashId: 'act-1227',
+            title: '轻松跑',
+            sportType: 'RUN',
+            startTime: '2026-12-27T00:30:00.000Z',
+            timezone: 'Asia/Shanghai',
+            durationMinutes: 25,
+          },
+        ],
+        sharedFacts: {
+          training: {
+            facts: {
+              currentWeek: {
+                from: '2026-12-28',
+                to: '2027-01-03',
+                days: [
+                  { date: '2026-12-28', state: 'REST_MARKER' },
+                  {
+                    date: '2026-12-29',
+                    state: 'MISSED',
+                    planned: [
+                      {
+                        workoutId: 'w-1229',
+                        name: '轻松跑',
+                        sport: 'RUN',
+                        min: 25,
+                        matched: false,
+                      },
+                    ],
+                  },
+                  { date: '2026-12-30', state: 'FUTURE_OPEN' },
+                  {
+                    date: '2026-12-31',
+                    state: 'FUTURE_PLANNED',
+                    planned: [
+                      {
+                        workoutId: 'w-1231',
+                        name: '轻松跑',
+                        sport: 'RUN',
+                        min: 25,
+                        matched: false,
+                      },
+                    ],
+                  },
+                  { date: '2027-01-01', state: 'FUTURE_OPEN' },
+                  {
+                    date: '2027-01-02',
+                    state: 'FUTURE_PLANNED',
+                    planned: [
+                      {
+                        workoutId: 'w-0102',
+                        name: '轻松跑',
+                        sport: 'RUN',
+                        min: 30,
+                        matched: false,
+                      },
+                    ],
+                  },
+                  { date: '2027-01-03', state: 'FUTURE_OPEN' },
+                ],
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const seed = buildTodaySuggestionSeedContext(projection, 'DAY_ROLLOVER');
+    expect(seed.triggerEvent).toMatchObject({
+      reason: 'DAY_ROLLOVER',
+      todayScheduleState: 'UNSCHEDULED',
+      recentSchedule: {
+        latestActivityDate: '2026-12-27',
+        daysSinceLatestActivity: 3,
+        yesterday: {
+          date: '2026-12-29',
+          dayOfWeek: 'Tuesday',
+          dayOffset: -1,
+          relativeDay: 'yesterday',
+          actualActivityCount: 0,
+          workouts: [
+            {
+              name: '轻松跑',
+              sportType: 'RUN',
+              plannedDurationMinutes: 25,
+              executionState: 'MISSED_OR_UNLINKED',
+              completed: false,
+            },
+          ],
+        },
+        upcomingWorkouts: [
+          {
+            date: '2026-12-31',
+            dayOfWeek: 'Thursday',
+            dayOffset: 1,
+            relativeDay: 'tomorrow',
+            name: '轻松跑',
+            sportType: 'RUN',
+            plannedDurationMinutes: 25,
+          },
+          {
+            date: '2027-01-02',
+            dayOfWeek: 'Saturday',
+            dayOffset: 3,
+            relativeDay: 'in_3_days',
+            name: '轻松跑',
+            sportType: 'RUN',
+            plannedDurationMinutes: 30,
+          },
+        ],
+      },
+    });
+
+    // Ensure internal REST_MARKER tokens still never leak into seed JSON.
+    expect(JSON.stringify(seed)).not.toContain('REST_MARKER');
+
+    const runBackgroundCoachTask = jest.fn(async (input) => ({
+      result: input.validateResult({
+        headline: '昨天未记录，周四再跑',
+        summary:
+          '昨天那节25分钟轻松跑还没看到记录，是跳过还是还没同步？今天日历空着，明天（周四）和周六各有一节轻松跑。',
+        proactiveSignal: { kind: 'DAILY_BRIEF' },
+        recommendation: { kind: 'CHECK_IN' },
+        confidence: 'HIGH',
+        evidenceCodes: [],
+        preferredIntent: 'ASK_COACH',
+      }),
+      provider: 'test',
+      model: 'test-model',
+      runId: 'run-i25',
+      operationId: 'op-i25',
+      replayed: false,
+    }));
+    const service = new TodaySuggestionAgentService({
+      runBackgroundCoachTask,
+    } as never);
+    await service.run({ projection, triggerReason: 'DAY_ROLLOVER' });
+
+    const { instructions } = runBackgroundCoachTask.mock.calls[0][0];
+    expect(instructions).toContain('MISSED_OR_UNLINKED');
+    expect(instructions).toContain('dayOffset >= 3');
   });
 });

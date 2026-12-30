@@ -110,7 +110,7 @@ function createFixture(options?: {
     createIndependentWorkout: jest.fn(
       async (args: Row, initializeMapping?: (stored: Row) => Row) => {
         const id = `w-imported-${++createdWorkoutSeq}`;
-        const stored = {
+        const stored: Row = {
           id,
           userId: args.userId,
           planId: 'plan-primary',
@@ -748,7 +748,7 @@ describe('IntervalsIcuPlanSyncService (upload-only dual-track)', () => {
       weekStart: '2026-12-16',
       trigger: 'near_term',
     });
-    expect(res.outcome).toBe('PARTIAL_FAILURE');
+    expect(res).toHaveProperty('outcome', 'PARTIAL_FAILURE');
     expect(res.export).toMatchObject({ deleted: 0, failed: 1 });
   });
 
@@ -1334,7 +1334,7 @@ describe('IntervalsIcuPlanSyncService (inbound read-only [-7d, +7d])', () => {
       trigger: 'manual',
     });
 
-    expect(manualRes.outcome).toBe('PARTIAL_FAILURE');
+    expect(manualRes).toHaveProperty('outcome', 'PARTIAL_FAILURE');
     expect(manualRes.import).toMatchObject({ failed: 1 });
     expect(manualRes.export).toMatchObject({ created: 1, failed: 0 });
     expect(f.connection.status).toBe('ACTIVE');

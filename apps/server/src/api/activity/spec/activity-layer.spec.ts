@@ -267,7 +267,7 @@ describe('ActivityService.getActivitiesLayer query optimization', () => {
       [31.2, 121.4],
       [31.22, 121.44],
     ]);
-    const findMany = jest.fn(async () => [
+    const findMany = jest.fn(async (_query: { where: { AND: unknown[] }; take: number; select: Record<string, boolean> }) => [
       {
         id: 101,
         hashId: 'hash-101',

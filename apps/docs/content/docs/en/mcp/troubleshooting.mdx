@@ -5,6 +5,8 @@ description: Diagnose Trainingload.ai MCP discovery, OAuth, scope, missing tool,
 
 # MCP troubleshooting
 
+To change MCP settings or manage connections on Web (Cloud, Desktop, or Self-host), open **Account → Connect External AI** (`/settings/mcp`). To review or revoke already-authorized MCP clients, open **Account → Authorized Applications** (`/account`).
+
 ## The client cannot discover the server
 
 Confirm the URL is exactly `https://api.trainingload.ai/mcp`, including `/mcp`. The client must support remote Streamable HTTP. On corporate or restricted networks, verify HTTPS access to both `api.trainingload.ai` and the Trainingload.ai authorization pages.
@@ -40,4 +42,4 @@ Refresh or reset that client's MCP tool cache. In ChatGPT, a published workspace
 
 ## Data looks unsafe or belongs to another account
 
-Stop using the connection and revoke it immediately from your Trainingload.ai account. Record the client name, approximate time, and request ID, then contact support. Never share your token or the complete request/response payload.
+Stop using the connection and revoke it immediately under **Account → Authorized Applications** (`/account`), and review your MCP configuration under **Account → Connect External AI** (`/settings/mcp`). Record the client name, approximate time, and request ID, then contact support. Never share your token or the complete request/response payload.

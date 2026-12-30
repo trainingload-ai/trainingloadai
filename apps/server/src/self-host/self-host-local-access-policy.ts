@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { isSelfHostModeValue } from '@/utils/config-number.util';
 
 export type SelfHostAccessMode = 'local-owner' | 'credentials';
 
@@ -76,7 +77,7 @@ export function matchesConfiguredBrowserOrigin(
 export function resolveSelfHostAccessMode(
   env: NodeJS.ProcessEnv = process.env,
 ): SelfHostAccessMode {
-  if (!trimmed(env, 'SELF_HOST_MODE')) return 'credentials';
+  if (!isSelfHostModeValue(env.SELF_HOST_MODE)) return 'credentials';
   const bind = trimmed(env, 'SELF_HOST_HTTP_BIND') || '127.0.0.1';
   const origin = configuredOrigin(env);
   return isLoopbackHost(bind) && origin && isLoopbackHost(origin.hostname)

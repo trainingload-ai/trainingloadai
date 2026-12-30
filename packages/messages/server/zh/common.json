@@ -182,6 +182,7 @@
     "coach_edit_not_user_message": "只能编辑用户消息",
     "coach_skip_append_mismatch": "无法重答：请先保存编辑，或刷新页面后重试。",
     "ai_coach_model_unavailable": "模型暂时无法响应，请尝试切换模型后重试。",
+    "ai_coach_step_budget_exhausted": "信息检索步骤已达上限，未能整理出最终回答。请缩小问题范围后重试。",
     "ai_coach_request_aborted": "请求已中断，请重试。",
     "ai_coach_invalid_ask_user_question_payload": "结构化问题生成失败：选项参数不完整或格式不正确。请重试一次；若仍失败，请直接用文字提问。",
     "ai_coach_invalid_plan_workout_adjustment_payload": "课表调整草案生成失败：参数不完整。请重试一次；若仍失败，请分步描述想改的内容。",

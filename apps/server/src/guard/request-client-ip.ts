@@ -1,5 +1,6 @@
 import { isIP } from 'node:net';
 import { isPrivateOrLocalHostname } from '@/bootstrap/self-host-network-security';
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
 
 export const TRUSTED_BACKEND_CLIENT_IP_HEADER = 'x-trainingload-client-ip';
 
@@ -159,7 +160,7 @@ export function isTrustedProxyIp(
   peerIp: string,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  if (env.SELF_HOST_MODE?.trim()) return false;
+  if (isSelfHostModeEnabled(env)) return false;
   const normalized = normalizeIpAddress(peerIp);
   if (!normalized) return false;
 
@@ -196,7 +197,7 @@ export function resolveRequestClientIp(
     req?.socket?.remoteAddress ?? req?.connection?.remoteAddress,
   );
 
-  if (env.SELF_HOST_MODE?.trim()) {
+  if (isSelfHostModeEnabled(env)) {
     return socketIp ?? normalizeIpAddress(req?.ip) ?? 'unknown';
   }
 

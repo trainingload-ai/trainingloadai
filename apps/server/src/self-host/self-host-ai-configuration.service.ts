@@ -7,6 +7,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
 import {
   decryptSelfHostAiApiKey,
   encryptSelfHostAiApiKey,
@@ -176,7 +177,7 @@ export class SelfHostAiConfigurationService implements OnModuleInit {
   }
 
   initializeRuntime(): Promise<void> {
-    if (!process.env.SELF_HOST_MODE?.trim()) return Promise.resolve();
+    if (!isSelfHostModeEnabled()) return Promise.resolve();
     this.initialization ??= this.loadOwnerOverride();
     return this.initialization;
   }

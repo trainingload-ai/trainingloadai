@@ -150,7 +150,7 @@ export const memoryProposeUpdateTool: AiToolDef<
         items: { type: 'string', minLength: 1, maxLength: 300 },
         maxItems: 20,
         description:
-          'Bullet lines to add to the selected section (concise, English preferred to match athlete.md).',
+          'Bullet lines to add to the selected section (concise, English preferred to match athlete.md). When an athlete states a future race/goal date without a year (e.g. "July 17" mentioned in December), resolve it to the next upcoming calendar date strictly after athlete-local today (next year if that month/day has already passed this year).',
       },
       removeLines: {
         type: 'array',
@@ -209,7 +209,22 @@ export const memoryProposeUpdateTool: AiToolDef<
     const section: MemorySection =
       input.section ?? 'Preferences and regular constraints';
     const summary = input.summary.trim();
-    const sourceMessageId = ctx.currentUserMessageId ?? null;
+    let sourceMessageId = ctx.currentUserMessageId ?? null;
+    if (
+      !sourceMessageId &&
+      ctx.sid &&
+      typeof ctx.prisma?.aiCoachMessage?.findFirst === 'function'
+    ) {
+      const latestUserMessage = await ctx.prisma.aiCoachMessage.findFirst({
+        where: { userId, sessionId: ctx.sid, role: 'USER' },
+        orderBy: [{ sequence: 'desc' }, { createdAt: 'desc' }],
+        select: { id: true },
+      });
+      sourceMessageId = latestUserMessage?.id ?? null;
+    }
+    const asOfLocalDate =
+      ctx.currentTurnCalendar?.date ??
+      new Date().toISOString().slice(0, 10);
     const docs = ctx.athleteMemoryDocuments!;
 
     let documentVersion: number;
@@ -232,6 +247,7 @@ export const memoryProposeUpdateTool: AiToolDef<
         afterMarkdown: input.afterMarkdown,
         sourceMessageId,
         sessionId: ctx.sid ?? null,
+        asOfLocalDate,
       });
       documentVersion = result.document.version;
       applied = result.applied;
@@ -275,6 +291,10 @@ export const memoryProposeUpdateTool: AiToolDef<
               ),
             },
             beforeMarkdown.length,
+            {
+              previousMarkdown: beforeMarkdown,
+              asOfLocalDate,
+            },
           );
           const diff = computeMemoryLineDiff(
             beforeMarkdown,

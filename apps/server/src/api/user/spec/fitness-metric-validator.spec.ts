@@ -106,6 +106,39 @@ describe('validateFitnessMetricCandidate', () => {
     });
   });
 
+  it('rejects optical-ceiling AUTO/ESTIMATED MAX_HR above 210 while preserving explicit MANUAL up to 240', () => {
+    expect(
+      validateFitnessMetricCandidate({
+        type: UserFitnessMetricType.MAX_HR,
+        value: 211,
+        sport: SportType.UNKNOWN,
+        source: MetricSource.AUTO,
+      }),
+    ).toEqual({
+      valid: false,
+      reason: 'auto_max_hr_above_maximum:210',
+    });
+    expect(
+      validateFitnessMetricCandidate({
+        type: UserFitnessMetricType.MAX_HR,
+        value: 240,
+        sport: SportType.UNKNOWN,
+        source: MetricSource.ESTIMATED,
+      }),
+    ).toEqual({
+      valid: false,
+      reason: 'auto_max_hr_above_maximum:210',
+    });
+    expect(
+      validateFitnessMetricCandidate({
+        type: UserFitnessMetricType.MAX_HR,
+        value: 240,
+        sport: SportType.UNKNOWN,
+        source: MetricSource.MANUAL,
+      }),
+    ).toEqual({ valid: true });
+  });
+
   describe.each([
     MetricSource.MANUAL,
     MetricSource.AUTO,

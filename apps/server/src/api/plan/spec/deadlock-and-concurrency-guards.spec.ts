@@ -79,7 +79,7 @@ describe('Deadlock & concurrency guards (Phase A regressions)', () => {
         return true;
       }),
       findMany: jest
-        .fn()
+        .fn<() => Promise<{ planWorkoutId: string }[]>>()
         .mockResolvedValueOnce([{ planWorkoutId: 'w-b' }])
         .mockResolvedValueOnce([{ planWorkoutId: 'w-a' }])
         .mockResolvedValueOnce([{ planWorkoutId: 'w-c' }])

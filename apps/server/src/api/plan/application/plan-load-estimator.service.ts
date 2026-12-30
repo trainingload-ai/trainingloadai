@@ -20,6 +20,7 @@ import {
 } from '@/api/workout/workout.service';
 import type { WorkoutStructure } from '@shared/workout-structure';
 import { computeSessionRpeLoad } from '@/training-load/session-rpe-load';
+import { vVo2MaxFromVDOT } from '@/algorithm/vo2max';
 import {
   resolveLthrForCalculation,
   type LthrCalculationSource,
@@ -85,6 +86,8 @@ export interface ThresholdSnapshot {
   runThresholdPaceSecPerKm: number | null;
   /** 游泳 CSS（sec/100m） */
   swimThresholdPaceSecPer100m: number | null;
+  /** Optional VO2max (VDOT) for same-source Daniels pace zone estimation */
+  vo2max?: number | null;
 }
 
 export interface EstimateStepContribution {
@@ -144,6 +147,10 @@ interface PlanWorkoutStepRow {
   targetValueLow: number | null;
   targetValueHigh: number | null;
   targetUnit: WorkoutPlanValueUnit | null;
+  targetResolutionMode?: string | null;
+  targetZoneIndex?: number | null;
+  targetZoneSystem?: string | null;
+  targetZoneBasis?: unknown;
   notes?: string | null;
 }
 
@@ -237,6 +244,9 @@ export class PlanLoadEstimatorService {
       lthr,
       runThresholdPaceSecPerKm,
       swimThresholdPaceSecPer100m,
+      ...(typeof profile?.vo2max === 'number' && profile.vo2max > 0
+        ? { vo2max: profile.vo2max }
+        : {}),
     };
   }
 
@@ -411,6 +421,70 @@ export class PlanLoadEstimatorService {
     return base;
   }
 
+  private readZoneBasis(step: PlanWorkoutStepRow): {
+    benchmark?: string;
+    benchmarkValue?: number;
+    benchmarkUnit?: string;
+  } | null {
+    const raw = step.targetZoneBasis;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const obj = raw as Record<string, unknown>;
+    const benchmark =
+      typeof obj.benchmark === 'string'
+        ? obj.benchmark.trim().toUpperCase()
+        : undefined;
+    const benchmarkValue =
+      typeof obj.benchmarkValue === 'number' &&
+      Number.isFinite(obj.benchmarkValue) &&
+      obj.benchmarkValue > 0
+        ? obj.benchmarkValue
+        : undefined;
+    const benchmarkUnit =
+      typeof obj.benchmarkUnit === 'string' ? obj.benchmarkUnit : undefined;
+    return { benchmark, benchmarkValue, benchmarkUnit };
+  }
+
+  private resolveRunThresholdPaceForStep(
+    step: PlanWorkoutStepRow,
+    thresholds: ThresholdSnapshot,
+  ): number | null {
+    const mode = String(step.targetResolutionMode ?? '').toUpperCase();
+    const zoneSystem = String(step.targetZoneSystem ?? '').toUpperCase();
+    const basis = this.readZoneBasis(step);
+    const isDanielsVo2maxZone =
+      mode === 'DYNAMIC_ZONE' &&
+      (zoneSystem === 'VO2MAX' ||
+        zoneSystem === 'DANIELS' ||
+        basis?.benchmark === 'VO2MAX');
+
+    if (isDanielsVo2maxZone) {
+      const vo2max =
+        basis?.benchmark === 'VO2MAX' && basis.benchmarkValue
+          ? basis.benchmarkValue
+          : thresholds.vo2max;
+      if (typeof vo2max === 'number' && Number.isFinite(vo2max) && vo2max > 0) {
+        // Daniels threshold pace (T-pace) is 90% of vVO2max; compute IF
+        // against the same benchmark that expanded the zone target so a stale
+        // TP/CS never inflates easy-zone pace into supra-threshold load.
+        const tSpeedMps = (vVo2MaxFromVDOT(vo2max) / 60) * 0.9;
+        if (Number.isFinite(tSpeedMps) && tSpeedMps > 0) {
+          return 1000 / tSpeedMps;
+        }
+      }
+    }
+
+    if (
+      mode === 'DYNAMIC_ZONE' &&
+      (basis?.benchmark === 'TP' || basis?.benchmark === 'CS') &&
+      basis.benchmarkValue &&
+      basis.benchmarkUnit === 'm/s'
+    ) {
+      return 1000 / basis.benchmarkValue;
+    }
+
+    return thresholds.runThresholdPaceSecPerKm;
+  }
+
   /** 把 POWER / HR / SPEED 目标转成 IF（=阈值归一化）。返回 null 表示无法估出。 */
   private computeIfFromTarget(
     sport: SportType,
@@ -420,6 +494,8 @@ export class PlanLoadEstimatorService {
     ifValue: number | null;
     bucket: EstimateBucket;
     thresholdSource?: LthrCalculationSource;
+    reason?: string;
+    partialEstimate?: boolean;
   } {
     const target = step.targetType;
     const low = step.targetValueLow;
@@ -460,13 +536,37 @@ export class PlanLoadEstimatorService {
         return { ifValue: clampIf(mid / 100), bucket: 'PACE' };
       }
       if (sport === SportType.RUN) {
-        const tp = thresholds.runThresholdPaceSecPerKm;
+        const tp = this.resolveRunThresholdPaceForStep(step, thresholds);
         if (!tp || tp <= 0) return { ifValue: null, bucket: 'PACE' };
         const stepPaceSecPerKm = this.midPaceSecPerUnit(step);
         if (!stepPaceSecPerKm || stepPaceSecPerKm <= 0) {
           return { ifValue: null, bucket: 'PACE' };
         }
-        return { ifValue: clampIf(tp / stepPaceSecPerKm), bucket: 'PACE' };
+        const computedIf = clampIf(tp / stepPaceSecPerKm);
+        const mode = String(step.targetResolutionMode ?? '').toUpperCase();
+        const zoneIndex = step.targetZoneIndex;
+        if (mode === 'DYNAMIC_ZONE' && typeof zoneIndex === 'number') {
+          // Semantic sanity guardrail: low-intensity dynamic pace zones must
+          // never produce near-threshold or supra-threshold IF due to a
+          // mismatched zone benchmark.
+          if (zoneIndex === 1 && computedIf > 0.9) {
+            return {
+              ifValue: 0.73,
+              bucket: 'PACE',
+              partialEstimate: true,
+              reason: 'zone_benchmark_mismatch',
+            };
+          }
+          if (zoneIndex === 2 && computedIf > 1.05) {
+            return {
+              ifValue: 0.85,
+              bucket: 'PACE',
+              partialEstimate: true,
+              reason: 'zone_benchmark_mismatch',
+            };
+          }
+        }
+        return { ifValue: computedIf, bucket: 'PACE' };
       }
       if (sport === SportType.SWIM) {
         const css = thresholds.swimThresholdPaceSecPer100m;
@@ -558,8 +658,8 @@ export class PlanLoadEstimatorService {
       const targetResult = this.computeIfFromTarget(sport, step, thresholds);
       let ifValue = targetResult.ifValue;
       let bucket = targetResult.bucket;
-      let partial = false;
-      let reason: string | undefined;
+      let partial = Boolean(targetResult.partialEstimate);
+      let reason: string | undefined = targetResult.reason;
 
       const work = !['WARMUP', 'COOLDOWN', 'RECOVERY', 'REST'].includes(step.intensity ?? '');
       if (ifValue == null) {
@@ -706,6 +806,10 @@ export class PlanLoadEstimatorService {
           targetValueLow: d.targetValueLow ?? null,
           targetValueHigh: d.targetValueHigh ?? null,
           targetUnit: (d.targetUnit ?? null) as WorkoutPlanValueUnit | null,
+          targetResolutionMode: d.targetResolutionMode ?? null,
+          targetZoneIndex: d.targetZoneIndex ?? null,
+          targetZoneSystem: d.targetZoneSystem ?? null,
+          targetZoneBasis: d.targetZoneBasis ?? null,
         });
         if (d.stepType === 'REPEAT' && d.children?.length) {
           walk(d.children, id);

@@ -22,6 +22,7 @@ import { StrengthWorkoutBuilder } from "./StrengthWorkoutBuilder";
 const viewport = vi.hoisted(() => ({ mobile: false }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => viewport.mobile }));
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: (ns: string) => (key: string, args?: { number: number }) =>
     `${ns}.${key}${args ? ` ${args.number}` : ""}`,
 }));
@@ -154,7 +155,7 @@ describe.each([false, true])("strength set type (mobile=%s)", (mobile) => {
 async function openExerciseEditor() {
   fireEvent.keyDown(
     screen.getByRole("button", {
-      name: "StrengthCatalog.exercise.squat LogStrengthActivityDialog.exerciseOptions",
+      name: "Bodyweight Squat LogStrengthActivityDialog.exerciseOptions",
     }),
     { key: "ArrowDown" },
   );
@@ -187,6 +188,16 @@ it("edits the name, total sets and individual targets together using Select fiel
   ).toHaveLength(3);
   expect(within(dialog).queryByRole("radio")).toBeNull();
   expect(within(dialog).queryByLabelText("AMRAP")).toBeNull();
+  expect(
+    within(dialog).queryByRole("combobox", {
+      name: "WorkoutEditor.strength.setGroup.load",
+    }),
+  ).toBeNull();
+  expect(
+    within(dialog).queryByRole("combobox", {
+      name: "WorkoutEditor.strength.setGroup.effort",
+    }),
+  ).toBeNull();
   const nameField = within(dialog).getByRole("textbox", {
     name: "WorkoutEditor.strength.exercise.name",
   });

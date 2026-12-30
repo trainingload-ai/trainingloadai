@@ -95,12 +95,19 @@ export class powerService {
       //   return persistedZones;
       // }
 
-      // 3. 获取当前用户配置的 zones
+      // 3. Resolve current effective power zones for the activity date.
       const userZones = await this.userService.getPowerZoneSettingResolved(
         userId,
         activity.sportType || params?.sportType,
-        profile,
+        {
+          FTP: profile?.ftp,
+          CP: profile?.cp,
+          powerZoneModel: profile?.powerZoneModel,
+        },
       );
+      if (!userZones?.zones?.length) {
+        return persistedZones;
+      }
       // 比对 persistedZones 和 targetZones 是否相同，如果相同则直接返回 persistedZones
       if (
         persistedZones &&
@@ -139,6 +146,9 @@ export class powerService {
     targetZones: UserZoneSetting,
     options: { persist?: boolean } = {},
   ): Promise<UserZoneSetting | undefined> {
+    if (!targetZones?.zones?.length) {
+      return undefined;
+    }
     const records = await this.sensorDataService.getRecordSeriesMulti(
       activityId,
       ['power'],
@@ -157,6 +167,9 @@ export class powerService {
       targetZones.zones,
       sampleSec,
     );
+    if (calculatedZones.length === 0) {
+      return undefined;
+    }
 
     const zoneRows = calculatedZones.map((z, idx) => ({
       activityId,

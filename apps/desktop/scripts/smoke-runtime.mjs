@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import {
@@ -227,6 +228,30 @@ try {
     403,
     "local /mcp blocks untrusted cross-site Origin with 403",
   );
+  // Use only this run's disposable database and generated loopback origin.
+  if (process.env.DESKTOP_PRERELEASE_E2E === "1") {
+    await new Promise((done, fail) => {
+      const runner = spawn(
+        process.execPath,
+        [
+          ...process.execArgv,
+          resolve(desktop, "../../scripts/e2e/local-mcp-prerelease-e2e.mjs"),
+          "--base-url",
+          clientUrl,
+          "--mode",
+          "desktop",
+          "--offline",
+        ],
+        { stdio: "inherit", timeout: 300_000 },
+      );
+      runner.on("error", fail);
+      runner.on("exit", (code) =>
+        code === 0
+          ? done()
+          : fail(new Error("Offline prerelease suite failed")),
+      );
+    });
+  }
   const response = await fetch(clientUrl);
   assert.ok(response.ok, `page status ${response.status}`);
   const html = await response.text();

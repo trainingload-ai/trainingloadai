@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { SportType } from '@prisma/client';
 import { createHash } from 'crypto';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
+import {
+  extractProviderSportTypeFromSources,
+  resolveEffectiveAiSportType,
+} from '@/api/ai/core/ai-activity-sport.util';
 import { LoadReadoutService } from '@/api/activity/load-readout.service';
 import { UserService } from '@/api/user/user.service';
 import { PlanQueryService } from '@/api/plan/application/plan-query.service';
@@ -274,7 +278,14 @@ export class CoachReviewContextService {
         {
           activityName: row.activityName,
           titleSource: row.titleSource,
-          sportType: row.sportType ? String(row.sportType) : null,
+          sportType:
+            row.sportType || row.sportDefinitionCode
+              ? resolveEffectiveAiSportType(
+                  row.sportType ? String(row.sportType) : null,
+                  row.sportDefinitionCode ?? null,
+                  extractProviderSportTypeFromSources(row.activitySources),
+                )
+              : null,
           sportDefinitionCode: row.sportDefinitionCode ?? null,
           startTime: row.startTime,
           timezone: row.timezone || timezone,
@@ -294,7 +305,14 @@ export class CoachReviewContextService {
           titleSource: isActivityTitleSource(row.titleSource)
             ? row.titleSource
             : null,
-          sportType: row.sportType ? String(row.sportType) : null,
+          sportType:
+            row.sportType || row.sportDefinitionCode
+              ? resolveEffectiveAiSportType(
+                  row.sportType ? String(row.sportType) : null,
+                  row.sportDefinitionCode ?? null,
+                  extractProviderSportTypeFromSources(row.activitySources),
+                )
+              : null,
           durationMinutes:
             typeof durationSeconds === 'number'
               ? Math.round(durationSeconds / 60)

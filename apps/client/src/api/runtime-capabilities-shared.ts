@@ -1,4 +1,5 @@
 import { getDesktopRuntime } from "@/lib/runtime-environment";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 
 export type RuntimeCapabilityName =
   | "database"
@@ -98,7 +99,7 @@ export function isSelfHostRuntime(
     return false;
   }
   return (
-    Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim()) ||
+    isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE) ||
     Boolean(getDesktopRuntime())
   );
 }
@@ -118,5 +119,5 @@ export function runtimeCapabilityAvailable(
   if (capability) return capability.state === "enabled";
   // Released self-host clients fail closed while the capability registry is
   // loading. Managed clients retain compatibility with older API servers.
-  return !process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+  return !isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
 }

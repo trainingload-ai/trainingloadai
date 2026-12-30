@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest";
 import nextConfig from "./next.config.mjs";
 
 describe("docs next.config.mjs performance and caching policy", () => {
-  it("enables AVIF and WebP image optimization with a 30-day minimum cache TTL", () => {
-    expect(nextConfig.images?.formats).toEqual(["image/avif", "image/webp"]);
+  it("enables WebP-only image optimization with a 30-day minimum cache TTL and bounded in-memory cache", () => {
+    expect(nextConfig.images?.formats).toEqual(["image/webp"]);
     expect(nextConfig.images?.minimumCacheTTL).toBe(2592000);
+    expect(nextConfig.cacheMaxMemorySize).toBe(16 * 1024 * 1024);
+    expect(nextConfig.outputFileTracingIncludes?.["/api/search"]).toEqual([
+      "./.generated/search-index/*.json",
+    ]);
+    expect(nextConfig.experimental?.preloadEntriesOnStart).toBe(false);
   });
 
   it("configures static asset Cache-Control headers without caching /api/* or /_next/*", async () => {

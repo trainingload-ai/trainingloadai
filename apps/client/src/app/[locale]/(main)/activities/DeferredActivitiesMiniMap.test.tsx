@@ -3,12 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   miniMapRendered: vi.fn(),
+  shouldThrow: false,
+}));
+
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
 }));
 
 vi.mock("next/dynamic", () => ({
   default: () => {
     const MockMiniMap = () => {
       mocks.miniMapRendered();
+      if (mocks.shouldThrow) {
+        throw new Error("Failed to initialize WebGL.");
+      }
       return <div data-testid="mock-activities-minimap">Loaded Map</div>;
     };
     return MockMiniMap;
@@ -93,6 +101,7 @@ describe("DeferredActivitiesMiniMap", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.shouldThrow = false;
     vi.useFakeTimers();
   });
 
@@ -311,5 +320,32 @@ describe("DeferredActivitiesMiniMap", () => {
       vi.advanceTimersByTime(ACTIVITIES_MINIMAP_IDLE_FALLBACK_MS + 500);
     });
     expect(mocks.miniMapRendered).not.toHaveBeenCalled();
+  });
+
+  it("isolates unexpected mini-map throws inside its local ErrorBoundary without crashing the page", () => {
+    installMockIntersectionObserver();
+    mocks.shouldThrow = true;
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    try {
+      render(
+        <div>
+          <div data-testid="sibling-activity-feed">Activities Feed</div>
+          <DeferredActivitiesMiniMap ready title="活动地图" />
+        </div>,
+      );
+
+      fireEvent.click(screen.getByTestId("activities-minimap-slot"));
+
+      expect(screen.getByTestId("sibling-activity-feed")).toBeVisible();
+      expect(screen.getByTestId("map-webgl-unavailable-mini")).toBeVisible();
+      expect(screen.getByText("webglUnavailableTitle")).toBeVisible();
+      expect(screen.getByText("webglUnavailableDescription")).toBeVisible();
+      expect(screen.queryByRole("button")).toBeNull();
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 });

@@ -7,6 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
 import { WalkingCalorieClient } from "./client";
 
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/posthog-client", () => ({
+  isPostHogEnabled: () => true,
+  capturePostHogEvent: capture,
+}));
+
 let root: Root;
 let container: HTMLDivElement;
 
@@ -86,6 +92,7 @@ async function clickButtonByText(text: string) {
 }
 
 beforeEach(() => {
+  capture.mockClear();
   stubBrowserGlobals();
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -100,6 +107,14 @@ afterEach(async () => {
 });
 
 describe("WalkingCalorieClient interactions", () => {
+  it("attributes an instant result to walking and never to running pace", async () => {
+    await renderCalculator();
+    expect(capture.mock.calls.map(([name, props]) => [name, props.tool_id])).toEqual([
+      ["tool_started", "walking_calorie_calculator"],
+      ["tool_completed", "walking_calorie_calculator"],
+    ]);
+  });
+
   it("renders default prefilled Distance calculation immediately without empty state", async () => {
     await renderCalculator();
 

@@ -12,17 +12,24 @@ import {
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 import { UserService } from '@/api/user/user.service';
 import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
 import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
-import { hasExplicitMemoryProposalForSourceMessage } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
+import {
+  findMemoryAppliedSourceMessageIds,
+  hasExplicitMemoryProposalForSourceMessage,
+} from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
 import {
   formatLocalDateTime,
   MemoryIsolationError,
   MemoryValidationError,
 } from '@/athlete-memory/domain/memory-time';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
-import { MemoryJudgeService } from './memory-judge.service';
+import {
+  MemoryJudgeService,
+  resolveMemoryExtractionLeaseMs,
+} from './memory-judge.service';
 import { getStoredCoachLegacyMessage } from '../core/coach-history-messages';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
 import {
@@ -35,11 +42,20 @@ import {
 const json = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value));
 
+export { resolveMemoryExtractionLeaseMs };
+
+export function resolveMemoryExtractionMaxAttempts(
+  raw = process.env.MEMORY_EXTRACTION_MAX_ATTEMPTS,
+): number {
+  return parsePositiveIntEnv(raw, 5, {
+    min: 1,
+    max: 10,
+    outOfRange: 'clamp',
+  });
+}
+
 function leaseDurationMs() {
-  return Math.min(
-    300_000,
-    Math.max(30_000, Number(process.env.MEMORY_EXTRACTION_LEASE_MS) || 120_000),
-  );
+  return resolveMemoryExtractionLeaseMs();
 }
 
 function judgeText(value: string, maxChars: number) {
@@ -63,6 +79,29 @@ export function isEphemeralLanguageProbeMessage(raw: string): boolean {
     .trim();
   if (!cleaned || cleaned.length > 36) return false;
   return EPHEMERAL_LANGUAGE_PROBE_RE.test(cleaned);
+}
+
+const SHORT_ACK_RE =
+  /^(?:ok|okay|k|kk|yes|yep|yeah|yup|sure|alright|got\s+it|sounds\s+good|thanks|thank\s+you|thx|ty|great|cool|nice|perfect|understood|noted|continue|go\s+ahead|好的|好|好哒|好滴|好呀|好吧|收到|明白|明白了|知道了|知道|了解|谢谢|谢谢你|感谢|多谢|嗯|嗯嗯|行|行吧|可以|继续|没问题|没毛病|太好了|辛苦了)$/i;
+
+const GOAL_OR_FACT_CUE_RE =
+  /\d|race|marathon|goal|injur|pain|hurt|rest|week|day|run|bike|swim|km|mile|比赛|马拉松|目标|伤|痛|休息|周|天|跑|骑|游/i;
+
+/**
+ * Deterministic pre-filter for short polite acknowledgements (<= 16 chars, no
+ * digits/dates/goal cues) such as "ok", "thanks", "好的", "收到". Prevents
+ * Turn N+1 acknowledgements from triggering redundant Judge rewrites of facts
+ * already saved on Turn N.
+ */
+export function isShortAcknowledgementMessage(raw: string): boolean {
+  const cleaned = String(raw ?? '')
+    .trim()
+    .replace(/[?!？！.,，。;；:："'`()（）[\]【】~～👍👌🙏]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || cleaned.length > 16) return false;
+  if (GOAL_OR_FACT_CUE_RE.test(cleaned)) return false;
+  return SHORT_ACK_RE.test(cleaned);
 }
 
 type MemoryMessageRowLike = {
@@ -326,10 +365,11 @@ export class AiCoachMemoryExtractionWorker
   }
 
   private basePollIntervalMs() {
-    const configured = Number(process.env.MEMORY_EXTRACTION_POLL_MS);
-    return Number.isFinite(configured)
-      ? Math.min(30_000, Math.max(500, configured))
-      : 2_000;
+    return parsePositiveIntEnv(process.env.MEMORY_EXTRACTION_POLL_MS, 2_000, {
+      min: 500,
+      max: 30_000,
+      outOfRange: 'clamp',
+    });
   }
 
   private nextPollIntervalMs() {
@@ -414,10 +454,11 @@ export class AiCoachMemoryExtractionWorker
       // Drain a small bounded batch so queued work does not pay one polling
       // interval per job. Jobs are still claimed one at a time, so a slow LLM
       // call never holds leases for jobs that have not started processing.
-      const configured = Number(process.env.MEMORY_EXTRACTION_BATCH_SIZE);
-      const batchSize = Number.isFinite(configured)
-        ? Math.min(20, Math.max(1, Math.floor(configured)))
-        : 5;
+      const batchSize = parsePositiveIntEnv(
+        process.env.MEMORY_EXTRACTION_BATCH_SIZE,
+        5,
+        { min: 1, max: 20, outOfRange: 'clamp' },
+      );
       let processed = 0;
       for (let index = 0; index < batchSize; index += 1) {
         if (!(await this.processAvailableOnce())) break;
@@ -619,6 +660,23 @@ export class AiCoachMemoryExtractionWorker
         });
         return;
       }
+      if (isShortAcknowledgementMessage(sourceText)) {
+        await this.completeWithoutApply(job.id, job.userId, {
+          operation: 'IGNORE',
+          reason: 'SHORT_ACKNOWLEDGEMENT',
+        });
+        return;
+      }
+      const priorRecentUserIds = recent
+        .filter((row) => row.role === 'USER' && row.id !== message.id)
+        .map((row) => row.id);
+      const appliedPriorUserIds = await findMemoryAppliedSourceMessageIds(
+        this.prisma,
+        job.userId,
+        priorRecentUserIds,
+      );
+      const localDateTime = formatLocalDateTime(message.createdAt, timezone);
+      const asOfLocalDate = localDateTime.slice(0, 10);
       let validationFeedback: string | undefined;
       for (let attempt = 0; attempt < 2; attempt++) {
         await this.extendLease(job.id, job.userId);
@@ -644,7 +702,7 @@ export class AiCoachMemoryExtractionWorker
             },
             conversationClock: {
               timezone,
-              localDateTime: formatLocalDateTime(message.createdAt, timezone),
+              localDateTime,
             },
             recentConversation: [...recent].reverse().map((row) => ({
               role:
@@ -658,6 +716,9 @@ export class AiCoachMemoryExtractionWorker
                 1_500,
               ),
               createdAt: row.createdAt.toISOString(),
+              ...(row.role === 'USER' && appliedPriorUserIds.has(row.id)
+                ? { alreadyAppliedToMemory: true }
+                : {}),
             })),
           });
           await this.extendLease(job.id, job.userId);
@@ -688,6 +749,7 @@ export class AiCoachMemoryExtractionWorker
             jobId: job.id,
             leaseOwner: this.ownerId,
             sourceMessageId: message.id,
+            asOfLocalDate,
             model: judged.model,
           });
           return;
@@ -821,10 +883,7 @@ export class AiCoachMemoryExtractionWorker
     job: NonNullable<Awaited<ReturnType<typeof this.claim>>>,
     error: unknown,
   ) {
-    const maxAttempts = Math.min(
-      10,
-      Math.max(1, Number(process.env.MEMORY_EXTRACTION_MAX_ATTEMPTS) || 5),
-    );
+    const maxAttempts = resolveMemoryExtractionMaxAttempts();
     // Tenant/ownership failures cannot heal on retry and must not repeatedly
     // probe another user's identifiers. Model/network/validation failures keep
     // the normal bounded backoff path.

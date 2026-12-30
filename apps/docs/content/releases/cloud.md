@@ -7,6 +7,140 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-30
+
+### en
+
+Version 1.4.18.
+
+- **Smarter Local LLM Timeouts & Desktop Environment Configuration.** Raised default local model timeouts to 180 seconds across **AI Coach** and background insights for **Ollama** and local/LAN OpenAI-compatible servers, lifted the 300-second transport ceiling for long local inference, and added signed-outside `userData/.env` plus proxy, custom CA, and timezone forwarding on macOS Desktop without modifying the notarized app bundle.
+- **Unified Training Load Terminology & AI Coach Guardrails.** Standardized training load labels and `actualLoadSource` reporting across all 10 locales and documentation, while strengthening **AI Coach** relative-day anchors, missed-workout handling, and load guardrails.
+- **Graceful Map Fallback Without WebGL2 & Safer Activity Imports.** Added automatic graceful fallback when a browser lacks WebGL2 so activity pages stay responsive, rejected invalid future-dated activity files before materialization, and hardened the **Combine FIT Files** tool against Safari page translation.
+- **Gemini CLI Extensions Manifest.** Added root `gemini-extension.json` manifest support for the **Gemini CLI Extensions Gallery** alongside MCP configuration.
+
+### zh-Hans
+
+1.4.18 版本更新。
+
+- **本地大模型超时优化与桌面端签名外配置支持。** 为 **Ollama** 及本地/局域网 OpenAI 兼容服务将 **AI 教练**与后台洞察的默认超时提升至 180 秒、突破 300 秒传输层上限，并在 macOS 桌面端开放签名包外部的 `userData/.env` 与代理、私有根证书、时区透传配置，全程不破坏应用公证签名。
+- **训练负荷术语统一与 AI 教练护栏增强。** 在全部 10 种语言界面与文档中统一训练负荷术语和实际负荷来源展示，同时增强 **AI 教练**相对日期锚点、缺练处理与负荷安全护栏。
+- **无 WebGL2 地图优雅降级与活动导入前置保护。** 浏览器不支持 WebGL2 时自动优雅降级以保持活动页流畅可用，导入阶段前置拦截异常未来日期文件，并加固 **合并 FIT 文件**工具在 Safari 网页翻译下的稳定性。
+- **支持 Gemini CLI 扩展清单。** 新增仓库根目录 `gemini-extension.json` 清单，便于通过 **Gemini CLI 扩展商店**接入 MCP 能力。
+
+## 2026-12-29
+
+### en
+
+Version 1.4.17.
+
+- **Apple Health Daily & Sleep Metrics Projection.** Enabled **Apple Health** sleep and daily wellness metrics in the unified health timeline alongside **Garmin**, **Intervals.icu**, and manual entries.
+- **Consistent Manual Fitness Metric Protection.** Unified all 9 fitness metrics so manually set thresholds remain protected while automatic recommendations stay non-destructive, alongside improved historical FTP drift summaries and preserved `pw_hr` power metrics.
+- **Unified Activity Sub-Sport Classification.** Standardized walking, hiking, trail running, and indoor sport labels across **FIT**, **Strava**, **Apple Health**, Insights, and **AI Coach** summaries.
+- **Faster, More Reliable AI Coach Knowledge Lookups.** Switched **AI Coach** documentation lookups to direct Markdown reads with section outlines, refreshed 10-locale **MCP** and **Apple Health** guides, and hardened multi-step tool response synthesis.
+
+### zh-Hans
+
+1.4.17 版本更新。
+
+- **Apple Health 每日健康与睡眠指标接入。** 正式启用 **Apple Health** 睡眠与每日健康指标在统一健康时间线中的投影展示，与 **Garmin**、**Intervals.icu** 及手动记录顺畅协同。
+- **全量手动体能指标保护与历史分析增强。** 统一全部 9 项体能指标保护策略，确保手动设定的阈值始终受到保护且自动推荐保持非破坏性，同时增强历史 FTP 漂移汇总并完整保留 `pw_hr` 功率指标。
+- **活动子运动类型分类全面统一。** 统一步行、徒步、越野跑及室内运动标签在 **FIT**、**Strava**、**Apple Health**、数据洞察与 **AI 教练**摘要中的识别与展示。
+- **AI 教练知识检索提速与可靠性加固。** 将 **AI 教练**文档检索切换为带章节大纲的 Markdown 直读模式，同步更新 10 种语言的 **MCP** 与 **Apple Health** 使用指南，并加固多步工具调用的回复综合整理。
+
+## 2026-12-29
+
+### en
+
+Version 1.4.16.
+
+- **Much Faster Documentation Search & Lower Memory Footprint.** Switched documentation search to pre-generated per-locale indexes with on-demand lazy loading and direct file reads for Markdown pages, dramatically speeding up first-search response times while cutting runtime memory usage by over 80%.
+- **More Resilient AI Coach Knowledge Lookups.** Added tighter request timeouts and per-turn fallback handling when retrieving documentation inside **AI Coach**, keeping coaching conversations responsive even during upstream hiccups.
+
+### zh-Hans
+
+1.4.16 版本更新。
+
+- **文档搜索大幅提速与更低内存占用。** 文档搜索升级为按语言预生成索引、按需懒加载与 Markdown 页面直读机制，显著加快首次搜索响应速度，同时将运行时内存占用降低 80% 以上。
+- **AI 教练知识检索更稳健。** 为 **AI 教练**内置的文档检索补充更紧凑的请求超时控制与单轮回退保护，在遇到上游波动时也能保持教练对话流畅响应。
+
+## 2026-12-28
+
+### en
+
+Version 1.4.15.
+
+- **Automatic GPS & Distance-Jump Repair for Activity Imports.** Enabled automatic speed-calibrated repair of physically impossible GPS and track-mode distance jumps as well as negative distance steps across **FIT**, **GPX**, and **TCX** imports (powered by `trackswap 0.4.0`), smoothing inflated lap and session distances while preserving legitimate tunnel catch-ups and clean recordings (building on automatic cold-start timestamp sanitization).
+- **Power & Pace Zone Reliability Fix.** Fixed activity power zone resolution so accounts with FTP or critical power (CP) thresholds reliably display and preserve all power zones when viewing activities, with read-path guards for both power and pace zones.
+- **Virtual Activity Timezone & Dual-Recording Deduplication.** Unified read-side timezone handling for virtual activities across calendars, timelines, and analytics so indoor sessions stay on the right local day, normalized indoor and virtual sport classifications, and improved cross-source indoor cycling and dual-recording deduplication.
+- **AI Coach Accuracy & Reliability Improvements.** Unified fitness metric formatting, projected training zone previews, and weekly aggregation windows across **AI Coach**, alongside read-tool loop protection and cleaner response synthesis.
+
+### zh-Hans
+
+1.4.15 版本更新。
+
+- **活动导入自动修复 GPS 跳变与距离异常。** 在自动清理冷启动异常时间戳的基础上，默认启用基于速度校准的距离异常自动修复（由 `trackswap 0.4.0` 驱动），自动修正 **FIT**、**GPX** 与 **TCX** 导入中物理上不可能的 GPS/操场模式距离跳变与负距离回退，平滑虚高的分段与总距离，同时完整保留正常隧道补点与干净记录。
+- **功率与配速区间可靠性修复。** 修复活动功率区间解析逻辑，确保配置了 FTP 或临界功率（CP）阈值的账号在查看活动时稳定展示并保留全部功率区间，同时为功率与配速区间补充读取路径保护。
+- **虚拟活动时区统一与双设备录制去重升级。** 在日历、时间线与训练分析全链路统一虚拟活动的读取侧时区处理，避免室内虚拟训练跨日偏移；规范室内与虚拟运动分类，并升级跨源室内骑行及同源双设备录制去重能力。
+- **AI 教练准确度与稳定性提升。** 统一 **AI 教练**中的体能指标格式、预测训练区间预览与周汇总统计窗口，同时增强只读工具调用防循环保护并优化回复综合整理质量。
+
+## 2026-12-28
+
+### en
+
+Version 1.4.14.
+
+- **Automatic Timestamp Sanitization & Duration Repair for Activity Imports.** Upgraded the activity file parser (`trackswap 0.4.0`) to automatically clean up cold-start and unsynced-clock timestamps and repair session and lap durations across **FIT**, **GPX**, and **TCX** imports. Recordings from bike computers and watches that acquire a GPS lock mid-activity now land on the right date with accurate durations, while preserving valid pauses and ultra-endurance rides.
+- **Read-Only Distance-Anomaly Diagnostics.** Added non-destructive, read-only distance-anomaly diagnostics during activity file parsing while preserving every device's original recorded distances.
+
+### zh-Hans
+
+1.4.14 版本更新。
+
+- **活动导入自动清理异常时间戳并修复会话与分段时长。** 升级活动文件解析引擎（`trackswap 0.4.0`），在导入 **FIT**、**GPX** 与 **TCX** 文件时自动清理冷启动及未同步时钟产生的异常时间戳，并同步修复会话与分段时长。码表或运动手表在活动中途才完成 GPS 定位时，导入后的训练也能落在正确日期并显示准确时长，同时完整保留正常暂停与超长耐力骑行记录。
+- **新增只读距离异常诊断能力。** 在活动文件解析阶段引入非破坏性的只读距离异常诊断能力，同时完整保留运动设备记录的原始距离数据。
+
+## 2026-12-28
+
+### en
+
+Version 1.4.13.
+
+- **New 372-Exercise Strength Library & Animated Demos.** Launched a 372-exercise standard strength library across 10 languages with muscle-group and equipment filters, coaching cues, and personal presets. All 372 exercises include crisp static illustrations, with smooth transparent looping animations for the top 128 core movements (with a minimal play/pause toggle and respect for reduced-motion preferences).
+- **Upgraded 20-Muscle Anatomy Diagrams & Split Exercise Preview.** Redesigned front-and-back anatomical line-art diagrams with interactive muscle-tag highlighting. Clicking any exercise in strength logging, calendar workouts, or activity details now opens a clean split preview dialog showing the movement demo alongside its target muscle map.
+- **Smoother Strength Logging & Activity Feed Polish.** Streamlined manual strength workout logging (exercises, sets, loads, and effort) with a lightweight desktop time selector, distinct manual-entry vs. file-upload source badges in the activity feed, and an updated kettlebell icon for strength sessions.
+- **Clearer Metric Attribution, Virtual Activity Timezones & Garmin Sync Guide.** Fixed virtual indoor activity timezone offsets and predawn day attribution, standardized 10-locale fitness metric source labels and history ordering, cleaned up duplicate daily Apple Health resting heart rate projections, and published a 10-locale Garmin 7-day rolling sync visual guide.
+- **New Guides & Reliability Hardening.** Added an English MCP prompt library and Garmin/COROS guides plus 4 Japanese running-pace and FIT-to-CSV guides, alongside memory and reliability hardening for large activity processing and updated email delivery configuration.
+
+### zh-Hans
+
+1.4.13 版本更新。
+
+- **全新 372 个标准力量训练动作库与动图演示。** 上线覆盖 10 种语言的 372 个标准力量动作库，支持按训练部位与器材快速筛选、查看动作要点并管理个人常用预设；全库 372 个动作均配备高清静态插画，其中首期精选 Top 128 个高频核心动作支持顺滑透明循环动图演示（角落提供极简播放/暂停切换，并自动尊重系统减少动态效果偏好）。
+- **全新 20 肌群正/背面解剖线稿图与双栏动作预览。** 全面升级肌群分布视觉样式，支持肌群标签与人体解剖图联动高亮；在补录力量训练、日历课表及力量活动详情中点击任意动作，即可打开「左示范、右肌群」双栏弹窗快速核对动作细节。
+- **力量训练记录与活动流体验升级。** 优化手动补录力量训练流程（支持快速录入动作、组次、负重与体感），桌面端升级为更轻便的时间下拉选择；活动流清晰区分手动记录与文件上传来源标识，并全面升级力量训练壶铃图标。
+- **体能指标溯源、虚拟活动时间与 Garmin 同步说明更清晰。** 修复虚拟室内骑行/跑步活动的时区偏移与凌晨训练归属偏差；统一 10 种语言的体能指标来源标识与历史记录排序，清理 Apple Health 每日静息心率重复记录；同步优化 Garmin 7 天滚动同步状态提示，并上线 10 语种 Garmin 同步指南。
+- **新增多语言使用指南与系统稳定性加固。** 上线英文版 MCP 提示词库与 Garmin / COROS 指南页面，以及 4 篇日语配速换算与 FIT 转 CSV 指南；同时加固大活动数据解析与后台任务稳定性，并完善邮件通知发信配置。
+
+## 2026-12-26
+
+### en
+
+Version 1.4.12.
+
+- **More Reliable Fitness Baselines, Pace Zones & Load Estimates.** Hardened automatic max heart rate detection against optical sensor spikes, automatically downgraded outdated auto-estimated VO2max values (older than 120 days) so pace zones fall back cleanly to your current threshold pace or critical speed, and aligned dynamic-zone workout load estimates with the matching physiological benchmark.
+- **Smarter AI Coach Planning, Time Awareness & Memory Hygiene.** Unified local date and time-of-day formatting across AI Coach and **Today's Suggestion** so cross-timezone and early-morning/afternoon workouts are always interpreted accurately; kept unconfirmed calendar drafts isolated from daily training suggestions with automatic cleanup of expired drafts; improved multi-edit calendar draft reliability; validated future target race dates across calendar years; and prevented duplicate memory updates on short acknowledgements.
+- **Stronger Privacy Consent Controls & Telemetry Isolation.** Enforced immediate opt-out and consent checks across first-party surfaces while keeping session replay disabled and ensuring Desktop and Self-Host deployments keep external telemetry off by default.
+- **New English-Only Trust Center, Comparison & MCP Guide.** Published three new English-only pages—the **Trust & Security** center (`/trust`), **WHOOP vs Garmin** comparison (`/blog/whoop-vs-garmin`), and **Best Fitness MCP Servers** guide (`/blog/best-fitness-mcp-servers`).
+
+### zh-Hans
+
+1.4.12 版本更新。
+
+- **体能基准、配速区间与负荷估算更稳健。** 加固自动最大心率识别以过滤光电心率异常尖峰；自动降级超过 120 天的旧版自动估算 VO2max，使配速区间平滑回退至当前阈值配速（TP）或临界速度（CS）；并统一动态区间训练负荷的同源基准估算。
+- **AI 教练排课、时间理解与记忆维护全面加固。** 在 AI 教练与**今日建议**全链路统一活动本地日期与时段表达，消除跨时区与早晚时段误判；将未确认日历草稿与今日建议彻底隔离并支持超期未确认草稿自动清理；提升批量日历草稿编辑稳定性；新增跨年目标比赛日期校验；并避免对简短确认回复产生重复记忆写入。
+- **隐私同意控制与遥测隔离升级。** 在第一方端严格执行分析同意校验与撤回即时生效，持续关闭会话录屏，并确保桌面端与自托管版默认不开启外部遥测。
+- **新增英文信任中心、设备对比与 MCP 指南专题页。** 上线三篇**英文**内容页——**Trust & Security** 信任中心（`/trust`）、**WHOOP vs Garmin** 深度对比（`/blog/whoop-vs-garmin`）与 **Best Fitness MCP Servers** 指南（`/blog/best-fitness-mcp-servers`，仅提供英文页面）。
+
 ## 2026-12-25
 
 ### en

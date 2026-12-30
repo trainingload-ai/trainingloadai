@@ -251,6 +251,10 @@ export class BindFitnessMetricsTask implements MetricsTask {
       ? resolveActivityAnalysisTimezone({
           activityTimezone: activity.timezone,
           bodyMetrics: resolved.bodyMetrics,
+          activity: {
+            ...activity,
+            activitySources: ctx.inputs.activitySources,
+          },
         })
       : null;
     const pmcLocalDate =

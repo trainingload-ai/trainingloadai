@@ -1,4 +1,8 @@
-import { AiCoachMemoryExtractionWorker } from './ai-coach-memory-extraction.worker';
+import {
+  AiCoachMemoryExtractionWorker,
+  resolveMemoryExtractionLeaseMs,
+  resolveMemoryExtractionMaxAttempts,
+} from './ai-coach-memory-extraction.worker';
 import { MemoryValidationError } from '@/athlete-memory/domain/memory-time';
 import { PrismaAthleteMemoryDocumentStore } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
 
@@ -25,7 +29,7 @@ function fixture() {
     sequence: 1,
     createdAt: at,
   };
-  const updateMany = jest.fn(async () => ({ count: 1 }));
+  const updateMany = jest.fn(async (_input: { data: { leaseExpiresAt?: Date } }) => ({ count: 1 }));
   const prisma = {
     aiCoachMessage: {
       findFirst: async () => message,
@@ -131,7 +135,7 @@ describe('Current memory document extraction', () => {
   it('renews the same owned lease after a slow model call before applying output', async () => {
     const f = fixture();
     const order: string[] = [];
-    f.updateMany.mockImplementation(async (input: any) => {
+    f.updateMany.mockImplementation(async (input) => {
       if (input.data.leaseExpiresAt) order.push('lease');
       return { count: 1 };
     });
@@ -753,5 +757,30 @@ describe('AiCoachMemoryExtractionWorker claim, backoff, recovery, and apply tx t
         sourceMessageIds: ['msg-1', 'msg-2'],
       },
     ]);
+  });
+
+  it('safely parses and clamps MEMORY_EXTRACTION_LEASE_MS and MEMORY_EXTRACTION_MAX_ATTEMPTS', () => {
+    for (const invalid of [
+      undefined,
+      '',
+      '   ',
+      'abc',
+      'Infinity',
+      'NaN',
+      '0',
+      '-5',
+      '60000ms',
+    ]) {
+      expect(resolveMemoryExtractionLeaseMs(invalid)).toBe(120_000);
+      expect(resolveMemoryExtractionMaxAttempts(invalid)).toBe(5);
+    }
+
+    expect(resolveMemoryExtractionLeaseMs('1000')).toBe(30_000);
+    expect(resolveMemoryExtractionLeaseMs('999999')).toBe(300_000);
+    expect(resolveMemoryExtractionLeaseMs('90000')).toBe(90_000);
+
+    expect(resolveMemoryExtractionMaxAttempts('1')).toBe(1);
+    expect(resolveMemoryExtractionMaxAttempts('99')).toBe(10);
+    expect(resolveMemoryExtractionMaxAttempts('7')).toBe(7);
   });
 });

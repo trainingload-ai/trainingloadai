@@ -37,7 +37,7 @@ describe('account-local training review', () => {
     ],
   ] as const)(
     'resolves %s %s around DST independently at both boundaries',
-    (timezone, first, from, gte, lt) => {
+    (...[timezone, first, from, gte, lt]) => {
       const period = resolveReviewPeriod(
         { weekOf: '2026-03-08' },
         timezone,

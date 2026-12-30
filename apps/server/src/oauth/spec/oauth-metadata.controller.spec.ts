@@ -21,7 +21,7 @@ const openIdConfigurationHandler = jest.fn(
       headers: { 'content-type': 'application/json' },
     }),
 );
-const getDeploymentOAuthMetadataHandlersMock = jest.fn(() => ({
+const getDeploymentOAuthMetadataHandlersMock = jest.fn((_auth: typeof mockAuthInstance) => ({
   authorizationServer: authorizationServerHandler,
   openIdConfiguration: openIdConfigurationHandler,
 }));

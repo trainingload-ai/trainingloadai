@@ -16,6 +16,7 @@ import {
 import enMessages from "../../../../../../../packages/messages/docs/en.json";
 import { ConverterRelatedTools } from "@/components/ConverterRelatedTools";
 import type { ConverterDirection } from "@/lib/converter-directions";
+import { trackToolEvent } from "@/lib/tool-analytics";
 import { FitFileRepairClient } from "./client";
 
 vi.mock("@/lib/tool-analytics", () => ({
@@ -26,6 +27,7 @@ let root: Root;
 let container: HTMLDivElement;
 
 beforeEach(async () => {
+  vi.mocked(trackToolEvent).mockClear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -109,6 +111,32 @@ function makeCleanFitBuffer(recordCount = 12): ArrayBuffer {
 }
 
 describe("FitFileRepairClient interaction", () => {
+  it("marks a failed user file separately from a failed example", async () => {
+    const file = new File(["invalid"], "test.fit");
+    Object.defineProperty(file, "arrayBuffer", {
+      value: async () => {
+        throw new Error("invalid");
+      },
+    });
+    const input = container.querySelector<HTMLInputElement>(
+      "#fit-repair-file-input",
+    )!;
+    Object.defineProperty(input, "files", { value: [file] });
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      await import("@/lib/fit-repair");
+    });
+    expect(trackToolEvent).toHaveBeenCalledWith(
+      "tool_failed",
+      "activity_file_converter",
+      {
+        action: "fit_file_repair",
+        input_origin: "user",
+        error_code: "parse_failed",
+      },
+    );
+  });
+
   it("loads sample corrupt FIT, displays diagnostics & 99.4% recovery rate, live-updates on option toggles, and replaces cleanly on user upload", async () => {
     expect(container.textContent).toContain("1. Upload Corrupt .FIT File");
     expect(container.textContent).toContain("Ready to Diagnose & Repair");
@@ -135,7 +163,9 @@ describe("FitFileRepairClient interaction", () => {
     expect(container.textContent).toContain("Extreme HR / Power Spikes");
     expect(container.textContent).toContain("1 heart rate spike(s) > 240 bpm");
     // Repaired max HR must not show 249 bpm when sensor spike stripping is enabled
-    const summaryEl = container.querySelector('[data-testid="repaired-summary"]');
+    const summaryEl = container.querySelector(
+      '[data-testid="repaired-summary"]',
+    );
     expect(summaryEl?.textContent).not.toContain("/ 249 bpm");
 
     // Unchecking sensor spike stripping live-updates summary & diagnostic counts
@@ -146,7 +176,9 @@ describe("FitFileRepairClient interaction", () => {
       sensorCheckbox.click();
     });
 
-    expect(container.textContent).toContain("6 of 7 Issues Repaired (1 skipped)");
+    expect(container.textContent).toContain(
+      "6 of 7 Issues Repaired (1 skipped)",
+    );
     expect(summaryEl?.textContent).toContain("/ 249 bpm");
 
     // Re-checking restores 7 of 7 repaired
@@ -181,9 +213,7 @@ describe("FitFileRepairClient interaction", () => {
     expect(container.textContent).not.toContain(
       "garmin-forerunner-marathon-crash.fit",
     );
-    expect(
-      container.querySelector('[data-testid="sample-banner"]'),
-    ).toBeNull();
+    expect(container.querySelector('[data-testid="sample-banner"]')).toBeNull();
     expect(container.textContent).toContain("No Corruption Detected");
     expect(container.textContent).toContain("my-sunday-ride-repaired.fit");
   });
@@ -270,6 +300,11 @@ describe("FitFileRepairClient interaction", () => {
       buttonByText("Download Repaired .FIT").click();
     });
 
+    expect(vi.mocked(trackToolEvent).mock.calls.map(([name]) => name)).toEqual([
+      "tool_started",
+      "tool_completed",
+      "tool_exported",
+    ]);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:mock-fit");

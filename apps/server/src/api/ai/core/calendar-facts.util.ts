@@ -3,7 +3,7 @@ import {
   type CalendarWeekStart,
 } from '@shared/calendar-week';
 import { addCalendarDays, isCalendarDate } from '@shared/plan-calendar';
-import { localDateYmd } from './ai-common.util';
+import { dayDiffByYmd, localDateYmd } from './ai-common.util';
 
 const DAY_OF_WEEK_FULL = [
   'Sunday',
@@ -48,17 +48,125 @@ export function dayOfWeekLabel(ymd: string): DayOfWeekInfo {
   };
 }
 
+export type WorkoutExecutionState =
+  | 'COMPLETED'
+  | 'MISSED_OR_UNLINKED'
+  | 'SKIPPED'
+  | 'TODAY_PLANNED'
+  | 'UPCOMING_PLANNED';
+
+export type WorkoutExecutionInfo = {
+  executionState: WorkoutExecutionState;
+  completed: boolean;
+};
+
+export type RelativeDayAnchorLabel =
+  | 'yesterday'
+  | 'today'
+  | 'tomorrow'
+  | 'day_after_tomorrow'
+  | `in_${number}_days`
+  | `${number}_days_ago`;
+
+export type RelativeDayAnchor = {
+  dayOffset: number;
+  relativeDay: RelativeDayAnchorLabel;
+};
+
+/**
+ * Derive an explicit athlete-local execution state for a calendar workout so
+ * models never treat an uncompleted past PLANNED row as a finished session.
+ */
+export function resolveWorkoutExecutionState(
+  workout: {
+    date?: string | null;
+    scheduledDate?: string | null;
+    status?: string | null;
+    linkedActivityCount?: number | null;
+    matched?: boolean | null;
+  },
+  todayYmd?: string | null,
+): WorkoutExecutionInfo {
+  const status = String(workout.status ?? '').toUpperCase();
+  const linked =
+    Number(workout.linkedActivityCount ?? 0) > 0 || workout.matched === true;
+  if (status === 'DONE' || linked) {
+    return { executionState: 'COMPLETED', completed: true };
+  }
+  if (status === 'SKIPPED') {
+    return { executionState: 'SKIPPED', completed: false };
+  }
+  const dateYmd = (workout.date ?? workout.scheduledDate ?? '').slice(0, 10);
+  if (
+    todayYmd &&
+    isCalendarDate(todayYmd) &&
+    dateYmd &&
+    isCalendarDate(dateYmd)
+  ) {
+    if (dateYmd < todayYmd) {
+      return { executionState: 'MISSED_OR_UNLINKED', completed: false };
+    }
+    if (dateYmd === todayYmd) {
+      return { executionState: 'TODAY_PLANNED', completed: false };
+    }
+    return { executionState: 'UPCOMING_PLANNED', completed: false };
+  }
+  return { executionState: 'UPCOMING_PLANNED', completed: false };
+}
+
+/**
+ * Compute server-side calendar day offset and semantic relative-day label
+ * against the athlete-local anchor date.
+ */
+export function relativeDayAnchor(
+  dateYmd: string | null | undefined,
+  todayYmd: string | null | undefined,
+): RelativeDayAnchor | null {
+  if (
+    !dateYmd ||
+    !todayYmd ||
+    !isCalendarDate(dateYmd) ||
+    !isCalendarDate(todayYmd)
+  ) {
+    return null;
+  }
+  const dayOffset = dayDiffByYmd(todayYmd, dateYmd);
+  if (!Number.isFinite(dayOffset)) return null;
+  let relativeDay: RelativeDayAnchorLabel;
+  if (dayOffset === -1) relativeDay = 'yesterday';
+  else if (dayOffset === 0) relativeDay = 'today';
+  else if (dayOffset === 1) relativeDay = 'tomorrow';
+  else if (dayOffset === 2) relativeDay = 'day_after_tomorrow';
+  else if (dayOffset > 2) relativeDay = `in_${dayOffset}_days`;
+  else relativeDay = `${Math.abs(dayOffset)}_days_ago`;
+  return { dayOffset, relativeDay };
+}
+
 export function buildWeekDayLookup(
   from: string,
   to: string,
   maxDays = 21,
+  todayYmd?: string,
 ): string {
   if (!isCalendarDate(from) || !isCalendarDate(to) || from > to) return '';
+  const hasToday = Boolean(todayYmd && isCalendarDate(todayYmd));
   const items: string[] = [];
   let cursor = from;
   while (cursor <= to && items.length < maxDays) {
     const { shortDayOfWeek } = dayOfWeekLabel(cursor);
-    items.push(`${cursor}(${shortDayOfWeek})`);
+    let suffix = '';
+    if (hasToday) {
+      const anchor = relativeDayAnchor(cursor, todayYmd);
+      if (anchor) {
+        if (anchor.dayOffset === -1) suffix = '[-1d/yesterday]';
+        else if (anchor.dayOffset === 0) suffix = '[0d/today]';
+        else if (anchor.dayOffset === 1) suffix = '[+1d/tomorrow]';
+        else if (anchor.dayOffset >= 2 && anchor.dayOffset <= 7) {
+          suffix = `[+${anchor.dayOffset}d]`;
+        }
+      }
+    }
+    items.push(`${cursor}(${shortDayOfWeek})${suffix}`);
     cursor = addCalendarDays(cursor, 1);
   }
   return items.join(', ');
@@ -244,6 +352,9 @@ export type ProjectedScheduleWeekSummary = {
   from: string;
   to: string;
   totalSessions: number;
+  publishedSessionCount: number;
+  pendingAddCount: number;
+  pendingDeleteCount: number;
   bySport: Record<string, number>;
   emptyDays: string[];
   multiSessionDays: Array<{
@@ -260,11 +371,17 @@ export type ProjectedScheduleWeekSummary = {
 export type ProjectedScheduleDaySummary = {
   date: string;
   dayOfWeek: string;
+  dayOffset?: number;
+  relativeDay?: RelativeDayAnchorLabel;
   sessions: Array<{
     name: string | null;
     sportType: string;
     durationMinutes: number | null;
     state: string;
+    status?: string | null;
+    linkedActivityCount?: number;
+    executionState?: WorkoutExecutionState;
+    completed?: boolean;
   }>;
 };
 
@@ -292,6 +409,20 @@ export function buildProjectedScheduleSummary(
       w.date >= safeFrom &&
       w.date <= safeTo,
   );
+  const pendingDeletesByDate = new Map<string, number>();
+  for (const w of workouts) {
+    if (
+      w.state === 'PENDING_DELETE' &&
+      w.date &&
+      w.date >= safeFrom &&
+      w.date <= safeTo
+    ) {
+      pendingDeletesByDate.set(
+        w.date,
+        (pendingDeletesByDate.get(w.date) ?? 0) + 1,
+      );
+    }
+  }
 
   const byDate = new Map<string, ProjectedScheduleSummaryWorkout[]>();
   for (const w of activeWorkouts) {
@@ -307,19 +438,44 @@ export function buildProjectedScheduleSummary(
     { from: string; to: string; dates: string[] }
   >();
 
+  const hasTodayAnchor = Boolean(todayYmd && isCalendarDate(todayYmd));
   let cursor = safeFrom;
   while (cursor <= safeTo && days.length < maxDays) {
     const { dayOfWeek } = dayOfWeekLabel(cursor);
+    const dayAnchor = hasTodayAnchor
+      ? relativeDayAnchor(cursor, todayYmd)
+      : null;
     const daySessions = byDate.get(cursor) ?? [];
     days.push({
       date: cursor,
       dayOfWeek,
-      sessions: daySessions.map((s) => ({
-        name: s.name ?? null,
-        sportType: String(s.sportType ?? 'UNKNOWN'),
-        durationMinutes: s.durationMinutes ?? null,
-        state: s.state,
-      })),
+      ...(dayAnchor
+        ? {
+            dayOffset: dayAnchor.dayOffset,
+            relativeDay: dayAnchor.relativeDay,
+          }
+        : {}),
+      sessions: daySessions.map((s) => {
+        const execInfo = hasTodayAnchor
+          ? resolveWorkoutExecutionState({ ...s, date: cursor }, todayYmd)
+          : null;
+        return {
+          name: s.name ?? null,
+          sportType: String(s.sportType ?? 'UNKNOWN'),
+          durationMinutes: s.durationMinutes ?? null,
+          state: s.state,
+          ...(s.status !== undefined ? { status: s.status } : {}),
+          ...(typeof s.linkedActivityCount === 'number'
+            ? { linkedActivityCount: s.linkedActivityCount }
+            : {}),
+          ...(execInfo
+            ? {
+                executionState: execInfo.executionState,
+                completed: execInfo.completed,
+              }
+            : {}),
+        };
+      }),
     });
 
     const weekRange = calendarWeekRange(cursor, calendarWeekStart);
@@ -340,11 +496,15 @@ export function buildProjectedScheduleSummary(
     const multiSessionDays: ProjectedScheduleWeekSummary['multiSessionDays'] =
       [];
     let totalSessions = 0;
+    let publishedSessionCount = 0;
+    let pendingAddCount = 0;
+    let pendingDeleteCount = 0;
     let completedPastSessions = 0;
     let missedOrUnlinkedPastSessions = 0;
     const trackPastAdherence = Boolean(todayYmd && isCalendarDate(todayYmd));
 
     for (const date of bucket.dates) {
+      pendingDeleteCount += pendingDeletesByDate.get(date) ?? 0;
       const { dayOfWeek } = dayOfWeekLabel(date);
       const daySessions = byDate.get(date) ?? [];
       if (daySessions.length === 0) {
@@ -355,6 +515,11 @@ export function buildProjectedScheduleSummary(
       const sports: string[] = [];
       const workoutNames: string[] = [];
       for (const s of daySessions) {
+        if (s.state === 'PENDING_ADD') {
+          pendingAddCount += 1;
+        } else {
+          publishedSessionCount += 1;
+        }
         const sport = String(s.sportType ?? 'UNKNOWN').toUpperCase();
         bySport[sport] = (bySport[sport] ?? 0) + 1;
         sports.push(sport);
@@ -387,6 +552,9 @@ export function buildProjectedScheduleSummary(
       from: bucket.dates[0] ?? bucket.from,
       to: bucket.dates[bucket.dates.length - 1] ?? bucket.to,
       totalSessions,
+      publishedSessionCount,
+      pendingAddCount,
+      pendingDeleteCount,
       bySport,
       emptyDays,
       multiSessionDays,
@@ -465,7 +633,9 @@ export function computeScheduleAdherenceSummary(args: {
   for (const marker of args.dayMarkers ?? []) {
     if (
       marker.date &&
-      ADHERENCE_BLOCKING_MARKER_TYPES.has(String(marker.type ?? '').toUpperCase())
+      ADHERENCE_BLOCKING_MARKER_TYPES.has(
+        String(marker.type ?? '').toUpperCase(),
+      )
     ) {
       blockingMarkerDates.add(marker.date.slice(0, 10));
     }

@@ -58,7 +58,7 @@ describe("calendar card density", () => {
       expect(document.querySelector("[data-workout-origin]")).toBeNull();
       expect(screen.getByText("45m")).toBeVisible();
       expect(screen.getByText("8.00km")).toBeVisible();
-      expect(screen.getByText("44 TSS")).toBeVisible();
+      expect(screen.getByText("44 Load")).toBeVisible();
       const desc = screen.queryByText(/Keep your effort conversational/);
       expect(desc).toBe(
         density === "expanded"

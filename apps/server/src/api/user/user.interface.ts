@@ -61,6 +61,13 @@ export interface UserProfileResponse {
 
   powerZoneModel?: PowerZoneModel;
   vo2max?: number;
+  paceZoneBenchmarkFallback?: {
+    code: 'STALE_AUTO_VO2MAX' | 'CONTRADICTORY_AUTO_VO2MAX';
+    staleReferenceOnly: true;
+    excludedVo2max: number;
+    excludedRecordedAt: string;
+    fallbackBenchmark: 'TP' | 'CS' | null;
+  };
 
   // 时区
   timezone?: string;

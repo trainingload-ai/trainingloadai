@@ -150,4 +150,20 @@ describe('strength workout DSL', () => {
       ]),
     );
   });
+
+  it('reports INVALID_SUPERSET_KEY when supersetKey exceeds 64 characters (P2-1)', () => {
+    const workout = parseStrengthWorkoutDsl(SAMPLE);
+    workout.exercises[0].supersetKey = 'x'.repeat(65);
+    expect(validateStrengthWorkout(workout)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'INVALID_SUPERSET_KEY',
+          path: 'exercises.0.supersetKey',
+        }),
+      ]),
+    );
+
+    workout.exercises[0].supersetKey = 'x'.repeat(64);
+    expect(validateStrengthWorkout(workout)).toEqual([]);
+  });
 });

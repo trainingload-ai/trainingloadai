@@ -1,7 +1,11 @@
 import type { I18nService } from 'nestjs-i18n';
 import type { CoachUiStreamYield } from './coach-ui-message-stream';
-import { coachAssistantBlockIsUiSurface } from './coach-message.util';
-import { coachSsePayloadForModelUnavailable } from './coach-message.util';
+import { COACH_STEP_BUDGET_EXHAUSTED_ERROR_CODE } from '@shared/coach-turn-error';
+import {
+  coachAssistantBlockIsUiSurface,
+  coachSsePayloadForModelUnavailable,
+  coachSsePayloadForStepBudgetExhausted,
+} from './coach-message.util';
 import { sanitizeCoachPublicSummary } from './coach-public-summary';
 import {
   containsCoachDsmlLeak,
@@ -146,6 +150,10 @@ export class CoachClientOutputGuard {
       return event;
     }
 
+    if (event.error_code === COACH_STEP_BUDGET_EXHAUSTED_ERROR_CODE) {
+      return this.stepBudgetExhaustedResult(event.usage);
+    }
+
     return this.emptyResponseResult(event.usage);
   }
 
@@ -172,6 +180,21 @@ export class CoachClientOutputGuard {
         i18n: this.i18n,
         lang: this.lang,
       }),
+      ...(usage !== undefined ? { usage } : {}),
+    };
+  }
+
+  private stepBudgetExhaustedResult(usage?: unknown): CoachUiStreamYield {
+    const fallback = coachSsePayloadForStepBudgetExhausted({
+      i18n: this.i18n,
+      lang: this.lang,
+    });
+    return {
+      type: 'result',
+      subtype: 'error_during_execution',
+      is_error: true,
+      error_code: fallback.error_code,
+      result: fallback.result,
       ...(usage !== undefined ? { usage } : {}),
     };
   }

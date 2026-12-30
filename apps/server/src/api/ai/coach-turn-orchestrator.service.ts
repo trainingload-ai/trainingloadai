@@ -1,3 +1,4 @@
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 import { currentDecisionConfirmation } from './core/coach-workout-change';
 import {
   CALENDAR_MOVE_EXPIRED_ERROR_CODE,
@@ -147,11 +148,29 @@ export type CoachTurnSink = {
 
 const COACH_RUN_HEARTBEAT_MS = 5_000;
 const COACH_RUN_CHECKPOINT_MS = 2_000;
+const DEFAULT_AI_COACH_TOTAL_TIMEOUT_MS = 360_000;
+const MAX_SAFE_TIMER_TIMEOUT_MS = 2_147_483_647;
 const COACH_IMMEDIATE_TOOL_CARDS = new Set([
   'AskUserQuestion',
   'MutationApplied',
   'CoachDecisionApplied',
 ]);
+
+export function resolveCoachTotalTimeoutMs(
+  raw = process.env.AI_COACH_TOTAL_TIMEOUT_MS,
+): number {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return DEFAULT_AI_COACH_TOTAL_TIMEOUT_MS;
+  const parsed = Number(trimmed);
+  if (
+    !Number.isFinite(parsed) ||
+    parsed <= 0 ||
+    parsed > MAX_SAFE_TIMER_TIMEOUT_MS
+  ) {
+    return DEFAULT_AI_COACH_TOTAL_TIMEOUT_MS;
+  }
+  return parsed;
+}
 
 function isCoachMutationCheckpoint(activity: CoachActivityEvent) {
   return activity.mutation && !['queued', 'waiting'].includes(activity.status);
@@ -535,10 +554,14 @@ export class CoachTurnOrchestrator {
         message: 'operationId is required',
       });
     }
-    const maxPromptChars = Number(
-      process.env.AI_COACH_MAX_PROMPT_CHARS || 2000,
+    const maxPromptChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_PROMPT_CHARS,
+      2000,
     );
-    const maxSidChars = Number(process.env.AI_COACH_MAX_SID_CHARS || 64);
+    const maxSidChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_SID_CHARS,
+      64,
+    );
     if (!isMetaOnlyToolResult && prompt.length > maxPromptChars) {
       this.logger.warn(
         `[AI][教练][${reqId}] 提问内容过长 用户ID=${userId} 提示字符数=${prompt.length} 最大值=${maxPromptChars}`,
@@ -575,8 +598,8 @@ export class CoachTurnOrchestrator {
     sink.start();
 
     const abort = new AbortController();
-    const totalTimeoutMs = Number(
-      process.env.AI_COACH_TOTAL_TIMEOUT_MS || 360_000,
+    const totalTimeoutMs = resolveCoachTotalTimeoutMs(
+      process.env.AI_COACH_TOTAL_TIMEOUT_MS,
     );
     const totalTimer = setTimeout(
       () => {

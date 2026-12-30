@@ -1,4 +1,8 @@
 import { aiToolError, buildAiTool, type AiToolDef } from '../tool.types';
+import {
+  isDocsServiceUnavailableResult,
+  type DocsServiceUnavailableResult,
+} from '../docs-index';
 
 type Input = {
   query: string;
@@ -7,28 +11,31 @@ type Input = {
   section?: string;
 };
 
-type Output = {
-  query: string;
-  locale: 'zh' | 'en';
-  items: Array<{
-    id: string;
-    title: string;
-    description?: string;
-    url: string;
-    slug: string;
-    score: number;
-    snippet: string;
-    sourcePath: string;
-  }>;
-};
+type Output =
+  | {
+      query: string;
+      locale: 'zh' | 'en';
+      items: Array<{
+        id: string;
+        title: string;
+        description?: string;
+        heading?: string;
+        url: string;
+        slug: string;
+        score: number;
+        snippet: string;
+        sourcePath: string;
+      }>;
+    }
+  | DocsServiceUnavailableResult;
 
 export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'docs.search',
   description:
-    'Search official Trainingload.ai docs and metric guides. Use this for metric definitions, methodology, product rules, and FAQ-style explanations.',
+    'Search official Trainingload.ai docs for product/UI navigation (MCP settings, Apple Health permissions & 30-day resync, Health Records), metric definitions, methodology, and troubleshooting. Call docs.search ONCE with a concise query; if the top snippet already answers the UI path or rule, answer directly without extra searches or redundant docs.get calls (at most 1–2 targeted docs.get calls when detail is missing).',
   cost: 'low',
   searchHint: 'search official documentation',
-  maxResultChars: 3_000,
+  maxResultChars: 4_500,
   parameters: {
     type: 'object',
     additionalProperties: false,
@@ -42,7 +49,7 @@ export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
         type: 'string',
         description: 'zh or en. Defaults from current chat language.',
       },
-      topK: { type: 'number', description: 'Max results, default 5, max 8' },
+      topK: { type: 'number', description: 'Max results, default 5, max 6' },
       section: {
         type: 'string',
         description:
@@ -54,19 +61,31 @@ export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
     String(input?.query ?? '').trim()
       ? { ok: true }
       : aiToolError('Missing docs query', 'INVALID_INPUT'),
-  summarizeForModel: ({ output }) => ({
-    query: output.query,
-    locale: output.locale,
-    itemCount: output.items.length,
-    items: output.items.slice(0, 4).map((item) => ({
+  summarizeForModel: ({ input, output }) => {
+    if (isDocsServiceUnavailableResult(output)) return output;
+    const cap = Math.max(
+      1,
+      Math.min(6, Math.floor(Number(input.topK ?? 5) || 5)),
+    );
+    const items = output.items.slice(0, cap).map((item) => ({
       id: item.id,
       title: item.title,
       description: item.description,
+      ...(item.heading ? { heading: item.heading } : {}),
       url: item.url,
       slug: item.slug,
       score: item.score,
-      snippet: item.snippet.slice(0, 180),
-    })),
-  }),
+      snippet: item.snippet.slice(0, 420),
+    }));
+    return {
+      query: output.query,
+      locale: output.locale,
+      totalMatched: output.items.length,
+      returnedCount: items.length,
+      itemCount: output.items.length,
+      hasMore: output.items.length > items.length,
+      items,
+    };
+  },
   execute: async (ctx, input) => ctx.coachTools.docsSearch(ctx, input),
 });

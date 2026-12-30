@@ -158,6 +158,7 @@ function harness(draftOverrides: Partial<TodaySuggestionDraft> = {}) {
         projection,
       }: {
         projection: TodaySuggestionConstraintProjection;
+          onRunStarted: (runId: string, attemptId: string) => void;
       }) => {
         const scheduled = todaySuggestionScheduledWorkout(projection, {});
         const blockedByMarker = (projection.constraints ?? []).some((code) =>
@@ -855,7 +856,8 @@ describe('activity-first today suggestion regressions', () => {
             .flatMap((message) =>
               message.role === 'tool' ? message.content : [],
             )
-            .find((part) => part.toolName === 'coach_task_submit_result');
+            .filter((part) => part.type === 'tool-result')
+        .find((part) => part.toolName === 'coach_task_submit_result');
           expect(
             toolReply?.output.type === 'text'
               ? JSON.parse(toolReply.output.value)
@@ -1024,11 +1026,12 @@ describe('activity-first today suggestion regressions', () => {
       afterWorkouts: {},
       progress: { completed: 1, total: 1 },
     });
+    // Unconfirmed calendar drafts must NOT trigger PLAN_CHANGED cache invalidation
     const afterDraft = await service.get(args);
-    expect(afterDraft.suggestion?.generationToken).not.toBe(
+    expect(afterDraft.suggestion?.generationToken).toBe(
       afterMarker.suggestion!.generationToken,
     );
-    expect(agent.run).toHaveBeenCalledTimes(3);
+    expect(agent.run).toHaveBeenCalledTimes(2);
   });
 
   it('honors transient failure cooldown without writing fake fallback and recovers after one minute', async () => {

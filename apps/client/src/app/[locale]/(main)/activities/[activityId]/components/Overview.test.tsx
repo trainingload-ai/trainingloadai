@@ -108,6 +108,7 @@ describe("activity detail Overview", () => {
       avgPower: 0,
       calories: 210,
       load: 18,
+      actualLoadSource: "HEART_RATE",
     } as typeof activityState.value;
 
     renderOverview();
@@ -120,7 +121,15 @@ describe("activity detail Overview", () => {
     ).toBeVisible();
     expect(screen.getByText("dashboard.calories")).toBeVisible();
     expect(screen.getByText("V2ActivitiesPage.common.load")).toBeVisible();
-    expect(screen.getByText("TSS")).toBeVisible();
+    expect(screen.getByText("Load")).toBeVisible();
+    expect(screen.queryByText("TSS")).not.toBeInTheDocument();
+    expect(screen.getByTestId("activity-summary-metric-sublabel")).toHaveTextContent(
+      "Overview.loadSource.heartRate.short",
+    );
+    expect(screen.getByTestId("activity-summary-metric-sublabel")).toHaveAttribute(
+      "title",
+      "Overview.loadSource.heartRate.detail",
+    );
     expect(screen.queryByText("activities.distance")).not.toBeInTheDocument();
     expect(
       screen.queryByText("Overview.stats.avgPace"),
@@ -135,4 +144,37 @@ describe("activity detail Overview", () => {
     expect(screen.getByText("负荷")).toBeVisible();
     expect(screen.queryByText("TSS")).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["RUN", "HEART_RATE", "heartRate"],
+    ["CYCLING", "POWER", "power"],
+    ["RUN", "PACE", "paceRun"],
+    ["CYCLING", "PACE", "paceCycling"],
+    ["RUN", "SESSIONRPE", "sessionRpe"],
+    ["RUN", "SESSION_RPE", "sessionRpe"],
+  ] as const)(
+    "renders load with actualLoadSource badge for %s (%s)",
+    (sportType, actualLoadSource, expectedKey) => {
+      activityState.value = {
+        ...activityState.value,
+        sportType,
+        load: 64,
+        actualLoadSource,
+      } as typeof activityState.value;
+
+      renderOverview();
+
+      expect(screen.getAllByTestId("activity-summary-metric")).toHaveLength(7);
+      expect(screen.getByText("V2ActivitiesPage.common.load")).toBeVisible();
+      expect(screen.getByText("Load")).toBeVisible();
+      const subLabel = screen.getByTestId("activity-summary-metric-sublabel");
+      expect(subLabel).toHaveTextContent(
+        `Overview.loadSource.${expectedKey}.short`,
+      );
+      expect(subLabel).toHaveAttribute(
+        "title",
+        `Overview.loadSource.${expectedKey}.detail`,
+      );
+    },
+  );
 });

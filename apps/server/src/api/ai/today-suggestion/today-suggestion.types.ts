@@ -59,6 +59,9 @@ export type TodaySuggestionPendingDraftFact = {
   draftId: string;
   revision: number;
   stage: string;
+  confirmed: false;
+  ageHours: number;
+  note: string;
   totalEditCount: number;
   affectingTodayOrTomorrow: TodaySuggestionPendingDraftItemFact[];
 };

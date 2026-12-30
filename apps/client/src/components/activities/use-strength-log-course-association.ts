@@ -99,7 +99,9 @@ export function useStrengthLogCourseAssociation({
             ? await getPlanWorkoutDetail(source.planId, source.workoutId, {
                 suppressErrorToast: true,
               })
-            : await getIndependentWorkoutDetail(source.workoutId);
+            : await getIndependentWorkoutDetail(source.workoutId, {
+                suppressErrorToast: true,
+              });
           if (!workout || workout.structure?.kind !== "STRENGTH")
             throw new Error("Strength course details are unavailable");
           resolved = strengthLogCourse(workout);

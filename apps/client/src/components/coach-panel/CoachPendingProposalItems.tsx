@@ -24,6 +24,10 @@ import type {
   DayMarkerProposalPayload,
   FitnessMetricProposalPayload,
 } from "@shared/coach-pending-proposal";
+import {
+  formatFitnessMetricDisplay,
+  type FitnessMetricDisplayOptions,
+} from "@shared/fitness-metric-display";
 import { Button } from "@/components/ui/button";
 import {
   CoachActivityPreviewContext,
@@ -60,78 +64,22 @@ function badgeClassName(tone: BadgeTone): string {
   }
 }
 
-function formatPaceSecPerKm(secondsPerKm: number): string {
-  const total = Math.round(secondsPerKm);
-  const mins = Math.floor(total / 60);
-  const secs = total % 60;
-  return `${mins}:${String(secs).padStart(2, "0")}/km`;
-}
-
-function defaultMetricUnits(metricType: string): {
-  unit: string | null;
-  unit2: string | null;
-} {
-  switch (metricType) {
-    case "FTP":
-    case "P_MAX":
-      return { unit: "W", unit2: null };
-    case "CP":
-      return { unit: "W", unit2: "J" };
-    case "W_PRIME":
-      return { unit: "J", unit2: null };
-    case "LTHR":
-    case "MAX_HR":
-    case "RESTING_HR":
-    case "AET_HR":
-      return { unit: "bpm", unit2: null };
-    case "TP":
-      return { unit: "m/s", unit2: null };
-    case "CS":
-      return { unit: "m/s", unit2: "m" };
-    case "AET_PACE":
-      return { unit: "sec/km", unit2: null };
-    case "VO2_MAX":
-      return { unit: "ml/kg/min", unit2: null };
-    default:
-      return { unit: null, unit2: null };
-  }
-}
-
 export function formatMetricNumber(
   value: number | null | undefined,
   value2?: number | null,
   unit?: string | null,
   metricType?: string,
   unit2?: string | null,
+  options?: Pick<
+    FitnessMetricDisplayOptions,
+    "sportType" | "unitSystem" | "swimPoolLengthUnit" | "includeSpeedMps"
+  >,
 ): string {
-  if (value == null) return "—";
-  const defaults = metricType ? defaultMetricUnits(metricType) : { unit: null, unit2: null };
-  const resolvedUnit =
-    metricType === "AET_PACE" ? "sec/km" : (unit ?? defaults.unit);
-  const resolvedUnit2 = unit2 ?? defaults.unit2;
-  const isPaceMetric =
-    (metricType === "AET_PACE" || resolvedUnit === "sec/km") &&
-    Number.isFinite(value) &&
-    value > 0;
-  if (isPaceMetric) {
-    const primary = formatPaceSecPerKm(value);
-    if (value2 != null) {
-      const secondary = resolvedUnit2
-        ? `${value2} ${resolvedUnit2}`
-        : String(value2);
-      return `${primary} / ${secondary}`;
-    }
-    return primary;
-  }
-  if (value2 != null) {
-    if (resolvedUnit2) {
-      const primary = resolvedUnit ? `${value} ${resolvedUnit}` : String(value);
-      return `${primary} / ${value2} ${resolvedUnit2}`;
-    }
-    const base = `${value} / ${value2}`;
-    return resolvedUnit ? `${base} ${resolvedUnit}` : base;
-  }
-  return resolvedUnit ? `${value} ${resolvedUnit}` : String(value);
+  return formatFitnessMetricDisplay(metricType, value, value2, {
+    ...options,
+    unit,
+    unit2,
+  });
 }
 
 function localizeZoneImpact(
@@ -447,6 +395,11 @@ function FitnessMetricProposalDrawer({
               payload.unit,
               payload.metricType,
               payload.unit2,
+              {
+                sportType: payload.sportType,
+                unitSystem: payload.unitSystem,
+                swimPoolLengthUnit: payload.swimPoolLengthUnit,
+              },
             )}
           </dd>
         </div>
@@ -461,6 +414,11 @@ function FitnessMetricProposalDrawer({
                   payload.unit,
                   payload.metricType,
                   payload.unit2,
+                  {
+                    sportType: payload.sportType,
+                    unitSystem: payload.unitSystem,
+                    swimPoolLengthUnit: payload.swimPoolLengthUnit,
+                  },
                 )}
           </dd>
         </div>
@@ -875,12 +833,18 @@ function summarizeProposal(
       };
     }
     case "fitness_metric_mutation": {
+      const metricDisplayOptions = {
+        sportType: payload.sportType,
+        unitSystem: payload.unitSystem,
+        swimPoolLengthUnit: payload.swimPoolLengthUnit,
+      };
       const before = formatMetricNumber(
         payload.previousValue,
         payload.previousValue2,
         payload.unit,
         payload.metricType,
         payload.unit2,
+        metricDisplayOptions,
       );
       const after =
         payload.action === "DELETE"
@@ -891,6 +855,7 @@ function summarizeProposal(
               payload.unit,
               payload.metricType,
               payload.unit2,
+              metricDisplayOptions,
             );
       const title = `${payload.metricType} (${payload.sportType}) · ${before} → ${after}`;
       const localizedImpact = localizeZoneImpact(payload.zoneImpact, t);

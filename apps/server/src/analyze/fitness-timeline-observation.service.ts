@@ -15,11 +15,15 @@ import {
 } from '@/algorithm/cs';
 import { TimeDecayEstimator } from '@/algorithm/time-decay';
 import { selectLthrEstimate } from '@/algorithm/lthr-observation';
-import { validateFitnessMetricCandidate } from '@/api/user/fitness-metric-validator';
+import {
+  AUTO_MAX_HR_CEILING,
+  validateFitnessMetricCandidate,
+} from '@/api/user/fitness-metric-validator';
 import { PrismaService } from '@/prisma/prisma.service';
 import {
   fitnessTimelineFingerprint,
   FITNESS_TIMELINE_WINDOWS_DAYS,
+  resolveActivityEvidenceAt,
   type FitnessTimelineObservation,
 } from '@/algorithm/fitness-timeline';
 import {
@@ -43,6 +47,10 @@ const PREPARED_PEAK_SELECT =
         sportType: true,
         sportDefinitionCode: true,
         startTime: true,
+        endTime: true,
+        timerTime: true,
+        elapsedTime: true,
+        avgHeartRate: true,
         activitySources: {
           where: { isActive: true, isPrimary: true },
           select: { metadata: true },
@@ -54,6 +62,9 @@ const PREPARED_PEAK_SELECT =
 const PREPARED_VO2_SELECT = Prisma.validator<Prisma.ActivitySelect>()({
   id: true,
   startTime: true,
+  endTime: true,
+  timerTime: true,
+  elapsedTime: true,
   sportType: true,
   vo2max: true,
   fitnessMetricsSnapshot: {
@@ -151,12 +162,26 @@ function since(at: Date, days: number) {
   return new Date(at.getTime() - days * DAY_MS);
 }
 
+function maxDate(dates: Iterable<Date | null | undefined>): Date | null {
+  let latest: Date | null = null;
+  for (const candidate of dates) {
+    if (!(candidate instanceof Date) || !Number.isFinite(candidate.getTime())) {
+      continue;
+    }
+    if (!latest || candidate.getTime() > latest.getTime()) {
+      latest = candidate;
+    }
+  }
+  return latest;
+}
+
 function observation(args: {
   metric: FitnessTimelineObservation['metric'];
   sport: FitnessTimelineObservation['sport'];
   value: number;
   value2?: number | null;
   effectiveAt: Date;
+  latestEvidenceAt?: Date | null;
   activityIds: number[];
   evidence: unknown;
 }): FitnessTimelineObservation {
@@ -166,6 +191,9 @@ function observation(args: {
     value: args.value,
     value2: args.value2 ?? null,
     effectiveAt: args.effectiveAt,
+    ...(args.latestEvidenceAt !== undefined
+      ? { latestEvidenceAt: args.latestEvidenceAt }
+      : {}),
     sourceActivityIds: [...new Set(args.activityIds)].sort((a, b) => a - b),
     evidenceFingerprint: fitnessTimelineFingerprint(args.evidence),
   };
@@ -358,7 +386,10 @@ export class FitnessTimelineObservationService {
         });
     const out: FitnessTimelineObservation[] = [];
     for (const sport of [SportType.RUN, SportType.CYCLING]) {
-      const best = new Map<number, { value: number; activityId: number }>();
+      const best = new Map<
+        number,
+        { value: number; activityId: number; evidenceAt: Date | null }
+      >();
       const skippedActivityIds = new Set<number>();
       for (const row of rows) {
         if (row.sport !== sport || row.value == null || row.value <= 0)
@@ -376,6 +407,7 @@ export class FitnessTimelineObservationService {
           best.set(row.scaleValue, {
             value: row.value,
             activityId: row.activityId,
+            evidenceAt: resolveActivityEvidenceAt(row.activity),
           });
         }
       }
@@ -413,6 +445,9 @@ export class FitnessTimelineObservationService {
         continue;
       }
       const activityIds = [...best.values()].map((row) => row.activityId);
+      const latestEvidenceAt = maxDate(
+        [...best.values()].map((row) => row.evidenceAt),
+      );
       const evidence = {
         method: 'CP_MODEL',
         windowDays: FITNESS_TIMELINE_WINDOWS_DAYS.POWER_MODEL,
@@ -427,6 +462,7 @@ export class FitnessTimelineObservationService {
           value: result.cp,
           value2: result.wPrime,
           effectiveAt: args.effectiveAt,
+          latestEvidenceAt,
           activityIds,
           evidence,
         }),
@@ -435,6 +471,7 @@ export class FitnessTimelineObservationService {
           sport,
           value: result.ftp,
           effectiveAt: args.effectiveAt,
+          latestEvidenceAt,
           activityIds,
           evidence,
         }),
@@ -446,6 +483,7 @@ export class FitnessTimelineObservationService {
             sport,
             value: result.wPrime,
             effectiveAt: args.effectiveAt,
+            latestEvidenceAt,
             activityIds,
             evidence,
           }),
@@ -458,6 +496,7 @@ export class FitnessTimelineObservationService {
             sport,
             value: result.pMax,
             effectiveAt: args.effectiveAt,
+            latestEvidenceAt,
             activityIds,
             evidence,
           }),
@@ -547,8 +586,14 @@ export class FitnessTimelineObservationService {
     ] as const) {
       const thresholdBest = new Map<
         number,
-        { value: number; activityId: number; startTime: Date | null }
+        {
+          value: number;
+          activityId: number;
+          startTime: Date | null;
+          evidenceAt: Date | null;
+        }
       >();
+      const evidenceByActivityId = new Map<number, Date | null>();
       const csPeaks: CriticalSpeedPeakRow[] = [];
       const csCutoff = since(
         args.effectiveAt,
@@ -566,11 +611,16 @@ export class FitnessTimelineObservationService {
         ) {
           continue;
         }
+        const activityEvidenceAt = resolveActivityEvidenceAt(row.activity);
+        if (activityEvidenceAt) {
+          evidenceByActivityId.set(row.activityId, activityEvidenceAt);
+        }
         if (row.scaleType === ScaleType.DISTANCE) {
           const candidate = {
             value: row.value,
             activityId: row.activityId,
             startTime: row.activity.startTime,
+            evidenceAt: activityEvidenceAt,
           };
           const current = thresholdBest.get(row.scaleValue);
           if (!current || row.value > current.value) {
@@ -600,6 +650,9 @@ export class FitnessTimelineObservationService {
           source: MetricSource.ESTIMATED,
         });
         if (validation.valid) {
+          const csActivityIds = estimate.points.map((point) =>
+            Number(point.activityId),
+          );
           out.push(
             observation({
               metric: 'CS',
@@ -607,9 +660,10 @@ export class FitnessTimelineObservationService {
               value: estimate.cs,
               value2: estimate.dPrimeM,
               effectiveAt: args.effectiveAt,
-              activityIds: estimate.points.map((point) =>
-                Number(point.activityId),
+              latestEvidenceAt: maxDate(
+                csActivityIds.map((id) => evidenceByActivityId.get(id)),
               ),
+              activityIds: csActivityIds,
               evidence: {
                 method: 'CRITICAL_SPEED',
                 model: 'UPPER_ENVELOPE_V3',
@@ -663,6 +717,7 @@ export class FitnessTimelineObservationService {
               value: 1000 / paceSecPerKm,
               value2: paceSecPerKm,
               effectiveAt: args.effectiveAt,
+              latestEvidenceAt: best5k.evidenceAt,
               activityIds: [best5k.activityId],
               evidence: {
                 method: 'FIVE_K_OFFSET',
@@ -679,8 +734,68 @@ export class FitnessTimelineObservationService {
     return out;
   }
 
+  private isPlausibleMaxHrPeak(
+    peakBpm: number | null | undefined,
+    avgHeartRate: number | null | undefined,
+    corroboratingLongerPeakBpm?: number | null,
+  ): boolean {
+    if (
+      typeof peakBpm !== 'number' ||
+      !Number.isFinite(peakBpm) ||
+      peakBpm < 80 ||
+      peakBpm > AUTO_MAX_HR_CEILING
+    ) {
+      return false;
+    }
+    if (
+      typeof avgHeartRate === 'number' &&
+      Number.isFinite(avgHeartRate) &&
+      avgHeartRate > 0 &&
+      peakBpm - avgHeartRate > 70 &&
+      peakBpm / avgHeartRate > 1.55
+    ) {
+      // Reject obvious optical HR sensor spikes (e.g. avgHr 126 bpm with a
+      // transient 205-240 bpm spike on an easy jog/walk).
+      return false;
+    }
+    if (
+      typeof corroboratingLongerPeakBpm === 'number' &&
+      Number.isFinite(corroboratingLongerPeakBpm) &&
+      corroboratingLongerPeakBpm > 0 &&
+      peakBpm - corroboratingLongerPeakBpm > 15
+    ) {
+      // A genuine 5s max HR peak must be corroborated by the activity's 15s/30s
+      // HR peak within 15 bpm; sharper cliffs indicate optical lock spikes.
+      return false;
+    }
+    return true;
+  }
+
   private async maxHeartRate(args: ObservationCalculationArgs) {
-    const requiredSeconds = args.currentMaxHr ? 1 : 5;
+    // Always require at least a 5-second sustained peak within a 24-month
+    // rolling window so 1-second spikes and decade-old peaks cannot lock MAX_HR.
+    const requiredSeconds = 5;
+    const windowStart = since(
+      args.effectiveAt,
+      FITNESS_TIMELINE_WINDOWS_DAYS.MAX_HR_ROLLING,
+    );
+    const inRollingWindow = (startTime: Date | null | undefined) =>
+      !startTime || (startTime >= windowStart && startTime <= args.effectiveAt);
+    const corroboratingPeakByActivity = (activityId: number) => {
+      if (!args.prepared) return null;
+      const longer = args.prepared.activePeakRows
+        .filter(
+          (row) =>
+            row.activityId === activityId &&
+            row.type === PeakType.hr &&
+            row.scaleType === ScaleType.TIME &&
+            (row.scaleValue === 15 || row.scaleValue === 30) &&
+            typeof row.value === 'number' &&
+            row.value > 0,
+        )
+        .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))[0];
+      return longer?.value ?? null;
+    };
     let peak = args.prepared
       ? args.prepared.activePeakRows
           .filter(
@@ -689,9 +804,12 @@ export class FitnessTimelineObservationService {
               row.scaleType === ScaleType.TIME &&
               row.scaleValue === requiredSeconds &&
               eligible(args, row.activityId) &&
-              row.value != null &&
-              row.value >= 80 &&
-              row.value <= 240 &&
+              inRollingWindow(row.activity.startTime) &&
+              this.isPlausibleMaxHrPeak(
+                row.value,
+                row.activity.avgHeartRate,
+                corroboratingPeakByActivity(row.activityId),
+              ) &&
               row.activity.sportType != null &&
               ENDURANCE_SPORTS.includes(row.activity.sportType),
           )
@@ -700,21 +818,41 @@ export class FitnessTimelineObservationService {
               (right.value ?? 0) - (left.value ?? 0) ||
               left.activityId - right.activityId,
           )[0]
-      : await this.prisma.activityPeakMetric.findFirst({
-          where: {
-            activityId: { in: [...args.eligibleActivityIds] },
-            type: PeakType.hr,
-            scaleType: ScaleType.TIME,
-            scaleValue: requiredSeconds,
-            value: { gte: 80, lte: 240 },
-            activity: {
-              sportType: {
-                in: [SportType.RUN, SportType.CYCLING, SportType.SWIM],
+      : (
+          await this.prisma.activityPeakMetric.findMany({
+            where: {
+              activityId: { in: [...args.eligibleActivityIds] },
+              type: PeakType.hr,
+              scaleType: ScaleType.TIME,
+              scaleValue: requiredSeconds,
+              value: { gte: 80, lte: AUTO_MAX_HR_CEILING },
+              activity: {
+                sportType: {
+                  in: [SportType.RUN, SportType.CYCLING, SportType.SWIM],
+                },
+                startTime: { gte: windowStart, lte: args.effectiveAt },
               },
             },
-          },
-          orderBy: [{ value: 'desc' }, { activityId: 'asc' }],
-        });
+            orderBy: [{ value: 'desc' }, { activityId: 'asc' }],
+            take: 10,
+            select: {
+              activityId: true,
+              scaleValue: true,
+              value: true,
+              activity: {
+                select: {
+                  avgHeartRate: true,
+                  startTime: true,
+                  endTime: true,
+                  timerTime: true,
+                  elapsedTime: true,
+                },
+              },
+            },
+          })
+        ).find((row) =>
+          this.isPlausibleMaxHrPeak(row.value, row.activity?.avgHeartRate),
+        );
     if (!peak && args.currentMaxHr) {
       peak = args.prepared
         ? args.prepared.activePeakRows
@@ -722,10 +860,14 @@ export class FitnessTimelineObservationService {
               (row) =>
                 row.type === PeakType.hr &&
                 row.scaleType === ScaleType.TIME &&
+                row.scaleValue >= requiredSeconds &&
                 eligible(args, row.activityId) &&
-                row.value != null &&
-                row.value >= 80 &&
-                row.value <= 240 &&
+                inRollingWindow(row.activity.startTime) &&
+                this.isPlausibleMaxHrPeak(
+                  row.value,
+                  row.activity.avgHeartRate,
+                  corroboratingPeakByActivity(row.activityId),
+                ) &&
                 row.activity.sportType != null &&
                 ENDURANCE_SPORTS.includes(row.activity.sportType),
             )
@@ -734,20 +876,41 @@ export class FitnessTimelineObservationService {
                 (right.value ?? 0) - (left.value ?? 0) ||
                 right.scaleValue - left.scaleValue,
             )[0]
-        : await this.prisma.activityPeakMetric.findFirst({
-            where: {
-              activityId: { in: [...args.eligibleActivityIds] },
-              type: PeakType.hr,
-              scaleType: ScaleType.TIME,
-              value: { gte: 80, lte: 240 },
-              activity: {
-                sportType: {
-                  in: [SportType.RUN, SportType.CYCLING, SportType.SWIM],
+        : (
+            await this.prisma.activityPeakMetric.findMany({
+              where: {
+                activityId: { in: [...args.eligibleActivityIds] },
+                type: PeakType.hr,
+                scaleType: ScaleType.TIME,
+                scaleValue: { gte: requiredSeconds },
+                value: { gte: 80, lte: AUTO_MAX_HR_CEILING },
+                activity: {
+                  sportType: {
+                    in: [SportType.RUN, SportType.CYCLING, SportType.SWIM],
+                  },
+                  startTime: { gte: windowStart, lte: args.effectiveAt },
                 },
               },
-            },
-            orderBy: [{ value: 'desc' }, { scaleValue: 'desc' }],
-          });
+              orderBy: [{ value: 'desc' }, { scaleValue: 'desc' }],
+              take: 10,
+              select: {
+                activityId: true,
+                scaleValue: true,
+                value: true,
+                activity: {
+                  select: {
+                    avgHeartRate: true,
+                    startTime: true,
+                    endTime: true,
+                    timerTime: true,
+                    elapsedTime: true,
+                  },
+                },
+              },
+            })
+          ).find((row) =>
+            this.isPlausibleMaxHrPeak(row.value, row.activity?.avgHeartRate),
+          );
     }
     if (!peak?.value || peak.value <= (args.currentMaxHr ?? 0)) return [];
     return [
@@ -756,6 +919,7 @@ export class FitnessTimelineObservationService {
         sport: SportType.UNKNOWN,
         value: Math.round(peak.value),
         effectiveAt: args.effectiveAt,
+        latestEvidenceAt: resolveActivityEvidenceAt(peak.activity),
         activityIds: [peak.activityId],
         evidence: {
           method: 'OBSERVED_ACTIVITY_PEAK',
@@ -830,15 +994,19 @@ export class FitnessTimelineObservationService {
         }));
       const estimate = selectLthrEstimate(valid, args.effectiveAt);
       if (!estimate?.autoEligible) continue;
+      const supportingRows = valid.filter((row) =>
+        estimate.observationIds.includes(row.id),
+      );
       out.push(
         observation({
           metric: 'LTHR',
           sport,
           value: estimate.value,
           effectiveAt: args.effectiveAt,
-          activityIds: valid
-            .filter((row) => estimate.observationIds.includes(row.id))
-            .map((row) => row.activityId),
+          latestEvidenceAt: maxDate(
+            supportingRows.map((row) => row.observedAt),
+          ),
+          activityIds: supportingRows.map((row) => row.activityId),
           evidence: {
             method: 'PASSIVE_30M_TAIL20',
             estimate,
@@ -876,7 +1044,14 @@ export class FitnessTimelineObservationService {
     const points = rows.flatMap((row) => {
       const value = row.resolvedTimelineValue;
       return value && row.startTime
-        ? [{ date: row.startTime, value, activityId: row.id }]
+        ? [
+            {
+              date: row.startTime,
+              value,
+              activityId: row.id,
+              evidenceAt: resolveActivityEvidenceAt(row),
+            },
+          ]
         : [];
     });
     const value = TimeDecayEstimator.calculate(points, {
@@ -893,12 +1068,17 @@ export class FitnessTimelineObservationService {
         sport: SportType.UNKNOWN,
         value,
         effectiveAt: args.effectiveAt,
+        latestEvidenceAt: maxDate(points.map((point) => point.evidenceAt)),
         activityIds: points.map((point) => point.activityId),
         evidence: {
           method: 'TIME_DECAY',
           decayDays: FITNESS_TIMELINE_WINDOWS_DAYS.VO2_MAX_DECAY,
           truncationDays: FITNESS_TIMELINE_WINDOWS_DAYS.VO2_MAX_TRUNCATION,
-          points,
+          points: points.map(({ date, value: v, activityId }) => ({
+            date,
+            value: v,
+            activityId,
+          })),
         },
       }),
     ];

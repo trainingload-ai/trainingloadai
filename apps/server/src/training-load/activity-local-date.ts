@@ -4,6 +4,10 @@ import {
   calendarDateInTimezone,
   normalizeIanaTimezone,
 } from '@/timezone/athlete-timezone';
+import {
+  resolveActivityEffectiveTimezoneFromRow,
+  type ActivityTemporalRow,
+} from '@/timezone/activity-temporal.util';
 import { BodyMetricType } from '@prisma/client';
 import type { ResolvedBodyMetricValue } from '@/analyze/resolved-fitness-context';
 
@@ -16,15 +20,22 @@ function validTimezone(value: unknown) {
 export function resolveActivityAnalysisTimezone(args: {
   activityTimezone?: string | null;
   bodyMetrics?: readonly Pick<ResolvedBodyMetricValue, 'type' | 'value'>[];
+  activity?: ActivityTemporalRow | null;
 }) {
-  return (
-    validTimezone(args.activityTimezone) ??
-    validTimezone(
-      args.bodyMetrics?.find((row) => row.type === BodyMetricType.TIMEZONE)
-        ?.value,
-    ) ??
-    'UTC'
+  const athleteTimezone = validTimezone(
+    args.bodyMetrics?.find((row) => row.type === BodyMetricType.TIMEZONE)
+      ?.value,
   );
+  if (args.activity) {
+    return resolveActivityEffectiveTimezoneFromRow(
+      {
+        ...args.activity,
+        timezone: args.activityTimezone ?? args.activity.timezone ?? null,
+      },
+      athleteTimezone,
+    );
+  }
+  return validTimezone(args.activityTimezone) ?? athleteTimezone ?? 'UTC';
 }
 
 export function activityLocalDate(startTime: Date, timezoneName: string) {

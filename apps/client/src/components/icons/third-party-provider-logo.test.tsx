@@ -58,12 +58,16 @@ describe("ThirdPartyProviderLogo", () => {
       "apple_health",
     );
     expect(normalizeThirdPartyProviderLogoKey("Liftosaur")).toBe("liftosaur");
+    expect(normalizeThirdPartyProviderLogoKey("Hevy")).toBe("hevy");
+    expect(normalizeThirdPartyProviderLogoKey("LYFTA")).toBe("lyfta");
     expect(normalizeThirdPartyProviderLogoKey("manual")).toBeNull();
 
     expect(getThirdPartyProviderDisplayName("apple_health")).toBe(
       "Apple Health",
     );
     expect(getThirdPartyProviderDisplayName("liftosaur")).toBe("Liftosaur");
+    expect(getThirdPartyProviderDisplayName("hevy")).toBe("Hevy");
+    expect(getThirdPartyProviderDisplayName("lyfta")).toBe("Lyfta");
   });
 
   it("applies muted grayscale styling when requested and returns null for unknown providers", () => {

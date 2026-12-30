@@ -5,6 +5,7 @@ export function RunningPaceAppPromo({ lang }: { lang: string }) {
     <CalculatorPromo
       lang={lang}
       toolId="running_pace_calculator"
+      suppressToolViewed
       namespace="runningPaceCalculator.page.promo"
       variant="recording"
     />

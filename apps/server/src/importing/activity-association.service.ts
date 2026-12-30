@@ -8,9 +8,13 @@ import { SensorDataService } from '@/sensor/sensor-data.service';
 import type { CanonicalActivityPayload } from './canonical-activity.types';
 import {
   CROSS_SOURCE_ACTIVITY_MATCH_POLICY,
+  SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY,
+  SAME_SOURCE_DUAL_DEVICE_SOURCE_KINDS,
   TRUNCATED_GPS_PREFIX_MATCH_POLICY,
   evaluateCrossSourceActivityMatch,
+  evaluateSameSourceDualDeviceMatch,
   evaluateTruncatedGpsPrefixActivityMatch,
+  extractDeviceFingerprint,
   extractValidGpsTrackPoints,
   isHealthKitWorkoutExternalId,
   isTruncatedGpsPrefixMetadataEligible,
@@ -19,6 +23,7 @@ import {
   rankUniqueCrossSourceMatch,
   type GpsTrackPoint,
 } from './cross-source-activity-match.policy';
+import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 import { providerFromSourceKind } from './external-provider-identity';
 
 export type ActivityAssociationDecision = {
@@ -200,9 +205,29 @@ export class ActivityAssociationService {
           },
         },
       },
+      include: {
+        activitySources: {
+          where: { isActive: true },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+          take: 2,
+          select: { metadata: true },
+        },
+      },
       orderBy: { createdAt: 'asc' },
     });
 
+    const incomingEnv = classifyActivityEnvironment({
+      sportType: args.payload.summary.sportType
+        ? String(args.payload.summary.sportType)
+        : null,
+      sportDefinitionCode: args.payload.summary.subSportType ?? null,
+      subSport: args.payload.summary.subSport ?? null,
+      activityName: args.payload.summary.name ?? null,
+      startLat: args.payload.summary.startLat ?? null,
+      startLng: args.payload.summary.startLng ?? null,
+      fileName: args.payload.source.fileName ?? null,
+      metadata: args.payload.metadata,
+    });
     let incomingGpsTrack: GpsTrackPoint[] | null = null;
     const leftElapsed =
       args.payload.summary.elapsedTime ?? args.payload.summary.timerTime;
@@ -212,6 +237,15 @@ export class ActivityAssociationService {
         Math.abs(startMs - (activity.startTime?.getTime() ?? Number.NaN)) /
         1000;
       const rightElapsed = activity.elapsedTime ?? activity.timerTime;
+      const rightEnv = classifyActivityEnvironment({
+        sportType: activity.sportType ? String(activity.sportType) : null,
+        sportDefinitionCode: activity.sportDefinitionCode ?? null,
+        subSport: activity.subSport ?? null,
+        activityName: activity.activityName ?? null,
+        startLat: activity.startLat != null ? Number(activity.startLat) : null,
+        startLng: activity.startLng != null ? Number(activity.startLng) : null,
+        activitySources: activity.activitySources,
+      });
       const endpointsNear =
         coordinateNear(
           args.payload.summary.startLat,
@@ -240,6 +274,12 @@ export class ActivityAssociationService {
           incomingSubSport != null &&
           incomingSubSport ===
             normalizeSpecificSportDefinitionCode(activity.sportDefinitionCode),
+        leftAvgHeartRate: args.payload.summary.avgHeartRate,
+        rightAvgHeartRate: activity.avgHeartRate,
+        leftAvgPower: args.payload.summary.avgPower,
+        rightAvgPower: activity.avgPower,
+        leftIsIndoorOrVirtual: incomingEnv.isIndoorOrVirtual,
+        rightIsIndoorOrVirtual: rightEnv.isIndoorOrVirtual,
       });
 
       if (
@@ -301,6 +341,180 @@ export class ActivityAssociationService {
     // 两个同样可信的候选通常是相邻的真实训练，宁可保留为新活动等待人工
     // 关联，也不能静默误合并。5 分置信度差是当前 matcher 的最小安全边际。
     if (ranking.ambiguous) return null;
+    best.matchingFields = {
+      ...(best.matchingFields ?? {}),
+      runnerUpConfidence: ranking.runnerUp?.confidence ?? null,
+      confidenceMargin: ranking.confidenceMargin,
+    };
+    return best;
+  }
+
+  private async sameSourceDualDeviceMatch(args: {
+    userId: string;
+    payload: CanonicalActivityPayload;
+    client?: PrismaTx;
+  }): Promise<ActivityAssociationDecision | null> {
+    if (!SAME_SOURCE_DUAL_DEVICE_SOURCE_KINDS.has(args.payload.source.kind)) {
+      return null;
+    }
+    const start = args.payload.summary.startTime;
+    const incomingSubSport = normalizeSpecificSportDefinitionCode(
+      args.payload.summary.subSportType,
+    );
+    if (
+      !start ||
+      (args.payload.summary.sportType === 'UNKNOWN' && !incomingSubSport)
+    ) {
+      return null;
+    }
+    const startMs = new Date(start).getTime();
+    if (!Number.isFinite(startMs)) return null;
+
+    const db = args.client ?? this.prisma;
+    const sportFilter =
+      args.payload.summary.sportType === 'UNKNOWN'
+        ? { sportDefinitionCode: incomingSubSport! }
+        : incomingSubSport
+          ? {
+              OR: [
+                { sportType: args.payload.summary.sportType },
+                {
+                  sportType: 'UNKNOWN' as const,
+                  sportDefinitionCode: incomingSubSport,
+                },
+              ],
+            }
+          : { sportType: args.payload.summary.sportType };
+
+    const windowMs =
+      SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.maxStartDiffSeconds * 1000;
+    const candidates = await db.activity.findMany({
+      where: {
+        userId: args.userId,
+        state: 1,
+        mergedIntoActivityId: null,
+        ...sportFilter,
+        startTime: {
+          gte: new Date(startMs - windowMs),
+          lte: new Date(startMs + windowMs),
+        },
+        activitySources: {
+          some: {
+            isActive: true,
+            sourceKind: args.payload.source.kind,
+            sourceUid: { not: args.payload.source.sourceUid },
+          },
+        },
+      },
+      include: {
+        activitySources: {
+          where: { isActive: true },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+          select: {
+            sourceKind: true,
+            sourceUid: true,
+            isPrimary: true,
+            metadata: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    if (!candidates.length) return null;
+
+    const leftDevice = extractDeviceFingerprint({
+      metadata: args.payload.metadata,
+    });
+    const leftEnv = classifyActivityEnvironment({
+      sportType: args.payload.summary.sportType
+        ? String(args.payload.summary.sportType)
+        : null,
+      sportDefinitionCode: args.payload.summary.subSportType ?? null,
+      subSport: args.payload.summary.subSport ?? null,
+      activityName: args.payload.summary.name ?? null,
+      startLat: args.payload.summary.startLat ?? null,
+      startLng: args.payload.summary.startLng ?? null,
+      fileName: args.payload.source.fileName ?? null,
+      metadata: args.payload.metadata,
+    });
+
+    const matches: ActivityAssociationDecision[] = [];
+    for (const activity of candidates) {
+      const candidateSources = activity.activitySources ?? [];
+      if (
+        candidateSources.some(
+          (src) =>
+            src.sourceKind === args.payload.source.kind &&
+            src.sourceUid === args.payload.source.sourceUid,
+        )
+      ) {
+        continue;
+      }
+      const rightStartMs = activity.startTime?.getTime() ?? Number.NaN;
+      if (!Number.isFinite(rightStartMs)) continue;
+
+      const rightDevice = extractDeviceFingerprint({
+        activitySources: candidateSources,
+      });
+      const rightEnv = classifyActivityEnvironment({
+        sportType: activity.sportType ? String(activity.sportType) : null,
+        sportDefinitionCode: activity.sportDefinitionCode ?? null,
+        subSport: activity.subSport ?? null,
+        activityName: activity.activityName ?? null,
+        startLat: activity.startLat != null ? Number(activity.startLat) : null,
+        startLng: activity.startLng != null ? Number(activity.startLng) : null,
+        activitySources: candidateSources,
+      });
+
+      const match = evaluateSameSourceDualDeviceMatch({
+        leftStartMs: startMs,
+        rightStartMs,
+        leftElapsedTime: args.payload.summary.elapsedTime,
+        rightElapsedTime: activity.elapsedTime,
+        leftTimerTime: args.payload.summary.timerTime,
+        rightTimerTime: activity.timerTime,
+        leftDistance: args.payload.summary.distance,
+        rightDistance: activity.distance,
+        leftStartLat: args.payload.summary.startLat,
+        leftStartLng: args.payload.summary.startLng,
+        leftEndLat: args.payload.summary.endLat,
+        leftEndLng: args.payload.summary.endLng,
+        rightStartLat:
+          activity.startLat != null ? Number(activity.startLat) : null,
+        rightStartLng:
+          activity.startLng != null ? Number(activity.startLng) : null,
+        rightEndLat: activity.endLat != null ? Number(activity.endLat) : null,
+        rightEndLng: activity.endLng != null ? Number(activity.endLng) : null,
+        leftAvgHeartRate: args.payload.summary.avgHeartRate,
+        rightAvgHeartRate: activity.avgHeartRate,
+        leftAvgPower: args.payload.summary.avgPower,
+        rightAvgPower: activity.avgPower,
+        leftDevice,
+        rightDevice,
+        leftIsIndoorOrVirtual: leftEnv.isIndoorOrVirtual,
+        rightIsIndoorOrVirtual: rightEnv.isIndoorOrVirtual,
+      });
+      if (!match) continue;
+      matches.push({
+        activity,
+        reason: 'fuzzy',
+        mappingType: 'FUZZY',
+        confidence: match.confidence,
+        matchingFields: {
+          ...match.evidence,
+          sameSourceKind: args.payload.source.kind,
+        },
+      });
+    }
+
+    const ranking = rankUniqueCrossSourceMatch(
+      matches.map((match) => ({
+        ...match,
+        confidence: match.confidence ?? 0,
+      })),
+    );
+    const best = ranking.best;
+    if (!best || ranking.ambiguous) return null;
     best.matchingFields = {
       ...(best.matchingFields ?? {}),
       runnerUpConfidence: ranking.runnerUp?.confidence ?? null,
@@ -470,6 +684,8 @@ export class ActivityAssociationService {
 
     const fuzzy = await this.fuzzyMatch(args);
     if (fuzzy) return fuzzy;
+    const sameSourceDual = await this.sameSourceDualDeviceMatch(args);
+    if (sameSourceDual) return sameSourceDual;
     return { activity: null, reason: 'new' };
   }
 }

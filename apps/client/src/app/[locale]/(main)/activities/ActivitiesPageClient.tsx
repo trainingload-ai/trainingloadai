@@ -4,10 +4,10 @@ import { SectionHeader, sectionActionClassName, sectionStackClassName } from "@/
 
 import {
   ArrowRight02Icon,
-  Dumbbell01Icon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { STRENGTH_SPORT_ICON } from "@/components/icons/sport-icon";
 import dynamic from "next/dynamic";
 import * as React from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -699,7 +699,12 @@ export function ActivitiesPageClient({
 
           <Panel>
             <div className="rounded-card bg-card p-4 text-center shadow-card">
-              <HugeIcon icon={Dumbbell01Icon} className="mx-auto h-6 w-6 text-muted-foreground" />
+              <HugeIcon
+                icon={STRENGTH_SPORT_ICON}
+                aria-hidden="true"
+                data-sport-visual="strength"
+                className="mx-auto h-6 w-6 text-warning/80"
+              />
               <div className="mt-2 text-body font-semibold">
                 {t("logStrength.cardTitle")}
               </div>

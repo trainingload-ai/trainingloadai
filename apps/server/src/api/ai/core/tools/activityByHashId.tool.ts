@@ -7,6 +7,10 @@ import {
 } from '../tool.types';
 import type { UnifiedActivityAnalysisInput } from '../../dto/ai.type';
 import { COACH_ACTIVITY_SECTIONS, readCoachActivityFocus, type CoachActivityFocus, type CoachActivitySection } from '@shared/ai-coach-schema';
+import {
+  classifyActivityTimeOfDay,
+  weekdayFromYmd,
+} from '@/timezone/activity-temporal.util';
 
 type Input = { hashId: string; section?: CoachActivitySection; focus?: CoachActivityFocus };
 
@@ -16,7 +20,7 @@ export const activityByHashIdTool: AiToolDef<
 > = buildAiTool({
   name: 'activity.byHashId',
   description:
-    'Fetch an already-processed activity summary (metrics, zones, load) by activityHashId for the signed-in user.',
+    'Fetch an already-processed single activity summary by hashId (includes metrics, power.pw_hr / paHr aerobic decoupling %, zones, load, activity-time user_baseline, and current_account_baseline with recalculated IF when FTP/TP/LTHR drifted >=5%). No extra metric.current or profile.zone_ranges call is needed to judge intensity against the athlete’s current baseline.',
   cost: 'low',
   searchHint: 'specific workout details',
   isEnabled: async (ctx) => hasSignedInUser(ctx),
@@ -47,52 +51,90 @@ export const activityByHashIdTool: AiToolDef<
     return { ok: true };
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => ({
-    evidenceScope: {
-      kind: 'single_activity_summary',
-      segmentSpecific: false,
-      matchedComparisonEstablished: false,
-      limits: [
-        'Whole-activity aggregates do not establish segment technique or a causal explanation.',
-        'Use pace.average_sec_per_km for average pace; zone boundaries are not average pace. Missing heart rate means unmeasured, never low heart rate or Z1. Explain load using activity_fatigue.source; PACE is pace-based (GOVSS for running), not TRIMP. Never attribute load differences to heart rate without measured heart rate.',
-        'Fitness change requires comparable repeated evidence, not just a faster outdoor session.',
-      ],
-    },
-    sportType: output.sportType,
-    start_time: output.start_time,
-    duration_min: output.duration_min,
-    ...(output.session_rpe !== undefined
-      ? { session_rpe: output.session_rpe }
-      : {}),
-    ...(output.fit_context ? { fit_context: output.fit_context } : {}),
-    distance_km: output.distance_km,
-    ascent_m: output.ascent_m,
-    descent_m: output.descent_m,
-    calories: output.calories,
-    hr: {
-      available: output.hr?.available,
-      avg: output.hr?.avg,
-      max: output.hr?.max,
-      zone_type: output.hr?.zone_type,
-      primary_zone: output.hr?.primary_zone,
-      pwHr: output.hr?.pwHr,
-      paHr: output.hr?.paHr,
-    },
-    power: {
-      avg: output.power?.avg,
-      max: output.power?.max,
-      zone_type: output.power?.zone_type,
-      primary_zone: output.power?.primary_zone,
-      coggan: output.power?.coggan,
-      skiba: output.power?.skiba,
-    },
-    pace: output.pace,
-    cadence: output.cadence,
-    estimate: output.estimate,
-    activity_fatigue: output.activity_fatigue,
-    historical_load: output.historical_load,
-    user_baseline: output.user_baseline,
-  }),
+  summarizeForModel: ({ output }) => {
+    const localDate =
+      output.temporal_context?.activity_local_date ??
+      (typeof output.start_time === 'string' &&
+      /^\d{4}-\d{2}-\d{2}/.test(output.start_time)
+        ? output.start_time.slice(0, 10)
+        : undefined);
+    const localTime =
+      output.temporal_context?.activity_local_time ??
+      (typeof output.start_time === 'string' &&
+      /^\d{4}-\d{2}-\d{2}\s+(\d{2}:\d{2})/.test(output.start_time)
+        ? output.start_time.slice(11, 16)
+        : undefined);
+    const localHour =
+      localTime && /^\d{2}:\d{2}$/.test(localTime)
+        ? Number(localTime.slice(0, 2))
+        : null;
+    const localTimeOfDay =
+      output.temporal_context?.activity_time_of_day ??
+      (localHour != null && Number.isFinite(localHour)
+        ? classifyActivityTimeOfDay(localHour)
+        : undefined);
+    const dayOfWeek =
+      output.temporal_context?.activity_day_of_week ??
+      (localDate ? weekdayFromYmd(localDate) : undefined);
+    const timezone = output.temporal_context?.activity_timezone;
+    return {
+      evidenceScope: {
+        kind: 'single_activity_summary',
+        segmentSpecific: false,
+        matchedComparisonEstablished: false,
+        limits: [
+          'Whole-activity aggregates do not establish segment technique or a causal explanation.',
+          'Use pace.average_sec_per_km for average pace; zone boundaries are not average pace. Missing heart rate means unmeasured, never low heart rate or Z1. Explain load using activity_fatigue.source; PACE is pace-based (GOVSS for running), not TRIMP. Never attribute load differences to heart rate without measured heart rate.',
+          'power.pw_hr (and hr.pwHr) is power-to-HR aerobic decoupling in percent (%), while power.coggan.ef is efficiency factor (W/bpm). When user_baseline.current_account_baseline is present, use it directly without redundant metric.current or profile.zone_ranges calls.',
+          'Fitness change requires comparable repeated evidence, not just a faster outdoor session.',
+        ],
+      },
+      sportType: output.sportType,
+      ...(localDate ? { localDate } : {}),
+      ...(dayOfWeek ? { dayOfWeek } : {}),
+      ...(localTime ? { localTime } : {}),
+      ...(localDate && localTime
+        ? { localDateTime: `${localDate} ${localTime}` }
+        : output.start_time
+          ? { localDateTime: output.start_time }
+          : {}),
+      ...(localTimeOfDay ? { localTimeOfDay } : {}),
+      ...(timezone ? { timezone } : {}),
+      duration_min: output.duration_min,
+      ...(output.session_rpe !== undefined
+        ? { session_rpe: output.session_rpe }
+        : {}),
+      ...(output.fit_context ? { fit_context: output.fit_context } : {}),
+      distance_km: output.distance_km,
+      ascent_m: output.ascent_m,
+      descent_m: output.descent_m,
+      calories: output.calories,
+      hr: {
+        available: output.hr?.available,
+        avg: output.hr?.avg,
+        max: output.hr?.max,
+        zone_type: output.hr?.zone_type,
+        primary_zone: output.hr?.primary_zone,
+        pwHr: output.power?.pw_hr ?? output.hr?.pwHr,
+        paHr: output.hr?.paHr,
+      },
+      power: {
+        avg: output.power?.avg,
+        max: output.power?.max,
+        pw_hr: output.power?.pw_hr ?? output.hr?.pwHr,
+        zone_type: output.power?.zone_type,
+        primary_zone: output.power?.primary_zone,
+        coggan: output.power?.coggan,
+        skiba: output.power?.skiba,
+      },
+      pace: output.pace,
+      cadence: output.cadence,
+      estimate: output.estimate,
+      activity_fatigue: output.activity_fatigue,
+      historical_load: output.historical_load,
+      user_baseline: output.user_baseline,
+    };
+  },
   execute: async (ctx, input) =>
     await ctx.coachTools.activityByHashId(ctx, input),
 });

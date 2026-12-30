@@ -1054,6 +1054,72 @@ describe('CoachToolsService zone range priorities', () => {
     expect(yardResult.swimPoolConfigured).toBe(true);
     expect(yardResult.preferredPaceUnit).toBe('sec/100yd');
   });
+
+  it('I-16: flags BENCHMARK_MISMATCH and STALE_VO2MAX and downgrades away from conflicting VO2MAX pace zones', async () => {
+    const ctx = createCtx({
+      profile: {
+        vo2max: 65.63,
+        tp: 1000 / 375.308,
+        paceZoneModel: 'DANIELS',
+      },
+      paceZones: [
+        { order: 1, name: 'Z1 Easy (E)', min: 0.2493, max: 0.3127 },
+        { order: 2, name: 'Z2 Marathon (M)', min: 0.2196, max: 0.246 },
+        { order: 3, name: 'Z3 Threshold (T)', min: 0.2005, max: 0.2096 },
+      ],
+      activities: [
+        {
+          startTime: new Date('2026-12-20'),
+          distance: 4650,
+          timerTime: 2280,
+          avgSpeed: 4650 / 2280,
+        },
+        {
+          startTime: new Date('2026-12-23'),
+          distance: 4600,
+          timerTime: 2250,
+          avgSpeed: 4600 / 2250,
+        },
+      ],
+    }) as any;
+    ctx.userService.getPaceZoneSettingResolved = jest.fn(async () => ({
+      benchmark: 'VO2MAX',
+      model: 'DANIELS',
+      configurationSource: 'generated',
+      zones: [
+        { order: 1, name: 'Z1 Easy (E)', min: 0.2493, max: 0.3127 },
+        { order: 2, name: 'Z2 Marathon (M)', min: 0.2196, max: 0.246 },
+        { order: 3, name: 'Z3 Threshold (T)', min: 0.2005, max: 0.2096 },
+      ],
+    }));
+    ctx.userService.getEffectiveUserFitnessMetric = jest.fn(
+      async (_uid: string, metricType: string) =>
+        metricType === 'VO2_MAX'
+          ? { value: 65.63, recordedAt: new Date('2023-09-10T00:00:00.000Z') }
+          : metricType === 'TP'
+            ? {
+                value: 1000 / 375.308,
+                recordedAt: new Date('2025-01-03T00:00:00.000Z'),
+              }
+            : null,
+    );
+
+    const result = await createService().workoutIntensityStrategy(ctx, {
+      sportType: 'RUN',
+      workoutGoal: 'endurance',
+      asOf: '2026-12-26',
+    });
+
+    const paceCandidate = result.candidates.find((c) => c.metric === 'pace');
+    expect(paceCandidate?.hasZones).toBe(false);
+    expect(paceCandidate?.cautions.join('\n')).toContain('BENCHMARK_MISMATCH');
+    expect(paceCandidate?.cautions.join('\n')).toContain('STALE_VO2MAX');
+    expect(paceCandidate?.fixedAnchorSource).toBe('profile.tp');
+    expect(result.recommendation.expression).toBe('fixed');
+    expect(result.recommendation.notesGuidance.join('\n')).toContain(
+      'BENCHMARK_MISMATCH',
+    );
+  });
 });
 
 describe('CoachToolsService competition event mutations', () => {
@@ -1200,5 +1266,83 @@ describe('CoachToolsService currentTime', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('emits benchmarkConflict on metricCurrent and zoneRangesProfile when RUN TP (8:01/km) diverges >20% from VO2max 32.0 Daniels T-pace (6:05/km) (I-26 B)', async () => {
+    const service = new CoachToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const tpSpeedMps = 1000 / 481; // 8:01/km
+    const userService = {
+      getComposedUserProfile: jest.fn(async () => ({
+        timezone: 'Europe/Paris',
+        vo2max: 32,
+        tp: tpSpeedMps,
+        paceZoneModel: 'DANIELS',
+      })),
+      getFitnessMetricPairs: jest.fn(async () => ({
+        manual: { VO2_MAX: 32 },
+        automatic: { TP: tpSpeedMps },
+        estimated: {},
+        effective: { VO2_MAX: 32, TP: tpSpeedMps },
+        effectiveDetails: {
+          VO2_MAX: {
+            source: 'MANUAL',
+            recordedAt: new Date('2026-12-28T00:00:00Z'),
+          },
+          TP: {
+            source: 'AUTO',
+            recordedAt: new Date('2026-12-27T00:00:00Z'),
+          },
+        },
+      })),
+      listAutoUpdateConfigs: jest.fn(async () => []),
+      isAutoUpdateMetricSupported: jest.fn(() => true),
+      getUnitSystem: jest.fn(async () => 'METRIC'),
+      getPaceZoneSettingResolved: jest.fn(async () => ({
+        benchmark: 'VO2MAX',
+        model: 'DANIELS',
+        zones: [{ order: 1, name: 'Z1 Easy', min: 0.44, max: 0.56 }],
+      })),
+      getHeartRateZoneSetting: jest.fn(async () => ({ zones: [] })),
+      getPowerZoneSettingResolved: jest.fn(async () => ({ zones: [] })),
+    };
+
+    const ctx = {
+      session: { user: { id: 'u_633debbed630' } },
+      i18n: { t: (k: string) => k },
+      userService,
+    } as never;
+
+    const metrics = await service.metricCurrent(ctx, { sportType: 'RUN' });
+    expect(metrics.benchmarkConflict).toMatchObject({
+      code: 'RUN_PACE_BENCHMARK_CONFLICT',
+      tp: {
+        displayPace: '8:01/km',
+        source: 'AUTO',
+      },
+      vo2maxDanielsTPace: {
+        vo2max: 32,
+        source: 'MANUAL',
+      },
+      downstreamImpact: {
+        paceZonesAndDynamicWorkouts: 'VO2_MAX_DANIELS',
+        runningPaceLoadAndFixedPaceEstimate: 'TP_OR_CS',
+      },
+    });
+    expect(metrics.benchmarkConflict!.driftPct).toBeGreaterThan(20);
+
+    const zones = await service.zoneRangesProfile(ctx, { sportType: 'RUN' });
+    expect(zones.pace.benchmarkConflict).toMatchObject({
+      code: 'RUN_PACE_BENCHMARK_CONFLICT',
+      tp: { displayPace: '8:01/km', source: 'AUTO' },
+      vo2maxDanielsTPace: { vo2max: 32, source: 'MANUAL' },
+    });
   });
 });

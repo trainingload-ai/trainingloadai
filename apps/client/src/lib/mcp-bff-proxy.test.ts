@@ -12,16 +12,14 @@ vi.mock("./server-api-base-url", () => ({
   getServerApiBaseUrl: () => "http://127.0.0.1:3001",
 }));
 
-const testEnv: NodeJS.ProcessEnv = { NODE_ENV: "test" };
-
 describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
   it("strictly validates Host and Origin headers against DNS rebinding and malformed values", () => {
-    const env = {
-      ...testEnv,
+    const env: NodeJS.ProcessEnv = {
+      NODE_ENV: "test",
       SELF_HOST_SITE_ADDRESS: "https://coach.home.example",
     };
     expect(isMcpBffHostAllowed("127.0.0.1:43211", env)).toBe(true);
@@ -76,9 +74,9 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
       },
       body: stream,
       duplex: "half",
-    });
+    } satisfies NonNullable<ConstructorParameters<typeof NextRequest>[1]> & { duplex: "half" });
 
-    const res = await proxyMcpRequest(req, "/mcp", testEnv);
+    const res = await proxyMcpRequest(req, "/mcp", { NODE_ENV: "test" });
     expect(res.status).toBe(413);
     expect(cancelled).toBe(true);
     expect(chunksPulled).toBeLessThanOrEqual(
@@ -98,7 +96,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
       body: "not-json",
     });
 
-    const res = await proxyMcpRequest(req, "/mcp", testEnv);
+    const res = await proxyMcpRequest(req, "/mcp", { NODE_ENV: "test" });
     expect(res.status).toBe(415);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -127,7 +125,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
     });
 
-    const res = await proxyMcpRequest(req, "/mcp", testEnv);
+    const res = await proxyMcpRequest(req, "/mcp", { NODE_ENV: "test" });
     expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe(
       "http://127.0.0.1:43212",
@@ -158,7 +156,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
     });
 
-    const res = await proxyMcpRequest(req, "/mcp", testEnv);
+    const res = await proxyMcpRequest(req, "/mcp", { NODE_ENV: "test" });
     const forwardedHeaders = fetchSpy.mock.calls[0]?.[1]?.headers as Headers;
     expect(forwardedHeaders.get("x-request-id")).toBe("client-mcp-req-01");
     expect(res.headers.get("x-request-id")).toBe("upstream-mcp-req-99");
@@ -180,7 +178,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
         body: "plain",
       }),
       "/mcp",
-      testEnv,
+      { NODE_ENV: "test" },
     );
     expect(res415.status).toBe(415);
     expect(res415.headers.get("x-request-id")).toBe("mcp-415-trace-01");
@@ -201,7 +199,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
         body: "{}",
       }),
       "/mcp",
-      testEnv,
+      { NODE_ENV: "test" },
     );
     expect(res413.status).toBe(413);
     expect(res413.headers.get("x-request-id")).toBe("mcp-413-trace-02");
@@ -222,7 +220,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
         body: "{}",
       }),
       "/mcp",
-      testEnv,
+      { NODE_ENV: "test" },
     );
     expect(res502.status).toBe(502);
     expect(res502.headers.get("x-request-id")).toBe("mcp-502-trace-03");
@@ -251,7 +249,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
     const res499 = await proxyMcpRequest(
       req499,
       "/mcp",
-      testEnv,
+      { NODE_ENV: "test" },
     );
     expect(res499.status).toBe(499);
     expect(res499.headers.get("x-request-id")).toBe("mcp-499-trace-04");

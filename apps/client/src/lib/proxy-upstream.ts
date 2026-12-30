@@ -5,6 +5,11 @@ import {
   gzip,
 } from "node:zlib";
 import { NextRequest, NextResponse } from "next/server";
+import {
+  Agent,
+  fetch as undiciFetch,
+  type RequestInit as UndiciRequestInit,
+} from "undici";
 import { isPublicDemoRequestHeaders } from "@/public-demo/public-demo-runtime";
 import {
   buildPublicDemoSetCookieHeader,
@@ -13,6 +18,7 @@ import {
   replacePublicDemoCookieHeader,
 } from "@/server/public-demo-session-server";
 import { getServerApiBaseUrl } from "./server-api-base-url";
+import { isSelfHostModeEnabled } from "./self-host-env";
 import {
   buildBffProxyHeaders,
   buildBffProxyResponseHeaders,
@@ -25,6 +31,56 @@ const gzipAsync = promisify(gzip);
 const MAX_BUFFERED_REQUEST_BYTES = 2 * 1024 * 1024;
 const MIN_COMPRESS_RESPONSE_BYTES = 1024;
 const MAX_COMPRESS_RESPONSE_BYTES = 10 * 1024 * 1024;
+
+const LOOPBACK_UPSTREAM_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+
+let loopbackProxyAgent: Agent | null = null;
+
+export const proxyUpstreamTransport = {
+  loopbackFetch: undiciFetch,
+};
+
+export function isLoopbackUpstreamUrl(url: URL): boolean {
+  const normalized = url.hostname
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "");
+  return LOOPBACK_UPSTREAM_HOSTS.has(normalized);
+}
+
+/**
+ * Direct loopback undici dispatcher with disabled headers/body timeouts so
+ * non-SSE local AI requests longer than Node's 300s default do not fail with
+ * UND_ERR_HEADERS_TIMEOUT (502). Request cancellation remains owned by
+ * AbortSignal and backend deadlines.
+ */
+export function getLoopbackProxyAgent(): Agent {
+  if (!loopbackProxyAgent) {
+    loopbackProxyAgent = new Agent({
+      headersTimeout: 0,
+      bodyTimeout: 0,
+    });
+  }
+  return loopbackProxyAgent;
+}
+
+function fetchProxyUpstream(
+  url: URL,
+  options: RequestInit & { duplex?: "half" },
+): Promise<Response> {
+  if (!isLoopbackUpstreamUrl(url)) {
+    return fetch(url, options);
+  }
+
+  const loopbackInit: UndiciRequestInit = {
+    ...(options as unknown as UndiciRequestInit),
+    dispatcher: getLoopbackProxyAgent(),
+  };
+  return proxyUpstreamTransport.loopbackFetch(
+    url,
+    loopbackInit,
+  ) as unknown as Promise<Response>;
+}
 
 type SupportedCompressionEncoding = "br" | "gzip";
 
@@ -268,13 +324,13 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
       }
     }
     const canRetryAfterDemoRenewal =
-      !process.env.NEXT_PUBLIC_SELF_HOST_MODE &&
+      !isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE) &&
       segments[0] !== "demo" &&
       segments[0] !== "auth" &&
       (method === "GET" || method === "HEAD") &&
       isPublicDemoRequestHeaders(request.headers);
 
-    upstream = await fetch(url, options);
+    upstream = await fetchProxyUpstream(url, options);
     let renewedDemoSetCookie: string | null = null;
 
     if (upstream.status === 401 && canRetryAfterDemoRenewal) {
@@ -291,7 +347,7 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
             renewal.session.token,
           ),
         );
-        upstream = await fetch(url, {
+        upstream = await fetchProxyUpstream(url, {
           ...options,
           headers: retryHeaders,
         });

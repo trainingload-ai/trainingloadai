@@ -13,7 +13,7 @@ Durante a conexão, o cliente abre a página de autorização do Trainingload.ai
 
 Cada solicitação verifica a autorização atual da conta. Um cliente só pode ler os dados que você autorizou. Permissões ausentes, acesso expirado ou uma instabilidade temporária do serviço retornam o erro correspondente.
 
-Dados de saúde exigem a permissão separada `health:read`, que não vem habilitada por padrão. Você pode revogar o acesso de qualquer cliente nas configurações da sua conta a qualquer momento.
+Dados de saúde exigem a permissão separada `health:read`, que não vem habilitada por padrão. Você pode gerenciar as configurações do MCP em **Conta → Conectar IA externa** (`/settings/mcp`) e revisar ou revogar qualquer cliente em **Conta → Aplicativos autorizados** (`/account`) a qualquer momento.
 
 ## O que o cliente pode ler
 
@@ -37,4 +37,4 @@ O serviço guarda metadados de diagnóstico como nome da ferramenta, status do r
 
 ## Se você suspeitar de acesso indesejado
 
-Revogue primeiro o acesso do cliente na sua conta Trainingload.ai e depois relate o ocorrido pelo canal de suporte no nosso site. Informe o horário aproximado, o nome do cliente e o ID da requisição, se exibido. Não envie tokens de acesso nem registros completos de saúde.
+Revogue primeiro o acesso do cliente em **Conta → Aplicativos autorizados** (`/account`) (e revise sua configuração MCP em **Conta → Conectar IA externa**, `/settings/mcp`) e depois relate o ocorrido pelo canal de suporte no nosso site. Informe o horário aproximado, o nome do cliente e o ID da requisição, se exibido. Não envie tokens de acesso nem registros completos de saúde.

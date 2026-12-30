@@ -21,12 +21,16 @@ O Trainingload.ai coloca as tendências diárias de sono, variabilidade da frequ
 
 - Confirme o fuso horário da conta em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones), pois os resumos diários de saúde seguem o seu dia local.
 - Conecte pelo menos uma fonte de saúde, como Apple Saúde (pelo app de iPhone), Garmin, COROS, Polar, Suunto ou Intervals.icu.
-- Libere permissões de saúde em **Eu → Menu → Autorização de dados** no celular, ou ative a sincronização de saúde/bem-estar na janela do provedor na web.
+- Gerencie permissões do Apple Saúde (ou execute uma ressincronização de 30 dias) no iPhone em **Me → Menu → Connections → Apple Health**, ou ative a sincronização de saúde/bem-estar em **Conta → Conexões de terceiros** na web.
 
-## 1. Abra os Registros de saúde na web e no celular
+## 1. Ver Registros de saúde vs. gerenciar permissões do Apple Saúde
 
 - **Web**: confira os cartões diários de recuperação direto na **Visão geral** e dentro das conversas do **Treinador IA**.
-- **Celular**: abra **Eu → Registros de saúde** para ver resumos diários, observações corporais e nutricionais e a plataforma de origem de cada leitura.
+- **Ver registros de saúde no celular** (somente visualização):
+  - **iPhone**: abra **Me → Menu → Health Records** (**Eu → Menu → Registros de saúde**) para ver resumos diários, fases do sono, observações e plataforma de origem.
+  - **iPad**: abra **Account → Health Records** (**Conta → Registros de saúde**).
+- **Gerenciar permissões do Apple Saúde e ressincronização de 30 dias (iPhone)**:
+  - Abra **Me → Menu → Connections → Apple Health** (separado da tela de Registros de saúde) para conferir permissões de leitura (incluindo Sono) e iniciar uma ressincronização de 30 dias.
 
 O resumo de recuperação na **Visão geral** permite comparar tendências de 1, 3 ou 7 dias com o período anterior equivalente. Combine-o com os cartões do **Treinador IA** ou com **Registros de saúde** no celular para consultar logs de 1, 7 e 30 dias, incluindo nutrição e hidratação, variação de temperatura da pele, pressão arterial, variações respiratórias noturnas e rótulos de origem.
 
@@ -36,6 +40,10 @@ O resumo de recuperação na **Visão geral** permite comparar tendências de 1,
   description="Confira tendências diárias de recuperação, fases do sono e observações de saúde atribuídas por provedor em janelas de 1, 7 e 30 dias."
   route="Visão geral"
 />
+
+## Sincronização de sono e permissões do Apple Health
+
+Se o sono ou os dados do Apple Health não estiverem sincronizando no iPhone, observe que **Health Records** (**Me → Menu → Health Records** no iPhone, **Account → Health Records** no iPad) é apenas para visualização. Para verificar permissões (incluindo Sono) e executar uma **ressincronização de 30 dias**, abra **Me → Menu → Connections → Apple Health** no iPhone.
 
 ## 2. Métricas diárias de saúde e observações suportadas
 
@@ -51,6 +59,8 @@ O Trainingload.ai reúne leituras diárias de plataformas diferentes em uma vis�
 | **Body Battery** | Resumo de reserva de energia | Garmin |
 | **SpO2** | Resumo de saturação de oxigênio no sangue quando gravado | Garmin, COROS, Apple Saúde |
 | **Passos** | Total diário de passos | Garmin, COROS, Polar, Suunto, Apple Saúde |
+
+**Sincronização do Garmin Body Battery:** Após conectar o Garmin (via Garmin OAuth ou Garmin Personal API) e ativar a sincronização de saúde/bem-estar em **Conta → Conexões de terceiros**, os dados diários de **Body Battery** são sincronizados automaticamente junto com sono, HRV, frequência cardíaca de repouso e estresse, sem necessidade de importação manual separada.
 
 Quando suas plataformas conectadas fornecem observações extras—como calorias e macronutrientes diários, hidratação, desvio de temperatura da pele, pressão arterial ou variações respiratórias noturnas—**Registros de saúde** também lista cada uma com sua plataforma de origem.
 
@@ -92,6 +102,7 @@ Pergunte ao Treinador IA sobre recuperação recente, débito de sono ou disposi
 
 ## Solução de problemas
 
+- **Sono ou dados do Apple Saúde não sincronizam:** os controles de permissão e ressincronização não ficam em **Health Records** (somente visualização: iPhone **Me → Menu → Health Records**, iPad **Account → Health Records**). Abra **Me → Menu → Connections → Apple Health** no iPhone para confirmar permissões (incluindo Sono) e executar uma **ressincronização de 30 dias**.
 - **Os registros de saúde ficam vazios após conectar uma plataforma:** confirme se a chave de sincronização de saúde/bem-estar está ligada em **Conta → Conexões de terceiros** (ou **Eu → Menu → Autorização de dados** no celular). Se a plataforma separa atividades e saúde (como o COROS), rode uma sincronização manual de saúde.
 - **O sono mostra duração total sem fases:** a plataforma de origem compartilhou apenas o total diário sem intervalos de fases. Confira no app do fabricante se o relógio gravou fases do sono.
 - **FC de repouso ou peso não calibraram automaticamente neste mês:** confira se houve leituras diárias válidas suficientes sincronizadas, se você não está na janela de carência após edição manual e se não houve dias ignorados por marcador de doença ou filtro de valores extremos.

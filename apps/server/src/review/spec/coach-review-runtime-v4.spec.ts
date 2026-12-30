@@ -485,6 +485,8 @@ function context(options: ContextOptions): CoachReviewContext {
     },
     scheduleOpportunities: [{ date: '2026-08-27', weekIndex: 4, dayIndex: 2 }],
     loadSnapshot: {
+      rolling7DayLoad: null,
+      loadUnit: null,
       currentWeekLoad: null,
       previousWeekLoad: null,
       loadDelta: null,

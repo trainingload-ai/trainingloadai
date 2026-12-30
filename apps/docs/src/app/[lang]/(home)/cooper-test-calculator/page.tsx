@@ -402,6 +402,7 @@ export default async function CooperTestCalculatorPage({
       </div>
 
       <CalculatorPromo
+        toolId="cooper_test_calculator"
         lang="en"
         namespace="toolExperience.plans.promo"
         variant="fitness"

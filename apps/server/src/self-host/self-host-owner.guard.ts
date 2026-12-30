@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
+import { isSelfHostModeValue } from '@/utils/config-number.util';
 
 function requestUserId(request: {
   session?: { user?: { id?: unknown } };
@@ -29,7 +30,7 @@ export class SelfHostOwnerGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (
       process.env.DEPLOYMENT_MODE === 'cloud' ||
-      !process.env.SELF_HOST_MODE?.trim()
+      !isSelfHostModeValue(process.env.SELF_HOST_MODE)
     ) {
       throw new NotFoundException('Self-host settings are not available');
     }

@@ -6,6 +6,7 @@ import CardLoader from "@/components/ui/CardLoader";
 import { useStore } from "@/lib/store";
 import { useMapInitialization } from "./hooks/useMapInitialization";
 import { buildFilterParams } from "@/lib/filterUtils";
+import { MapWebGLUnavailable } from "@/components/MapBoxMap/MapWebGLUnavailable";
 
 interface MapBoxMapProps {
   interactive?: boolean;
@@ -15,15 +16,24 @@ const MapBoxMap = ({ interactive = true }: MapBoxMapProps) => {
   const { mapFilters } = useStore();
   const { resolvedTheme } = useTheme();
 
-  // 构建过滤参数
+  // Build filter query parameters
   const filters = buildFilterParams(mapFilters);
   const { data: activitiesLayer, isLoading } = useActivitiesLayer(filters);
-  // 初始化地图
-  const { posterModal, isMapConfigLoading } = useMapInitialization({
-    theme: resolvedTheme,
-    containerId: "client-map-container",
-    activitiesLayer,
-  });
+  // Initialize map instance
+  const { posterModal, isMapConfigLoading, isMapUnavailable } =
+    useMapInitialization({
+      theme: resolvedTheme,
+      containerId: "client-map-container",
+      activitiesLayer,
+    });
+
+  if (isMapUnavailable) {
+    return (
+      <div className="w-full h-full min-h-0 flex-1 relative flex">
+        <MapWebGLUnavailable variant="full" />
+      </div>
+    );
+  }
 
   return (
     <div

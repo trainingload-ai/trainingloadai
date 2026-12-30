@@ -21,12 +21,16 @@ Trainingload.ai affianca gli andamenti giornalieri di sonno, variabilità della 
 
 - Conferma il fuso orario dell’account in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones), poiché i riepiloghi salute giornalieri seguono il tuo giorno locale.
 - Collega almeno una fonte salute come Apple Salute (tramite l’app iPhone), Garmin, COROS, Polar, Suunto o Intervals.icu.
-- Concedi i permessi salute in **Io → Menu → Autorizzazione dati** su mobile, oppure attiva la sincronizzazione salute/benessere nella finestra del provider sul web.
+- Gestisci i permessi di Apple Health (o avvia una risincronizzazione di 30 giorni) su iPhone in **Me → Menu → Connections → Apple Health**, oppure attiva la sincronizzazione salute/benessere in **Account → Connessioni di terze parti** sul web.
 
-## 1. Apri le Schede salute su web e mobile
+## 1. Consultare le Schede salute vs gestire i permessi Apple Health
 
 - **Web**: consulta le schede di recupero giornaliere direttamente nella **Panoramica** e dentro le conversazioni del **Coach AI**.
-- **Mobile**: apri **Io → Schede salute** per esaminare riepiloghi giornalieri, osservazioni corporee e nutrizionali e la piattaforma di origine di ogni dato.
+- **Consultare le schede salute su mobile** (sola lettura):
+  - **iPhone**: apri **Me → Menu → Health Records** (**Io → Menu → Schede salute**) per esaminare riepiloghi giornalieri, fasi del sonno, osservazioni e piattaforma di origine.
+  - **iPad**: apri **Account → Health Records** (**Account → Schede salute**).
+- **Gestire i permessi Apple Health e la risincronizzazione di 30 giorni (iPhone)**:
+  - Apri **Me → Menu → Connections → Apple Health** (separato dalla schermata Schede salute) per verificare i permessi di lettura (incluso Sonno) e avviare una risincronizzazione di 30 giorni.
 
 Il riepilogo del recupero nella **Panoramica** consente di confrontare gli andamenti su 1, 3 o 7 giorni rispetto al periodo precedente di pari durata. Abbinalo alle schede del **Coach AI** o a **Schede salute** su mobile per consultare gli storici a 1, 7 e 30 giorni inclusi nutrizione e idratazione, variazioni di temperatura cutanea, pressione arteriosa, variazioni respiratorie notturne ed etichette di origine.
 
@@ -36,6 +40,10 @@ Il riepilogo del recupero nella **Panoramica** consente di confrontare gli andam
   description="Consulta andamenti giornalieri di recupero, fasi del sonno e osservazioni salute con indicazione della fonte su finestre di 1, 7 e 30 giorni."
   route="Panoramica"
 />
+
+## Sincronizzazione del sonno e permessi Apple Health
+
+Se il sonno o i dati Apple Health non si sincronizzano su iPhone, ricorda che **Health Records** (**Me → Menu → Health Records** su iPhone, **Account → Health Records** su iPad) è solo per la visualizzazione. Per verificare i permessi (incluso Sonno) ed eseguire una **risincronizzazione di 30 giorni**, apri **Me → Menu → Connections → Apple Health** su iPhone.
 
 ## 2. Metriche salute giornaliere e osservazioni supportate
 
@@ -51,6 +59,8 @@ Trainingload.ai riunisce le letture giornaliere provenienti da piattaforme diver
 | **Body Battery** | Riepilogo della riserva energetica | Garmin |
 | **SpO2** | Riepilogo saturazione ossigeno nel sangue quando registrata | Garmin, COROS, Apple Salute |
 | **Passi** | Totale giornaliero dei passi | Garmin, COROS, Polar, Suunto, Apple Salute |
+
+**Sincronizzazione Garmin Body Battery:** Dopo aver collegato Garmin (tramite Garmin OAuth o Garmin Personal API) e attivato la sincronizzazione salute/benessere in **Account → Connessioni di terze parti**, i valori giornalieri di **Body Battery** vengono sincronizzati automaticamente insieme a sonno, HRV, frequenza cardiaca a riposo e stress, senza alcun import manuale separato.
 
 Quando le piattaforme collegate forniscono osservazioni aggiuntive—come calorie e macronutrienti giornalieri, idratazione, variazione di temperatura cutanea, pressione arteriosa o variazioni respiratorie notturne—**Schede salute** le elenca tutte, ciascuna con la propria piattaforma di origine.
 
@@ -92,6 +102,7 @@ Chiedi al Coach AI del tuo recupero recente, debito di sonno o stato generale: m
 
 ## Risoluzione dei problemi
 
+- **Sonno o dati Apple Health non sincronizzati:** i controlli dei permessi e la risincronizzazione non si trovano in **Health Records** (sola lettura: iPhone **Me → Menu → Health Records**, iPad **Account → Health Records**). Apri **Me → Menu → Connections → Apple Health** su iPhone per verificare i permessi (incluso Sonno) ed eseguire una **risincronizzazione di 30 giorni**.
 - **Le schede salute sono vuote dopo aver collegato una piattaforma:** verifica che l’interruttore di sincronizzazione salute/benessere sia attivo in **Account → Connessioni di terze parti** (o **Io → Menu → Autorizzazione dati** su mobile). Se la piattaforma separa attività e salute (come COROS), avvia una sincronizzazione salute manuale.
 - **Il sonno mostra solo la durata totale senza fasi:** la piattaforma di origine ha condiviso solo il totale giornaliero senza intervalli di fase. Controlla nell’app del produttore se l’orologio ha registrato le fasi del sonno.
 - **FC a riposo o peso non si sono calibrati questo mese:** controlla che siano sincronizzate abbastanza letture giornaliere valide, di non trovarti nel periodo di attesa dopo una modifica manuale e che non ci siano giorni saltati per marcatori malattia o filtro anomalie.

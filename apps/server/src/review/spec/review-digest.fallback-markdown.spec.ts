@@ -8,9 +8,6 @@ import {
 } from '../review-model-call-guard';
 
 jest.mock('@/api/ai/core/coach-upstream.adapter', () => ({
-  coachReviewRequestOptions: jest.requireActual<
-    typeof import('@/api/ai/core/coach-upstream.adapter')
-  >('@/api/ai/core/coach-upstream.adapter').coachReviewRequestOptions,
   getCoachBaseUrlForLog: jest.fn(() => ''),
   getCoachModel: jest.fn(() => 'model'),
   getCoachUpstreamProvider: jest.fn(() => 'openrouter'),
@@ -55,6 +52,7 @@ function createAiService(args?: {
 }
 
 const totals = {
+  loadSamples: 2,
   totalSessions: 2,
   totalDurationSec: 3600,
   totalDistanceM: 10000,

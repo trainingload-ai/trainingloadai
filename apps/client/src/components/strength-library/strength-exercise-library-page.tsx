@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import {
   Add01Icon,
+  ArrowRight01Icon,
   Delete02Icon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
@@ -13,15 +14,11 @@ import {
   emptyStrengthExerciseLibrary,
   parseStrengthExercisePreset,
 } from "@shared/strength-exercise-library";
-import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
+import type {
+  StrengthExerciseIrV1,
+  StrengthSetGroupIrV1,
+} from "@shared/strength-workout-ir";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
@@ -41,22 +38,47 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { sectionHeaderClassName } from "@/components/ui/section-header";
-import { StrengthExercisePickerSheet } from "@/components/activities/strength-exercise-picker-sheet";
 import { StrengthExerciseEditor } from "@/components/plan/strength-exercise-editor";
 import { useStrengthExerciseLibrary } from "@/hooks/use-strength-exercise-library";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
-import { findBuiltInStrengthExercise } from "@shared/strength-exercise-catalog";
+import { getStrengthExerciseIllustrationUrl } from "@deployment/exercise-illustrations";
+import { localizeStrengthExerciseName } from "@shared/strength-exercise-localization";
+import { useStrengthExerciseLocaleDict } from "@/hooks/use-strength-exercise-locale-dict";
 import {
   EMPTY_STRENGTH_LIBRARY_FILTERS,
   filterStrengthLibraryEntries,
+  isStrengthLibraryUnfiltered,
   strengthLibraryEntries,
+  type StrengthLibraryEntry,
   type StrengthLibraryFilters,
 } from "@/lib/strength-exercise-library";
 import { useStore } from "@/lib/store";
-import { StrengthLibraryPicker } from "./strength-library-picker";
+import { cn } from "@/lib/utils";
+import { MuscleAnatomyIcon } from "./muscle-anatomy-icon";
 import { StrengthLibraryFilterControls } from "./strength-library-filters";
+import { useStrengthLibraryLabels } from "./strength-library-labels";
 import { StrengthLibraryTable } from "./strength-library-table";
+
+function createInitialDefaultSetGroup(
+  exercise: StrengthExerciseIrV1,
+  unit: "KG" | "LB",
+): StrengthSetGroupIrV1 {
+  const firstPrescription = exercise.setGroups[0]?.prescription;
+  return {
+    setType: "WORK",
+    setCount: 1,
+    prescription:
+      firstPrescription?.kind === "TIME"
+        ? {
+            kind: "TIME",
+            durationSeconds: firstPrescription.durationSeconds,
+          }
+        : { kind: "REPS", repsMin: 8, repsMax: 12, amrap: false },
+    load: { kind: "ABSOLUTE", value: 0, unit },
+    restSeconds: 90,
+  };
+}
 
 export function StrengthExerciseLibraryPage() {
   const library = useStrengthExerciseLibrary();
@@ -75,85 +97,144 @@ function StrengthLibraryWorkspace({
 }) {
   const t = useTranslations("StrengthLibrary");
   const locale = useLocale();
+  const localeDict = useStrengthExerciseLocaleDict(locale);
+  const { equipmentLabel, muscleLabel } = useStrengthLibraryLabels();
   const exerciseLabel = useCallback(
-    (exercise: StrengthExerciseIrV1) => {
-      const builtin = findBuiltInStrengthExercise(exercise);
-      return builtin
-        ? locale.startsWith("zh")
-          ? builtin.nameZh
-          : builtin.nameEn
-        : exercise.name;
-    },
-    [locale],
+    (exercise: StrengthExerciseIrV1) =>
+      localizeStrengthExerciseName(exercise, locale, localeDict),
+    [locale, localeDict],
   );
-  const mobile = useIsMobile();
+  const mobile = useIsMobile() === true;
   const desktop = usePcViewport() === true;
   const unit =
     useStore((state) => state.systemUnit) === "imperial" ? "LB" : "KG";
-  const [query, setQuery] = useState("");
-  const [chooserQuery, setChooserQuery] = useState("");
-  const [filters, setFilters] = useState<StrengthLibraryFilters>(
+  const catalogSearchId = useId();
+  const personalSearchId = useId();
+  const [personalQuery, setPersonalQuery] = useState("");
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [catalogFilters, setCatalogFilters] = useState<StrengthLibraryFilters>(
     EMPTY_STRENGTH_LIBRARY_FILTERS,
   );
-  const [chooserFilters, setChooserFilters] = useState<StrengthLibraryFilters>(
-    EMPTY_STRENGTH_LIBRARY_FILTERS,
-  );
-  const [choosing, setChoosing] = useState(false);
-  const [editing, setEditing] = useState<{
-    exercise: StrengthExerciseIrV1;
-    fromChooser: boolean;
-  } | null>(null);
+  const [mobileTabChoice, setMobileTabChoice] = useState<
+    "personal" | "catalog" | null
+  >(null);
+  const [editing, setEditing] = useState<StrengthExerciseIrV1 | null>(null);
   const [removing, setRemoving] = useState<StrengthExerciseIrV1 | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
-  const addButton = useRef<HTMLButtonElement>(null);
   const removeButton = useRef<HTMLButtonElement | null>(null);
-  const restoreButton = useRef<HTMLButtonElement | null>(null);
-  const nextOverlay = useRef<"choose" | "edit" | null>(null);
+  const restoreButton = useRef<HTMLElement | null>(null);
   useSetPageTitle(t("title"));
-  const entries = useMemo(
+
+  const allEntries = useMemo(
     () =>
       strengthLibraryEntries(
         library.data ?? emptyStrengthExerciseLibrary(),
         exerciseLabel,
+        { locale, localeDict, equipmentLabel, muscleLabel },
       ),
-    [library.data, exerciseLabel],
+    [
+      library.data,
+      exerciseLabel,
+      locale,
+      localeDict,
+      equipmentLabel,
+      muscleLabel,
+    ],
   );
-  const editorBuiltin = editing
-    ? findBuiltInStrengthExercise(editing.exercise)
-    : null;
-  const personal = entries.filter((entry) => entry.personal);
-  const filtered = filterStrengthLibraryEntries(personal, query, filters);
-  const openChooser = () => {
+
+  const personal = useMemo(
+    () => allEntries.filter((entry) => entry.personal),
+    [allEntries],
+  );
+  const personalIds = useMemo(
+    () => new Set(personal.map((entry) => entry.id)),
+    [personal],
+  );
+  const filteredPersonal = useMemo(
+    () =>
+      filterStrengthLibraryEntries(
+        personal,
+        personalQuery,
+        EMPTY_STRENGTH_LIBRARY_FILTERS,
+      ),
+    [personal, personalQuery],
+  );
+
+  // Right-side catalog lists all built-in exercises (ordered by popularRank then localized name).
+  const catalogEntries = useMemo(
+    () =>
+      allEntries
+        .filter((entry) => entry.builtin != null)
+        .sort(
+          (a, b) =>
+            (a.popularRank ?? Number.MAX_SAFE_INTEGER) -
+              (b.popularRank ?? Number.MAX_SAFE_INTEGER) ||
+            a.label.localeCompare(b.label, locale),
+        ),
+    [allEntries, locale],
+  );
+  const filteredCatalog = useMemo(
+    () =>
+      filterStrengthLibraryEntries(
+        catalogEntries,
+        catalogQuery,
+        catalogFilters,
+      ),
+    [catalogEntries, catalogQuery, catalogFilters],
+  );
+  const catalogUnfiltered = isStrengthLibraryUnfiltered(
+    catalogQuery,
+    catalogFilters,
+  );
+  const normalizedCatalogQuery = catalogQuery.trim().toLowerCase();
+  const exactCatalogMatch = allEntries.some(
+    (entry) =>
+      entry.label.trim().toLowerCase() === normalizedCatalogQuery ||
+      entry.id === normalizedCatalogQuery,
+  );
+
+  const activeMobileTab: "personal" | "catalog" =
+    mobileTabChoice ?? (personal.length > 0 ? "personal" : "catalog");
+
+  const openEditorForEntry = (
+    entry: StrengthLibraryEntry,
+    trigger: HTMLButtonElement | null,
+  ) => {
+    restoreButton.current = trigger;
     setError(null);
-    setChooserQuery("");
-    setChooserFilters(EMPTY_STRENGTH_LIBRARY_FILTERS);
-    nextOverlay.current = "choose";
-    restoreButton.current = addButton.current;
-    setChoosing(true);
+    const draftExercise: StrengthExerciseIrV1 = entry.personal
+      ? { ...entry.exercise, name: entry.label }
+      : {
+          exerciseCode: entry.exercise.exerciseCode,
+          name: entry.label,
+          equipmentCode: entry.exercise.equipmentCode,
+          setGroups: [createInitialDefaultSetGroup(entry.exercise, unit)],
+        };
+    setEditing(draftExercise);
   };
-  const openEditor = (exercise: StrengthExerciseIrV1, fromChooser: boolean) => {
+
+  const openCustomEditor = (name: string) => {
     setError(null);
-    nextOverlay.current = "edit";
     setEditing({
-      exercise: { ...exercise, name: exerciseLabel(exercise) },
-      fromChooser,
+      exerciseCode: `custom_${crypto.randomUUID()}`,
+      name,
+      setGroups: [],
     });
-    setChoosing(false);
   };
+
   const closeEditor = () => {
     if (busy.current) return;
-    nextOverlay.current = null;
     setEditing(null);
     setError(null);
   };
+
   const restoreFocus = () => {
-    if (!nextOverlay.current)
-      (restoreButton.current?.isConnected
-        ? restoreButton.current
-        : addButton.current
-      )?.focus({ preventScroll: true });
+    if (restoreButton.current?.isConnected) {
+      restoreButton.current.focus({ preventScroll: true });
+    }
   };
+
   const save = async (exercise: StrengthExerciseIrV1) => {
     if (busy.current) return;
     setError(null);
@@ -165,7 +246,7 @@ function StrengthLibraryWorkspace({
       return;
     }
     if (
-      entries.some(
+      allEntries.some(
         (entry) =>
           entry.id !== preset.exerciseCode &&
           entry.label.trim().toLowerCase() === preset.name.trim().toLowerCase(),
@@ -181,10 +262,8 @@ function StrengthLibraryWorkspace({
         kind: "SAVE",
         exercise: preset,
       });
-      nextOverlay.current = null;
       setEditing(null);
-      setQuery("");
-      setFilters(EMPTY_STRENGTH_LIBRARY_FILTERS);
+      setPersonalQuery("");
       toast.success(t("saved"));
     } catch {
       setError(t("saveError"));
@@ -192,6 +271,7 @@ function StrengthLibraryWorkspace({
       busy.current = false;
     }
   };
+
   const remove = async () => {
     if (!removing?.exerciseCode || busy.current) return;
     busy.current = true;
@@ -210,68 +290,137 @@ function StrengthLibraryWorkspace({
       busy.current = false;
     }
   };
-  return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col pb-8">
-      <header className={sectionHeaderClassName}>
-        <div className="flex min-w-0 items-baseline gap-3">
-          <h1 className="text-base font-semibold">{t("title")}</h1>
-          {personal.length ? (
-            <span
-              role="status"
-              className="hidden text-xs text-muted-foreground pc:block"
-            >
-              {t("filters.results", { count: filtered.length })}
+
+  const catalogSections = useMemo(() => {
+    if (!filteredCatalog.length) return [];
+    if (!catalogUnfiltered) {
+      return [{ id: "filtered", title: undefined, entries: filteredCatalog }];
+    }
+    const popular = filteredCatalog.filter(
+      (entry) => entry.popularRank != null && entry.popularRank <= 20,
+    );
+    const remaining = filteredCatalog.filter(
+      (entry) => entry.popularRank == null || entry.popularRank > 20,
+    );
+    const groups: {
+      id: string;
+      title?: string;
+      entries: readonly StrengthLibraryEntry[];
+    }[] = [];
+    if (popular.length > 0) {
+      groups.push({
+        id: "popular",
+        title: t("popularSection"),
+        entries: popular,
+      });
+    }
+    if (remaining.length > 0) {
+      groups.push({
+        id: "all",
+        title: t("allExercisesSection"),
+        entries: remaining,
+      });
+    }
+    return groups;
+  }, [filteredCatalog, catalogUnfiltered, t]);
+
+  const renderCatalogRow = (entry: StrengthLibraryEntry) => {
+    const subtitleParts: string[] = [];
+    if (entry.primaryMuscle) {
+      subtitleParts.push(muscleLabel(entry.primaryMuscle));
+    }
+    if (entry.equipment !== "unspecified") {
+      subtitleParts.push(equipmentLabel(entry.equipment));
+    }
+    const hasPersonalPreset = personalIds.has(entry.id);
+
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-auto min-h-14 w-full justify-between gap-3 rounded-control px-3 py-2 text-start hover:bg-card pc:min-h-0 pc:py-2 pc:hover:bg-card"
+        aria-label={entry.label}
+        onClick={(event) => openEditorForEntry(entry, event.currentTarget)}
+      >
+        <span className="flex min-w-0 flex-1 items-center gap-3">
+          <MuscleAnatomyIcon
+            mode="badge"
+            onSurface
+            primaryMuscle={entry.primaryMuscle}
+            secondaryMuscles={entry.secondaryMuscles}
+            imageUrl={getStrengthExerciseIllustrationUrl(
+              entry.builtin?.id,
+              "thumb",
+            )}
+            className="size-11"
+          />
+          <span className="flex min-w-0 flex-1 flex-col gap-1 whitespace-normal">
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="font-medium text-foreground">{entry.label}</span>
+              {hasPersonalPreset ? (
+                <span className="shrink-0 rounded-badge bg-card px-2 py-0 text-xs font-medium text-muted-foreground">
+                  {t("presetSavedBadge")}
+                </span>
+              ) : null}
             </span>
-          ) : null}
-        </div>
-        <Button
-          ref={addButton}
-          type="button"
-          disabled={!library.data || library.saving}
-          onClick={openChooser}
-        >
-          <HugeIcon icon={Add01Icon} aria-hidden="true" />
-          {t("add")}
-        </Button>
-      </header>
-      {library.isPending ? (
-        <Skeleton className="h-48 w-full" />
-      ) : library.error ? (
-        <LoadErrorState
-          compact
-          onRetry={() => void library.refetch()}
-          retrying={library.isFetching}
+            {subtitleParts.length > 0 ? (
+              <span className="truncate text-xs font-normal text-muted-foreground">
+                {subtitleParts.join(" · ")}
+              </span>
+            ) : null}
+          </span>
+        </span>
+        <HugeIcon
+          icon={ArrowRight01Icon}
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
         />
-      ) : !personal.length ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("emptyTitle")}</CardTitle>
-            <CardDescription>{t("emptyDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button type="button" variant="outline" onClick={openChooser}>
-              <HugeIcon icon={Add01Icon} aria-hidden="true" />
-              {t("add")}
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <search className="flex max-w-lg flex-col gap-3 pc:max-w-none pc:flex-row pc:items-end">
-            <Field className="pc:min-w-0 pc:flex-1">
-              <FieldLabel
-                htmlFor="personal-exercise-search"
-                className="sr-only"
-              >
+      </Button>
+    );
+  };
+
+  const personalEmptyState = (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-surface bg-surface px-6 py-12 text-center">
+      <h3 className="text-sm font-semibold text-foreground">
+        {t("emptyTitle")}
+      </h3>
+      <p className="max-w-sm text-xs text-muted-foreground">
+        {desktop ? t("emptyGuide") : t("emptyGuideMobile")}
+      </p>
+    </div>
+  );
+
+  const personalPane = (
+    <section
+      aria-label={t("personalSection")}
+      data-slot="library-personal-pane"
+      className="flex min-h-0 min-w-0 flex-col gap-3 pc:rounded-card pc:bg-card pc:p-4 pc:shadow-card"
+    >
+      <div className="flex shrink-0 flex-col gap-3">
+        <div className="hidden h-5 items-baseline justify-between gap-2 pc:flex">
+          <h2 className="m-0 text-sm font-semibold leading-5 text-foreground">
+            {t("personalSection")}
+          </h2>
+          <span
+            role="status"
+            className="shrink-0 whitespace-nowrap text-xs leading-5 tabular-nums text-muted-foreground"
+          >
+            {t("filters.results", { count: filteredPersonal.length })}
+          </span>
+        </div>
+        {personal.length > 0 ? (
+          <search>
+            <Field>
+              <FieldLabel htmlFor={personalSearchId} className="sr-only">
                 {t("searchPersonal")}
               </FieldLabel>
-              <InputGroup className="pc:h-8 pc:min-h-8">
+              <InputGroup className="h-11 pc:h-9">
                 <InputGroupInput
-                  id="personal-exercise-search"
+                  id={personalSearchId}
                   name="personalExerciseSearch"
                   type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  value={personalQuery}
+                  onChange={(event) => setPersonalQuery(event.target.value)}
                   placeholder={t("searchPersonal")}
                   autoComplete="off"
                   maxLength={200}
@@ -281,57 +430,77 @@ function StrengthLibraryWorkspace({
                 </InputGroupAddon>
               </InputGroup>
             </Field>
-            <StrengthLibraryFilterControls
-              value={filters}
-              onChange={setFilters}
-              count={filtered.length}
-              desktopLayout="toolbar"
-            />
           </search>
-          {desktop ? (
-            <StrengthLibraryTable
-              entries={filtered}
-              saving={library.saving}
-              onEdit={(exercise, trigger) => {
-                restoreButton.current = trigger;
-                openEditor(exercise, false);
-              }}
-              onRemove={(exercise, trigger) => {
-                removeButton.current = trigger;
-                setError(null);
-                setRemoving(exercise);
-              }}
-            />
-          ) : (
+        ) : null}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col pc:overflow-y-auto pc:overscroll-contain">
+        {!personal.length ? (
+          personalEmptyState
+        ) : desktop ? (
+          <StrengthLibraryTable
+            entries={filteredPersonal}
+            saving={library.saving}
+            embedded
+            onEdit={(exercise, trigger) => {
+              restoreButton.current = trigger;
+              setError(null);
+              setEditing({ ...exercise, name: exerciseLabel(exercise) });
+            }}
+            onRemove={(exercise, trigger) => {
+              removeButton.current = trigger;
+              setError(null);
+              setRemoving(exercise);
+            }}
+          />
+        ) : (
+          <>
             <ul
               aria-label={t("title")}
               className="space-y-1 overflow-hidden rounded-surface bg-surface p-1"
             >
-              {filtered.map((entry) => (
+              {filteredPersonal.map((entry) => (
                 <li
                   key={entry.id}
-                  className="flex items-center gap-2 px-3 py-2"
+                  className="flex items-center gap-2 px-2 py-1"
                 >
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-auto min-h-12 min-w-0 flex-1 justify-start text-start"
+                    className="h-auto min-h-12 min-w-0 flex-1 justify-start rounded-control px-2 py-2 text-start hover:bg-card"
                     onClick={(event) => {
                       restoreButton.current = event.currentTarget;
-                      openEditor(entry.exercise, false);
+                      setError(null);
+                      setEditing({
+                        ...entry.exercise,
+                        name: entry.label,
+                      });
                     }}
                   >
-                    <span className="flex min-w-0 flex-col gap-1 whitespace-normal">
-                      <span>{entry.label}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {entry.exercise.setGroups.length
-                          ? t("sets", {
-                              count: entry.exercise.setGroups.reduce(
-                                (total, group) => total + group.setCount,
-                                0,
-                              ),
-                            })
-                          : t("nameOnly")}
+                    <span className="flex min-w-0 items-center gap-3">
+                      <MuscleAnatomyIcon
+                        mode="badge"
+                        onSurface
+                        primaryMuscle={entry.primaryMuscle}
+                        secondaryMuscles={entry.secondaryMuscles}
+                        imageUrl={getStrengthExerciseIllustrationUrl(
+                          entry.builtin?.id,
+                          "thumb",
+                        )}
+                      />
+                      <span className="flex min-w-0 flex-col gap-1 whitespace-normal">
+                        <span className="font-medium text-foreground">
+                          {entry.label}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {entry.exercise.setGroups.length
+                            ? t("sets", {
+                                count: entry.exercise.setGroups.reduce(
+                                  (total, group) => total + group.setCount,
+                                  0,
+                                ),
+                              })
+                            : t("nameOnly")}
+                        </span>
                       </span>
                     </span>
                   </Button>
@@ -352,53 +521,222 @@ function StrengthLibraryWorkspace({
                 </li>
               ))}
             </ul>
-          )}
-          {!filtered.length && !desktop ? (
-            <p
-              role="status"
-              className="py-8 text-center text-sm text-muted-foreground"
+            {!filteredPersonal.length ? (
+              <p
+                role="status"
+                className="py-8 text-center text-sm text-muted-foreground"
+              >
+                {t("noResults")}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+    </section>
+  );
+
+  const catalogPane = (
+    <section
+      aria-label={t("allExercisesSection")}
+      data-slot="library-catalog-pane"
+      className="flex min-h-0 min-w-0 flex-col gap-3 pc:rounded-card pc:bg-card pc:p-4 pc:shadow-card"
+    >
+      <div className="flex shrink-0 flex-col gap-3">
+        <div className="hidden h-5 items-baseline justify-between gap-2 pc:flex">
+          <h2 className="m-0 text-sm font-semibold leading-5 text-foreground">
+            {t("allExercisesSection")}
+          </h2>
+          <span
+            role="status"
+            className="shrink-0 whitespace-nowrap text-xs leading-5 tabular-nums text-muted-foreground"
+          >
+            {t("filters.results", { count: filteredCatalog.length })}
+          </span>
+        </div>
+        <search className="flex flex-col gap-3">
+          <Field>
+            <FieldLabel htmlFor={catalogSearchId} className="sr-only">
+              {t("searchCatalog")}
+            </FieldLabel>
+            <InputGroup className="h-11 pc:h-9">
+              <InputGroupInput
+                id={catalogSearchId}
+                name="catalogExerciseSearch"
+                type="search"
+                value={catalogQuery}
+                onChange={(event) => setCatalogQuery(event.target.value)}
+                placeholder={t("searchCatalog")}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={200}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    !event.nativeEvent.isComposing &&
+                    event.keyCode !== 229
+                  ) {
+                    event.preventDefault();
+                    if (filteredCatalog.length === 1) {
+                      openEditorForEntry(filteredCatalog[0], null);
+                    } else if (normalizedCatalogQuery && !exactCatalogMatch) {
+                      openCustomEditor(catalogQuery.trim());
+                    }
+                  }
+                }}
+              />
+              <InputGroupAddon>
+                <HugeIcon icon={Search01Icon} aria-hidden="true" />
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
+          <StrengthLibraryFilterControls
+            value={catalogFilters}
+            onChange={setCatalogFilters}
+            count={desktop ? undefined : filteredCatalog.length}
+            desktopLayout="grid"
+          />
+          {normalizedCatalogQuery && !exactCatalogMatch ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size={desktop ? "sm" : "dialog-action"}
+              className="w-full justify-start px-3"
+              onClick={() => openCustomEditor(catalogQuery.trim())}
             >
-              {t("noResults")}
-            </p>
+              <HugeIcon icon={Add01Icon} aria-hidden="true" />
+              {t("custom")}
+            </Button>
           ) : null}
+        </search>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 pc:overflow-y-auto pc:overscroll-contain">
+        {catalogSections.length > 0 ? (
+          catalogUnfiltered ? (
+            <div
+              role="list"
+              aria-label={t("allExercisesSection")}
+              className="flex shrink-0 flex-col gap-4"
+            >
+              {catalogSections.map((section) => (
+                <div
+                  key={section.id}
+                  data-slot="catalog-section"
+                  className="flex flex-col gap-2"
+                >
+                  {section.title ? (
+                    <h3
+                      data-slot="catalog-section-header"
+                      className="px-2 text-xs font-medium text-muted-foreground"
+                    >
+                      {section.title}
+                    </h3>
+                  ) : null}
+                  <div
+                    data-slot="catalog-section-group"
+                    className="space-y-1 rounded-surface bg-surface p-1 pc:p-2"
+                  >
+                    {section.entries.map((entry) => (
+                      <div key={entry.id} role="listitem">
+                        {renderCatalogRow(entry)}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ul
+              role="list"
+              aria-label={t("allExercisesSection")}
+              data-slot="catalog-section-group"
+              className="shrink-0 space-y-1 rounded-surface bg-surface p-1 pc:p-2"
+            >
+              {catalogSections[0].entries.map((entry) => (
+                <li key={entry.id}>{renderCatalogRow(entry)}</li>
+              ))}
+            </ul>
+          )
+        ) : (
+          <p
+            role="status"
+            className="py-8 text-center text-sm text-muted-foreground"
+          >
+            {t("noResults")}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col pb-6 pc:h-[calc(100dvh-5.5rem)] pc:min-h-[32rem] pc:overflow-hidden pc:pb-2">
+      <header className={cn(sectionHeaderClassName, "shrink-0")}>
+        <h1 className="text-base font-semibold">{t("title")}</h1>
+      </header>
+      {library.isPending ? (
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 pc:grid-cols-[minmax(0,1fr)_360px]">
+          <Skeleton className="h-64 w-full pc:h-full" />
+          <Skeleton className="hidden h-full w-full pc:block" />
+        </div>
+      ) : library.error ? (
+        <LoadErrorState
+          compact
+          onRetry={() => void library.refetch()}
+          retrying={library.isFetching}
+        />
+      ) : desktop ? (
+        <div
+          data-slot="exercise-library-split"
+          className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_360px] gap-4 overflow-hidden"
+        >
+          {personalPane}
+          {catalogPane}
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div
+            role="tablist"
+            aria-label={t("title")}
+            className="grid shrink-0 grid-cols-2 gap-1 rounded-surface bg-surface p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMobileTab === "personal"}
+              onClick={() => setMobileTabChoice("personal")}
+              className={cn(
+                "min-h-10 rounded-control px-3 py-2 text-xs font-medium transition-colors",
+                activeMobileTab === "personal"
+                  ? "bg-card text-foreground shadow-card"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t("personalSection")} ({personal.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMobileTab === "catalog"}
+              onClick={() => setMobileTabChoice("catalog")}
+              className={cn(
+                "min-h-10 rounded-control px-3 py-2 text-xs font-medium transition-colors",
+                activeMobileTab === "catalog"
+                  ? "bg-card text-foreground shadow-card"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t("allExercisesSection")} ({catalogEntries.length})
+            </button>
+          </div>
+          {activeMobileTab === "personal" ? personalPane : catalogPane}
         </div>
       )}
-      <StrengthExercisePickerSheet
-        open={choosing}
-        mobile={mobile}
-        nested={false}
-        desktopLayout="split"
-        title={t("chooseTitle")}
-        onOpenChange={(open) => {
-          setChoosing(open);
-          if (!open) nextOverlay.current = null;
-        }}
-        onRestoreFocus={restoreFocus}
-      >
-        <StrengthLibraryPicker
-          entries={entries}
-          desktop={desktop}
-          query={chooserQuery}
-          onQueryChange={setChooserQuery}
-          filters={chooserFilters}
-          onFiltersChange={setChooserFilters}
-          onSelect={(exercise) => openEditor(exercise, true)}
-          onCustom={(name) =>
-            openEditor(
-              {
-                exerciseCode: `custom_${crypto.randomUUID()}`,
-                name,
-                setGroups: [],
-              },
-              true,
-            )
-          }
-        />
-      </StrengthExercisePickerSheet>
       {editing ? (
         <StrengthExerciseEditor
-          key={editing.exercise.exerciseCode}
-          value={editing.exercise}
+          key={editing.exerciseCode}
+          value={editing}
           mobile={mobile}
           unit={unit}
           onClose={closeEditor}
@@ -408,24 +746,7 @@ function StrengthLibraryWorkspace({
             pending: library.saving,
             error,
             saveLabel: t("save"),
-            referenceLabel: t("reference"),
-            reference: editorBuiltin
-              ? `${editorBuiltin.defaultSets} × ${editorBuiltin.defaultRepsOrDuration} · RPE ${editorBuiltin.defaultRpe} · ${editorBuiltin.defaultRestSeconds}s`
-              : undefined,
-            hint:
-              editorBuiltin && !editing.exercise.setGroups.length
-                ? t("unsupported")
-                : undefined,
             backLabel: t("back"),
-            onBack: editing.fromChooser
-              ? () => {
-                  if (busy.current) return;
-                  nextOverlay.current = "choose";
-                  setEditing(null);
-                  setError(null);
-                  setChoosing(true);
-                }
-              : undefined,
           }}
         />
       ) : null}
@@ -441,10 +762,9 @@ function StrengthLibraryWorkspace({
         <AlertDialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            (removeButton.current?.isConnected
-              ? removeButton.current
-              : addButton.current
-            )?.focus({ preventScroll: true });
+            if (removeButton.current?.isConnected) {
+              removeButton.current.focus({ preventScroll: true });
+            }
           }}
         >
           <AlertDialogHeader>

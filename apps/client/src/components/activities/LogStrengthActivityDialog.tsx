@@ -4,6 +4,7 @@ import * as React from "react";
 import { StrengthSetTypeBadge } from "./strength-set-type-badge";
 import {
   Add01Icon,
+  ArrowDown01Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
   Cancel01Icon,
@@ -26,7 +27,6 @@ import {
   getPlanWorkoutStatusLabel,
 } from "@/components/plan/detail/plan-detail-utils";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
-import { LoadErrorState } from "@/components/ui/load-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   MobileTopBar,
@@ -66,13 +66,23 @@ import {
 } from "@/components/ui/popover";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
+import { StrengthExerciseThumbnail } from "../strength-library/strength-exercise-thumbnail";
+import {
+  StrengthExercisePreviewDialog,
+  type StrengthExercisePreviewTarget,
+} from "../strength-library/strength-exercise-preview-dialog";
 import { StrengthWorkoutExercisePicker } from "../strength-library/strength-workout-exercise-picker";
+import { DesktopTimeSelectPopover } from "./desktop-time-select-popover";
 import { useStore } from "@/lib/store";
 import { clockIntlOptions } from "@/lib/time-format";
 import {
   StrengthLogValueSheet,
   type StrengthLogValueDraft,
 } from "./strength-log-value-sheet";
+import {
+  builtInStrengthExerciseCode,
+  findBuiltInStrengthExercise,
+} from "@shared/strength-exercise-catalog";
 import {
   getStrengthExerciseKey,
   getStrengthExerciseCode,
@@ -157,6 +167,7 @@ function defaultStartTimeValue() {
 function inferLoadModeFromIr(
   load: StrengthLoadV1,
   openLabel: string,
+  defaultUnit: "KG" | "LB" = "KG",
 ): {
   loadMode: ExerciseLoadMode;
   weight: string;
@@ -173,7 +184,7 @@ function inferLoadModeFromIr(
   }
   if (load.kind === "PERCENT_1RM") {
     return {
-      loadMode: "KG",
+      loadMode: defaultUnit,
       weight: "",
       weightHint: `${load.value}% 1RM`,
     };
@@ -190,12 +201,13 @@ function inferLoadModeFromIr(
       offsetDirection: load.direction,
     };
   }
-  return { loadMode: "KG", weight: "", weightHint: openLabel };
+  return { loadMode: defaultUnit, weight: "", weightHint: openLabel };
 }
 
 function draftExerciseFromIr(
   exercise: StrengthExerciseIrV1,
   openLabel: string,
+  defaultUnit: "KG" | "LB" = "KG",
 ): DraftExercise {
   const sets: DraftSet[] = [];
   let exerciseLoadMode: ExerciseLoadMode | null = null;
@@ -203,7 +215,7 @@ function draftExerciseFromIr(
 
   for (const group of exercise.setGroups) {
     const { loadMode, weight, weightHint, offsetDirection } =
-      inferLoadModeFromIr(group.load, openLabel);
+      inferLoadModeFromIr(group.load, openLabel, defaultUnit);
     if (!exerciseLoadMode) exerciseLoadMode = loadMode;
     if (group.prescription.kind === "TIME") {
       exerciseMetricMode = "TIME";
@@ -249,7 +261,7 @@ function draftExerciseFromIr(
         ? "BODYWEIGHT"
         : (sets.find((set) => set.loadMode !== "BODYWEIGHT")?.loadMode ??
           exerciseLoadMode ??
-          "KG"),
+          defaultUnit),
     metricMode: exerciseMetricMode,
     sets:
       sets.length > 0
@@ -268,10 +280,11 @@ function draftExerciseFromIr(
 function buildInitialExercises(
   planned: PlannedStrengthLogSource | null | undefined,
   openLabel = "Open",
+  defaultUnit: "KG" | "LB" = "KG",
 ): DraftExercise[] {
   return planned?.structure?.kind === "STRENGTH"
     ? planned.structure.exercises.map((exercise) =>
-        draftExerciseFromIr(exercise, openLabel),
+        draftExerciseFromIr(exercise, openLabel, defaultUnit),
       )
     : [];
 }
@@ -314,7 +327,11 @@ export function LogStrengthActivityDialog({
   const isMobile = useIsMobile();
   const desktop = usePcViewport() === true;
   const timeFormat = useStore((state) => state.timeFormat);
+  const defaultWeightUnit: "KG" | "LB" =
+    useStore((state) => state.systemUnit) === "imperial" ? "LB" : "KG";
   const tShared = useTranslations("SharedUI");
+  const tError = useTranslations("ErrorBoundary");
+  const tSports = useTranslations("SportCatalog");
   const locale = useLocale();
   const secondsUnit =
     new Intl.NumberFormat(locale, {
@@ -336,9 +353,12 @@ export function LogStrengthActivityDialog({
   const [durationMinutes, setDurationMinutes] = React.useState("45");
   const [sessionRpe, setSessionRpe] = React.useState("");
   const [exercises, setExercises] = React.useState<DraftExercise[]>(() =>
-    buildInitialExercises(plannedWorkout, t("load.open")),
+    buildInitialExercises(plannedWorkout, t("load.open"), defaultWeightUnit),
   );
   const [pickerOpen, setPickerOpen] = React.useState(false);
+  const [previewExercise, setPreviewExercise] =
+    React.useState<StrengthExercisePreviewTarget | null>(null);
+  const previewTriggerRef = React.useRef<HTMLButtonElement | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const valueTriggerRef = React.useRef<HTMLElement | null>(null);
@@ -375,7 +395,13 @@ export function LogStrengthActivityDialog({
       if (!edited.current.rpe && rpe != null && !sessionRpe.trim())
         setSessionRpe(String(rpe));
       if (!edited.current.exercises) {
-        setExercises(buildInitialExercises({ ...source }, t("load.open")));
+        setExercises(
+          buildInitialExercises(
+            { ...source },
+            t("load.open"),
+            defaultWeightUnit,
+          ),
+        );
         setPickerOpen(false);
       }
     },
@@ -445,12 +471,17 @@ export function LogStrengthActivityDialog({
     );
     const plannedRpe = plannedWorkout?.structure?.plannedSessionRpe;
     setSessionRpe(plannedRpe != null ? String(plannedRpe) : "");
-    const initial = buildInitialExercises(plannedWorkout, t("load.open"));
+    const initial = buildInitialExercises(
+      plannedWorkout,
+      t("load.open"),
+      defaultWeightUnit,
+    );
     setExercises(initial);
     // Resolve the course before opening a free-form exercise chooser.
     setPickerOpen(false);
+    setPreviewExercise(null);
     setErrorMessage(null);
-  }, [open, plannedWorkout, t]);
+  }, [open, plannedWorkout, t, defaultWeightUnit]);
 
   React.useEffect(() => {
     if (open && embedded)
@@ -547,7 +578,11 @@ export function LogStrengthActivityDialog({
 
   const handleSelectExercise = (preset: StrengthExerciseIrV1) => {
     edited.current.exercises = true;
-    const exercise = draftExerciseFromIr(preset, t("load.open"));
+    const exercise = draftExerciseFromIr(
+      preset,
+      t("load.open"),
+      defaultWeightUnit,
+    );
     pendingAddedKey.current = exercise.key;
     setExercises((prev) => [...prev, exercise]);
     setPickerOpen(false);
@@ -634,10 +669,19 @@ export function LogStrengthActivityDialog({
 
     const payloadExercises: ActivityStrengthExerciseV1[] = validExercises.map(
       (ex) => {
-        const matchedKey = getStrengthExerciseKey({ name: ex.name.trim() });
+        const matchedBuiltin = findBuiltInStrengthExercise({
+          name: ex.name.trim(),
+        });
+        const matchedKey = matchedBuiltin
+          ? null
+          : getStrengthExerciseKey({ name: ex.name.trim() });
         const exerciseCode =
           ex.exerciseCode ||
-          (matchedKey ? getStrengthExerciseCode(matchedKey) : undefined);
+          (matchedBuiltin
+            ? builtInStrengthExerciseCode(matchedBuiltin)
+            : matchedKey
+              ? getStrengthExerciseCode(matchedKey)
+              : undefined);
         const mappedSets: ActivityStrengthSetV1[] = ex.sets.map((set, idx) => {
           const parsedAmount = set.amount.trim()
             ? Math.max(0, Math.round(Number(set.amount)))
@@ -820,7 +864,7 @@ export function LogStrengthActivityDialog({
   const pageTitle = (
     <Title
       ref={pageHeadingRef}
-      id={titleId}
+      {...(isMobile || embedded ? { id: titleId } : {})}
       tabIndex={-1}
       className={cn(
         "focus:outline-none",
@@ -907,76 +951,164 @@ export function LogStrengthActivityDialog({
             className="space-y-3 pb-4 pc:flex pc:min-h-0 pc:flex-col pc:overflow-y-auto pc:overscroll-contain pc:bg-surface pc:p-4"
           >
             {desktop || !activePlanned ? titleField : null}
-            {activePlanned ? (
-              <>
-                <div
-                  className="relative"
-                  aria-label={t("linkedCourse")}
-                  role="group"
-                >
-                  <StrengthLogCourseCard
-                    source={activePlanned}
-                    className="bg-card pb-12 pc:pb-12"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={submitting}
-                    className="absolute bottom-2 end-2 z-10 gap-2"
-                    onClick={unlinkCourse}
-                  >
-                    <HugeIcon icon={Unlink01Icon} aria-hidden="true" className="size-3.5" />
-                    {t("unlinkPlanned")}
-                  </Button>
-                </div>
-                {association.phase === "error" ? (
-                  <div ref={courseErrorRef}>
-                    <LoadErrorState compact onRetry={retryCourse} />
-                  </div>
-                ) : association.busy ? (
-                  <p role="status" className="text-xs text-muted-foreground">
-                    {tShared("loadingEllipsis")}
-                  </p>
-                ) : null}
-              </>
-            ) : association.phase === "loading" && !association.declined ? (
-              <div role="status" className="space-y-2 py-1">
-                <span className="text-xs text-muted-foreground">
-                  {tShared("loadingEllipsis")}
+            <div
+              data-slot="strength-log-course-section"
+              className="space-y-2"
+            >
+              {desktop ||
+              activePlanned ||
+              association.phase === "error" ||
+              association.candidates.length > 0 ||
+              association.choosing ? (
+                <span className="block text-xs text-muted-foreground">
+                  {t("linkedCourse")}
                 </span>
-                <Skeleton className="h-20 w-full" />
-              </div>
-            ) : association.phase === "error" && !association.declined ? (
-              <div>
-                <div ref={courseErrorRef}>
-                  <LoadErrorState compact onRetry={retryCourse} />
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="w-full"
-                  onClick={unlinkCourse}
+              ) : null}
+              {activePlanned ? (
+                <>
+                  <div
+                    className="space-y-1 rounded-control bg-card px-3 py-2"
+                    aria-label={t("linkedCourse")}
+                    role="group"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                        {activePlanned.name?.trim() ||
+                          t("fields.namePlaceholder")}
+                      </h3>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={unlinkCourse}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-control px-1 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                      >
+                        <HugeIcon
+                          icon={Unlink01Icon}
+                          aria-hidden="true"
+                          className="size-3"
+                        />
+                        {t("unlinkPlanned")}
+                      </button>
+                    </div>
+                    {(() => {
+                      const courseDuration = formatWorkoutDuration(
+                        activePlanned.structure?.durationSeconds ??
+                          activePlanned.durationSeconds ??
+                          undefined,
+                      );
+                      const courseMeta = [
+                        tSports("sports.STRENGTH_TRAINING"),
+                        courseDuration === "--" ? null : courseDuration,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ");
+                      return (
+                        <p className="truncate text-caption text-muted-foreground">
+                          {courseMeta}
+                        </p>
+                      );
+                    })()}
+                  </div>
+                  {association.phase === "error" ? (
+                    <div
+                      ref={courseErrorRef}
+                      className="flex items-center justify-between gap-2 rounded-control bg-destructive-soft px-3 py-2 text-xs"
+                    >
+                      <span
+                        role="alert"
+                        className="min-w-0 truncate text-destructive"
+                      >
+                        {tError("loadFailed")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={retryCourse}
+                        className="shrink-0 rounded-control px-1 font-medium text-destructive underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {tError("retry")}
+                      </button>
+                    </div>
+                  ) : association.busy ? (
+                    <p
+                      role="status"
+                      className="flex items-center gap-2 text-xs text-muted-foreground"
+                    >
+                      <HugeIcon
+                        icon={Loading03Icon}
+                        aria-hidden="true"
+                        className="size-3 animate-spin"
+                      />
+                      {tShared("loadingEllipsis")}
+                    </p>
+                  ) : null}
+                </>
+              ) : association.phase === "loading" && !association.declined ? (
+                <div
+                  role="status"
+                  className="flex h-9 items-center gap-2 rounded-control bg-card px-3 text-xs text-muted-foreground"
                 >
-                  {t("skipCourse")}
-                </Button>
-              </div>
-            ) : association.candidates.length ||
-              association.choosing ||
-              association.phase === "error" ? (
-              <Button
-                ref={chooseCourseRef}
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  autoPickerOpened.current = true;
-                  association.showChoices();
-                }}
-              >
-                {t("chooseCourse")}
-              </Button>
-            ) : null}
+                  <HugeIcon
+                    icon={Loading03Icon}
+                    aria-hidden="true"
+                    className="size-3 shrink-0 animate-spin"
+                  />
+                  <span className="truncate">{tShared("loadingEllipsis")}</span>
+                </div>
+              ) : association.phase === "error" && !association.declined ? (
+                <div
+                  ref={courseErrorRef}
+                  className="space-y-1 rounded-control bg-card px-3 py-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      role="alert"
+                      className="min-w-0 truncate text-xs text-destructive"
+                    >
+                      {tError("loadFailed")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={retryCourse}
+                      className="shrink-0 rounded-control px-1 text-xs font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {tError("retry")}
+                    </button>
+                  </div>
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      onClick={unlinkCourse}
+                      className="rounded-control text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {t("skipCourse")}
+                    </button>
+                  </div>
+                </div>
+              ) : association.candidates.length ||
+                association.choosing ||
+                association.phase === "error" ? (
+                <button
+                  ref={chooseCourseRef}
+                  type="button"
+                  onClick={() => {
+                    autoPickerOpened.current = true;
+                    association.showChoices();
+                  }}
+                  className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="truncate">{t("chooseCourse")}</span>
+                  <HugeIcon
+                    icon={ArrowRight01Icon}
+                    className="size-3 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : desktop ? (
+                <div className="flex h-9 items-center rounded-control bg-card/60 px-3 text-xs text-muted-foreground">
+                  <span className="truncate">{t("noCourses")}</span>
+                </div>
+              ) : null}
+            </div>
 
             <div className="space-y-1 pc:space-y-3">
               {activePlanned ? (
@@ -1009,13 +1141,13 @@ export function LogStrengthActivityDialog({
                         <button
                           type="button"
                           aria-label={t("fields.date")}
-                          className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm text-foreground transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span className="truncate tabular-nums">
                             {dateLabel}
                           </span>
                           <HugeIcon
-                            icon={ArrowRight01Icon}
+                            icon={ArrowDown01Icon}
                             className="size-3 shrink-0 text-muted-foreground"
                             aria-hidden="true"
                           />
@@ -1038,7 +1170,11 @@ export function LogStrengthActivityDialog({
                         </button>
                       )}
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="w-auto p-0">
+                    <PopoverContent
+                      align="start"
+                      className="w-auto p-0"
+                      onEscapeKeyDown={(event) => event.stopPropagation()}
+                    >
                       <Calendar
                         mode="single"
                         locale={dateLocale}
@@ -1056,30 +1192,34 @@ export function LogStrengthActivityDialog({
                   </Popover>
                 </div>
               )}
-              {desktop ? (
-                <div className="space-y-2">
-                  <span className="block text-xs text-muted-foreground">
-                    {t("fields.startTime")}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={t("fields.startTime")}
-                    onClick={() =>
-                      openValuePicker({
-                        kind: "time",
-                        value: (clockHour || 0) * 60 + (clockMinute || 0),
-                      })
-                    }
-                    className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm tabular-nums text-foreground transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span className="truncate">{timeLabel}</span>
-                    <HugeIcon
-                      icon={ArrowRight01Icon}
-                      className="size-3 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
+              {!isMobile ? (
+                desktop ? (
+                  <div className="space-y-2">
+                    <span className="block text-xs text-muted-foreground">
+                      {t("fields.startTime")}
+                    </span>
+                    <DesktopTimeSelectPopover
+                      hour={clockHour || 0}
+                      minute={clockMinute || 0}
+                      timeFormat={timeFormat}
+                      locale={locale}
+                      label={t("fields.startTime")}
+                      displayValue={timeLabel}
+                      onChange={setTimeStr}
                     />
-                  </button>
-                </div>
+                  </div>
+                ) : (
+                  <DesktopTimeSelectPopover
+                    hour={clockHour || 0}
+                    minute={clockMinute || 0}
+                    timeFormat={timeFormat}
+                    locale={locale}
+                    label={t("fields.startTime")}
+                    displayValue={timeLabel}
+                    compactRow
+                    onChange={setTimeStr}
+                  />
+                )
               ) : (
                 <LogMetadataRow
                   label={t("fields.startTime")}
@@ -1217,9 +1357,27 @@ export function LogStrengthActivityDialog({
                   {/* Exercise header */}
                   <div className="flex items-center justify-between gap-2 px-1">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-foreground">
-                        {exercise.name}
-                      </span>
+                      <button
+                        type="button"
+                        data-slot="strength-log-exercise-preview-trigger"
+                        onClick={(event) => {
+                          previewTriggerRef.current = event.currentTarget;
+                          setPreviewExercise({
+                            exerciseCode: exercise.exerciseCode,
+                            name: exercise.name,
+                            equipmentCode: exercise.equipmentCode,
+                          });
+                        }}
+                        className="group/preview flex min-w-0 cursor-pointer items-center gap-3 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <StrengthExerciseThumbnail
+                          exercise={exercise}
+                          className="size-9"
+                        />
+                        <span className="truncate text-sm font-semibold text-foreground underline-offset-2 group-hover/preview:underline">
+                          {exercise.name}
+                        </span>
+                      </button>
                       {exercise.loadMode === "BODYWEIGHT" ? (
                         <span className="shrink-0 text-xs text-muted-foreground">
                           {t("load.bodyweight")}
@@ -1405,6 +1563,7 @@ export function LogStrengthActivityDialog({
                                   ) : (
                                     <LogNumberInput
                                       type="number"
+                                      inputMode="decimal"
                                       min={0}
                                       step="0.5"
                                       value={set.weight}
@@ -1471,6 +1630,7 @@ export function LogStrengthActivityDialog({
                                 ) : (
                                   <LogNumberInput
                                     type="number"
+                                    inputMode="numeric"
                                     min={0}
                                     value={set.amount}
                                     placeholder={set.plannedAmountHint ?? "8"}
@@ -1635,7 +1795,18 @@ export function LogStrengthActivityDialog({
                 <Skeleton className="h-20 w-full" />
               </div>
             ) : association.phase === "error" ? (
-              <LoadErrorState compact onRetry={association.retry} />
+              <div className="flex items-center justify-between gap-3 rounded-control bg-destructive-soft px-3 py-2 text-xs">
+                <span role="alert" className="text-destructive">
+                  {tError("loadFailed")}
+                </span>
+                <button
+                  type="button"
+                  onClick={association.retry}
+                  className="shrink-0 rounded-control px-1 font-medium text-destructive underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {tError("retry")}
+                </button>
+              </div>
             ) : association.candidates.length ? (
               association.candidates.map((source) => (
                 <StrengthLogCourseCard
@@ -1686,6 +1857,17 @@ export function LogStrengthActivityDialog({
             valueTriggerRef.current.focus({ preventScroll: true });
         }}
       />
+      <StrengthExercisePreviewDialog
+        exercise={open ? previewExercise : null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPreviewExercise(null);
+        }}
+        onRestoreFocus={() => {
+          if (previewTriggerRef.current?.isConnected) {
+            previewTriggerRef.current.focus({ preventScroll: true });
+          }
+        }}
+      />
     </>
   );
   if (embedded)
@@ -1719,9 +1901,9 @@ export function LogStrengthActivityDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        aria-labelledby={titleId}
         aria-describedby={undefined}
         showCloseButton={false}
+        showFallbackTitle={false}
         desktopLayout="workspace"
         className={cn(
           "flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden p-0 pc:max-h-[90dvh] pc:rounded-lg pc:p-0 pc:backdrop-blur-none",

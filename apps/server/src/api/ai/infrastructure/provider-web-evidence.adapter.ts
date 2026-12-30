@@ -18,7 +18,16 @@ import {
   type WebSearchSuccess,
 } from '../core/web-evidence.gateway';
 import { parsePublicWebUrl } from '../core/web-evidence-url';
-import { DeepSeekWebEvidenceAdapter } from './deepseek-web-evidence.adapter';
+import {
+  isSelfHostModeEnabled,
+  parsePositiveIntEnv,
+} from '@/utils/config-number.util';
+import {
+  DEFAULT_WEB_TOOL_TIMEOUT_MS,
+  DeepSeekWebEvidenceAdapter,
+  MAX_WEB_TOOL_TIMEOUT_MS,
+  MIN_WEB_TOOL_TIMEOUT_MS,
+} from './deepseek-web-evidence.adapter';
 
 const SEARCH_PROVIDERS = new Set<CoachUpstreamProvider>([
   'openai',
@@ -28,8 +37,25 @@ const SEARCH_PROVIDERS = new Set<CoachUpstreamProvider>([
   'gemini',
   'xai',
 ]);
-const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_ANSWER_CHARS = 6_000;
+
+export function resolveProviderWebToolTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const explicit = parsePositiveIntEnv(env.AI_WEB_TOOL_TIMEOUT_MS, 0, {
+    min: MIN_WEB_TOOL_TIMEOUT_MS,
+    max: MAX_WEB_TOOL_TIMEOUT_MS,
+  });
+  if (explicit > 0) return explicit;
+  return parsePositiveIntEnv(
+    env.DEEPSEEK_WEB_TOOL_TIMEOUT_MS,
+    DEFAULT_WEB_TOOL_TIMEOUT_MS,
+    {
+      min: MIN_WEB_TOOL_TIMEOUT_MS,
+      max: MAX_WEB_TOOL_TIMEOUT_MS,
+    },
+  );
+}
 
 type NativeSearchResult = {
   text: string;
@@ -48,7 +74,7 @@ function compact(value: unknown, maxChars: number): string {
 }
 
 function webSearchEnabled(): boolean {
-  if (!process.env.SELF_HOST_MODE?.trim()) return true;
+  if (!isSelfHostModeEnabled()) return true;
   return ['1', 'true', 'yes', 'on'].includes(
     String(process.env.AI_WEB_SEARCH_ENABLED ?? '')
       .trim()
@@ -307,7 +333,7 @@ export class ProviderWebEvidenceAdapter implements WebEvidenceGateway {
     try {
       const signal = AbortSignal.any([
         args.signal,
-        AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
+        AbortSignal.timeout(resolveProviderWebToolTimeoutMs()),
       ]);
       const result =
         provider === 'openai' || provider === 'gemini' || provider === 'xai'

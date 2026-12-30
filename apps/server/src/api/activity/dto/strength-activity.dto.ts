@@ -10,6 +10,7 @@ import {
   IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -109,6 +110,11 @@ export class ActivityStrengthExerciseDto {
   @IsOptional()
   @IsString()
   equipmentCode?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  supersetKey?: string;
 
   @IsOptional()
   @IsString()

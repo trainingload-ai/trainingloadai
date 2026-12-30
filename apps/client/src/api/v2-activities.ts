@@ -26,6 +26,7 @@ export type V2ActivitySportType =
   | "RUN"
   | "CYCLING"
   | "SWIM"
+  | "STRENGTH"
   | "FITNESS"
   | "UNKNOWN";
 

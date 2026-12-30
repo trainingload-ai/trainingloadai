@@ -83,7 +83,7 @@ function fixture() {
     activity: {
       id: 42,
       userId: 'user-1',
-      sportType: SportType.RUN,
+      sportType: SportType.RUN as SportType,
       startTime: start,
       endTime: end,
       timerTime: 3600,
@@ -95,7 +95,7 @@ function fixture() {
     },
     projector,
     activityEstimates,
-    automaticMetricTypes: [UserFitnessMetricType.FTP],
+    automaticMetricTypes: [UserFitnessMetricType.FTP] as UserFitnessMetricType[],
   };
   return { service, projector, request };
 }

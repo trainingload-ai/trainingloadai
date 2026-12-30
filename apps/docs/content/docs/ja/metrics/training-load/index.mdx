@@ -1,24 +1,44 @@
 ---
-title: "トレーニング負荷（TSS・TRIMP・IF）"
-description: "トレーニング負荷は TSS・TRIMP・強度係数（IF）で1回ごとや週間のトレーニング量を数値化し、計画の振り返りや回復判断を支えます。"
+title: "トレーニング負荷（統一 Load・TRIMP100・パワー TSS・GOVSS・sRPE）"
+description: "Trainingload.ai の2層トレーニング負荷設計：統一スケール（100 = 閾値強度 1 時間）で PMC を駆動し、内部負荷（心拍 TRIMP100・sRPE）と外部負荷（パワー TSS・GOVSS・SwimScore・BikeScore）を明確に区別します。"
 keywords:
   [
     "トレーニング負荷とは",
-    "TSS TRIMP 違い",
-    "トレーニング負荷指標",
-    "トレーニング負荷 計算",
+    "外部負荷と内部負荷",
+    "TRIMP100",
+    "パワー TSS",
+    "GOVSS",
   ]
 ---
 
-# トレーニング負荷（TSS・TRIMP・IF）
+# トレーニング負荷（Training Load）
 
-**トレーニング負荷**は、1回のワークアウト、1週間、またはトレーニングブロックで身体にかけたモデル化ストレス量を数値化したものです。本ページでは TSS・TRIMP・強度係数（IF）の関係を整理し、「2時間のイージー走」と「30分の高強度インターバル」を同じ物差しで比較して増量・維持・回復を判断できるようにします。アプリ内での運用は[トレーニング負荷管理](/ja/training-load)もご覧ください。
+**トレーニング負荷（Training Load）**は、Trainingload.ai が1回のセッション・1週間・トレーニング周期のストレスを定量化する統一指標です。すべてのアクティビティは **100 Load = 閾値強度 1 時間** の統一スケールに変換され、PMC（[CTL](/ja/docs/metrics/pmc/chronic-training-load)・[ATL](/ja/docs/metrics/pmc/acute-training-load)・[TSB](/ja/docs/metrics/pmc/training-stress-balance)）や計画 vs 実績の比較に使われます。計画運用の詳細は[トレーニング負荷管理](/ja/training-load)を参照してください。
+
+## 2層トレーニング負荷アーキテクチャ
+
+1. **統一トップ指標 `Training Load`（100 = 閾値強度 1 時間）**：CTL・ATL・TSB、カレンダーの日次/週間合計、計画負荷 vs 実績負荷の比較を直接駆動します。
+2. **優先順位を設定できる4つの計算トラック**：設定した**負荷ソース優先順位**（デフォルト：**`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**、設定画面で変更可能）に従い、最初に有効値（> 0）を算出できたトラックを `actualLoad` と `actualLoadSource` に採用します。
+
+| デフォルト順位 | トラック（`actualLoadSource`） | 負荷区分 | Trainingload.ai の実装アルゴリズム | 必要な閾値・入力 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`HEART_RATE`** | **内部負荷** | 正規化 Banister 指数 TRIMP（**`TRIMP100`**）。LTHR 未設定時は実行時に `0.88 × MAX_HR` を使用。*※心拍詳細ページには元の Banister TRIMP を表示し、統一 Load / PMC には正規化 `TRIMP100` を使用します。* | `MAX_HR`、`RESTING_HR`、`LTHR`（任意）、性別 |
+| **2** | **`POWER`** | **外部負荷** | Coggan **`Power TSS`**：`100 × (秒数 / 3600) × (NP / FTP)²`。実測パワーメーターのみ対象（推定・仮想パワーは除外）。 | 種目別 `FTP` + 実測パワーメーター |
+| **3** | **`PACE`** | **外部負荷** | **ラン（体重あり）**：Skiba **`GOVSS`**（速度 + 勾配）。<br />**ラン（体重なし）**：**`RUNNING_PACE_ESTIMATE`**（`CS/TP` 基準、勾配カバー率 ≥ 80% で GAP 適用）。<br />**スイム**：Skiba **`SwimScore`**（速度カバー率 ≥ 80%）。<br />**バイク**：Skiba **`BikeScore`**（`xPower` vs `CP`、実測パワー必須）。 | ラン：`CS`/`TP`（GOVSS は体重要）<br />スイム：`CSS` + 体重<br />バイク：`CP` + パワーメーター |
+| **4** | **`SESSIONRPE`** | **主観的内部負荷** | 正規化 Foster **Session RPE**：`時間(分) × RPE(1–10) ÷ 6`（100 = RPE 10 で 1 時間）。 | `sessionRpe`（1–10）+ 時間 |
+
+## 外部負荷 vs 内部負荷の違い
+
+- **外部負荷（`POWER` / `PACE`）**：閾値に対する機械的仕事量やスピード出力を測定します。
+- **内部負荷（`HEART_RATE` / `SESSIONRPE`）**：その出力を生み出すために身体が受けた心血管・生理学的負担を測定します。
+
+暑熱・高湿・脱水・睡眠不足・疲労蓄積時には心拍ドリフトにより同じペース/パワーでも心拍数が上昇するため、**`HEART_RATE`（`TRIMP100`）**が **`PACE`（`GOVSS`）**や **`POWER`（`Power TSS`）**を上回ります。これは計算ミスではなく、回復コストの上昇を示す重要な生理シグナルです。
 
 ## 主要指標
 
 <Cards>
   <Card
-    title="TSS（トレーニングストレススコア）"
+    title="パワー TSS とトレーニング負荷トラック"
     href="/ja/docs/metrics/training-load/training-stress-score"
   />
   <Card
@@ -26,53 +46,29 @@ keywords:
     href="/ja/docs/metrics/training-load/intensity-factor"
   />
   <Card
-    title="TRIMP（トレーニングインパルス）"
+    title="TRIMP と TRIMP100（トレーニングインパルス）"
     href="/ja/docs/metrics/training-load/training-impulse"
   />
 </Cards>
 
-## なぜトレーニング負荷を数値化するのか？
-
-1. **客観的な比較**：時間や種別が異なるセッションを同じ物差しで比べられる。
-2. **トレンド把握**：週間負荷の緩やかな積み上げや急増を早く捉えられる。
-3. **回復判断の土台**：負荷履歴とセッションの質・体感を組み合わせ、練習日と休養日のバランスを取りやすくする。
-
-## 適応型トレーニングプランでの役割
-
-トレーニング負荷はプランそのものではなく、調整判断の裏付けとなる根拠層です。
-
-- **練習後**：「完了したか」だけでなく予定負荷と実績負荷を照合できる。
-- **振り返り時**：CTL・ATL・TSB で長期と直近の負荷推移を比べる（体力・疲労・準備状態の直接測定ではない）。
-- **調整前**：欠席、急な疲労蓄積、負荷の急上昇があれば次の数日を見直す根拠になる。
-
-Trainingload.ai の基本ループは「プラン → 実施 → 負荷トレンド → AIコーチ振り返り → ユーザー確認による調整」です。
-
 ## よくある質問
 
-### トレーニング負荷とは何ですか？
+### デフォルトではどのトラックが使われますか？
 
-モデル化されたトレーニング投与量です。TSS や TRIMP で1回の練習を数値化し、CTL・ATL で時系列トレンドにまとめることで週ごとの比較が可能になります。
+デフォルトの優先順位は **`HEART_RATE`（`TRIMP100`）> `POWER`（`Power TSS`）> `PACE`（`GOVSS` / `RUNNING_PACE_ESTIMATE` / `SwimScore` / `BikeScore`）> `SESSIONRPE`** で、設定から変更できます。
 
-### TSS と TRIMP はどう使い分けますか？
+### 暑い日や疲れている日に実績負荷が計画負荷より高くなるのはなぜですか？
 
-パワーや信頼できるペースがある場合は外部負荷の TSS、心拍数と時間から内部負担を見る場合は TRIMP を使います。Trainingload.ai は種目と負荷ソース優先順位に応じて自動選択します。
-
-### ランニングとサイクリングではどう測りますか？
-
-サイクリングは NP・IF・FTP によるパワー TSS、ランニングは NGP と閾値ペースによる rTSS、心拍のみ信頼できる場合は TRIMP を使います。まず同一種目内で比較するのが基本です。
-
-### 次にどこを読めばよいですか？
-
-[TSS](/ja/docs/metrics/training-load/training-stress-score)・[TRIMP](/ja/docs/metrics/training-load/training-impulse)・[強度係数（IF）](/ja/docs/metrics/training-load/intensity-factor)の個別解説を読み、[プランで CTL・ATL・TSB 負荷を管理する](/ja/training-load)へ進んでください。
+計画負荷は外部ペース/パワー目標から推定されることが多く、実績は内部の `HEART_RATE`（`TRIMP100`）で評価される場合があるためです。暑さや疲労で心拍が上がるほど内部負荷が高まり、実際の回復負担を反映します。
 
 ## 関連コンセプト
 
-- [トレーニングストレススコア（TSS）](/ja/docs/metrics/training-load/training-stress-score)
+- [パワー TSS とトレーニング負荷トラック](/ja/docs/metrics/training-load/training-stress-score)
 - [強度係数（IF）](/ja/docs/metrics/training-load/intensity-factor)
-- [トレーニングインパルス（TRIMP）](/ja/docs/metrics/training-load/training-impulse)
-- [時間・NP・FTP から TSS を計算する](/ja/tss-calculator)
-- [日次 TSS から CTL・ATL・TSB を試算する](/ja/training-load-calculator)
+- [TRIMP と TRIMP100](/ja/docs/metrics/training-load/training-impulse)
+- [パワー TSS 計算機](/ja/tss-calculator)
+- [日次負荷から CTL・ATL・TSB を予測](/ja/training-load-calculator)
 - [慢性トレーニング負荷（CTL）](/ja/docs/metrics/pmc/chronic-training-load)
 - [急性トレーニング負荷（ATL）](/ja/docs/metrics/pmc/acute-training-load)
 - [トレーニングストレスバランス（TSB）](/ja/docs/metrics/pmc/training-stress-balance)
-- [負荷変化に合わせて AI コーチとプランを調整する](/ja/ai-training-plan)
+- [AI コーチでトレーニング計画を調整](/ja/ai-training-plan)

@@ -84,7 +84,10 @@ function createAnonymousFixtureMetrics() {
 function createMockTx(options: {
   profile?: Record<string, unknown> | null;
   settings?: Array<{ category: string; value: string; updatedAt: Date }>;
-  fitnessMetrics?: ReturnType<typeof createAnonymousFixtureMetrics>;
+  fitnessMetrics?: Array<Omit<ReturnType<typeof createAnonymousFixtureMetrics>[number], 'sport' | 'type'> & {
+    sport: SportType;
+    type: UserFitnessMetricType;
+  }>;
   zoneSettings?: Array<{
     sportType: SportType;
     zoneType: ZoneType;
@@ -369,11 +372,7 @@ describe('SSOT training zones and profile sections regression suite', () => {
       usPower.zones.map((z) => [z.min ?? null, z.max ?? null]),
     );
 
-    const coachTools = new CoachToolsService(
-      {} as never,
-      {} as never,
-      {} as never,
-    );
+    const coachTools: CoachToolsService = Object.create(CoachToolsService.prototype);
     jest.spyOn(coachTools, 'metricCurrent').mockResolvedValue({
       items: [],
     } as never);
@@ -647,11 +646,7 @@ describe('SSOT training zones and profile sections regression suite', () => {
       asOf: AS_OF,
     });
     const userService = createUserServiceMock({ profile: composedProfile });
-    const coachTools = new CoachToolsService(
-      {} as never,
-      {} as never,
-      {} as never,
-    );
+    const coachTools: CoachToolsService = Object.create(CoachToolsService.prototype);
     const ctx = {
       session: { user: { id: 'athlete-anon' } },
       userService,

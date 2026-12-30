@@ -36,6 +36,10 @@ import {
 } from '@/analyze/vo2max/vo2max-source';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import {
+  classifyActivityEnvironmentFromRow,
+  hasStaleVirtualActivityTimezone,
+} from '@/timezone/activity-temporal.util';
+import {
   PmcRepository,
   type PmcListRangeOptions,
   type PmcLoadSums,
@@ -937,8 +941,13 @@ export class PMCService {
       select: {
         id: true,
         sportType: true,
+        sportDefinitionCode: true,
+        subSport: true,
+        activityName: true,
         startTime: true,
         timezone: true,
+        startLat: true,
+        startLng: true,
         elapsedTime: true,
         timerTime: true,
         fitnessMetricsSnapshot: {
@@ -947,34 +956,44 @@ export class PMCService {
       },
     });
     const dailyActivities = new Map<string, typeof activities>();
-    const bodyMetricRows = activities.some(
-      (a) => !a.fitnessMetricsSnapshot?.pmcLocalDate,
-    )
-      ? await this.users.bodyMetrics().findMany({
-          where: {
-            userId,
-            type: BodyMetricType.TIMEZONE,
-            effectiveDate: { lte: activityEnd },
-          },
-          select: { type: true, value: true, effectiveDate: true },
-          orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-        })
-      : [];
+    const needsBodyMetrics = activities.some(
+      (a) =>
+        !a.fitnessMetricsSnapshot?.pmcLocalDate ||
+        (Boolean(a.timezone) &&
+          classifyActivityEnvironmentFromRow(a).isIndoorOrVirtual),
+    );
+    const bodyMetricRows =
+      needsBodyMetrics && typeof this.users?.bodyMetrics === 'function'
+        ? await this.users.bodyMetrics().findMany({
+            where: {
+              userId,
+              type: BodyMetricType.TIMEZONE,
+              effectiveDate: { lte: activityEnd },
+            },
+            select: { type: true, value: true, effectiveDate: true },
+            orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+          })
+        : [];
 
     for (const activity of activities) {
       const snapshot = activity.fitnessMetricsSnapshot;
-      let dateKey = snapshot?.pmcLocalDate ?? null;
+      const timezoneRow = bodyMetricRows.find(
+        (row) =>
+          row.type === BodyMetricType.TIMEZONE &&
+          row.effectiveDate <= activity.startTime,
+      );
+      const staleVirtualTz = hasStaleVirtualActivityTimezone(
+        activity,
+        timezoneRow?.value ?? null,
+      );
+      let dateKey = staleVirtualTz ? null : (snapshot?.pmcLocalDate ?? null);
       if (!dateKey) {
-        const timezoneRow = bodyMetricRows.find(
-          (row) =>
-            row.type === BodyMetricType.TIMEZONE &&
-            row.effectiveDate <= activity.startTime,
-        );
         const timezoneName = resolveActivityAnalysisTimezone({
           activityTimezone: activity.timezone,
           bodyMetrics: timezoneRow
             ? [{ type: timezoneRow.type, value: timezoneRow.value }]
             : [],
+          activity,
         });
         dateKey = activityLocalDate(activity.startTime, timezoneName);
       }

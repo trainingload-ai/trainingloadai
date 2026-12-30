@@ -5,6 +5,8 @@ description: Diagnostica problemas de descubrimiento, OAuth, permisos, herramien
 
 # Solución de problemas de MCP
 
+Para cambiar la configuración de MCP en la web (Cloud, Desktop o Self-host), abre **Cuenta → Conectar IA externa** (`/settings/mcp`). Para revisar o revocar clientes autorizados, abre **Cuenta → Aplicaciones autorizadas** (`/account`).
+
 ## El cliente no puede descubrir el servidor
 
 Confirma que la URL es exactamente `https://api.trainingload.ai/mcp`, incluyendo `/mcp`. El cliente debe admitir Streamable HTTP remoto. En redes corporativas o restringidas, verifica el acceso HTTPS tanto a `api.trainingload.ai` como a las páginas de autorización de Trainingload.ai.
@@ -40,4 +42,4 @@ Refresca o reinicia la caché de herramientas MCP de ese cliente. En ChatGPT, un
 
 ## Los datos parecen inseguros o pertenecen a otra cuenta
 
-Deja de usar la conexión y revócala inmediatamente desde tu cuenta de Trainingload.ai. Anota el nombre del cliente, la hora aproximada y el ID de solicitud, y contacta con soporte. Nunca compartas tu token ni la carga completa de solicitud/respuesta.
+Deja de usar la conexión y revócala inmediatamente en **Cuenta → Aplicaciones autorizadas** (`/account`) y revisa tu configuración en **Cuenta → Conectar IA externa** (`/settings/mcp`). Anota el nombre del cliente, la hora aproximada y el ID de solicitud, y contacta con soporte. Nunca compartas tu token ni la carga completa de solicitud/respuesta.

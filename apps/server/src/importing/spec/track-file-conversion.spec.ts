@@ -14,7 +14,7 @@ const record: ActivityRecordType = {
   heartRate: 0,
 };
 const file = (records: ActivityRecordType[]): FileType => ({
-  activities: [{ index: 0, laps: [{ index: 0, records, lengths: [] }] }],
+  activities: [{ index: 0, laps: [{ index: 0, messageIndex: 0, records, lengths: [] }] }],
 });
 function assess(source: FileType, output: FileType) {
   return assessTrackFileConversion({

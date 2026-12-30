@@ -143,4 +143,107 @@ describe('selectEffectiveFitnessMetric', () => {
     expect(selected?.source).toBe('MANUAL');
     expect(selected?.value).toBe(36);
   });
+
+  it('prevents pre-authored historical AUTO rows from overwriting a 1970-01-01 MANUAL baseline', () => {
+    const selected = selectEffectiveFitnessMetric(
+      [
+        {
+          type: 'MAX_HR',
+          sport: 'UNKNOWN',
+          source: 'MANUAL',
+          recordedAt: new Date('1970-01-01T00:00:00.000Z'),
+          createdAt: new Date('2026-12-23T20:11:11.000Z'),
+          value: 175,
+        },
+        {
+          type: 'MAX_HR',
+          sport: 'UNKNOWN',
+          source: 'AUTO',
+          recordedAt: new Date('2014-03-01T08:00:00.000Z'),
+          value: 195,
+        },
+      ],
+      'MAX_HR',
+      'RUN',
+    );
+
+    expect(selected?.source).toBe('MANUAL');
+    expect(selected?.value).toBe(175);
+  });
+
+  it('still allows a newer AUTO observation recorded AFTER a 1970-01-01 MANUAL baseline was authored', () => {
+    const selected = selectEffectiveFitnessMetric(
+      [
+        {
+          type: 'MAX_HR',
+          sport: 'UNKNOWN',
+          source: 'MANUAL',
+          recordedAt: new Date('1970-01-01T00:00:00.000Z'),
+          createdAt: new Date('2026-12-23T20:11:11.000Z'),
+          value: 175,
+        },
+        {
+          type: 'MAX_HR',
+          sport: 'UNKNOWN',
+          source: 'AUTO',
+          recordedAt: new Date('2026-12-28T08:00:00.000Z'),
+          value: 182,
+        },
+      ],
+      'MAX_HR',
+      'RUN',
+    );
+
+    expect(selected?.source).toBe('AUTO');
+    expect(selected?.value).toBe(182);
+  });
+
+  it('keeps an exact-timestamp same-day MANUAL entry ahead of an earlier same-day AUTO entry and aligns with post-manual AUTO breakthroughs (CI-23-2)', () => {
+    const manualWins = selectEffectiveFitnessMetric(
+      [
+        {
+          type: 'FTP',
+          sport: 'CYCLING',
+          source: 'AUTO',
+          recordedAt: new Date('2026-12-27T10:15:30.000Z'),
+          value: 269,
+        },
+        {
+          type: 'FTP',
+          sport: 'CYCLING',
+          source: 'MANUAL',
+          recordedAt: new Date('2026-12-27T10:15:30.500Z'),
+          value: 282,
+        },
+      ],
+      'FTP',
+      'CYCLING',
+    );
+    expect(manualWins?.source).toBe('MANUAL');
+    expect(manualWins?.value).toBe(282);
+
+    const legacySameDayMidnightManualWins = selectEffectiveFitnessMetric(
+      [
+        {
+          type: 'FTP',
+          sport: 'CYCLING',
+          source: 'AUTO',
+          recordedAt: new Date('2026-12-27T08:00:00.000Z'),
+          value: 269,
+        },
+        {
+          type: 'FTP',
+          sport: 'CYCLING',
+          source: 'MANUAL',
+          recordedAt: new Date('2026-12-27T00:00:00.000Z'),
+          createdAt: new Date('2026-12-27T10:15:30.000Z'),
+          value: 282,
+        },
+      ],
+      'FTP',
+      'CYCLING',
+    );
+    expect(legacySameDayMidnightManualWins?.source).toBe('MANUAL');
+    expect(legacySameDayMidnightManualWins?.value).toBe(282);
+  });
 });

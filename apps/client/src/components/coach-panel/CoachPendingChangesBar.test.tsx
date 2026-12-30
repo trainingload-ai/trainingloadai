@@ -2680,9 +2680,11 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     mocks.discardPendingEntityProposals.mockRejectedValueOnce(abortErr);
 
     fireEvent.click(
-      screen.getByRole("button", {
-        name: zhMessages.CalendarMove.workingDraft.discardShort,
-      }),
+      screen
+        .getAllByRole("button", {
+          name: zhMessages.CalendarMove.workingDraft.discardShort,
+        })
+        .at(-1)!,
     );
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(

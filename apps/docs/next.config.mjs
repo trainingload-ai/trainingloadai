@@ -77,9 +77,13 @@ const config = {
     "/api/docs-markdown/\\[lang\\]/\\[\\[\\.\\.\\.slug\\]\\]": [
       "./content/docs/**/*",
     ],
+    "/api/search": ["./.generated/search-index/*.json"],
     "/\\[lang\\]/releases": ["./content/releases/cloud.md"],
   },
   poweredByHeader: false,
+  // Cap Next.js in-process incremental cache to avoid unbounded RSS growth on
+  // memory-constrained hosts.
+  cacheMaxMemorySize: 16 * 1024 * 1024,
   // Source maps used only to improve build-time prerender stack traces are
   // too expensive for the memory-constrained production image builder.
   enablePrerenderSourceMaps: false,
@@ -95,6 +99,10 @@ const config = {
         : undefined,
     // Release the compiler processes before collecting page data.
     webpackBuildWorker: true,
+    // Do not eagerly require every SSG page/route module at 0-request startup;
+    // prerendered docs/blog HTML is served directly from disk while runtime API
+    // routes (/api/search, /api/docs-markdown) stay decoupled from the MDX bundle.
+    preloadEntriesOnStart: false,
   },
   devIndicators: {
     position: "bottom-right",
@@ -103,7 +111,9 @@ const config = {
     root: repoRoot,
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    // Avoid runtime AVIF encoding (sharp/libaom native arena inflation); WebP
+    // provides broad browser support with a much smaller memory footprint.
+    formats: ["image/webp"],
     minimumCacheTTL: 2592000,
     localPatterns: [
       { pathname: "/**", search: "" },

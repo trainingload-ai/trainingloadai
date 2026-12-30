@@ -122,13 +122,27 @@ export class PlanCalendarDraftService {
     planId: string;
     revision: number;
     data: Prisma.JsonValue;
+    createdAt?: Date;
     updatedAt: Date;
   }): CalendarWorkingDraft {
+    const data = row.data as unknown as CalendarWorkingDraft;
+    const createdAtIso =
+      typeof data.createdAt === 'string' && data.createdAt
+        ? data.createdAt
+        : row.createdAt instanceof Date
+          ? row.createdAt.toISOString()
+          : undefined;
+    const lastUserEditAtIso =
+      typeof data.lastUserEditAt === 'string' && data.lastUserEditAt
+        ? data.lastUserEditAt
+        : createdAtIso;
     return {
-      ...(row.data as unknown as CalendarWorkingDraft),
+      ...data,
       id: row.id,
       planId: row.planId,
       revision: row.revision,
+      ...(createdAtIso ? { createdAt: createdAtIso } : {}),
+      ...(lastUserEditAtIso ? { lastUserEditAt: lastUserEditAtIso } : {}),
       updatedAt: row.updatedAt.toISOString(),
     };
   }
@@ -161,8 +175,102 @@ export class PlanCalendarDraftService {
 
   private static readonly STALE_EMPTY_DRAFT_AGE_MS = 60_000;
   private static readonly ACTIVE_COACHING_RUN_MAX_AGE_MS = 90_000;
+  private static readonly UNCONFIRMED_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  private static readonly ROLLED_OVER_UNCONFIRMED_DRAFT_TTL_MS =
+    72 * 60 * 60 * 1000;
 
-  private isStaleEmptyDraft(draft: CalendarWorkingDraft): boolean {
+  private nowMs(): number {
+    return Date.now();
+  }
+
+  private nowIso(): string {
+    return new Date(this.nowMs()).toISOString();
+  }
+
+  private draftLastUserActivityMs(draft: CalendarWorkingDraft): number {
+    const candidate = draft.lastUserEditAt ?? draft.createdAt ?? draft.updatedAt;
+    const parsed = Date.parse(candidate);
+    return Number.isFinite(parsed) ? parsed : this.nowMs();
+  }
+
+  /**
+   * Resolves a single authoritative clock across both draft writes
+   * (`begin`/`patch`/`operate`/`undo`) and TTL reconciliation (`reconcile`),
+   * aligned to `workingDraftTimeContext` whenever a caller/test pins a
+   * synthetic plan calendar date away from real UTC today.
+   */
+  private planClockNowMs(timeContext?: {
+    date?: string;
+    refreshAt?: string;
+  }): number {
+    const realNow = this.nowMs();
+    const realUtcToday = new Date(realNow).toISOString().slice(0, 10);
+    if (
+      timeContext?.date &&
+      /^\d{4}-\d{2}-\d{2}$/.test(timeContext.date) &&
+      Math.abs(
+        Date.parse(`${timeContext.date}T00:00:00.000Z`) -
+          Date.parse(`${realUtcToday}T00:00:00.000Z`),
+      ) > 86_400_000
+    ) {
+      return Date.parse(`${timeContext.date}T12:00:00.000Z`);
+    }
+    return realNow;
+  }
+
+  private async resolvePlanClockIso(
+    userId: string,
+    planId: string,
+    tx: PlanDb,
+    knownTimeContext?: { date?: string; refreshAt?: string },
+  ): Promise<string> {
+    let timeContext = knownTimeContext;
+    if (
+      !timeContext &&
+      typeof this.starts?.workingDraftTimeContext === 'function'
+    ) {
+      try {
+        timeContext = await this.starts.workingDraftTimeContext(
+          userId,
+          planId,
+          tx,
+        );
+      } catch {
+        timeContext = undefined;
+      }
+    }
+    return new Date(this.planClockNowMs(timeContext)).toISOString();
+  }
+
+  private isExpiredUnconfirmedDraft(
+    draft: CalendarWorkingDraft,
+    hasRolledOverExpiredItems: boolean,
+    nowMs = this.nowMs(),
+  ): boolean {
+    if (
+      !['READY', 'NEEDS_ATTENTION', 'EDITING', 'ARRANGING'].includes(
+        draft.stage,
+      )
+    ) {
+      return false;
+    }
+    const ageMs = nowMs - this.draftLastUserActivityMs(draft);
+    if (ageMs > PlanCalendarDraftService.UNCONFIRMED_DRAFT_TTL_MS) {
+      return true;
+    }
+    if (
+      hasRolledOverExpiredItems &&
+      ageMs > PlanCalendarDraftService.ROLLED_OVER_UNCONFIRMED_DRAFT_TTL_MS
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  private isStaleEmptyDraft(
+    draft: CalendarWorkingDraft,
+    planNowMs = this.nowMs(),
+  ): boolean {
     if (
       draft.stage !== 'EDITING' ||
       draft.edits.length > 0 ||
@@ -170,10 +278,15 @@ export class PlanCalendarDraftService {
     ) {
       return false;
     }
-    const updatedMs = Date.parse(draft.updatedAt);
+    const hasExplicitActivity = Boolean(
+      draft.lastUserEditAt ?? draft.createdAt,
+    );
+    const activityMs = this.draftLastUserActivityMs(draft);
+    const referenceNowMs = hasExplicitActivity ? planNowMs : this.nowMs();
     return (
-      !Number.isFinite(updatedMs) ||
-      Date.now() - updatedMs > PlanCalendarDraftService.STALE_EMPTY_DRAFT_AGE_MS
+      !Number.isFinite(activityMs) ||
+      referenceNowMs - activityMs >
+        PlanCalendarDraftService.STALE_EMPTY_DRAFT_AGE_MS
     );
   }
 
@@ -200,9 +313,12 @@ export class PlanCalendarDraftService {
         row.planId,
         this.prisma,
       );
+      const expiredCount = this.expiredKeys(draft, timeContext.date).size;
+      const nowMs = this.planClockNowMs(timeContext);
       if (
-        this.expiredKeys(draft, timeContext.date).size > 0 ||
-        (discardStaleEmpty && this.isStaleEmptyDraft(draft))
+        expiredCount > 0 ||
+        this.isExpiredUnconfirmedDraft(draft, expiredCount > 0, nowMs) ||
+        (discardStaleEmpty && this.isStaleEmptyDraft(draft, nowMs))
       ) {
         needsMaintenance = true;
         break;
@@ -228,8 +344,10 @@ export class PlanCalendarDraftService {
           tx,
         );
         const expired = this.expiredKeys(draft, timeContext.date);
+        const nowMs = this.planClockNowMs(timeContext);
+        const hadExpired = expired.size > 0;
         let needsAutoReview = false;
-        if (expired.size) {
+        if (hadExpired) {
           await this.invalidateReview(draft, tx);
           draft.edits = mergeCalendarDraftEdits(
             draft.edits,
@@ -263,10 +381,26 @@ export class PlanCalendarDraftService {
             await this.save(draft, tx, true);
             continue;
           }
+        }
+        if (this.isExpiredUnconfirmedDraft(draft, hadExpired, nowMs)) {
+          if (!hadExpired) {
+            await this.invalidateReview(draft, tx);
+          }
+          draft.stage = 'DISCARDED';
+          draft.discardReason = 'EXPIRED_UNCONFIRMED';
+          draft.operation = undefined;
+          draft.issues = undefined;
+          draft.warnings = undefined;
+          draft.loadPreview = undefined;
+          draft.calendarContext = undefined;
+          await this.save(draft, tx, true);
+          continue;
+        }
+        if (hadExpired) {
           draft.stage = 'EDITING';
           draft = await this.save(draft, tx);
           needsAutoReview = draft.edits.length > 0;
-        } else if (discardStaleEmpty && this.isStaleEmptyDraft(draft)) {
+        } else if (discardStaleEmpty && this.isStaleEmptyDraft(draft, nowMs)) {
           await this.invalidateReview(draft, tx);
           draft.stage = 'DISCARDED';
           await this.save(draft, tx, true);
@@ -809,6 +943,37 @@ export class PlanCalendarDraftService {
     }
     return false;
   }
+  private readDraftStage(data: unknown): CalendarWorkingDraft['stage'] | null {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const stage = (data as { stage?: unknown }).stage;
+    return typeof stage === 'string'
+      ? (stage as CalendarWorkingDraft['stage'])
+      : null;
+  }
+
+  private buildDraftChangedException(args: {
+    requestedId?: string | null;
+    requestedRevision?: number | null;
+    current: { id: string; revision: number; data?: unknown } | null;
+  }): ConflictException {
+    const requestedId = args.requestedId?.trim() || null;
+    const current = args.current;
+    const currentStage = current ? this.readDraftStage(current.data) : null;
+    const conflictCode = !current
+      ? 'CALENDAR_DRAFT_NOT_FOUND'
+      : requestedId && current.id !== requestedId
+        ? 'CALENDAR_DRAFT_ID_MISMATCH'
+        : 'CALENDAR_DRAFT_REVISION_MISMATCH';
+    return new ConflictException({
+      code: 'CALENDAR_DRAFT_CHANGED',
+      conflictCode,
+      message: 'Reload the current working draft before continuing',
+      currentDraftId: current?.id ?? null,
+      currentRevision: current?.revision ?? null,
+      stage: currentStage,
+    });
+  }
+
   private async require(
     userId: string,
     planId: string,
@@ -816,14 +981,24 @@ export class PlanCalendarDraftService {
     revision: number,
     tx: PlanDb,
   ) {
-    const row = await tx.planCalendarDraft.findFirst({
-      where: { id, userId, planId, current: true },
-    });
-    if (!row || row.revision !== revision)
-      throw new ConflictException({
-        code: 'CALENDAR_DRAFT_CHANGED',
-        message: 'Reload the current working draft before continuing',
+    const normalizedId = id.trim();
+    const row = normalizedId
+      ? await tx.planCalendarDraft.findFirst({
+          where: { id: normalizedId, userId, planId, current: true },
+        })
+      : null;
+    if (!row || row.revision !== revision) {
+      const current =
+        row ??
+        (await tx.planCalendarDraft.findFirst({
+          where: { userId, planId, current: true },
+        }));
+      throw this.buildDraftChangedException({
+        requestedId: normalizedId,
+        requestedRevision: revision,
+        current,
       });
+    }
     return this.view(row);
   }
   private async requireOrCreate(
@@ -833,20 +1008,22 @@ export class PlanCalendarDraftService {
     revision: number | null | undefined,
     tx: PlanDb,
   ) {
-    if (id && typeof revision === 'number') {
-      return this.require(userId, planId, id, revision, tx);
+    const normalizedId = id?.trim() || null;
+    if (normalizedId && typeof revision === 'number') {
+      return this.require(userId, planId, normalizedId, revision, tx);
     }
     const prior = await tx.planCalendarDraft.findFirst({
       where: { userId, planId, current: true },
     });
     if (prior) {
       if (
-        (id && prior.id !== id) ||
+        (normalizedId && prior.id !== normalizedId) ||
         (typeof revision === 'number' && prior.revision !== revision)
       ) {
-        throw new ConflictException({
-          code: 'CALENDAR_DRAFT_CHANGED',
-          message: 'Reload the current working draft before continuing',
+        throw this.buildDraftChangedException({
+          requestedId: normalizedId,
+          requestedRevision: revision,
+          current: prior,
         });
       }
       return this.view(prior);
@@ -857,6 +1034,7 @@ export class PlanCalendarDraftService {
     });
     if (!plan?.startDate)
       throw new NotFoundException('Scheduled plan not found');
+    const nowIso = await this.resolvePlanClockIso(userId, planId, tx);
     return this.view(
       await tx.planCalendarDraft.create({
         data: {
@@ -868,6 +1046,8 @@ export class PlanCalendarDraftService {
             edits: [],
             workouts: {},
             progress: { completed: 0, total: 0 },
+            createdAt: nowIso,
+            lastUserEditAt: nowIso,
           }),
         },
       }),
@@ -899,6 +1079,7 @@ export class PlanCalendarDraftService {
       });
       if (!plan?.startDate)
         throw new NotFoundException('Scheduled plan not found');
+      const nowIso = await this.resolvePlanClockIso(userId, planId, tx);
       return this.view(
         await tx.planCalendarDraft.create({
           data: {
@@ -910,6 +1091,8 @@ export class PlanCalendarDraftService {
               edits: [],
               workouts: {},
               progress: { completed: 0, total: 0 },
+              createdAt: nowIso,
+              lastUserEditAt: nowIso,
             }),
           },
         }),
@@ -993,7 +1176,7 @@ export class PlanCalendarDraftService {
         appliedAt: null,
         discardedAt: null,
       },
-      data: { discardedAt: new Date() },
+      data: { discardedAt: new Date(this.nowMs()) },
     });
     draft.review = undefined;
     draft.checkingCoach = undefined;
@@ -1036,6 +1219,7 @@ export class PlanCalendarDraftService {
               !cancelIds.has(w.existingDraftItemId),
           );
           draft.warnings = remaining.length ? remaining : undefined;
+          draft.warningsOmittedCount = undefined;
         }
       }
       const touchedWorkoutIds = [
@@ -1161,11 +1345,14 @@ export class PlanCalendarDraftService {
         ) {
           const incomingName = normalizeName(normalized.workout.name);
           if (incomingName) {
-            const candidatePool = [...draft.edits, ...incoming];
-            const duplicate = candidatePool.find(
+            // Only flag against already-staged draft edits on the exact same
+            // date; multi-week recurring sessions with the same name (e.g.
+            // weekly Easy Run 30 min) are normal and must not trigger warnings.
+            const duplicate = draft.edits.find(
               (existing) =>
                 existing.kind === 'ADD' &&
                 existing.candidateKey !== normalized.candidateKey &&
+                existing.targetDate === normalized.targetDate &&
                 existing.workout.sportType === normalized.workout.sportType &&
                 normalizeName(existing.workout.name) === incomingName,
             );
@@ -1178,7 +1365,7 @@ export class PlanCalendarDraftService {
                 targetDate: normalized.targetDate,
                 name: normalized.workout.name ?? '',
                 sportType: normalized.workout.sportType,
-                message: `A similar pending ADD "${duplicate.workout.name}" (${duplicate.workout.sportType}) already exists on ${duplicate.targetDate} with draftItemId "${duplicate.candidateKey}". If you intended to reschedule it, cancel the duplicate and use MOVE with draftItemId "${duplicate.candidateKey}".`,
+                message: `A similar pending ADD "${duplicate.workout.name}" (${duplicate.workout.sportType}) already exists on ${duplicate.targetDate} with draftItemId "${duplicate.candidateKey}". If you intended to revise it, cancel the duplicate and update draftItemId "${duplicate.candidateKey}".`,
               });
             }
           }
@@ -1254,8 +1441,16 @@ export class PlanCalendarDraftService {
       draft.stage = 'EDITING';
       draft.review = undefined;
       draft.issues = undefined;
-      draft.warnings = warnings.length ? warnings : undefined;
+      const MAX_DRAFT_WARNINGS = 5;
+      draft.warnings = warnings.length
+        ? warnings.slice(0, MAX_DRAFT_WARNINGS)
+        : undefined;
+      draft.warningsOmittedCount =
+        warnings.length > MAX_DRAFT_WARNINGS
+          ? warnings.length - MAX_DRAFT_WARNINGS
+          : undefined;
       draft.loadPreview = undefined;
+      draft.lastUserEditAt = await this.resolvePlanClockIso(userId, planId, tx);
       draft.progress = {
         completed: draft.edits.length,
         total: draft.edits.length,
@@ -1457,6 +1652,12 @@ export class PlanCalendarDraftService {
       };
       current.progress = { total: result.edits.length, completed: 0 };
       current.stage = 'ARRANGING';
+      current.lastUserEditAt = await this.resolvePlanClockIso(
+        userId,
+        planId,
+        tx,
+        timeContext,
+      );
       await this.invalidateReview(current, tx);
       current.review = undefined;
       current.issues = undefined;
@@ -1607,7 +1808,7 @@ export class PlanCalendarDraftService {
             tx,
           );
           const reviewDates = [
-            draft.timeContext?.date ?? new Date().toISOString().slice(0, 10),
+            draft.timeContext?.date ?? this.nowIso().slice(0, 10),
             ...draft.edits.flatMap((e) =>
               e.kind === 'ADD' || e.kind === 'UPDATE' ? [e.targetDate] : [],
             ),
@@ -1702,6 +1903,7 @@ export class PlanCalendarDraftService {
         draft.loadPreview = undefined;
         return this.save(draft, tx, true);
       }
+      draft.lastUserEditAt = await this.resolvePlanClockIso(userId, planId, tx);
       draft.stage = 'EDITING';
       return this.save(draft, tx);
     });
@@ -1762,7 +1964,7 @@ export class PlanCalendarDraftService {
       const isExecutableStatus = (status?: string | null) =>
         status === 'PLANNED' || status === 'IN_PROGRESS';
       const todayYmd =
-        draft.timeContext?.date ?? new Date().toISOString().slice(0, 10);
+        draft.timeContext?.date ?? this.nowIso().slice(0, 10);
       const weekStartPref: CalendarWeekStart =
         (await this.users?.getPreferredCalendarWeekStart?.(userId, tx)) ??
         'monday';

@@ -24,7 +24,7 @@ describe('verified workout delivery mapping', () => {
     [4, 'CONFLICT', false],
   ] as const)(
     'preserves the delivered revision when the current revision is %s',
-    async (revision, state, verified) => {
+    async (...[revision, state, verified]) => {
       const workouts = {
         findFirst: jest
           .fn<any>()

@@ -21,6 +21,15 @@ import {
   dayOfWeekLabel,
   resolveActivityLocalYmd,
 } from '@/api/ai/core/calendar-facts.util';
+import {
+  formatActivityTemporalFactsFromRow,
+  resolveActivityEffectiveTimezoneFromRow,
+  type ActivityTemporalRow,
+} from '@/timezone/activity-temporal.util';
+import {
+  extractProviderSportTypeFromSources,
+  resolveEffectiveAiSportType,
+} from '@/api/ai/core/ai-activity-sport.util';
 
 export const READINESS_SPORT_ALIASES: Record<
   string,
@@ -180,10 +189,16 @@ export class TrainingInsightQueryService {
 
     const activityStreak = computeActivityStreakSummary(
       recent.map((activity) => ({
-        sportType: String(activity.sportType),
+        sportType: resolveEffectiveAiSportType(
+          activity.sportType ? String(activity.sportType) : null,
+          activity.sportDefinitionCode ?? null,
+          extractProviderSportTypeFromSources(activity.activitySources),
+        ),
         startTime: activity.startTime,
-        timezone:
-          (activity as { timezone?: string | null }).timezone ?? timezone,
+        timezone: resolveActivityEffectiveTimezoneFromRow(
+          activity as ActivityTemporalRow,
+          timezone,
+        ),
       })),
       asOf,
       timezone,
@@ -240,22 +255,51 @@ export class TrainingInsightQueryService {
             : undefined,
       },
       recentActivities: recent.slice(0, 7).map((activity) => {
-        const localDate = resolveActivityLocalYmd(
-          {
-            startTime: activity.startTime,
-            timezone:
-              (activity as { timezone?: string | null }).timezone ?? timezone,
-          },
-          timezone,
+        const temporalRow = activity as ActivityTemporalRow;
+        const temporal = formatActivityTemporalFactsFromRow(temporalRow, {
+          athleteTimezone: timezone,
+          anchorLocalDate: asOf,
+        });
+        const localDate =
+          temporal?.localDate ??
+          resolveActivityLocalYmd(
+            {
+              startTime: activity.startTime,
+              timezone:
+                temporal?.timezone ??
+                resolveActivityEffectiveTimezoneFromRow(temporalRow, timezone),
+            },
+            timezone,
+          );
+        const effectiveSportType = resolveEffectiveAiSportType(
+          activity.sportType ? String(activity.sportType) : null,
+          activity.sportDefinitionCode ?? null,
+          extractProviderSportTypeFromSources(activity.activitySources),
         );
         return {
           hashId: activity.hashId,
-          sportType: String(activity.sportType),
+          sportType: effectiveSportType,
+          ...(activity.sportDefinitionCode
+            ? { sportDefinitionCode: activity.sportDefinitionCode }
+            : {}),
           startTime: activity.startTime?.toISOString(),
           ...(localDate
             ? {
                 activityDate: localDate,
-                dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek,
+                localDate,
+                dayOfWeek:
+                  temporal?.dayOfWeek ?? dayOfWeekLabel(localDate).dayOfWeek,
+              }
+            : {}),
+          ...(temporal
+            ? {
+                localTime: temporal.localTime,
+                localDateTime: temporal.localDateTime,
+                localTimeOfDay: temporal.localTimeOfDay,
+                timezone: temporal.timezone,
+                ...(temporal.relativeDay
+                  ? { relativeDay: temporal.relativeDay }
+                  : {}),
               }
             : {}),
           durationMin:
@@ -606,7 +650,18 @@ export class TrainingInsightQueryService {
     };
     const buckets = new Map<string, typeof selected>();
     for (const row of selected) {
-      const key = row.sportType ? String(row.sportType) : 'UNKNOWN';
+      const key = resolveEffectiveAiSportType(
+        row.sportType ? String(row.sportType) : null,
+        (row as { sportDefinitionCode?: string | null }).sportDefinitionCode ??
+          null,
+        extractProviderSportTypeFromSources(
+          (
+            row as {
+              activitySources?: ReadonlyArray<{ metadata?: unknown }> | null;
+            }
+          ).activitySources,
+        ),
+      );
       buckets.set(key, [...(buckets.get(key) ?? []), row]);
     }
     return {
@@ -681,7 +736,9 @@ export class TrainingInsightQueryService {
         storedDays: number;
       }
     >();
-    const calendarWeekStart = await this.users.getPreferredCalendarWeekStart(args.userId);
+    const calendarWeekStart = await this.users.getPreferredCalendarWeekStart(
+      args.userId,
+    );
     for (const point of series) {
       const weekStart = calendarWeekRange(point.date, calendarWeekStart).from;
       const bucket = weeks.get(weekStart) ?? {

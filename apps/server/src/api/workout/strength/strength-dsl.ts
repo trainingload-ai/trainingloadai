@@ -21,6 +21,7 @@ const MAX_GROUPS_PER_EXERCISE = 30;
 const MAX_SETS_PER_GROUP = 100;
 const MAX_DURATION_SECONDS = 12 * 60 * 60;
 const MAX_REST_SECONDS = 2 * 60 * 60;
+const MAX_SUPERSET_KEY_LENGTH = 64;
 
 type SourceLine = { number: number; text: string; trimmed: string };
 
@@ -617,6 +618,21 @@ export function validateStrengthWorkout(
           undefined,
           1,
           `exercises.${exerciseIndex}.name`,
+        ),
+      );
+    }
+    if (
+      exercise.supersetKey != null &&
+      (typeof exercise.supersetKey !== 'string' ||
+        exercise.supersetKey.trim().length > MAX_SUPERSET_KEY_LENGTH)
+    ) {
+      issues.push(
+        issue(
+          'INVALID_SUPERSET_KEY',
+          `Superset key must be at most ${MAX_SUPERSET_KEY_LENGTH} characters`,
+          undefined,
+          1,
+          `exercises.${exerciseIndex}.supersetKey`,
         ),
       );
     }

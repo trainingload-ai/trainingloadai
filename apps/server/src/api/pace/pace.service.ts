@@ -16,7 +16,6 @@ import {
 } from './dto/pace-distance-performance.dto';
 import { ActivityReadService } from '../activity/activity-read.service';
 import { UserService } from '../user/user.service';
-import dayjs = require('dayjs');
 import {
   fillValueToPaceZones,
   isSameZones,
@@ -155,6 +154,9 @@ export class PaceService {
         activity.sportType || opts?.sportType,
         profile,
       );
+      if (!userZones?.zones?.length) {
+        return persistedZones ?? { zones: [] };
+      }
       // 5. 比对 persistedZones 和 targetZones 是否相同，如果相同则直接返回 persistedZones
       if (
         persistedZones &&
@@ -490,16 +492,20 @@ export class PaceService {
           ? maxGap
           : undefined;
       if (effectiveSport === SportType.CYCLING) {
-        const sLow = hiGap != null ? Math.round((3.6 / hiGap) * 10) / 10 : undefined;
-        const sHigh = loGap != null ? Math.round((3.6 / loGap) * 10) / 10 : undefined;
+        const sLow =
+          hiGap != null ? Math.round((3.6 / hiGap) * 10) / 10 : undefined;
+        const sHigh =
+          loGap != null ? Math.round((3.6 / loGap) * 10) / 10 : undefined;
         if (sLow != null && sHigh != null && sLow > sHigh) {
           return { min: sHigh, max: sLow };
         }
         return { min: sLow, max: sHigh };
       }
       const scale = effectiveSport === SportType.SWIM ? 100 : 1000;
-      const pLow = loGap != null ? Math.round(loGap * scale * 10) / 10 : undefined;
-      const pHigh = hiGap != null ? Math.round(hiGap * scale * 10) / 10 : undefined;
+      const pLow =
+        loGap != null ? Math.round(loGap * scale * 10) / 10 : undefined;
+      const pHigh =
+        hiGap != null ? Math.round(hiGap * scale * 10) / 10 : undefined;
       if (pLow != null && pHigh != null && pLow > pHigh) {
         return { min: pHigh, max: pLow };
       }
@@ -524,18 +530,24 @@ export class PaceService {
                 .getComposedUserProfile(userId, effectiveSport)
                 .catch(() => null)
             : null;
-        resolvedSettingZones = resolvePaceZoneSettings(setting as UserZoneSetting, {
-          vo2max: profile?.vo2max ?? undefined,
-          tp: profile?.tp ?? undefined,
-          cs: profile?.cs ?? undefined,
-          sportType: effectiveSport,
-          valueUnit: 'DISPLAY',
-        });
+        resolvedSettingZones = resolvePaceZoneSettings(
+          setting as UserZoneSetting,
+          {
+            vo2max: profile?.vo2max ?? undefined,
+            tp: profile?.tp ?? undefined,
+            cs: profile?.cs ?? undefined,
+            sportType: effectiveSport,
+            valueUnit: 'DISPLAY',
+          },
+        );
       } else {
-        resolvedSettingZones = resolvePaceZoneSettings(setting as UserZoneSetting, {
-          sportType: effectiveSport,
-          valueUnit: 'DISPLAY',
-        });
+        resolvedSettingZones = resolvePaceZoneSettings(
+          setting as UserZoneSetting,
+          {
+            sportType: effectiveSport,
+            valueUnit: 'DISPLAY',
+          },
+        );
       }
     }
 
@@ -552,7 +564,8 @@ export class PaceService {
     const fallbackZeroZones: UserZoneValue[] = (
       resolvedFallbackSetting?.zones ?? []
     ).map((z, idx) => {
-      const order = typeof z.order === 'number' && z.order > 0 ? z.order : idx + 1;
+      const order =
+        typeof z.order === 'number' && z.order > 0 ? z.order : idx + 1;
       const converted = convertSecPerMeterBoundsToCanonical(z.min, z.max);
       return {
         order,
@@ -776,6 +789,9 @@ export class PaceService {
     targetZones: UserZoneSetting,
     options: { persist?: boolean } = {},
   ): Promise<UserZoneSetting | undefined> {
+    if (!targetZones?.zones?.length) {
+      return undefined;
+    }
     const records = await this.sensorDataService.getRecordSeriesMulti?.(
       activityId,
       ['gap', 'speed', 'time'],

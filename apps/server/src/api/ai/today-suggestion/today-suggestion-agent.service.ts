@@ -13,11 +13,21 @@ import {
   todaySuggestionHasExpectedScript,
   validateTodaySuggestionDraftForProjection,
 } from './today-suggestion-draft.validator';
+import { addCalendarDays } from '@shared/plan-calendar';
 import {
   computeActivityStreakSummary,
   dayOfWeekLabel,
+  relativeDayAnchor,
   resolveActivityLocalYmd,
+  resolveWorkoutExecutionState,
 } from '../core/calendar-facts.util';
+import {
+  classifyActivityEnvironmentFromRow,
+  classifyTimeOfDayFromLocalTime,
+  formatActivityTemporalFactsFromRow,
+  resolveActivityEffectiveTimezoneFromRow,
+  type ActivityTemporalRow,
+} from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from '../core/ai-activity-sport.util';
 import type {
   TodaySuggestionAgentRun,
@@ -71,12 +81,7 @@ function dayOfWeekFromYmd(ymd: string): string {
 }
 
 function partOfDayFromLocalTime(localTime: string | undefined): string {
-  const hour = Number(String(localTime ?? '').split(':')[0]);
-  if (!Number.isFinite(hour)) return 'daytime';
-  if (hour >= 5 && hour < 12) return 'morning';
-  if (hour >= 12 && hour < 18) return 'afternoon';
-  if (hour >= 18 && hour < 22) return 'evening';
-  return 'night';
+  return classifyTimeOfDayFromLocalTime(localTime);
 }
 
 function compactWorkout(workout: TodaySuggestionWorkoutFact) {
@@ -101,6 +106,7 @@ function compactWorkout(workout: TodaySuggestionWorkoutFact) {
 function compactActivity(
   raw: Record<string, unknown>,
   timezone: string,
+  anchorLocalDate: string,
   linkedWorkoutName?: string,
 ) {
   const durationMinutes =
@@ -128,32 +134,98 @@ function compactActivity(
     typeof raw.actualLoad === 'number' && Number.isFinite(raw.actualLoad)
       ? Math.round(raw.actualLoad * 10) / 10
       : undefined;
-  const localDate = resolveActivityLocalYmd(
-    {
-      activityDate:
-        typeof raw.activityDate === 'string' ? raw.activityDate : null,
-      localDate: typeof raw.localDate === 'string' ? raw.localDate : null,
-      startTime: typeof raw.startTime === 'string' ? raw.startTime : null,
-      timezone: typeof raw.timezone === 'string' ? raw.timezone : null,
-    },
+  const rawSportType =
+    typeof raw.sportType === 'string' && raw.sportType ? raw.sportType : null;
+  const rawSportDefinitionCode =
+    typeof raw.sportDefinitionCode === 'string' &&
+    raw.sportDefinitionCode.trim()
+      ? raw.sportDefinitionCode.trim()
+      : null;
+  const rawTitle =
+    typeof raw.title === 'string' && raw.title.trim()
+      ? raw.title.trim()
+      : typeof raw.activityName === 'string' && raw.activityName.trim()
+        ? raw.activityName.trim()
+        : null;
+  const rawSubSport =
+    typeof raw.subSport === 'number' && Number.isInteger(raw.subSport)
+      ? raw.subSport
+      : null;
+  const rawStartLat =
+    typeof raw.startLat === 'number' && Number.isFinite(raw.startLat)
+      ? raw.startLat
+      : null;
+  const rawStartLng =
+    typeof raw.startLng === 'number' && Number.isFinite(raw.startLng)
+      ? raw.startLng
+      : null;
+  const effectiveSportType =
+    rawSportType || rawSportDefinitionCode
+      ? resolveEffectiveAiSportType(rawSportType, rawSportDefinitionCode)
+      : undefined;
+  const temporalRow: ActivityTemporalRow = {
+    sportType: rawSportType,
+    sportDefinitionCode: rawSportDefinitionCode,
+    subSport: rawSubSport,
+    activityName: rawTitle,
+    startTime: typeof raw.startTime === 'string' ? raw.startTime : null,
+    timezone: typeof raw.timezone === 'string' ? raw.timezone : null,
+    startLat: rawStartLat,
+    startLng: rawStartLng,
+    environment: typeof raw.environment === 'string' ? raw.environment : null,
+    metadata: raw.metadata,
+    activitySources: Array.isArray(raw.activitySources)
+      ? (raw.activitySources as ActivityTemporalRow['activitySources'])
+      : undefined,
+  };
+  const envClassification = classifyActivityEnvironmentFromRow(temporalRow);
+  const effectiveTimezone = resolveActivityEffectiveTimezoneFromRow(
+    temporalRow,
     timezone,
   );
+  const temporal = formatActivityTemporalFactsFromRow(temporalRow, {
+    athleteTimezone: timezone,
+    anchorLocalDate,
+  });
+  const localDate =
+    temporal?.localDate ??
+    resolveActivityLocalYmd(
+      {
+        activityDate:
+          typeof raw.activityDate === 'string' ? raw.activityDate : null,
+        localDate: typeof raw.localDate === 'string' ? raw.localDate : null,
+        startTime: typeof raw.startTime === 'string' ? raw.startTime : null,
+        timezone: effectiveTimezone,
+      },
+      timezone,
+    );
   return {
     ...(typeof raw.hashId === 'string' && raw.hashId
       ? { hashId: raw.hashId }
       : {}),
-    ...(typeof raw.title === 'string' && raw.title.trim()
-      ? { title: raw.title.trim() }
+    ...(rawTitle ? { title: rawTitle } : {}),
+    ...(effectiveSportType ? { sportType: effectiveSportType } : {}),
+    ...(rawSportDefinitionCode
+      ? { sportDefinitionCode: rawSportDefinitionCode }
       : {}),
-    ...(typeof raw.sportType === 'string' && raw.sportType
-      ? { sportType: raw.sportType }
+    ...(envClassification.isIndoorOrVirtual
+      ? { environment: envClassification.environment }
       : {}),
-    ...(localDate
-      ? { localDate, dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek }
-      : {}),
-    ...(typeof raw.startTime === 'string' && raw.startTime
-      ? { startTime: raw.startTime }
-      : {}),
+    ...(temporal
+      ? {
+          localDate: temporal.localDate,
+          dayOfWeek: temporal.dayOfWeek,
+          localTime: temporal.localTime,
+          localDateTime: temporal.localDateTime,
+          localTimeOfDay: temporal.localTimeOfDay,
+          timezone: temporal.timezone,
+          ...(temporal.relativeDay
+            ? { relativeDay: temporal.relativeDay }
+            : {}),
+        }
+      : localDate
+        ? { localDate, dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek }
+        : {}),
     ...(durationMinutes !== undefined ? { durationMinutes } : {}),
     ...(distanceKm !== undefined ? { distanceKm } : {}),
     ...(avgHeartRate !== undefined ? { avgHeartRate } : {}),
@@ -220,6 +292,7 @@ function collectLatestActivities(
       compactActivity(
         rec,
         timezone,
+        projection.date,
         hashId ? linkedNameByHash.get(hashId) : undefined,
       ),
     );
@@ -264,11 +337,282 @@ function computeSeedRecentTrainingStreak(
         typeof rec.activityDate === 'string' ? rec.activityDate : null,
       localDate: typeof rec.localDate === 'string' ? rec.localDate : null,
       startTime: typeof rec.startTime === 'string' ? rec.startTime : null,
-      timezone: typeof rec.timezone === 'string' ? rec.timezone : null,
+      timezone: resolveActivityEffectiveTimezoneFromRow(
+        {
+          timezone: typeof rec.timezone === 'string' ? rec.timezone : null,
+          sportType: typeof rec.sportType === 'string' ? rec.sportType : null,
+          sportDefinitionCode:
+            typeof rec.sportDefinitionCode === 'string'
+              ? rec.sportDefinitionCode
+              : null,
+          subSport:
+            typeof rec.subSport === 'number' && Number.isInteger(rec.subSport)
+              ? rec.subSport
+              : null,
+          activityName:
+            typeof rec.title === 'string'
+              ? rec.title
+              : typeof rec.activityName === 'string'
+                ? rec.activityName
+                : null,
+          startLat:
+            typeof rec.startLat === 'number' && Number.isFinite(rec.startLat)
+              ? rec.startLat
+              : null,
+          startLng:
+            typeof rec.startLng === 'number' && Number.isFinite(rec.startLng)
+              ? rec.startLng
+              : null,
+          environment:
+            typeof rec.environment === 'string' ? rec.environment : null,
+          metadata: rec.metadata,
+          activitySources: Array.isArray(rec.activitySources)
+            ? (rec.activitySources as ActivityTemporalRow['activitySources'])
+            : undefined,
+        },
+        timezone,
+      ),
     });
   }
   if (!items.length) return undefined;
   return computeActivityStreakSummary(items, projection.date, timezone);
+}
+
+function buildSeedRecentSchedule(
+  projection: TodaySuggestionConstraintProjection,
+  daysSinceLatestActivity: number | null,
+) {
+  const light = asRecord(projection.lightContext);
+  const sharedFacts = asRecord(light?.sharedFacts);
+  const trainingFacts = asRecord(asRecord(sharedFacts?.training)?.facts);
+  const currentWeek = asRecord(trainingFacts?.currentWeek);
+  const weekDays = Array.isArray(currentWeek?.days) ? currentWeek.days : [];
+  const nextWorkouts = Array.isArray(trainingFacts?.nextWorkouts)
+    ? trainingFacts.nextWorkouts
+    : [];
+
+  const todayDate = projection.date;
+  const yesterdayDate = addCalendarDays(todayDate, -1);
+  const horizonEnd = addCalendarDays(todayDate, 7);
+  const timezone = projection.timezone ?? 'UTC';
+
+  // Build yesterday summary from currentWeek ledger (zero extra DB queries).
+  let yesterday:
+    | {
+        date: string;
+        dayOfWeek: string;
+        dayOffset: number;
+        relativeDay: string;
+        actualActivityCount: number;
+        workouts: Array<{
+          name: string;
+          sportType: string;
+          plannedDurationMinutes?: number;
+          executionState: string;
+          completed: boolean;
+        }>;
+      }
+    | undefined;
+
+  const yesterdayRow = weekDays
+    .map(asRecord)
+    .find((row) => row?.date === yesterdayDate);
+  if (yesterdayRow) {
+    const rawPlanned = Array.isArray(yesterdayRow.planned)
+      ? yesterdayRow.planned
+      : [];
+    const rawActual = Array.isArray(yesterdayRow.actual)
+      ? yesterdayRow.actual
+      : [];
+    const workouts = rawPlanned
+      .map(asRecord)
+      .filter((item): item is Record<string, unknown> => Boolean(item))
+      .map((item) => {
+        const matched = item.matched === true;
+        const execInfo = resolveWorkoutExecutionState(
+          {
+            date: yesterdayDate,
+            status: matched ? 'DONE' : 'PLANNED',
+            matched,
+          },
+          todayDate,
+        );
+        const min =
+          typeof item.min === 'number' &&
+          Number.isFinite(item.min) &&
+          item.min > 0
+            ? Math.round(item.min)
+            : undefined;
+        return {
+          name:
+            typeof item.name === 'string' && item.name.trim()
+              ? item.name.trim()
+              : 'Workout',
+          sportType:
+            typeof item.sport === 'string' && item.sport.trim()
+              ? item.sport.trim()
+              : 'UNKNOWN',
+          ...(min ? { plannedDurationMinutes: min } : {}),
+          executionState: execInfo.executionState,
+          completed: execInfo.completed,
+        };
+      });
+    if (workouts.length > 0 || rawActual.length > 0) {
+      const anchor = relativeDayAnchor(yesterdayDate, todayDate);
+      yesterday = {
+        date: yesterdayDate,
+        dayOfWeek: dayOfWeekLabel(yesterdayDate).dayOfWeek,
+        dayOffset: anchor?.dayOffset ?? -1,
+        relativeDay: anchor?.relativeDay ?? 'yesterday',
+        actualActivityCount: rawActual.length,
+        workouts,
+      };
+    }
+  }
+
+  // Collect upcoming workouts within the next 7 days (max 3), deduped and sorted.
+  type UpcomingCandidate = {
+    dedupeKey: string;
+    date: string;
+    name: string;
+    sportType: string;
+    plannedDurationMinutes?: number;
+  };
+  const upcomingMap = new Map<string, UpcomingCandidate>();
+  const addUpcoming = (candidate: UpcomingCandidate) => {
+    if (candidate.date <= todayDate || candidate.date > horizonEnd) return;
+    if (!upcomingMap.has(candidate.dedupeKey)) {
+      upcomingMap.set(candidate.dedupeKey, candidate);
+    }
+  };
+
+  for (const w of projection.tomorrowWorkouts ?? []) {
+    if (w.status === 'MOVED') continue;
+    const date = (w.scheduledDate ?? addCalendarDays(todayDate, 1)).slice(
+      0,
+      10,
+    );
+    const min =
+      typeof w.plannedDurationSeconds === 'number' &&
+      Number.isFinite(w.plannedDurationSeconds) &&
+      w.plannedDurationSeconds > 0
+        ? Math.round(w.plannedDurationSeconds / 60)
+        : undefined;
+    addUpcoming({
+      dedupeKey: w.id || `${date}|${w.name}|${w.sportType}`,
+      date,
+      name: w.name,
+      sportType: w.sportType,
+      ...(min ? { plannedDurationMinutes: min } : {}),
+    });
+  }
+
+  for (const rawDay of weekDays) {
+    const day = asRecord(rawDay);
+    const date = typeof day?.date === 'string' ? day.date.slice(0, 10) : '';
+    if (!date || date <= todayDate || date > horizonEnd) continue;
+    const planned = Array.isArray(day?.planned) ? day.planned : [];
+    for (const rawWorkout of planned) {
+      const w = asRecord(rawWorkout);
+      if (!w) continue;
+      const id = typeof w.workoutId === 'string' ? w.workoutId : '';
+      const name =
+        typeof w.name === 'string' && w.name.trim() ? w.name.trim() : 'Workout';
+      const sportType =
+        typeof w.sport === 'string' && w.sport.trim()
+          ? w.sport.trim()
+          : 'UNKNOWN';
+      const min =
+        typeof w.min === 'number' && Number.isFinite(w.min) && w.min > 0
+          ? Math.round(w.min)
+          : undefined;
+      addUpcoming({
+        dedupeKey: id || `${date}|${name}|${sportType}`,
+        date,
+        name,
+        sportType,
+        ...(min ? { plannedDurationMinutes: min } : {}),
+      });
+    }
+  }
+
+  for (const rawWorkout of nextWorkouts) {
+    const w = asRecord(rawWorkout);
+    if (!w) continue;
+    if (String(w.status ?? '').toUpperCase() === 'MOVED') continue;
+    const date =
+      typeof w.scheduledDate === 'string' ? w.scheduledDate.slice(0, 10) : '';
+    if (!date || date <= todayDate || date > horizonEnd) continue;
+    const id = typeof w.id === 'string' ? w.id : '';
+    const name =
+      typeof w.name === 'string' && w.name.trim() ? w.name.trim() : 'Workout';
+    const sportType =
+      typeof w.sportType === 'string' && w.sportType.trim()
+        ? w.sportType.trim()
+        : 'UNKNOWN';
+    const sec =
+      typeof w.plannedDurationSeconds === 'number' &&
+      Number.isFinite(w.plannedDurationSeconds) &&
+      w.plannedDurationSeconds > 0
+        ? w.plannedDurationSeconds
+        : undefined;
+    const min = sec ? Math.round(sec / 60) : undefined;
+    addUpcoming({
+      dedupeKey: id || `${date}|${name}|${sportType}`,
+      date,
+      name,
+      sportType,
+      ...(min ? { plannedDurationMinutes: min } : {}),
+    });
+  }
+
+  const upcomingWorkouts = [...upcomingMap.values()]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 3)
+    .map((item) => {
+      const anchor = relativeDayAnchor(item.date, todayDate);
+      return {
+        date: item.date,
+        dayOfWeek: dayOfWeekLabel(item.date).dayOfWeek,
+        ...(anchor
+          ? { dayOffset: anchor.dayOffset, relativeDay: anchor.relativeDay }
+          : {}),
+        name: item.name,
+        sportType: item.sportType,
+        ...(item.plannedDurationMinutes
+          ? { plannedDurationMinutes: item.plannedDurationMinutes }
+          : {}),
+      };
+    });
+
+  const latestFromActivities = collectLatestActivities(projection, 1)[0];
+  const latestActivityDate =
+    (latestFromActivities &&
+    'localDate' in latestFromActivities &&
+    typeof latestFromActivities.localDate === 'string'
+      ? latestFromActivities.localDate
+      : null) ??
+    resolveActivityLocalYmd(
+      { startTime: projection.latestActivityAt },
+      timezone,
+    );
+
+  if (!yesterday && upcomingWorkouts.length === 0) {
+    return undefined;
+  }
+
+  return {
+    ...(yesterday ? { yesterday } : {}),
+    ...(upcomingWorkouts.length ? { upcomingWorkouts } : {}),
+    ...(latestActivityDate
+      ? {
+          latestActivityDate,
+          ...(daysSinceLatestActivity !== null
+            ? { daysSinceLatestActivity }
+            : {}),
+        }
+      : {}),
+  };
 }
 
 export function buildTodaySuggestionSeedContext(
@@ -372,12 +716,17 @@ export function buildTodaySuggestionSeedContext(
       adherence.last14d.scheduledPastCount > 0),
   );
 
+  const resolvedTimeOfDay = partOfDayFromLocalTime(projection.localTime);
   const baseContext = {
     locale: projection.locale,
     date: projection.date,
     dayOfWeek: dayOfWeekFromYmd(projection.date),
     timezone: projection.timezone ?? 'UTC',
-    partOfDay: partOfDayFromLocalTime(projection.localTime),
+    ...(typeof projection.localTime === 'string' && projection.localTime.trim()
+      ? { localTime: projection.localTime.trim() }
+      : {}),
+    timeOfDay: resolvedTimeOfDay,
+    partOfDay: resolvedTimeOfDay,
     ...(Number.isFinite(projection.minutesUntilDayEnd)
       ? { minutesUntilDayEnd: projection.minutesUntilDayEnd }
       : {}),
@@ -408,6 +757,9 @@ export function buildTodaySuggestionSeedContext(
     ...(projection.pendingInquiry
       ? { pendingInquiry: { caseId: projection.pendingInquiry.caseId } }
       : {}),
+    ...(projection.pendingCalendarDraft
+      ? { unconfirmedCalendarDraft: projection.pendingCalendarDraft }
+      : {}),
     ...(relevantDecisions.length ? { relevantDecisions } : {}),
   };
 
@@ -437,9 +789,6 @@ export function buildTodaySuggestionSeedContext(
       reason: 'PLAN_CHANGED',
       todayWorkouts: compactTodayWorkouts,
       tomorrowWorkouts: compactTomorrowWorkouts,
-      ...(projection.pendingCalendarDraft
-        ? { pendingCalendarDraft: projection.pendingCalendarDraft }
-        : {}),
       ...(workoutMatching.length ? { workoutMatching } : {}),
     };
   } else {
@@ -455,6 +804,10 @@ export function buildTodaySuggestionSeedContext(
         ? 'COMPLETED'
         : 'UNSCHEDULED';
     const explicitGoal = projection.activePlan?.goal?.trim() || undefined;
+    const recentSchedule = buildSeedRecentSchedule(
+      projection,
+      daysSinceLatestActivity,
+    );
     triggerEvent = {
       reason: 'DAY_ROLLOVER',
       todayScheduleState,
@@ -464,6 +817,7 @@ export function buildTodaySuggestionSeedContext(
       ...(compactTomorrowWorkouts.length
         ? { tomorrowWorkouts: compactTomorrowWorkouts }
         : {}),
+      ...(recentSchedule ? { recentSchedule } : {}),
       ...(explicitGoal ? { trainingGoal: explicitGoal } : {}),
     };
   }
@@ -492,14 +846,19 @@ function buildTodaySuggestionTaskInstructions(
     '# Autonomous read-only investigation',
     'Start from `triggerEvent` and `baseContext`. Call read-only tools ONLY when extra detail will materially sharpen your coaching cue—never treat tools as a mandatory checklist:',
     '- On `ACTIVITY_SYNCED`: optionally inspect `activity.byHashId` for workout details, `training.readiness` for fatigue/load trend, `health.summary` (e.g. `days: 7`) for recent sleep/HRV, or `plan.schedule_view` for upcoming sessions.',
-    '- On `PLAN_CHANGED` or `DAY_ROLLOVER`: optionally inspect `training.readiness`, `health.summary`, `activity.recent`, `calendar.day_markers.list`, or `competition.events.list` when useful.',
+    '- On `PLAN_CHANGED` or `DAY_ROLLOVER`: optionally inspect `plan.schedule_view`, `training.readiness`, `health.summary`, `activity.recent`, `calendar.day_markers.list`, or `competition.events.list` when useful.',
     '- When the athlete has zero recorded activities or `baseContext` + `triggerEvent` already give you everything needed, submit directly without redundant tool calls.',
     '',
     '# Calendar-first model & hard guardrails',
     '- The underlying plan container is invisible to the athlete: NEVER mention "Training Plan" or generic container titles (e.g., "your training plan" in any language). Refer directly to today’s/tomorrow’s calendar workouts, actual activities, and recovery.',
     '- NEVER call an unscheduled day (no workouts in `todayWorkouts` and no `REST` day marker) a "planned rest day" or "scheduled rest day"; if relevant, say plainly that nothing is on the calendar yet.',
     '- Respect safety and explicit constraints: never recommend `TRAIN` or `HARD` intensity when today has a `REST`/`SICK`/`INJURED`/`VACATION` marker, under `HIGH_CONCERN`, when today’s scheduled workouts are `COMPLETED`, or after `REST_TODAY`/`TRAINED_ELSEWHERE`/`DATA_PENDING` feedback. Any `TRAIN` duration must fit within `minutesUntilDayEnd`.',
-    '- Never quote extreme or low-baseline weekly percentage spikes (such as +150% or higher); describe volume with absolute training load points, session count, or duration instead. Do not fabricate numbers, workouts, URLs, or claim unconfirmed pending draft edits are already applied.',
+    '- Never quote extreme or low-baseline weekly percentage spikes (such as +150% or higher); describe volume with absolute training load points, session count, or duration instead. Do not fabricate numbers, workouts, URLs, or claim unconfirmed pending draft edits are already applied. NEVER refer to any workout inside `baseContext.unconfirmedCalendarDraft` as a scheduled or planned workout on today’s or tomorrow’s calendar (it is an unconfirmed draft, not on the calendar yet; at most gently mention an unconfirmed draft is waiting for review).',
+    '- For activity timestamps, ALWAYS read `localDate`, `dayOfWeek`, `localTime`, `localTimeOfDay` (`predawn`/`early_morning`/`morning`/`afternoon`/`evening`/`late_night`), and `relativeDay` directly—NEVER infer time-of-day or weekday by converting timestamps manually.',
+    '- Past workouts (`date < baseContext.date`) with `executionState === "MISSED_OR_UNLINKED"` (or `status === "PLANNED"` and `linkedActivityCount === 0`) were NOT completed—NEVER narrate them as completed sessions (e.g., never say "after yesterday’s easy run"); at most ask gently whether they skipped or have not synced yet.',
+    '- For upcoming workouts, ALWAYS read server-computed `dayOffset`, `relativeDay`, and `dayOfWeek` directly—only `dayOffset === 1` is tomorrow, only `dayOffset === 2` is the day after tomorrow, and `dayOffset >= 3` MUST state the exact weekday or calendar date instead of "day after tomorrow" (or its locale equivalent).',
+    '- When `baseContext.timeOfDay === "predawn"` (00:00–04:59, e.g., an early-morning rollover brief for the new day ahead), treat it as the start of the day—refer to the day as "today" in the athlete’s locale, and NEVER refer to the newly started day as "tonight" or "this evening".',
+    '- Respect exact sport and environment semantics: always read `sportDefinitionCode`, `sportType`, and `environment` (`INDOOR`/`VIRTUAL`). NEVER describe `WALKING` or `HIKING` sessions as running/runs, and NEVER describe `INDOOR_CYCLING` / `VIRTUAL` / `INDOOR` sessions (e.g., Zwift or treadmill) as outdoor rides or runs.',
     hasWeather
       ? '- Weather is available in `baseContext.weather`: use concise qualitative cues only (never invent exact numbers not present), never make weather primary for indoor/strength/completed sessions, treat `LOW` confidence as light background only, and always let safety constraints override weather.'
       : '- No weather data is available: do not mention, imply, or speculate about weather.',

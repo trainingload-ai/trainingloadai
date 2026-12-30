@@ -149,6 +149,66 @@ export async function hasExplicitMemoryProposalForSourceMessage(
   );
 }
 
+/**
+ * Batch-resolve which recent user message IDs were already applied to
+ * athlete.md via `memory.propose_update` (`direct-tool-v1`) or an explicit
+ * memory proposal so the background Judge never re-extracts them on Turn N+1.
+ */
+export async function findMemoryAppliedSourceMessageIds(
+  client: Partial<Pick<Tx, 'coachDecision' | 'aiCoachMemoryExtractionJob'>>,
+  userId: string,
+  messageIds: string[],
+): Promise<Set<string>> {
+  const uniqueIds = [...new Set(messageIds.map((id) => id.trim()).filter(Boolean))];
+  const applied = new Set<string>();
+  if (uniqueIds.length === 0) return applied;
+
+  if (typeof client?.aiCoachMemoryExtractionJob?.findMany === 'function') {
+    const markers = await client.aiCoachMemoryExtractionJob.findMany({
+      where: {
+        userId,
+        sourceMessageId: { in: uniqueIds },
+        policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+        status: 'SUCCEEDED',
+      },
+      select: {
+        sourceMessageId: true,
+        decisionJson: true,
+      },
+    });
+    for (const marker of markers) {
+      if (
+        marker.sourceMessageId &&
+        asObject(marker.decisionJson)?.applied !== false
+      ) {
+        applied.add(marker.sourceMessageId);
+      }
+    }
+  }
+
+  if (
+    applied.size < uniqueIds.length &&
+    typeof client?.coachDecision?.findMany === 'function'
+  ) {
+    const idSet = new Set(uniqueIds);
+    const rows = await client.coachDecision.findMany({
+      where: {
+        decisionType: COACH_ENTITY_PROPOSAL_DECISION_TYPES.memory,
+        context: { userId },
+      },
+      select: { payload: true },
+    });
+    for (const row of rows) {
+      const sourceId = extractMemoryProposalSourceMessageId(row.payload);
+      if (sourceId && idSet.has(sourceId)) {
+        applied.add(sourceId);
+      }
+    }
+  }
+
+  return applied;
+}
+
 /** Clear current content and invalidate old in-flight extraction inputs. */
 export async function clearMemoryDocument(tx: Tx, userId: string) {
   await lock(tx, userId);
@@ -560,7 +620,8 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
       1,
       input.maxAttempts ?? DEFAULT_DIRECT_UPDATE_MAX_ATTEMPTS,
     );
-    const sourceMessageId = input.sourceMessageId?.trim() || null;
+    const initialSourceMessageId = input.sourceMessageId?.trim() || null;
+    const sessionId = input.sessionId?.trim() || null;
 
     let attempt = 0;
     while (true) {
@@ -583,6 +644,23 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
             }
 
             const now = input.now ?? new Date();
+            let sourceMessageId = initialSourceMessageId;
+            if (
+              !sourceMessageId &&
+              sessionId &&
+              typeof tx.aiCoachMessage?.findFirst === 'function'
+            ) {
+              const latestUserMsg = await tx.aiCoachMessage.findFirst({
+                where: {
+                  userId: input.userId,
+                  sessionId,
+                  role: 'USER',
+                },
+                orderBy: [{ sequence: 'desc' }, { createdAt: 'desc' }],
+                select: { id: true },
+              });
+              sourceMessageId = latestUserMsg?.id ?? null;
+            }
             const existingRow = await tx.athleteMemoryDocument.findUnique({
               where: { userId: input.userId },
             });
@@ -628,6 +706,10 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
                 ),
               },
               current.markdown.length,
+              {
+                previousMarkdown: current.markdown,
+                asOfLocalDate: input.asOfLocalDate,
+              },
             );
 
             const { addedLines, removedLines } = computeMemoryLineDiff(
@@ -926,7 +1008,10 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
         if (currentRow.version !== input.expectedVersion)
           throw new MemoryValidationError('Memory document version conflict');
         const current = applyReadRefresh(record(currentRow));
-        const content = validateMemoryDocumentUpdate(input, current);
+        const content = validateMemoryDocumentUpdate(input, current, {
+          sourceCreatedAt: source.createdAt,
+          asOfLocalDate: input.asOfLocalDate,
+        });
         const currentNormalizedLines = new Set(
           current.markdown.replace(/\r\n?/g, '\n').split('\n'),
         );

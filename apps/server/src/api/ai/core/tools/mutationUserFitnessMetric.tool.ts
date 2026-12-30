@@ -2,9 +2,20 @@ import {
   MetricSource,
   SportType,
   UserFitnessMetricType,
+  ZoneType,
 } from '@prisma/client';
 import type { CoachPendingEntityProposal } from '@shared/coach-pending-proposal';
+import {
+  formatFitnessMetricDisplay,
+  type FitnessMetricSwimPoolUnit,
+  type FitnessMetricUnitSystem,
+} from '@shared/fitness-metric-display';
 import { validateFitnessMetricCandidate } from '@/api/user/fitness-metric-validator';
+import {
+  previewZonesWithProposedMetric,
+  type ProjectedZoneLevelSummary,
+  type ProjectedZonePreview,
+} from '@/api/user/resolved-zones.query';
 import {
   aiToolError,
   buildAiTool,
@@ -23,8 +34,10 @@ type Input = {
   action?: 'UPSERT' | 'CREATE' | 'UPDATE' | 'DELETE';
   /** UserFitnessMetricType, e.g., FTP, CP, LTHR, CS, TP, VO2_MAX. */
   metricType: string;
-  /** Primary canonical value (W, bpm, m/s, ml/kg/min). Required unless action is DELETE. */
+  /** Primary canonical value (W, bpm, m/s, ml/kg/min). Required unless action is DELETE or paceText is provided for pace metrics. */
   value?: number;
+  /** Optional human pace string for TP, CS, or AET_PACE (e.g., "4:40/km", "7:30/mi", "1:40/100m"). Converted server-side to avoid mental-math errors. */
+  paceText?: string;
   /** Optional second value (e.g. CS D'). */
   value2?: number;
   /** Explicit or server-verifiable unique/dominant sport; VO2_MAX uses UNKNOWN. */
@@ -34,10 +47,31 @@ type Input = {
   rationale?: string;
 };
 
+export type MetricProposeProjectedZoneLevel = {
+  level: number;
+  name: string;
+  displayRange: string;
+  min?: number | null;
+  max?: number | null;
+  paceRangePerKm?: string;
+  paceRangePerMi?: string;
+};
+
+export type MetricProposeProjectedZones = Omit<
+  ProjectedZonePreview,
+  'currentZones' | 'projectedZones'
+> & {
+  currentZones: MetricProposeProjectedZoneLevel[];
+  projectedZones: MetricProposeProjectedZoneLevel[];
+};
+
 export type MetricProposeMutationOutput = {
   kind: 'pending_entity_proposal';
   status: 'PENDING_UI_CONFIRMATION';
   category: 'metrics';
+  formattedBefore: string | null;
+  formattedAfter: string | null;
+  projectedZones: MetricProposeProjectedZones | null;
   proposal: CoachPendingEntityProposal;
   instruction: string;
 };
@@ -81,6 +115,61 @@ function parseSport(raw: string | undefined): SportType | null {
 
 function requiresSport(metricType: UserFitnessMetricType): boolean {
   return metricType !== UserFitnessMetricType.VO2_MAX;
+}
+
+const PACE_TEXT_RE =
+  /^\s*(\d{1,2})\s*:\s*([0-5]\d(?:\.\d+)?)\s*(?:min)?\s*\/\s*(km|mi|mile|100m|100yd)\s*$/i;
+
+const PACE_METERS_PER_UNIT: Record<string, number> = {
+  km: 1000,
+  mi: 1609.344,
+  mile: 1609.344,
+  '100m': 100,
+  '100yd': 91.44,
+};
+
+function parsePaceTextToCanonicalValue(
+  metricType: UserFitnessMetricType,
+  paceText: string | undefined,
+): number | null {
+  const raw = String(paceText ?? '').trim();
+  if (!raw) return null;
+  const match = raw.match(PACE_TEXT_RE);
+  if (!match) return null;
+  const mins = Number(match[1]);
+  const secs = Number(match[2]);
+  const unitKey = match[3].toLowerCase();
+  const meters = PACE_METERS_PER_UNIT[unitKey];
+  const totalSeconds = mins * 60 + secs;
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0 || !meters) {
+    return null;
+  }
+  const speedMps = meters / totalSeconds;
+  if (
+    metricType === UserFitnessMetricType.TP ||
+    metricType === UserFitnessMetricType.CS
+  ) {
+    return Number(speedMps.toFixed(6));
+  }
+  if (metricType === UserFitnessMetricType.AET_PACE) {
+    return Number((1000 / speedMps).toFixed(2));
+  }
+  return null;
+}
+
+function resolveProposedPrimaryValue(
+  metricType: UserFitnessMetricType,
+  input: Pick<Input, 'value' | 'paceText'>,
+): { value: number | undefined; paceTextInvalid: boolean } {
+  const rawPaceText = String(input?.paceText ?? '').trim();
+  if (rawPaceText) {
+    const parsed = parsePaceTextToCanonicalValue(metricType, rawPaceText);
+    if (parsed === null) {
+      return { value: undefined, paceTextInvalid: true };
+    }
+    return { value: parsed, paceTextInvalid: false };
+  }
+  return { value: input?.value, paceTextInvalid: false };
 }
 
 function normalizeAction(raw?: string): 'UPSERT' | 'DELETE' {
@@ -129,22 +218,60 @@ function formatSummaryMetricValue(
   unit: string | null,
   value2?: number | null,
   unit2?: string | null,
+  options?: {
+    sportType?: SportType;
+    unitSystem?: FitnessMetricUnitSystem;
+    swimPoolLengthUnit?: FitnessMetricSwimPoolUnit;
+  },
 ): string {
-  const primary =
-    metricType === UserFitnessMetricType.AET_PACE &&
-    Number.isFinite(value) &&
-    value > 0
-      ? (() => {
-          const rounded = Math.round(value);
-          const mins = Math.floor(rounded / 60);
-          const secs = rounded % 60;
-          return `${mins}:${String(secs).padStart(2, '0')}/km`;
-        })()
-      : `${value}${unit ? ` ${unit}` : ''}`;
-  if (value2 != null && Number.isFinite(value2)) {
-    return `${primary} / ${value2}${unit2 ? ` ${unit2}` : ''}`;
-  }
-  return primary;
+  return formatFitnessMetricDisplay(metricType, value, value2, {
+    sportType: options?.sportType,
+    unitSystem: options?.unitSystem,
+    swimPoolLengthUnit: options?.swimPoolLengthUnit,
+    unit,
+    unit2,
+  });
+}
+
+function toModelProjectedZoneLevels(
+  zoneType: ZoneType,
+  levels: readonly ProjectedZoneLevelSummary[],
+): MetricProposeProjectedZoneLevel[] {
+  return levels.map((item) => {
+    if (zoneType === ZoneType.PACE) {
+      return {
+        level: item.level,
+        name: item.name,
+        displayRange: item.displayRange,
+        ...(item.paceRangePerKm ? { paceRangePerKm: item.paceRangePerKm } : {}),
+        ...(item.paceRangePerMi ? { paceRangePerMi: item.paceRangePerMi } : {}),
+      };
+    }
+    return {
+      level: item.level,
+      name: item.name,
+      displayRange: item.displayRange,
+      min: item.min,
+      max: item.max,
+    };
+  });
+}
+
+function formatProjectedZonesForToolOutput(
+  preview: ProjectedZonePreview | null,
+): MetricProposeProjectedZones | null {
+  if (!preview) return null;
+  return {
+    ...preview,
+    currentZones: toModelProjectedZoneLevels(
+      preview.zoneType,
+      preview.currentZones,
+    ),
+    projectedZones: toModelProjectedZoneLevels(
+      preview.zoneType,
+      preview.projectedZones,
+    ),
+  };
 }
 
 function metricZoneImpact(metricType: UserFitnessMetricType): string | null {
@@ -376,7 +503,12 @@ export const metricProposeMutationTool: AiToolDef<
       value: {
         type: 'number',
         description:
-          'Metric value in canonical storage units: FTP/CP/P_MAX in W, W_PRIME in J, LTHR/MAX_HR/RESTING_HR/AET_HR in bpm, TP/CS in m/s, AET_PACE in sec/km (e.g. 300 for 5:00/km — NEVER m/s), VO2_MAX in ml/kg/min. Required unless action is DELETE.',
+          'Metric value in canonical storage units: FTP/CP/P_MAX in W, W_PRIME in J, LTHR/MAX_HR/RESTING_HR/AET_HR in bpm, TP/CS in m/s (RUN: 1000 / sec_per_km, e.g. 4:40/km = 280 s/km -> 3.5714 m/s; SWIM: 100 / sec_per_100m), AET_PACE in sec/km (e.g. 300 for 5:00/km — NEVER m/s), VO2_MAX in ml/kg/min. Required unless action is DELETE or paceText is provided.',
+      },
+      paceText: {
+        type: 'string',
+        description:
+          'PREFERRED for pace metrics (TP, CS, AET_PACE): pass human pace directly such as "4:40/km", "7:30/mi", or "1:40/100m" so the server computes the exact canonical value with zero conversion error.',
       },
       value2: {
         type: 'number',
@@ -391,7 +523,8 @@ export const metricProposeMutationTool: AiToolDef<
       },
       effectiveDate: {
         type: 'string',
-        description: 'YYYY-MM-DD (athlete-local calendar day; defaults to today)',
+        description:
+          'YYYY-MM-DD (athlete-local calendar day; defaults to today)',
       },
       rationale: {
         type: 'string',
@@ -411,8 +544,18 @@ export const metricProposeMutationTool: AiToolDef<
       );
     }
     const action = normalizeAction(input?.action);
+    const resolvedVal = resolveProposedPrimaryValue(
+      metricType as UserFitnessMetricType,
+      input,
+    );
     if (action !== 'DELETE') {
-      const v = input?.value;
+      if (resolvedVal.paceTextInvalid) {
+        return aiToolError(
+          'paceText must be formatted like "4:40/km", "7:30/mi", "1:40/100m", or "1:35/100yd" for TP/CS/AET_PACE',
+          'INVALID_INPUT',
+        );
+      }
+      const v = resolvedVal.value;
       if (typeof v !== 'number' || !Number.isFinite(v)) {
         return aiToolError('value must be a finite number', 'INVALID_INPUT');
       }
@@ -467,14 +610,14 @@ export const metricProposeMutationTool: AiToolDef<
         'INVALID_INPUT',
       );
     }
-    if (action !== 'DELETE' && typeof input.value === 'number') {
+    if (action !== 'DELETE' && typeof resolvedVal.value === 'number') {
       const effectiveSport =
         (metricType as UserFitnessMetricType) === UserFitnessMetricType.VO2_MAX
           ? SportType.UNKNOWN
           : (sport ?? SportType.UNKNOWN);
       const intrinsic = validateFitnessMetricCandidate({
         type: metricType as UserFitnessMetricType,
-        value: input.value,
+        value: resolvedVal.value,
         value2:
           input.value2 !== undefined && Number.isFinite(input.value2)
             ? input.value2
@@ -508,43 +651,72 @@ export const metricProposeMutationTool: AiToolDef<
         ? SportType.UNKNOWN
         : (parsedSport ?? SportType.UNKNOWN);
     const action = normalizeAction(input.action);
+    const resolvedPrimaryValue = resolveProposedPrimaryValue(
+      metricType,
+      input,
+    ).value;
 
     const resolvedDate = await resolveEffectiveDate(ctx, input.effectiveDate);
     if (!resolvedDate.effectiveDate) {
       throw new Error('Invalid effectiveDate');
     }
     const effectiveDate = resolvedDate.effectiveDate;
-    const snapshot = await lookupTargetDateMetricSnapshot(
-      ctx,
-      userId,
-      metricType,
-      sport,
-      effectiveDate,
-    );
+    const [snapshot, unitSystem, swimPool] = await Promise.all([
+      lookupTargetDateMetricSnapshot(
+        ctx,
+        userId,
+        metricType,
+        sport,
+        effectiveDate,
+      ),
+      typeof ctx.userService?.getUnitSystem === 'function'
+        ? ctx.userService
+            .getUnitSystem(userId)
+            .catch((): FitnessMetricUnitSystem => 'METRIC')
+        : Promise.resolve<FitnessMetricUnitSystem>('METRIC'),
+      sport === SportType.SWIM &&
+      typeof ctx.userService?.getDefaultSwimPool === 'function'
+        ? ctx.userService.getDefaultSwimPool(userId).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    const swimPoolLengthUnit: FitnessMetricSwimPoolUnit | undefined =
+      swimPool?.poolLengthUnit === 'YARD' ||
+      swimPool?.poolLengthUnit === 'METER'
+        ? swimPool.poolLengthUnit
+        : undefined;
     const unit = metricUnit(metricType);
     const unit2 = metricSecondaryUnit(metricType);
     const zoneImpact = metricZoneImpact(metricType);
+    const displayOptions = {
+      sportType: sport,
+      unitSystem,
+      swimPoolLengthUnit,
+    };
 
-    const prevText =
+    const formattedBefore =
       snapshot.previousValue != null
-        ? `${formatSummaryMetricValue(
+        ? formatSummaryMetricValue(
             metricType,
             snapshot.previousValue,
             unit,
             snapshot.previousValue2,
             unit2,
-          )} → `
-        : '';
-    const nextText =
+            displayOptions,
+          )
+        : null;
+    const formattedAfter =
       action === 'DELETE'
-        ? ''
+        ? null
         : formatSummaryMetricValue(
             metricType,
-            input.value!,
+            resolvedPrimaryValue!,
             unit,
             input.value2,
             unit2,
+            displayOptions,
           );
+    const prevText = formattedBefore != null ? `${formattedBefore} → ` : '';
+    const nextText = formattedAfter ?? '';
     const isAccountWideVo2Max = metricType === UserFitnessMetricType.VO2_MAX;
     const sportPrefix = sport === SportType.UNKNOWN ? '' : `${sport} `;
     const sportSuffix = sport === SportType.UNKNOWN ? '' : ` (${sport})`;
@@ -555,6 +727,36 @@ export const metricProposeMutationTool: AiToolDef<
       : action === 'DELETE'
         ? `Delete ${metricType}${sportSuffix} on ${effectiveDate}`
         : `${sportPrefix}${metricType}: ${prevText}${nextText} (${effectiveDate})`;
+
+    let rawProjectedZones: ProjectedZonePreview | null = null;
+    if (
+      ctx.prisma &&
+      typeof (ctx.prisma as { userProfile?: { findUnique?: unknown } })
+        .userProfile?.findUnique === 'function'
+    ) {
+      try {
+        rawProjectedZones = await previewZonesWithProposedMetric(
+          ctx.prisma,
+          userId,
+          {
+            metricType,
+            sportType: sport,
+            action,
+            value: action === 'DELETE' ? undefined : resolvedPrimaryValue,
+            value2:
+              action === 'DELETE'
+                ? undefined
+                : input.value2 !== undefined && Number.isFinite(input.value2)
+                  ? input.value2
+                  : null,
+            effectiveDate,
+          },
+        );
+      } catch {
+        // Non-fatal preview lookup
+      }
+    }
+    const projectedZones = formatProjectedZonesForToolOutput(rawProjectedZones);
 
     const proposal = await ctx.pendingProposals!.createProposal({
       userId,
@@ -571,7 +773,7 @@ export const metricProposeMutationTool: AiToolDef<
         ...(action === 'DELETE'
           ? {}
           : {
-              value: input.value,
+              value: resolvedPrimaryValue,
               ...(input.value2 !== undefined && Number.isFinite(input.value2)
                 ? { value2: input.value2 }
                 : {}),
@@ -586,18 +788,36 @@ export const metricProposeMutationTool: AiToolDef<
         targetDateEffectiveValue2: snapshot.targetDateEffectiveValue2,
         unit,
         unit2,
+        unitSystem,
+        ...(swimPoolLengthUnit ? { swimPoolLengthUnit } : {}),
         zoneImpact,
       },
     });
+
+    const zoneInstruction = (() => {
+      if (!projectedZones) {
+        return 'Do NOT mentally calculate or estimate training zone ranges when projectedZones is unavailable.';
+      }
+      if (projectedZones.willRecalculate) {
+        return 'NEVER mentally calculate, estimate, or invert pace/HR/power zones. Quote zone names and displayRange values verbatim from projectedZones.projectedZones.';
+      }
+      if (projectedZones.reason === 'EXPLICIT_FIXED_ZONES') {
+        return 'Active training zones use explicit fixed custom bounds (willRecalculate=false) and will NOT auto-recalculate from this metric change. State this truthfully and advise manual zone editing if desired; never claim zones will auto-recalculate or invent new ranges.';
+      }
+      return `Active training zones are not driven by ${metricType} (willRecalculate=false, benchmark=${projectedZones.benchmark ?? 'none'}, model=${projectedZones.model ?? 'none'}). State this truthfully without claiming auto-recalculation, and if referencing current zones quote verbatim from projectedZones.currentZones.`;
+    })();
 
     return {
       kind: 'pending_entity_proposal',
       status: 'PENDING_UI_CONFIRMATION',
       category: 'metrics',
+      formattedBefore,
+      formattedAfter,
+      projectedZones,
       proposal,
       instruction: isAccountWideVo2Max
-        ? 'Account-wide VO2_MAX change is staged in the confirmation bar under Fitness metrics (stored account-wide and recalculates Daniels running pace zones once confirmed). The database has NOT been modified yet. Explain the before/after value and Daniels running pace zone recalculation impact concisely without mentioning "UNKNOWN" or "default profile", and guide the athlete to click confirm in the confirmation bar below.'
-        : 'Fitness threshold change is staged in the confirmation bar under Fitness metrics. The database has NOT been modified yet. Explain the before/after value and zone impact concisely, and guide the athlete to click confirm in the confirmation bar below.',
+        ? `Account-wide VO2_MAX change is staged in the confirmation bar under Fitness metrics (stored account-wide and recalculates Daniels running pace zones once confirmed). The database has NOT been modified yet. Use formattedBefore/formattedAfter directly (never raw long decimals) without mentioning "UNKNOWN" or "default profile". ${zoneInstruction} Guide the athlete to click confirm in the confirmation bar below.`
+        : `Fitness threshold change is staged in the confirmation bar under Fitness metrics. The database has NOT been modified yet. Use formattedBefore/formattedAfter directly (never raw long decimals). ${zoneInstruction} Guide the athlete to click confirm in the confirmation bar below.`,
     };
   },
 });

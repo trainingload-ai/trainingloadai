@@ -100,12 +100,36 @@ export type TrainingDatasetRow = {
   label: string;
   start?: string;
   end?: string;
+  dayOfWeek?: string;
+  localTime?: string;
+  localTimeOfDay?: string;
+  timezone?: string;
   sportType?: string;
   activityHashId?: string;
   values: Partial<Record<TrainingAnalysisMeasure, number | null>>;
 };
 
 type TrainingCoverageDetail = { known: number; total: number; unit: "count" | "min" };
+
+export type TrainingCoverageWindow = {
+  calendarSpanDays: number;
+  calendarSpanWeeks: number;
+  dataCoverageStartDate: string | null;
+  dataCoverageEndDate: string | null;
+  coveredSpanDays: number;
+  coveredSpanWeeks: number;
+  activeWeeksCount: number;
+  partialCoverage: boolean;
+  avgDurationMinPerCalendarWeek?: number | null;
+  avgHoursPerCalendarWeek?: number | null;
+  avgDurationMinPerCoveredWeek?: number | null;
+  avgHoursPerCoveredWeek?: number | null;
+  avgDurationMinPerActiveWeek?: number | null;
+  avgHoursPerActiveWeek?: number | null;
+  avgDistanceKmPerCalendarWeek?: number | null;
+  avgDistanceKmPerCoveredWeek?: number | null;
+  avgDistanceKmPerActiveWeek?: number | null;
+};
 
 export type TrainingDatasetV1 = {
   kind: "training_dataset";
@@ -116,6 +140,7 @@ export type TrainingDatasetV1 = {
   summary: Partial<Record<TrainingAnalysisMeasure, number | null>> & {
     matchedActivityCount?: number;
   };
+  coverageWindow?: TrainingCoverageWindow;
   coverage: Partial<Record<TrainingAnalysisMeasure, number>>;
   coverageDetails?: Partial<Record<TrainingAnalysisMeasure, TrainingCoverageDetail>>;
   complete: boolean;

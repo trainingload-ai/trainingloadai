@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { encode } from '@mapbox/polyline';
-import sharp = require('sharp');
+import { loadSharp } from '@/runtime/sharp-runtime';
 import {
   buildLocalRouteThumbnailSvg,
   renderLocalRouteThumbnail,
@@ -26,6 +26,7 @@ describe('local route thumbnail renderer', () => {
       height: 180,
       theme: 'light',
     });
+    const sharp = await loadSharp();
     const metadata = await sharp(first).metadata();
 
     expect(first.equals(second)).toBe(true);

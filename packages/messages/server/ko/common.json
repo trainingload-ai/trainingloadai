@@ -173,6 +173,7 @@
     "coach_edit_not_user_message": "Only user messages can be edited",
     "coach_skip_append_mismatch": "Cannot regenerate: save your edit first, or refresh and try again.",
     "ai_coach_model_unavailable": "모델이 일시적으로 응답할 수 없습니다. 모델을 전환한 후 다시 시도해 주세요.",
+    "ai_coach_step_budget_exhausted": "최종 답변을 작성하기 전에 정보 조회 단계 한도에 도달했습니다. 질문 범위를 좁혀 다시 시도해 주세요.",
     "ai_coach_request_aborted": "요청이 중단되었습니다. 다시 시도해 주세요.",
     "ai_coach_invalid_ask_user_question_payload": "구조화된 질문을 생성하지 못했습니다: 옵션 데이터가 올바르지 않습니다. 다시 시도해 주세요. 계속 실패하면 일반 텍스트로 질문해 주세요.",
     "ai_coach_invalid_plan_workout_adjustment_payload": "훈련 조정 초안을 만들지 못했습니다: 데이터가 불완전합니다. 다시 시도하거나 변경 내용을 단계별로 텍스트로 설명해 주세요.",

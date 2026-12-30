@@ -28,6 +28,10 @@ import {
   postProcessCoalescingSql,
   postProcessWindowMs,
 } from './post-process-coalescing';
+import {
+  IMPORT_BATCH_SETTLED_EVENT,
+  type ImportBatchSettled,
+} from './importing.events';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
 import { UserService } from '@/api/user/user.service';
@@ -50,9 +54,12 @@ import {
   IMPORT_COMPLETION_PRESENTER,
   type ImportCompletionPresenter,
 } from './import-completion-presenter.port';
+import {
+  IMPORT_ACTIVITY_START_IN_FUTURE,
+  MAX_FUTURE_ACTIVITY_START_MS,
+} from './import-item-job.types';
 
 const IMPORT_BATCH_RECOVERY_INTERVAL_MS = 5 * 60_000;
-const MAX_FUTURE_ACTIVITY_START_MS = 24 * 60 * 60_000;
 
 // Require the full set under the batch lock. An unknown skip reason, an
 // already published activity or a different source still deserves a summary.
@@ -124,6 +131,11 @@ function replayCheckpointEffectiveFrom(value: unknown): Date | null {
   return Number.isFinite(parsed.getTime()) ? parsed : null;
 }
 
+function replayCheckpointAfterActivityId(value: unknown): number | undefined {
+  const raw = jsonRecord(value).afterActivityId;
+  return typeof raw === 'number' && Number.isSafeInteger(raw) ? raw : undefined;
+}
+
 function checkpointInstant(value: unknown, key: string): Date | null {
   const raw = jsonRecord(value)[key];
   if (typeof raw !== 'string') return null;
@@ -163,13 +175,27 @@ function replayWindowCovered(args: {
 
 // Prisma binds Dates as timestamptz; queue columns store UTC without a timezone.
 const POST_PROCESS_NOW_SQL = "($1::timestamptz AT TIME ZONE 'UTC')";
+const POST_PROCESS_LEASE_EXPIRED_ERROR =
+  'Post-process lease expired after reaching maximum attempts';
 
 function postProcessClaimableSql(alias: string) {
   return `(
-    (${alias}.status IN ('PENDING','FAILED') AND ${alias}.available_at <= ${POST_PROCESS_NOW_SQL})
+    (
+      ${alias}.status IN ('PENDING','FAILED')
+      AND ${alias}.available_at <= ${POST_PROCESS_NOW_SQL}
+      AND ${alias}.attempts < $7
+    )
     OR (
       ${alias}.status = 'RUNNING'
       AND (${alias}.lease_expires_at IS NULL OR ${alias}.lease_expires_at <= ${POST_PROCESS_NOW_SQL})
+      AND ${alias}.attempts + 1 < $7
+      AND NOT EXISTS (
+        SELECT 1
+        FROM t_activity_analysis_lease lease
+        WHERE lease.source_job_type = 'USER_POST_PROCESS'
+          AND lease.source_job_id = ${alias}.id
+          AND lease.lease_expires_at > ${POST_PROCESS_NOW_SQL}
+      )
     )
   )`;
 }
@@ -344,10 +370,139 @@ export class UserPostProcessWorkerService
     }
   }
 
+  private maxAttempts() {
+    const configured =
+      this.configService?.get?.<number>('userPostProcessWorker.maxAttempts') ??
+      6;
+    return Math.max(1, Math.floor(configured) || 6);
+  }
+
+  /**
+   * Transitions expired RUNNING jobs whose crashed lease exhausts maxAttempts
+   * to DEAD and finalizes their batches/activities with the same transaction
+   * semantics as recordClaimedJobFailure.
+   */
+  private async reapExhaustedExpiredLeases(now: Date, maxAttempts: number) {
+    const expired = await this.prisma.$queryRaw<
+      Array<{ id: string; userId: string; batchJobId: string }>
+    >`
+      SELECT j.id, j.user_id AS "userId", j.batch_job_id AS "batchJobId"
+      FROM t_user_post_process_job j
+      WHERE j.status = 'RUNNING'
+        AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
+        AND j.attempts + 1 >= ${maxAttempts}
+        AND NOT EXISTS (
+          SELECT 1
+          FROM t_activity_analysis_lease lease
+          WHERE lease.source_job_type = 'USER_POST_PROCESS'
+            AND lease.source_job_id = j.id
+            AND lease.lease_expires_at > (${now}::timestamptz AT TIME ZONE 'UTC')
+        )
+      ORDER BY j.lease_expires_at ASC NULLS FIRST, j.id ASC
+      LIMIT 50
+    `;
+    for (const candidate of expired) {
+      if (this.stopping) return;
+      try {
+        const lang = await this.notificationLocale(candidate.userId);
+        const finalized = await this.prisma.$transaction(async (tx) => {
+          await lockFitnessUser(tx, candidate.userId);
+          await this.importJobs.lockBatch(candidate.batchJobId, tx);
+          const [deadRow] = await tx.$queryRaw<Array<{ attempts: number }>>`
+            UPDATE t_user_post_process_job
+            SET status = 'DEAD',
+                attempts = attempts + 1,
+                last_error = ${POST_PROCESS_LEASE_EXPIRED_ERROR},
+                lock_token = NULL,
+                lease_expires_at = NULL,
+                completed_at = (${now}::timestamptz AT TIME ZONE 'UTC'),
+                updated_at = (${now}::timestamptz AT TIME ZONE 'UTC')
+            WHERE id = ${candidate.id}
+              AND user_id = ${candidate.userId}
+              AND status = 'RUNNING'
+              AND (lease_expires_at IS NULL OR lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
+              AND attempts + 1 >= ${maxAttempts}
+              AND NOT EXISTS (
+                SELECT 1
+                FROM t_activity_analysis_lease lease
+                WHERE lease.source_job_type = 'USER_POST_PROCESS'
+                  AND lease.source_job_id = t_user_post_process_job.id
+                  AND lease.lease_expires_at > (${now}::timestamptz AT TIME ZONE 'UTC')
+              )
+            RETURNING attempts
+          `;
+          if (!deadRow) return null;
+          await tx.$executeRaw`
+            DELETE FROM t_activity_analysis_lease
+            WHERE source_job_type = 'USER_POST_PROCESS'
+              AND source_job_id = ${candidate.id}
+              AND lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC')
+          `;
+          const deadReconcile = await this.finalizeDeadBatch(
+            { batchJobId: candidate.batchJobId, userId: candidate.userId },
+            lang,
+            now,
+            tx,
+          );
+          return { attempts: deadRow.attempts, deadReconcile };
+        });
+        if (!finalized) continue;
+        if (
+          finalized.deadReconcile.workoutIds.length > 0 ||
+          finalized.deadReconcile.days.length > 0
+        ) {
+          await this.events
+            ?.emitAsync(
+              PLAN_WORKOUTS_CHANGED_EVENT,
+              new PlanWorkoutsChangedEvent(
+                candidate.userId,
+                'post_process_failed',
+                finalized.deadReconcile.workoutIds,
+                null,
+                undefined,
+                finalized.deadReconcile.days,
+              ),
+            )
+            .catch(() => undefined);
+        }
+        reportServerErrorSafely(
+          this.errorReporter,
+          importReportError(POST_PROCESS_LEASE_EXPIRED_ERROR),
+          {
+            source: 'worker_dead',
+            workerName: 'user-post-process',
+            userId: candidate.userId,
+            jobId: candidate.id,
+            attempts: finalized.attempts,
+            maxAttempts,
+          },
+        );
+        this.logImportPipelineEvent({
+          batchJobId: candidate.batchJobId,
+          postProcessJobId: candidate.id,
+          userId: candidate.userId,
+          stage: 'FAILED',
+          message: 'Post-process lease expired after reaching maximum attempts',
+          data: {
+            attempts: finalized.attempts,
+            maxAttempts,
+          },
+          level: 'ERROR',
+        });
+      } catch (error) {
+        this.logger.error(
+          `Failed to reap expired post-process job job=${candidate.id} batch=${candidate.batchJobId} errorId=${importErrorId(error)}`,
+        );
+      }
+    }
+  }
+
   private async claimBatch(batchSize: number, now = new Date()) {
     // 同一用户同时只领一条。已有未过期 RUNNING 时整户跳过；多条可领时只锁最早的一条。
     // 两个副本会抢这同一行，SKIP LOCKED 不会把该用户的另一条也标成 RUNNING。
-    // 其它用户的最早一条仍可在同一批里并行领取。过期 RUNNING 仍可被原任务重新认领。
+    // 其它用户的最早一条仍可在同一批里并行领取。过期 RUNNING 接管时原子递增 attempts。
+    const maxAttempts = this.maxAttempts();
+    await this.reapExhaustedExpiredLeases(now, maxAttempts);
     const lockToken = randomUUID();
     const leaseExpiresAt = new Date(now.getTime() + this.leaseMs());
     const quietCutoff = new Date(now.getTime() - this.quietMs());
@@ -403,6 +558,7 @@ export class UserPostProcessWorkerService
       )
       UPDATE t_user_post_process_job j
       SET status='RUNNING',
+          attempts=CASE WHEN j.status = 'RUNNING' THEN j.attempts + 1 ELSE j.attempts END,
           started_at=COALESCE(j.started_at, ${POST_PROCESS_NOW_SQL}),
           lock_token=$3,
           lease_expires_at=($4::timestamptz AT TIME ZONE 'UTC'),
@@ -417,6 +573,7 @@ export class UserPostProcessWorkerService
       leaseExpiresAt,
       quietCutoff,
       maxWaitCutoff,
+      maxAttempts,
     );
 
     return rows.map((row) => ({
@@ -453,6 +610,14 @@ export class UserPostProcessWorkerService
     });
     if (result.count !== 1) {
       this.logger.warn(`[用户后处理] 租约续期失败，job=${job.id}`);
+    }
+  }
+
+  private publishSettlement(event: ImportBatchSettled) {
+    try {
+      this.events.emit(IMPORT_BATCH_SETTLED_EVENT, event);
+    } catch {
+      // A deployment listener cannot change a committed job's outcome.
     }
   }
 
@@ -1265,6 +1430,9 @@ export class UserPostProcessWorkerService
       Math.max(30_000, Math.floor(this.leaseMs() / 3)),
     );
     heartbeat.unref?.();
+    let sourceKind = 'UNKNOWN';
+    let userImport = false;
+    let skipped = false;
     try {
       const row = await this.importJobs.postProcessJobs().findUnique({
         where: { id: job.id },
@@ -1279,9 +1447,27 @@ export class UserPostProcessWorkerService
 
       const batch = await this.importJobs.batchJobs().findUnique({
         where: { id: job.batchJobId },
-        select: { requestContext: true },
+        select: {
+          requestContext: true,
+          sourceKind: true,
+          successCount: true,
+          skippedCount: true,
+        },
       });
-      const postProcessPolicy = importPostProcessPolicy(batch?.requestContext);
+      sourceKind = batch?.sourceKind ?? 'UNKNOWN';
+      skipped = batch?.successCount === 0 && batch.skippedCount > 0;
+      const context = jsonRecord(batch?.requestContext);
+      const postProcessPolicy = importPostProcessPolicy(context);
+      // Notification suppression alone is also used for silent user imports.
+      // The release corpus explicitly suppresses both downstream side effects.
+      userImport =
+        !!batch &&
+        context.source !== 'fit_activity_data_repair' &&
+        context.trigger !== 'activity_source_primary_reselected' &&
+        !(
+          postProcessPolicy.suppressAthleteStateReassessment &&
+          postProcessPolicy.suppressThirdPartyExport
+        );
 
       const sportTypes = asSportTypes(row.affectedSportTypes);
       const now = new Date(Date.now());
@@ -1294,11 +1480,29 @@ export class UserPostProcessWorkerService
               _max: { startTime: true },
             })
           : null;
-      await this.importJobs.rejectFutureActivities({
+      const futureRejection = await this.importJobs.rejectFutureActivities({
         ...job,
         jobId: job.id,
         cutoff,
       });
+      if ((futureRejection?.rejectedItemCount ?? 0) > 0) {
+        this.logImportPipelineEvent({
+          batchJobId: job.batchJobId,
+          postProcessJobId: job.id,
+          userId: job.userId,
+          stage: 'POST_PROCESSING',
+          level: 'WARN',
+          message:
+            'Rejected future-start activities during post-process fallback',
+          data: {
+            errorCode: IMPORT_ACTIVITY_START_IN_FUTURE,
+            sourceKind,
+            rejectedItemCount: futureRejection.rejectedItemCount,
+            failedActivityCount: futureRejection.failedActivityCount,
+            softDeletedActivityCount: futureRejection.softDeletedActivityCount,
+          },
+        });
+      }
       const batchAnalysisActivityIds =
         await this.getBatchAnalysisActivityIds(job);
       const batchActivityRange = await loadActivityRange(
@@ -1387,12 +1591,25 @@ export class UserPostProcessWorkerService
       }
       if (!replayCovered && replayFrom && batchAnalysisActivityIds.length > 0) {
         const effectiveFrom = replayFrom;
-        const replayTo = ownReplayTo && ownReplayTo > now ? ownReplayTo : now;
+        const checkpointAfterActivityId = replayCheckpointAfterActivityId(
+          row.replayCheckpoint,
+        );
+        const checkpointReplayTo = checkpointInstant(
+          row.replayCheckpoint,
+          'replayTo',
+        );
+        let replayTo = ownReplayTo && ownReplayTo > now ? ownReplayTo : now;
+        if (checkpointReplayTo && checkpointReplayTo > replayTo) {
+          replayTo = checkpointReplayTo;
+        }
         const replayResult = await this.chronologicalReplay.replay({
           userId: job.userId,
           sourceJobType: 'USER_POST_PROCESS',
           sourceJobId: job.id,
           effectiveFrom,
+          ...(checkpointAfterActivityId != null
+            ? { afterActivityId: checkpointAfterActivityId }
+            : {}),
           effectiveTo: replayTo,
           includeActivityEnds: true,
           includeActivityIds: replayActivityIds,
@@ -1471,11 +1688,21 @@ export class UserPostProcessWorkerService
           message: '维护批次已关闭第三方活动回写',
         });
       }
-      await this.completeClaimedJob(
-        job,
-        await this.resolveFinalBatchStatus(job.batchJobId),
-        exportOutcome,
-      );
+      const finalStatus = await this.resolveFinalBatchStatus(job.batchJobId);
+      await this.completeClaimedJob(job, finalStatus, exportOutcome);
+      if (userImport)
+        this.publishSettlement({
+          userId: job.userId,
+          sourceKind,
+          outcome:
+            finalStatus === 'FAILED'
+              ? 'failed'
+              : finalStatus === 'PARTIAL_FAILED'
+                ? 'partial'
+                : skipped
+                  ? 'skipped'
+                  : 'success',
+        });
 
       this.logImportPipelineEvent({
         batchJobId: job.batchJobId,
@@ -1520,6 +1747,12 @@ export class UserPostProcessWorkerService
       }
 
       if (failure.exhausted) {
+        if (userImport)
+          this.publishSettlement({
+            userId: job.userId,
+            sourceKind,
+            outcome: 'processing_failed',
+          });
         reportServerErrorSafely(this.errorReporter, importReportError(msg), {
           source: 'worker_dead',
           workerName: 'user-post-process',

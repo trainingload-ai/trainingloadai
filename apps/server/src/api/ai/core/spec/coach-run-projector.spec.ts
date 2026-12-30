@@ -42,7 +42,7 @@ describe('Coach run projection', () => {
     expect(coachSnapshotChunks(p.message.id,envelope)).toContainEqual(expect.objectContaining({
       type:'data-coach-plan-generation',data:expect.objectContaining({completedThroughWeek:2}),
     }));
-    expect(sanitizeStoredCoachMessageForClient(envelope)).toMatchObject(last!);
+    expect(sanitizeStoredCoachMessageForClient(envelope)).toMatchObject({ ...last! });
     expect(envelope.providerHistory).toEqual([]);
   });
   it('updates weekly progress on a running activity without changing its start time', () => {

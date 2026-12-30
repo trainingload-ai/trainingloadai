@@ -366,7 +366,7 @@ export default async function RacePaceChartPage({
         </div>
         <CalculatorPromo
           lang="ja"
-          toolId="running_pace_calculator"
+          toolId="pace_charts"
           namespace="runningPaceCalculator.page.promo"
           variant="plan"
         />
@@ -637,7 +637,7 @@ export default async function RacePaceChartPage({
       </div>
       <CalculatorPromo
         lang="en"
-        toolId="running_pace_calculator"
+        toolId="pace_charts"
         namespace="runningPaceCalculator.page.promo"
         variant="plan"
       />

@@ -32,9 +32,26 @@ async function setup() {
     evidenceHash: '',
     updatedAt: new Date(),
   };
+  const onClaim = jest.fn();
+  let lockedAt: Date;
+  const updateMany = jest.fn(async () => ({ count: 1 }));
   const prisma = {
     activity: { findFirst: jest.fn(async () => ({ id: 7 })) },
-    activityAiReview: { findFirst: jest.fn(async () => row) },
+    activityAiReview: {
+      findFirst: jest.fn(async (_args: { where?: { language?: string } }) => row),
+      update: jest.fn(async ({ data }: { data: { lockedAt: Date } }) => {
+        lockedAt = data.lockedAt;
+        onClaim();
+        return { id: row.id, lockedAt, status: 'RUNNING' };
+      }),
+      findUnique: jest.fn(async (): Promise<typeof row & { lockedAt?: Date }> => ({
+        ...row,
+        status: 'RUNNING',
+        trigger: 'MANUAL',
+        lockedAt,
+      })),
+      updateMany,
+    },
   };
   const userService = { getComposedUserProfile: async () => ({}) };
   const reviews = Object.create(
@@ -74,23 +91,6 @@ async function setup() {
   });
   const probe = () =>
     service.probeActivityAiAnalysisRoute('activity', 'owner', true, 'en');
-  const onClaim = jest.fn();
-  let lockedAt: Date;
-  const updateMany = jest.fn(async () => ({ count: 1 }));
-  Object.assign(prisma.activityAiReview, {
-    update: async ({ data }: { data: { lockedAt: Date } }) => {
-      lockedAt = data.lockedAt;
-      onClaim();
-      return { id: row.id, lockedAt, status: 'RUNNING' };
-    },
-    findUnique: async () => ({
-      ...row,
-      status: 'RUNNING',
-      trigger: 'MANUAL',
-      lockedAt,
-    }),
-    updateMany,
-  });
   return {
     service,
     probe,
@@ -298,14 +298,14 @@ describe('Activity review cache admission', () => {
     });
 
     // Simulate first claim persisting the lease metadata, then crashing before recoverInlineRunFailure.
-    prisma.activityAiReview.update = async ({
+    prisma.activityAiReview.update.mockImplementation(async ({
       data,
     }: {
-      data: Record<string, unknown>;
+      data: { lockedAt: Date };
     }) => {
       Object.assign(row, data);
-      return { id: row.id, lockedAt: data.lockedAt as Date, status: 'RUNNING' };
-    };
+      return { id: row.id, lockedAt: data.lockedAt, status: 'RUNNING' };
+    });
 
     const firstClaim = await reviews.beginManualReview({
       activityId: row.activityId,
@@ -335,9 +335,7 @@ describe('Activity review cache admission', () => {
       operationId: 'repair-retry',
     }));
     Object.assign(service, { runBackgroundCoachTask: run });
-    prisma.activityAiReview.findUnique = async () => ({
-      ...row,
-    });
+    prisma.activityAiReview.findUnique.mockImplementation(async () => ({ ...row }));
     jest.spyOn(reviews, 'persistGeneratedReview').mockResolvedValue({
       outcome: 'SUCCEEDED',
       reviewId: row.id,
@@ -366,14 +364,14 @@ describe('Activity review cache admission', () => {
     Object.assign(reviews, {
       config: { get: () => 15 * 60_000 },
     });
-    prisma.activityAiReview.update = async ({
+    prisma.activityAiReview.update.mockImplementation(async ({
       data,
     }: {
-      data: Record<string, unknown>;
+      data: { lockedAt: Date };
     }) => {
       Object.assign(row, data);
-      return { id: row.id, lockedAt: data.lockedAt as Date, status: 'RUNNING' };
-    };
+      return { id: row.id, lockedAt: data.lockedAt, status: 'RUNNING' };
+    });
 
     await reviews.beginManualReview({
       activityId: row.activityId,

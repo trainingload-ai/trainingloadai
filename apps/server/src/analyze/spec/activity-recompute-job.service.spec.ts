@@ -161,7 +161,7 @@ describe('ActivityRecomputeJobService', () => {
       }),
     );
     const queryRaw = jest
-      .fn()
+      .fn<() => Promise<Array<{ id: string; status: string; recomputeFrom: Date; recomputeTo: Date }>>>()
       .mockResolvedValueOnce([
         {
           id: 'job-running',

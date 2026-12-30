@@ -318,7 +318,7 @@ export default async function AltitudePaceCalculatorPage({
                         download="altitude-running-pace-slowdown-chart.png"
                         eventName="tool_exported"
                         eventProperties={{
-                          tool_id: "running_pace_calculator",
+                          tool_id: "altitude_pace_calculator",
                           output_format: "png",
                         }}
                       />
@@ -477,7 +477,7 @@ export default async function AltitudePaceCalculatorPage({
 
       <CalculatorPromo
         lang="en"
-        toolId="running_pace_calculator"
+        toolId="altitude_pace_calculator"
         namespace="altitudePaceCalculator.page.promo"
         variant="recording"
       />

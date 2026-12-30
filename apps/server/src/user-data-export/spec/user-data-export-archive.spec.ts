@@ -1,3 +1,4 @@
+import { LoadReadoutService } from '../../api/activity/load-readout.service';
 import { importingJobRepository } from '@/importing/spec/importing-job.fixture';
 import { describe, expect, it, jest } from '@jest/globals';
 import { DuckDBInstance } from '@duckdb/node-api';
@@ -51,13 +52,15 @@ function emptyModel() {
 }
 
 function archiveDependencies(prisma: object) {
+  const loadReadout: LoadReadoutService = Object.create(LoadReadoutService.prototype);
+  loadReadout.batchGetActualLoad = async () => new Map();
   return [
     new CompetitionQueryService(new CompetitionRepository(prisma as never)),
     new HealthFileQueryService(new HealthDataRepository({externalHealthObservation:emptyModel(),externalHealthSample:emptyModel(),...prisma} as never)),
     new ImportingJobService(importingJobRepository(prisma as never)),
     new SensorFileQueryService(new SensorFileRepository(prisma as never)),
     new UserQueryService(new UserIdentityRepository(prisma as never)),
-    { batchGetActualLoad: async () => new Map() },
+    loadReadout,
     { exportData: async () => ({ routes: [], versions: [] }) } as never,
   ] as const;
 }

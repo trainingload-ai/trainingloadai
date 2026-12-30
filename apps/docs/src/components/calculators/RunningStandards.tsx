@@ -26,6 +26,7 @@ import {
   buildStandardsTableRows,
   evaluateRunningStandard,
   formatDurationClock,
+  getChartImagePathForLocale,
   getDistanceConfig,
   getTableAgesForDistance,
   isTimeInRange,
@@ -151,6 +152,7 @@ export function RunningStandards({
   const tCommon = useTranslations("runningStandards.common");
   const tDistance = useTranslations(`runningStandards.distances.${distanceId}`);
   const config = getDistanceConfig(distanceId);
+  const chartImagePath = getChartImagePathForLocale(distanceId, lang);
   const preferredPaceUnit = lang === "ja" ? "km" : config.defaultPaceUnit;
   const minAge = config.minAge ?? RUNNING_STANDARDS_MIN_AGE;
   const tableAges = getTableAgesForDistance(distanceId);
@@ -516,18 +518,22 @@ export function RunningStandards({
                           pace: formatDurationClock(evaluation.paceSecPerMile),
                         })}
                   </span>
-                  <span
-                    className={styles.metricMeta}
-                    data-testid="average-pace-secondary"
-                  >
-                    {preferredPaceUnit === "km"
-                      ? tCommon("pacePerMi", {
-                          pace: formatDurationClock(evaluation.paceSecPerMile),
-                        })
-                      : tCommon("pacePerKm", {
-                          pace: formatDurationClock(evaluation.paceSecPerKm),
-                        })}
-                  </span>
+                  {lang !== "ja" ? (
+                    <span
+                      className={styles.metricMeta}
+                      data-testid="average-pace-secondary"
+                    >
+                      {preferredPaceUnit === "km"
+                        ? tCommon("pacePerMi", {
+                            pace: formatDurationClock(
+                              evaluation.paceSecPerMile,
+                            ),
+                          })
+                        : tCommon("pacePerKm", {
+                            pace: formatDurationClock(evaluation.paceSecPerKm),
+                          })}
+                    </span>
+                  ) : null}
                   {config.showTrackLapSplit ? (
                     <span
                       className={styles.metricMeta}
@@ -715,7 +721,12 @@ export function RunningStandards({
                   {tCommon("ctaPredictor")}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </TrackedLink>
-                {evaluation.paceChartHref ? (
+                {evaluation.paceChartHref &&
+                (lang === "en" ||
+                  isLocaleAllowedForPath(
+                    lang,
+                    evaluation.paceChartHref.split("?")[0],
+                  )) ? (
                   <TrackedLink
                     href={localizeHref(lang, evaluation.paceChartHref)}
                     className={buttonVariants({
@@ -895,7 +906,7 @@ export function RunningStandards({
             {tDistance("standardsSection.chartHeading")}
           </h3>
           <Image
-            src={config.chartImagePath}
+            src={chartImagePath}
             alt={tDistance("standardsSection.chartAlt")}
             width={1200}
             height={900}
@@ -907,7 +918,7 @@ export function RunningStandards({
               {tDistance("standardsSection.chartCaption")}
             </figcaption>
             <a
-              href={config.chartImagePath}
+              href={chartImagePath}
               download
               className={buttonVariants({ variant: "outline", size: "sm" })}
               data-slot="button"

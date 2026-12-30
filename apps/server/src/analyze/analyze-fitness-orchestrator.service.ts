@@ -28,7 +28,16 @@ import {
   permitsMeasuredPowerFitness,
   resolveMeasuredPowerEvidence,
 } from '@/training-load/measured-power-evidence';
-import { validateFitnessMetricCandidate } from '@/api/user/fitness-metric-validator';
+import {
+  AUTO_MAX_HR_CEILING,
+  validateFitnessMetricCandidate,
+} from '@/api/user/fitness-metric-validator';
+import {
+  FITNESS_TIMELINE_WINDOWS_DAYS,
+  isManualFitnessProtectedFromAuto,
+  resolveActivityEvidenceAt,
+  type FitnessTimelineMetric,
+} from '@/algorithm/fitness-timeline';
 import { powerModelOriginPayload } from '@/api/user/power-metric-evidence';
 import {
   selectLthrEstimate,
@@ -45,6 +54,68 @@ export type UserFitnessRefreshFailure = {
 };
 
 const CS_MIN_POINTS = 3;
+const TP_EFFORT_MIN_MAX_HR_RATIO = 0.82;
+const TP_EFFORT_MIN_LTHR_RATIO = 0.88;
+const TP_EFFORT_HIGH_RPE_THRESHOLD = 7;
+
+/**
+ * Determine whether a 5K peak run was clearly a low-effort easy jog that
+ * should not overwrite or pollute AUTO threshold pace (TP).
+ * Runs without HR data or with high subjective RPE (>= 7) are allowed.
+ */
+export function isLowEffortRunForAutoTp(args: {
+  avgHeartRate?: number | null;
+  sessionRpe?: number | null;
+  maxHr?: number | null;
+  lthr?: number | null;
+}): boolean {
+  const avgHr =
+    typeof args.avgHeartRate === 'number' &&
+    Number.isFinite(args.avgHeartRate) &&
+    args.avgHeartRate > 0
+      ? args.avgHeartRate
+      : null;
+  if (avgHr === null) return false;
+
+  const rpe =
+    typeof args.sessionRpe === 'number' && Number.isFinite(args.sessionRpe)
+      ? args.sessionRpe
+      : null;
+  if (rpe !== null && rpe >= TP_EFFORT_HIGH_RPE_THRESHOLD) return false;
+
+  const maxHr =
+    typeof args.maxHr === 'number' &&
+    Number.isFinite(args.maxHr) &&
+    args.maxHr > 0
+      ? args.maxHr
+      : null;
+  const lthr =
+    typeof args.lthr === 'number' && Number.isFinite(args.lthr) && args.lthr > 0
+      ? args.lthr
+      : null;
+  if (maxHr === null && lthr === null) return false;
+
+  const belowMaxHr =
+    maxHr !== null ? avgHr < maxHr * TP_EFFORT_MIN_MAX_HR_RATIO : true;
+  const belowLthr =
+    lthr !== null ? avgHr < lthr * TP_EFFORT_MIN_LTHR_RATIO : true;
+  return belowMaxHr && belowLthr;
+}
+
+function maxEvidenceDate(
+  dates: Iterable<Date | null | undefined>,
+): Date | null {
+  let latest: Date | null = null;
+  for (const candidate of dates) {
+    if (!(candidate instanceof Date) || !Number.isFinite(candidate.getTime())) {
+      continue;
+    }
+    if (!latest || candidate.getTime() > latest.getTime()) {
+      latest = candidate;
+    }
+  }
+  return latest;
+}
 
 export class UserFitnessRefreshError extends Error {
   constructor(
@@ -83,6 +154,80 @@ export class AnalyzeFitnessOrchestratorService {
     private readonly users: UserQueryService,
   ) {}
 
+  private async hasManualFitnessMetric(args: {
+    userId: string;
+    type: UserFitnessMetricType;
+    sport: PrismaSportType;
+    effectiveAt: Date;
+    effectiveMetric?: {
+      source?: MetricSource | string | null;
+    } | null;
+  }): Promise<boolean> {
+    if (args.effectiveMetric?.source === MetricSource.MANUAL) {
+      return true;
+    }
+    if (
+      args.effectiveMetric === undefined &&
+      typeof this.userService?.getEffectiveUserFitnessMetric === 'function'
+    ) {
+      const current = await this.userService.getEffectiveUserFitnessMetric(
+        args.userId,
+        args.type,
+        args.effectiveAt,
+        args.sport,
+      );
+      if (current?.source === MetricSource.MANUAL) {
+        return true;
+      }
+    }
+    if (typeof this.userService?.getUserFitnessMetric === 'function') {
+      const manualRow = await this.userService.getUserFitnessMetric(
+        args.userId,
+        args.type,
+        args.effectiveAt,
+        args.sport,
+        MetricSource.MANUAL,
+        true,
+      );
+      if (manualRow?.source === MetricSource.MANUAL) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private async resolveRefreshWriteSource(args: {
+    userId: string;
+    type: UserFitnessMetricType;
+    sport: PrismaSportType;
+    value: number;
+    effectiveAt: Date;
+    latestEvidenceAt?: Date | null;
+  }): Promise<typeof MetricSource.AUTO | typeof MetricSource.ESTIMATED> {
+    const hasManual = await this.hasManualFitnessMetric({
+      userId: args.userId,
+      type: args.type,
+      sport: args.sport,
+      effectiveAt: args.effectiveAt,
+    });
+    const protectedByManual = isManualFitnessProtectedFromAuto({
+      previous: hasManual ? { origin: MetricSource.MANUAL } : null,
+      candidate: {
+        metric: args.type as FitnessTimelineMetric,
+        value: args.value,
+        effectiveAt: args.effectiveAt,
+        latestEvidenceAt: args.latestEvidenceAt ?? null,
+      },
+    });
+    if (protectedByManual) {
+      this.logger.log(
+        `[ManualGuard] MANUAL ${args.type} (${args.sport}) exists for user=${args.userId}; writing recommendation to ESTIMATED only (candidate=${args.value})`,
+      );
+      return MetricSource.ESTIMATED;
+    }
+    return MetricSource.AUTO;
+  }
+
   /**
    * 重新估算阈值配速 TP（Threshold Pace）。
    *
@@ -108,25 +253,97 @@ export class AnalyzeFitnessOrchestratorService {
         .startOf('day')
         .toDate();
 
-      const best = await this.prisma.activityPeakMetric.findFirst({
-        where: {
-          sport: PrismaSportType.RUN,
-          scaleType: ScaleType.DISTANCE,
-          type: PeakType.pace,
-          scaleValue: distanceM,
-          // 5K 峰值存的是速度。TP 的固有上限也是 12m/s；超出该范围的历史
-          // 峰值不具备进入阈值估算的语义资格，但仍保留在活动侧供数据修复审计。
-          value: { gt: 0, lte: 12 },
-          activity: readyOrScopedActivityWhere(
-            {
-              userId,
-              startTime: { gte: since, lte: normalEndDate },
-            },
-            scope.includeActivityIds,
-          ),
+      const tpWhere = {
+        sport: PrismaSportType.RUN,
+        scaleType: ScaleType.DISTANCE,
+        type: PeakType.pace,
+        scaleValue: distanceM,
+        // 5K peaks store speed in m/s; exclude speeds above TP's physical ceiling (12 m/s).
+        value: { gt: 0, lte: 12 },
+        activity: readyOrScopedActivityWhere(
+          {
+            userId,
+            startTime: { gte: since, lte: normalEndDate },
+          },
+          scope.includeActivityIds,
+        ),
+      };
+      const tpSelect = {
+        activityId: true,
+        value: true,
+        activity: {
+          select: {
+            startTime: true,
+            endTime: true,
+            timerTime: true,
+            elapsedTime: true,
+            avgHeartRate: true,
+            sessionRpe: true,
+          },
         },
+      } as const;
+
+      let best = await this.prisma.activityPeakMetric.findFirst({
+        where: tpWhere,
         orderBy: { value: 'desc' },
+        select: tpSelect,
       });
+
+      if (
+        best &&
+        typeof this.userService?.getEffectiveUserFitnessMetric === 'function'
+      ) {
+        const [maxHrMetric, lthrMetric] = await Promise.all([
+          this.userService
+            .getEffectiveUserFitnessMetric(
+              userId,
+              UserFitnessMetricType.MAX_HR,
+              normalEndDate,
+              PrismaSportType.UNKNOWN,
+            )
+            .catch(() => null),
+          this.userService
+            .getEffectiveUserFitnessMetric(
+              userId,
+              UserFitnessMetricType.LTHR,
+              normalEndDate,
+              PrismaSportType.RUN,
+            )
+            .catch(() => null),
+        ]);
+        const hrAnchors = {
+          maxHr: maxHrMetric?.value ?? null,
+          lthr: lthrMetric?.value ?? null,
+        };
+        const isQualified = (candidate: typeof best) =>
+          Boolean(candidate) &&
+          !isLowEffortRunForAutoTp({
+            avgHeartRate: candidate!.activity?.avgHeartRate ?? null,
+            sessionRpe: candidate!.activity?.sessionRpe ?? null,
+            ...hrAnchors,
+          });
+
+        if (!isQualified(best)) {
+          if (typeof this.prisma.activityPeakMetric.findMany === 'function') {
+            const candidates = await this.prisma.activityPeakMetric.findMany({
+              where: tpWhere,
+              orderBy: { value: 'desc' },
+              take: 20,
+              select: tpSelect,
+            });
+            best =
+              candidates.find((candidate) => isQualified(candidate)) ?? null;
+          } else {
+            best = null;
+          }
+          if (!best) {
+            this.logger.debug(
+              `[TP] Skipped AUTO TP update for user=${userId}: fastest 5K peak(s) were below effort gate (avgHR < 82% MAX_HR and < 88% LTHR)`,
+            );
+            return;
+          }
+        }
+      }
 
       const bestSpeedMps = best?.value;
       if (!bestSpeedMps || !Number.isFinite(bestSpeedMps) || bestSpeedMps <= 0)
@@ -142,6 +359,15 @@ export class AnalyzeFitnessOrchestratorService {
       }
 
       const estimatedTpSecPerKm = bestPaceSecPerKm + offsetSecPerKm;
+      const estimatedTpSpeedMps = 1000 / estimatedTpSecPerKm;
+      const writeSource = await this.resolveRefreshWriteSource({
+        userId,
+        type: UserFitnessMetricType.TP,
+        sport: PrismaSportType.RUN,
+        value: estimatedTpSpeedMps,
+        effectiveAt: calculationDate,
+        latestEvidenceAt: resolveActivityEvidenceAt(best.activity),
+      });
       this.logger.log(
         `[TP] 用户：${userId} 5K峰值来源活动=${best.activityId}，峰值速度=${round(bestSpeedMps, 3)}m/s，最佳配速=${round(bestPaceSecPerKm, 2)}s/km -> 阈值配速=${round(
           estimatedTpSecPerKm,
@@ -152,10 +378,10 @@ export class AnalyzeFitnessOrchestratorService {
       await this.userService.upsertFitnessMetric(
         userId,
         UserFitnessMetricType.TP,
-        1000 / estimatedTpSecPerKm,
+        estimatedTpSpeedMps,
         PrismaSportType.RUN,
         estimatedTpSecPerKm,
-        MetricSource.AUTO,
+        writeSource,
         calculationDate,
       );
     } catch (e) {
@@ -210,6 +436,9 @@ export class AnalyzeFitnessOrchestratorService {
           ),
           select: {
             startTime: true,
+            endTime: true,
+            timerTime: true,
+            elapsedTime: true,
             vo2max: {
               select: {
                 vo2maxVdotByFactor: true,
@@ -233,10 +462,19 @@ export class AnalyzeFitnessOrchestratorService {
             profile?.vo2maxCorrectionFactor,
           );
           return resolved && r.startTime
-            ? { date: r.startTime, value: resolved.value }
+            ? {
+                date: r.startTime,
+                value: resolved.value,
+                evidenceAt: resolveActivityEvidenceAt(r),
+              }
             : undefined;
         })
-        .filter((point): point is { date: Date; value: number } => !!point);
+        .filter(
+          (
+            point,
+          ): point is { date: Date; value: number; evidenceAt: Date | null } =>
+            !!point,
+        );
 
       const weightedAvg = TimeDecayEstimator.calculate(dataPoints, {
         decayDays: 40,
@@ -249,13 +487,23 @@ export class AnalyzeFitnessOrchestratorService {
           `[VO2Max] 用户(${userId})的加权 VO2Max 估算值：${roundedAvg}`,
         );
         const recordedAt = dayjs().endOf('day').toDate();
+        const writeSource = await this.resolveRefreshWriteSource({
+          userId,
+          type: UserFitnessMetricType.VO2_MAX,
+          sport: PrismaSportType.UNKNOWN,
+          value: roundedAvg,
+          effectiveAt: recordedAt,
+          latestEvidenceAt: maxEvidenceDate(
+            dataPoints.map((point) => point.evidenceAt),
+          ),
+        });
         await this.userService.upsertFitnessMetric(
           userId,
           UserFitnessMetricType.VO2_MAX,
           roundedAvg,
           PrismaSportType.UNKNOWN,
           undefined,
-          MetricSource.AUTO,
+          writeSource,
           recordedAt,
         );
       }
@@ -304,6 +552,10 @@ export class AnalyzeFitnessOrchestratorService {
         value: true,
         activity: {
           select: {
+            startTime: true,
+            endTime: true,
+            timerTime: true,
+            elapsedTime: true,
             activitySources: {
               where: { isActive: true, isPrimary: true },
               select: { metadata: true },
@@ -315,7 +567,7 @@ export class AnalyzeFitnessOrchestratorService {
 
     const bestByDuration = new Map<
       number,
-      { watts: number; activityId: number }
+      { watts: number; activityId: number; evidenceAt: Date | null }
     >();
     const skippedActivityIds = new Set<number>();
     for (const row of peakRows) {
@@ -336,6 +588,7 @@ export class AnalyzeFitnessOrchestratorService {
         bestByDuration.set(row.scaleValue, {
           watts,
           activityId: row.activityId,
+          evidenceAt: resolveActivityEvidenceAt(row.activity),
         });
       }
     }
@@ -359,6 +612,7 @@ export class AnalyzeFitnessOrchestratorService {
         duration,
         power: peak.watts,
         activityId: peak.activityId,
+        evidenceAt: peak.evidenceAt,
       }))
       .filter(
         (p: { duration: number; power: number }) =>
@@ -418,10 +672,29 @@ export class AnalyzeFitnessOrchestratorService {
         }
       }
 
+      const latestEvidenceAt = maxEvidenceDate(
+        points.map((point) => point.evidenceAt),
+      );
+      const guardedCandidates = await Promise.all(
+        candidates.map(async (candidate) => {
+          const writeSource = await this.resolveRefreshWriteSource({
+            userId,
+            type: candidate.type,
+            sport: sportType,
+            value: candidate.value,
+            effectiveAt: calculationDate,
+            latestEvidenceAt,
+          });
+          return writeSource === MetricSource.ESTIMATED
+            ? { ...candidate, source: MetricSource.ESTIMATED }
+            : candidate;
+        }),
+      );
+
       await this.userService.upsertAutoFitnessMetrics(
         userId,
         sportType,
-        candidates,
+        guardedCandidates,
         calculationDate,
         {
           originPayload: powerModelOriginPayload(
@@ -574,9 +847,24 @@ export class AnalyzeFitnessOrchestratorService {
         continue;
       }
 
-      const source = shouldApplyLthrAutoUpdate(currentAuto?.value, estimate)
+      const supportingObservations = validObservations.filter((row) =>
+        estimate.observationIds.includes(row.id),
+      );
+      let source = shouldApplyLthrAutoUpdate(currentAuto?.value, estimate)
         ? MetricSource.AUTO
         : MetricSource.ESTIMATED;
+      if (source === MetricSource.AUTO) {
+        source = await this.resolveRefreshWriteSource({
+          userId,
+          type: UserFitnessMetricType.LTHR,
+          sport,
+          value: estimate.value,
+          effectiveAt: calculationDate,
+          latestEvidenceAt: maxEvidenceDate(
+            supportingObservations.map((row) => row.observedAt),
+          ),
+        });
+      }
       await this.userService.upsertFitnessMetric(
         userId,
         UserFitnessMetricType.LTHR,
@@ -596,9 +884,7 @@ export class AnalyzeFitnessOrchestratorService {
             rangeBpm: [estimate.rangeMin, estimate.rangeMax],
             algorithmVersions: Array.from(
               new Set(
-                validObservations
-                  .filter((row) => estimate.observationIds.includes(row.id))
-                  .map((row) => row.algorithmVersion),
+                supportingObservations.map((row) => row.algorithmVersion),
               ),
             ),
           },
@@ -632,7 +918,7 @@ export class AnalyzeFitnessOrchestratorService {
     }
 
     const HR_MIN = 80;
-    const HR_MAX = 240;
+    const HR_MAX = AUTO_MAX_HR_CEILING;
 
     const valueWhere = {
       gt: 0,
@@ -647,48 +933,105 @@ export class AnalyzeFitnessOrchestratorService {
       PrismaSportType.UNKNOWN,
     );
     const previous = current?.value != null ? Math.round(current.value) : 0;
-    const requiredWindowSeconds = previous ? 1 : 5;
+    // Always require at least a 5-second sustained peak within a 24-month
+    // rolling window so 1-second optical spikes and old peaks never lock MAX_HR.
+    const requiredWindowSeconds = 5;
+    const rollingWindowStart = dayjs(calculationDate)
+      .subtract(FITNESS_TIMELINE_WINDOWS_DAYS.MAX_HR_ROLLING, 'day')
+      .startOf('day')
+      .toDate();
+    const isPlausiblePeak = (
+      peakValue: number | null | undefined,
+      avgHr: number | null | undefined,
+    ) => {
+      if (peakValue == null || !Number.isFinite(Number(peakValue)))
+        return false;
+      const v = Number(peakValue);
+      if (v < HR_MIN || v > HR_MAX) return false;
+      if (
+        typeof avgHr === 'number' &&
+        Number.isFinite(avgHr) &&
+        avgHr > 0 &&
+        v - avgHr > 70 &&
+        v / avgHr > 1.55
+      ) {
+        return false;
+      }
+      return true;
+    };
 
-    let peak = await this.prisma.activityPeakMetric.findFirst({
+    const primaryPeaks = await this.prisma.activityPeakMetric.findMany({
       where: {
         type: PeakType.hr,
         scaleType: ScaleType.TIME,
         scaleValue: requiredWindowSeconds,
         value: valueWhere,
         activity: readyOrScopedActivityWhere(
-          { userId },
+          {
+            userId,
+            startTime: { gte: rollingWindowStart, lte: calculationDate },
+          },
           scope.includeActivityIds,
         ),
       },
       orderBy: { value: 'desc' },
+      take: 10,
       select: {
         activityId: true,
         scaleValue: true,
         value: true,
-        activity: { select: { hashId: true, startTime: true } },
+        activity: {
+          select: {
+            hashId: true,
+            startTime: true,
+            endTime: true,
+            timerTime: true,
+            elapsedTime: true,
+            avgHeartRate: true,
+          },
+        },
       },
     });
+    let peak = primaryPeaks.find((row) =>
+      isPlausiblePeak(row.value, row.activity?.avgHeartRate),
+    );
 
-    // 历史数据可能没有 1s 窗口；已有基准时保留原来的兼容回退。
     if (!peak && previous) {
-      peak = await this.prisma.activityPeakMetric.findFirst({
+      const fallbackPeaks = await this.prisma.activityPeakMetric.findMany({
         where: {
           type: PeakType.hr,
           scaleType: ScaleType.TIME,
+          scaleValue: { gte: requiredWindowSeconds },
           value: valueWhere,
           activity: readyOrScopedActivityWhere(
-            { userId },
+            {
+              userId,
+              startTime: { gte: rollingWindowStart, lte: calculationDate },
+            },
             scope.includeActivityIds,
           ),
         },
         orderBy: { value: 'desc' },
+        take: 10,
         select: {
           activityId: true,
           scaleValue: true,
           value: true,
-          activity: { select: { hashId: true, startTime: true } },
+          activity: {
+            select: {
+              hashId: true,
+              startTime: true,
+              endTime: true,
+              timerTime: true,
+              elapsedTime: true,
+              avgHeartRate: true,
+            },
+          },
         },
       });
+      peak = fallbackPeaks.find((row) =>
+        isPlausiblePeak(row.value, row.activity?.avgHeartRate),
+      );
     }
 
     if (peak?.value == null || !Number.isFinite(Number(peak.value))) {
@@ -717,13 +1060,37 @@ export class AnalyzeFitnessOrchestratorService {
     const recordedAt = previous
       ? calculationDate
       : (peak.activity.startTime ?? calculationDate);
+    const hasManualMaxHr = await this.hasManualFitnessMetric({
+      userId,
+      type: UserFitnessMetricType.MAX_HR,
+      sport: PrismaSportType.UNKNOWN,
+      effectiveAt: calculationDate,
+      effectiveMetric: current,
+    });
+    const manualProtected = isManualFitnessProtectedFromAuto({
+      previous: hasManualMaxHr ? { origin: MetricSource.MANUAL } : null,
+      candidate: {
+        metric: 'MAX_HR',
+        value: observed,
+        effectiveAt: recordedAt,
+        latestEvidenceAt: resolveActivityEvidenceAt(peak.activity),
+      },
+    });
+    const writeSource = manualProtected
+      ? MetricSource.ESTIMATED
+      : MetricSource.AUTO;
+    if (manualProtected) {
+      this.logger.log(
+        `[ManualGuard] MANUAL MAX_HR exists for user=${userId}; writing recommendation to ESTIMATED only (candidate=${observed})`,
+      );
+    }
     await this.userService.upsertFitnessMetric(
       userId,
       UserFitnessMetricType.MAX_HR,
       observed,
       PrismaSportType.UNKNOWN,
       undefined,
-      MetricSource.AUTO,
+      writeSource,
       recordedAt,
       {
         originPayload: {
@@ -795,13 +1162,26 @@ export class AnalyzeFitnessOrchestratorService {
         scaleType: true,
         scaleValue: true,
         value: true,
+        activity: {
+          select: {
+            startTime: true,
+            endTime: true,
+            timerTime: true,
+            elapsedTime: true,
+          },
+        },
       },
       orderBy: [{ scaleType: 'asc' }, { scaleValue: 'asc' }, { value: 'desc' }],
     });
 
     const peaks: CriticalSpeedPeakRow[] = [];
+    const evidenceByActivityId = new Map<number, Date | null>();
     for (const row of perfRows) {
       if (!row.value || row.value <= 0) continue;
+      const evidenceAt = resolveActivityEvidenceAt(row.activity);
+      if (evidenceAt) {
+        evidenceByActivityId.set(row.activityId, evidenceAt);
+      }
       peaks.push({
         activityId: row.activityId,
         scaleType: row.scaleType === ScaleType.TIME ? 'TIME' : 'DISTANCE',
@@ -870,13 +1250,26 @@ export class AnalyzeFitnessOrchestratorService {
       return;
     }
 
+    const writeSource = await this.resolveRefreshWriteSource({
+      userId,
+      type: UserFitnessMetricType.CS,
+      sport,
+      value: estimate.cs,
+      effectiveAt: calculationDate,
+      latestEvidenceAt: maxEvidenceDate(
+        estimate.points.map((point) =>
+          evidenceByActivityId.get(Number(point.activityId)),
+        ),
+      ),
+    });
+
     await this.userService.upsertFitnessMetric(
       userId,
       UserFitnessMetricType.CS,
       estimate.cs,
       sport,
       estimate.dPrimeM,
-      MetricSource.AUTO,
+      writeSource,
       calculationDate,
     );
   }

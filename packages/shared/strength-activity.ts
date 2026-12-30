@@ -29,8 +29,24 @@ export type ActivityStrengthExerciseV1 = {
   exerciseCode?: string;
   name: string;
   equipmentCode?: string;
+  supersetKey?: string;
   notes?: string;
   sets: ActivityStrengthSetV1[];
+};
+
+export type ActivityStrengthFusionSummary = {
+  fusionId: string;
+  physiologyProvider: string;
+  strengthProvider: string;
+  canUnmerge: boolean;
+  physiologyStartedAt?: string | null;
+  physiologyDurationSeconds?: number | null;
+  strengthStartedAt?: string | null;
+  strengthDurationSeconds?: number | null;
+  strengthExerciseCount?: number | null;
+  strengthSetCount?: number | null;
+  strengthVolumeLoadKg?: number | null;
+  strengthVolumeLoadLb?: number | null;
 };
 
 export type ActivityStrengthActualSummary = {

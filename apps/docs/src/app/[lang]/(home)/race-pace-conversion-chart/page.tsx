@@ -468,7 +468,7 @@ export default async function PaceConversionPage({
       </div>
       <CalculatorPromo
         lang="en"
-        toolId="running_pace_calculator"
+        toolId="race_pace_conversion_chart"
         namespace="runningPaceCalculator.page.promo"
         variant="plan"
       />

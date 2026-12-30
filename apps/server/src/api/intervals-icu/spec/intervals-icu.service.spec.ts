@@ -1086,10 +1086,10 @@ describe('IntervalsIcuService', () => {
     await h.service.completeOAuthCallback({ code: 'fresh-code', state });
     const oauthUpsertArgs =
       h.prisma.externalProviderConnection.upsert.mock.calls[0][0];
-    expect(oauthUpsertArgs.update.metadata.planSync).toMatchObject({
+    expect(oauthUpsertArgs).toHaveProperty('update.metadata.planSync', expect.objectContaining({
       inboundPermissionError: null,
       lastInboundError: null,
-    });
+    }));
 
     // 2. API Key replacement clears stale inboundPermissionError & lastInboundError
     h.prisma.externalProviderConnection.upsert.mockClear();
@@ -1116,9 +1116,9 @@ describe('IntervalsIcuService', () => {
     });
     const apiKeyUpsertArgs =
       h.prisma.externalProviderConnection.upsert.mock.calls[0][0];
-    expect(apiKeyUpsertArgs.update.metadata.planSync).toMatchObject({
+    expect(apiKeyUpsertArgs).toHaveProperty('update.metadata.planSync', expect.objectContaining({
       inboundPermissionError: null,
       lastInboundError: null,
-    });
+    }));
   });
 });

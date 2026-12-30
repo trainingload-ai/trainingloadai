@@ -50,11 +50,8 @@ export const ENGLISH_ONLY_ROUTES = [
   "/running-times/3k",
   "/running-times/2-mile",
   "/running-times/3-mile",
-  "/running-times/5k",
   "/running-times/5-mile",
-  "/running-times/10k",
   "/running-times/10-mile",
-  "/running-times/half-marathon",
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
   "/stationary-bike-calorie-calculator",
@@ -78,6 +75,12 @@ export const ENGLISH_ONLY_ROUTES = [
   "/features/mcp/intervals-icu",
   "/features/mcp/strava",
   "/features/mcp/wahoo",
+  "/trust",
+  "/blog/whoop-vs-garmin",
+  "/blog/best-fitness-mcp-servers",
+  "/docs/mcp/prompts",
+  "/blog/coros-vs-garmin",
+  "/blog/garmin-connect-plus-alternatives",
 ] as const;
 
 /** Bilingual EN + JA routes; all other 8 locales return HTTP 404. */
@@ -86,7 +89,11 @@ export const BILINGUAL_EN_JA_PATHS = [
   "/pace-charts/marathon/3-00",
   "/pace-charts/marathon/3-30",
   "/pace-charts/marathon/4-00",
+  "/running-times/5k",
+  "/running-times/10k",
+  "/running-times/half-marathon",
   "/running-times/marathon",
+  "/fit-to-csv",
   "/steps-to-miles-calculator",
   "/walking-calorie-calculator",
   "/running-calorie-calculator",
@@ -107,7 +114,6 @@ export const ROUTE_ALLOWED_LOCALES: Readonly<
 
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [
-  "/fit-to-csv",
   "/combine-fit-files",
   "/combine-gpx-files",
   "/fit-file-repair",

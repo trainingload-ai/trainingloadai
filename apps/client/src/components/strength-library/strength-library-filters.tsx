@@ -17,11 +17,39 @@ import {
 } from "@/components/ui/select";
 import {
   EMPTY_STRENGTH_LIBRARY_FILTERS,
-  STRENGTH_LIBRARY_BODY_PARTS,
-  STRENGTH_LIBRARY_EQUIPMENT,
+  STRENGTH_LIBRARY_BODY_PART_FILTERS,
+  STRENGTH_LIBRARY_EQUIPMENT_FILTERS,
+  type StrengthLibraryBodyPartFilter,
+  type StrengthLibraryEquipmentFilter,
   type StrengthLibraryFilters,
 } from "@/lib/strength-exercise-library";
 import { useStrengthLibraryLabels } from "./strength-library-labels";
+
+function normalizeBodyPartValue(
+  filters: StrengthLibraryFilters,
+): StrengthLibraryBodyPartFilter | "all" {
+  if (
+    STRENGTH_LIBRARY_BODY_PART_FILTERS.includes(
+      filters.bodyPart as StrengthLibraryBodyPartFilter,
+    )
+  ) {
+    return filters.bodyPart as StrengthLibraryBodyPartFilter;
+  }
+  return "all";
+}
+
+function normalizeEquipmentValue(
+  filters: StrengthLibraryFilters,
+): StrengthLibraryEquipmentFilter | "all" {
+  if (
+    STRENGTH_LIBRARY_EQUIPMENT_FILTERS.includes(
+      filters.equipment as StrengthLibraryEquipmentFilter,
+    )
+  ) {
+    return filters.equipment as StrengthLibraryEquipmentFilter;
+  }
+  return "all";
+}
 
 export function StrengthLibraryFilterControls({
   value,
@@ -36,9 +64,38 @@ export function StrengthLibraryFilterControls({
 }) {
   const t = useTranslations("StrengthLibrary.filters");
   const log = useTranslations("LogStrengthActivityDialog");
-  const { equipmentLabel } = useStrengthLibraryLabels();
+  const { bodyPartLabel, equipmentFilterLabel } = useStrengthLibraryLabels();
   const id = useId();
   const mobile = useIsMobile() === true;
+  const bodyPartValue = normalizeBodyPartValue(value);
+  const equipmentValue = normalizeEquipmentValue(value);
+  const hasActiveFilter =
+    value.bodyPart !== "all" ||
+    (value.muscleGroup != null && value.muscleGroup !== "all") ||
+    value.equipment !== "all";
+
+  const bodyPartOptions: {
+    value: StrengthLibraryBodyPartFilter | "all";
+    label: string;
+  }[] = [
+    { value: "all", label: t("allBodyParts") },
+    ...STRENGTH_LIBRARY_BODY_PART_FILTERS.map((key) => ({
+      value: key,
+      label: bodyPartLabel(key),
+    })),
+  ];
+
+  const equipmentOptions: {
+    value: StrengthLibraryEquipmentFilter | "all";
+    label: string;
+  }[] = [
+    { value: "all", label: t("allEquipment") },
+    ...STRENGTH_LIBRARY_EQUIPMENT_FILTERS.map((key) => ({
+      value: key,
+      label: equipmentFilterLabel(key),
+    })),
+  ];
+
   return (
     <div
       className={cn(
@@ -52,27 +109,21 @@ export function StrengthLibraryFilterControls({
           <MobileChoiceField
             confirmLabel={log("pickerDone")}
             label={t("bodyPart")}
-            value={value.bodyPart}
-            options={[
-              { value: "all", label: t("allBodyParts") },
-              ...STRENGTH_LIBRARY_BODY_PARTS.map((key) => ({
-                value: key,
-                label: t(`bodyParts.${key}`),
-              })),
-            ]}
-            onChange={(bodyPart) => onChange({ ...value, bodyPart })}
+            value={bodyPartValue}
+            options={bodyPartOptions}
+            onChange={(next) =>
+              onChange({
+                ...value,
+                bodyPart: next,
+                muscleGroup: "all",
+              })
+            }
           />
           <MobileChoiceField
             confirmLabel={log("pickerDone")}
             label={t("equipmentLabel")}
-            value={value.equipment}
-            options={[
-              { value: "all", label: t("allEquipment") },
-              ...STRENGTH_LIBRARY_EQUIPMENT.map((key) => ({
-                value: key,
-                label: equipmentLabel(key),
-              })),
-            ]}
+            value={equipmentValue}
+            options={equipmentOptions}
             onChange={(equipment) => onChange({ ...value, equipment })}
           />
         </FieldGroup>
@@ -88,11 +139,12 @@ export function StrengthLibraryFilterControls({
             <FieldLabel htmlFor={`${id}-body`}>{t("bodyPart")}</FieldLabel>
             <Select
               name="exerciseBodyPart"
-              value={value.bodyPart}
-              onValueChange={(bodyPart) =>
+              value={bodyPartValue}
+              onValueChange={(next) =>
                 onChange({
                   ...value,
-                  bodyPart: bodyPart as StrengthLibraryFilters["bodyPart"],
+                  bodyPart: next as StrengthLibraryBodyPartFilter | "all",
+                  muscleGroup: "all",
                 })
               }
             >
@@ -107,16 +159,13 @@ export function StrengthLibraryFilterControls({
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value="all" className="min-h-12 pc:min-h-0">
-                    {t("allBodyParts")}
-                  </SelectItem>
-                  {STRENGTH_LIBRARY_BODY_PARTS.map((key) => (
+                  {bodyPartOptions.map((option) => (
                     <SelectItem
-                      key={key}
-                      value={key}
+                      key={option.value}
+                      value={option.value}
                       className="min-h-12 pc:min-h-0"
                     >
-                      {t(`bodyParts.${key}`)}
+                      {option.label}
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -129,11 +178,11 @@ export function StrengthLibraryFilterControls({
             </FieldLabel>
             <Select
               name="exerciseEquipment"
-              value={value.equipment}
+              value={equipmentValue}
               onValueChange={(next) =>
                 onChange({
                   ...value,
-                  equipment: next as StrengthLibraryFilters["equipment"],
+                  equipment: next as StrengthLibraryEquipmentFilter | "all",
                 })
               }
             >
@@ -148,16 +197,13 @@ export function StrengthLibraryFilterControls({
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value="all" className="min-h-12 pc:min-h-0">
-                    {t("allEquipment")}
-                  </SelectItem>
-                  {STRENGTH_LIBRARY_EQUIPMENT.map((key) => (
+                  {equipmentOptions.map((option) => (
                     <SelectItem
-                      key={key}
-                      value={key}
+                      key={option.value}
+                      value={option.value}
                       className="min-h-12 pc:min-h-0"
                     >
-                      {equipmentLabel(key)}
+                      {option.label}
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -166,9 +212,7 @@ export function StrengthLibraryFilterControls({
           </Field>
         </FieldGroup>
       )}
-      {count !== undefined ||
-      value.bodyPart !== "all" ||
-      value.equipment !== "all" ? (
+      {count !== undefined || hasActiveFilter ? (
         <div
           className={cn(
             "flex min-h-8 items-center justify-between gap-3",
@@ -186,7 +230,7 @@ export function StrengthLibraryFilterControls({
               {t("results", { count })}
             </p>
           ) : null}
-          {value.bodyPart !== "all" || value.equipment !== "all" ? (
+          {hasActiveFilter ? (
             <Button
               type="button"
               variant="ghost"

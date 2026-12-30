@@ -12,6 +12,10 @@ import {
 import { validateSelfHostNetworkSecurity } from '@/bootstrap/self-host-network-security';
 import { isPublicSignupEnabled } from '@/auth/signup-policy';
 import { applyDeploymentRuntimeCapabilityExtension } from './deployment-runtime-capability-extension.port';
+import {
+  isExplicitlyFalseEnvValue,
+  isSelfHostModeEnabled,
+} from '@/utils/config-number.util';
 
 const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_ATTRIBUTION = '© OpenStreetMap contributors';
@@ -75,10 +79,7 @@ function configuredCapability(args: {
 export function isSelfHostEnvironment(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return (
-    value(env, 'DEPLOYMENT_MODE').toLowerCase() === 'self-host' ||
-    Boolean(value(env, 'SELF_HOST_MODE'))
-  );
+  return isSelfHostModeEnabled(env);
 }
 
 function aiCapability(
@@ -330,7 +331,7 @@ function modeFromEnvironment(env: NodeJS.ProcessEnv): {
   mode: SelfHostMode | 'managed' | 'invalid';
 } {
   const raw = value(env, 'SELF_HOST_MODE');
-  if (!raw) {
+  if (!raw || isExplicitlyFalseEnvValue(raw)) {
     if (value(env, 'DEPLOYMENT_MODE').toLowerCase() === 'self-host') {
       return { deployment: 'self-host', mode: 'core-local' };
     }
@@ -340,6 +341,14 @@ function modeFromEnvironment(env: NodeJS.ProcessEnv): {
     return { deployment: 'self-host', mode: raw as SelfHostMode };
   }
   return { deployment: 'self-host', mode: 'invalid' };
+}
+
+export function isSelfHostRuntimeEnabled(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (value(env, 'DEPLOYMENT_MODE').toLowerCase() === 'cloud') return false;
+  const { deployment, mode } = modeFromEnvironment(env);
+  return deployment === 'self-host' && mode !== 'invalid';
 }
 
 export function resolveRuntimeCapabilities(

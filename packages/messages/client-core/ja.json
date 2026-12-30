@@ -1733,11 +1733,19 @@
         "source": "Source"
       },
       "sourceLabels": {
-        "manual": "Manual",
-        "auto": "System estimate",
-        "imported": "Third-party sync",
-        "intervals_icu": "Intervals.icu sync",
-        "unknown": "Unknown source"
+        "manual": "手動入力",
+        "auto": "システム推定",
+        "monthly_baseline": "月次ベースライン校正",
+        "imported": "外部インポート",
+        "intervals_icu": "Intervals.icu",
+        "apple_health": "Apple Health",
+        "garmin": "Garmin",
+        "coros": "COROS",
+        "polar": "Polar",
+        "strava": "Strava",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "unknown": "不明なソース"
       },
       "validation": {
         "completeRowFirst": "先に現在の行を入力してください",
@@ -2261,6 +2269,7 @@
     "activityFeed": "アクティビティフィード",
     "source": "ソース",
     "sourceUpload": "手動アップロード",
+    "sourceManual": "手動記録",
     "coachReview": "コーチレビュー",
     "bestIntervals": {
       "title": "このアクティビティのベスト記録",
@@ -2326,19 +2335,19 @@
     "sportTypeRecalculateConfirmCancel": "キャンセル",
     "sportTypeRecalculateConfirmContinue": "続行",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "セッション RPE の説明",
-      "label": "セッション RPE",
+      "chipLabel": "体感",
+      "helpAriaLabel": "体感の説明",
+      "label": "体感",
       "notSet": "未設定",
       "notSetShort": "—",
-      "hint": "主観的な強度（1〜10）。負荷ソースにセッション RPE が含まれる場合に PMC に反映されます。",
+      "hint": "トレーニングの体感強度（1〜10）。負荷ソース優先順位に体感を含む場合に PMC に反映されます。",
       "placeholder": "例: 7",
       "save": "保存",
       "clear": "クリア",
-      "saved": "セッション RPE を保存しました",
-      "cleared": "セッション RPE を削除しました",
+      "saved": "体感を保存しました",
+      "cleared": "体感を削除しました",
       "invalid": "1〜10 の数値を入力してください",
-      "failed": "セッション RPE を更新できませんでした"
+      "failed": "体感を更新できませんでした"
     },
     "strength": {
       "title": "筋力トレーニング記録",
@@ -2355,8 +2364,8 @@
       "completed": "完了",
       "notCompleted": "未完了",
       "plan": "計画: ワークセット {count} セット",
-      "sessionRpe": "セッションRPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "体感 {value}",
+      "rpe": "体感 {value}",
       "emptyPlanned": "筋力トレーニング処方が関連付けられています。実施セットの記録はありません。",
       "empty": "関連付けられた筋力トレーニング処方や実施セットはありません。",
       "unrecognizedExercise": "未認識のエクササイズ",
@@ -2365,6 +2374,23 @@
         "open": "重量指定なし",
         "bodyweight": "自重",
         "assisted": "補助 {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "統合済み記録",
+        "badgeAriaLabel": "統合された筋トレ記録：{physiology} と {strength}。データソースを表示",
+        "popoverTitle": "データソースの内訳",
+        "popoverDescription": "心拍数とトレーニング負荷はウォッチ記録、種目・セット・重量の詳細は筋トレアプリから統合されています。",
+        "physiologySourceLabel": "心拍数・負荷ソース",
+        "strengthSourceLabel": "種目・セットソース",
+        "exerciseSetSummary": "{exercises} 種目 · {sets} セット",
+        "unmergeAction": "2つの独立したアクティビティに分割",
+        "confirmTitle": "2つの独立したアクティビティに分割しますか？",
+        "confirmDescription": "{physiology} と {strength} が別々のアクティビティに戻ります。トレーニング負荷は再計算され、これら2件は今後自動統合されません。",
+        "confirmCancel": "キャンセル",
+        "confirmProceed": "分割する",
+        "confirmPending": "分割中…",
+        "unmergeSuccess": "2つの独立したアクティビティに分割しました",
+        "unmergeFailed": "アクティビティの分割に失敗しました"
       }
     }
   },
@@ -2382,7 +2408,9 @@
   },
   "ActivityMap": {
     "locked": "ロック済み",
-    "unlocked": "ロック解除"
+    "unlocked": "ロック解除",
+    "webglUnavailableTitle": "インタラクティブマップを利用できません",
+    "webglUnavailableDescription": "このブラウザ環境では WebGL2 を利用できません。インタラクティブマップを表示するにはハードウェアアクセラレーションを有効にしてください。"
   },
   "Overview": {
     "noData": "利用可能なデータがありません",
@@ -2405,6 +2433,32 @@
       "aerobicEfficiencyPower": "パワー効率",
       "runningEffectiveness": "ランニング効率",
       "efficiencyIndex": "効率指数"
+    },
+    "loadSource": {
+      "heartRate": {
+        "short": "心拍 · TRIMP100",
+        "detail": "内部負荷 · 心拍数（TRIMP100）"
+      },
+      "power": {
+        "short": "パワー · TSS",
+        "detail": "外部負荷 · パワー（Coggan TSS）"
+      },
+      "paceRun": {
+        "short": "ペース · GOVSS",
+        "detail": "外部負荷 · ランニングペース（GOVSS）"
+      },
+      "paceSwim": {
+        "short": "ペース · SwimScore",
+        "detail": "外部負荷 · スイムペース（SwimScore）"
+      },
+      "paceCycling": {
+        "short": "ペース · BikeScore",
+        "detail": "外部負荷 · サイクリング（BikeScore）"
+      },
+      "sessionRpe": {
+        "short": "主観 sRPE",
+        "detail": "内部負荷 · 主観的運動強度（sRPE）"
+      }
     }
   },
   "HeartRatePage": {
@@ -2424,7 +2478,7 @@
       "maxPct": "最大 HR %",
       "energy": "エネルギー",
       "trimp": "TRIMP",
-      "tss": "TSS(hr)",
+      "tss": "心拍負荷",
       "powerDecoupling": "Pw:Hr",
       "paceDecoupling": "Pa:Hr",
       "peakEpoc": "ピーク EPOC",
@@ -2480,7 +2534,7 @@
     },
     "trimpInfo": {
       "title": "トレーニングインパルス",
-      "description": "TRIMP（Training Impulse）は Eric Banister により提案されました。本アプリは主に <highlight>TRIMPexp（指数心拍スケーリング）</highlight> を使用します。（Max HR と安静時 HR が利用できない場合は TRIMPavg（平均心拍スケーリング）にフォールバックします。）",
+      "description": "TRIMP（Training Impulse）は Eric Banister が提唱した指標です。本アプリでは心拍数・最大心拍数・安静時心拍数から <highlight>TRIMPexp（指数心拍スケーリング）</highlight> を算出します。",
       "details": "このアルゴリズムは血中乳酸濃度の非線形増加を再現するため指数係数を導入しています。<highlight>心拍強度が上がるほどトレーニングストレスは指数的に増加</highlight>し、高強度トレーニングの生理学的負荷をより正確に定量化できます。",
       "source": "アルゴリズム出典",
       "sourceLink": "fellrnr.com - TRIMPexp 指数スケーリング",
@@ -2492,7 +2546,7 @@
         "hard": "高強度 / 閾値",
         "severe": "極高強度 / 持久"
       },
-      "note": "注: このページの TRIMP 値は TSS などと比較できるよう TRIMP(100) に正規化されています。",
+      "note": "注：この心拍詳細ページに表示されるのは元の Banister TRIMP です。統一トレーニング負荷（Load）および PMC（CTL/ATL/TSB）には正規化された TRIMP100（100 = LTHR 強度で 1 時間）が使用されます。",
       "hrPercentage": "心拍数 %",
       "cumulativeTrimp": "累積 TRIMP",
       "noData": "TRIMP データなし"
@@ -2742,7 +2796,7 @@
       "avgPower": "平均パワー",
       "maxPower": "最大パワー",
       "normalizedPower": "正規化パワー（NP）",
-      "trainingStressScore": "トレーニングストレススコア（eTSS）",
+      "trainingStressScore": "パワー TSS",
       "intensityFactor": "強度係数（IF）",
       "variabilityIndex": "変動係数（VI）",
       "relativeIntensity": "相対強度（RI）",
@@ -2822,7 +2876,7 @@
       "sourceLink": "Skiba / GoldenCheetah"
     },
     "tssInfo": {
-      "title": "TSS（トレーニングストレススコア）",
+      "title": "パワー TSS（Training Stress Score）",
       "description": "TSS は Coggan システム由来で、ワークアウトによる身体への総ストレスを測定します。",
       "details": "基本式: <b>TSS = 100 × IF² × 時間</b><br></br>IF（強度係数）= NP / FTP<br></br>NP（正規化パワー）は有酸素代謝負荷を反映します。",
       "source": "出典",
@@ -3380,8 +3434,8 @@
       "weekPressure": {
         "title": "Week Load",
         "description": "Training Load",
-        "details": "Total training load for the current week.",
-        "unit": "TSS"
+        "details": "統一スケール（100 = 閾値強度 1 時間）による今週の合計トレーニング負荷。設定したソース優先順位に従い、外部負荷（パワー TSS / ペース GOVSS / SwimScore）または内部負荷（心拍 TRIMP100 / sRPE）から算出されます。",
+        "unit": "負荷"
       },
       "weekCount": {
         "title": "Week Sessions",
@@ -4570,7 +4624,7 @@
       "restDay": "休息日",
       "chooseWorkoutType": "トレーニングの種類を選択してください",
       "enduranceTypeHint": "ランニング、サイクリング、水泳、ストレッチなど。",
-      "strengthTypeHint": "動き、セット、重量、RPE ごとに筋力トレーニングを整理します。",
+      "strengthTypeHint": "種目、セット、重量、体感ごとに筋力トレーニングを整理します。",
       "emptyDayHint": "その日はトレーニングの予定はありません。",
       "sessionLabel": "セクション {index}",
       "trainingDays": "訓練日",
@@ -4741,7 +4795,7 @@
       "session": {
         "title": "セッション設定",
         "durationMinutes": "時間（分）",
-        "plannedSessionRpe": "予定セッションRPE"
+        "plannedSessionRpe": "予定体感"
       },
       "exercise": {
         "title": "種目 {number}",
@@ -4785,7 +4839,7 @@
         },
         "efforts": {
           "none": "指定なし",
-          "rpe": "RPE",
+          "rpe": "体感",
           "rir": "RIR"
         }
       },
@@ -4798,7 +4852,8 @@
         "openLoad": "負荷指定なし",
         "bodyweight": "自重",
         "unnamedExercise": "名称未設定の種目",
-        "moreExercises": "他 {count} 種目"
+        "moreExercises": "他 {count} 種目",
+        "rpe": "体感 {value}"
       },
       "buttons": {
         "addSetGroup": "セットグループを追加",
@@ -5141,7 +5196,7 @@
       "chartAria": "今週の実績負荷と計画負荷",
       "noData": "今週の負荷データはありません",
       "loadUnitHintLabel": "トレーニング負荷について",
-      "loadUnitHint": "トレーニング負荷は時間と強度からセッションおよび週間のストレスを数値化します（TSS：トレーニングストレススコア相当）。"
+      "loadUnitHint": "トレーニング負荷は統一スケール（100 = 閾値強度 1 時間）で CTL・ATL・TSB を算出し、設定したソース優先順位に応じて外部負荷（パワー TSS / ペース GOVSS / SwimScore）または内部負荷（心拍 TRIMP100 / sRPE）を使用します。"
     },
     "summary": {
       "title": "サマリー",
@@ -5419,8 +5474,8 @@
       "rangeYtd": "年初来",
       "closeFocusedView": "フォーカス表示を閉じる",
       "noDataInRange": "選択した期間にデータがありません",
-      "dailyTss": "日次 TSS",
-      "dailyLoad": "日次負荷",
+      "dailyTss": "日次トレーニング負荷",
+      "dailyLoad": "日次トレーニング負荷",
       "tsbPanelTitle": "フォーム TSB",
       "optimalBandLabel": "-30 〜 -10 最適域",
       "profile": "項目",
@@ -5782,7 +5837,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手動"
+      "manual": "手動記録",
+      "upload": "手動アップロード"
     },
     "common": {
       "unknownTime": "時刻不明",
@@ -5865,7 +5921,7 @@
     },
     "logStrength": {
       "cardTitle": "筋トレを記録",
-      "description": "完了した筋力トレーニングの種目・セット・重量・RPEを手動で記録します。",
+      "description": "完了した筋力トレーニングの種目・セット・重量・体感を手動で記録します。",
       "action": "筋トレを記録"
     }
   },
@@ -6119,7 +6175,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手動"
+      "manual": "手動記録",
+      "upload": "手動アップロード"
     },
     "common": {
       "unknownTime": "時刻不明",
@@ -6540,15 +6597,48 @@
         "back": "背中",
         "shoulders": "肩",
         "arms": "腕",
-        "legs": "脚・臀部",
+        "legs": "脚",
         "core": "体幹",
-        "unclassified": "未分類"
+        "unclassified": "未分類",
+        "other": "全身・その他",
+        "glutes": "臀部",
+        "full_body_cardio": "全身・有酸素"
       },
       "equipment": {
         "cable": "ケーブル",
         "suspension_trainer": "サスペンショントレーナー",
         "medicine_ball": "メディシンボール",
-        "box": "ボックス"
+        "box": "ボックス",
+        "smith_machine": "スミスマシン",
+        "plate": "プレート",
+        "suspension": "サスペンション",
+        "other": "その他",
+        "bodyweight_filter": "自重",
+        "cable_filter": "ケーブル",
+        "bands_and_other": "バンド・その他"
+      },
+      "allInSection": "{section}すべて",
+      "muscles": {
+        "chest": "胸",
+        "lats": "広背筋",
+        "upper_back": "上背部",
+        "traps": "僧帽筋",
+        "lower_back": "腰・下背部",
+        "shoulders": "肩",
+        "biceps": "上腕二頭筋",
+        "triceps": "上腕三頭筋",
+        "forearms": "前腕",
+        "quadriceps": "大腿四頭筋",
+        "hamstrings": "ハムストリング",
+        "glutes": "臀部",
+        "abductors": "外転筋",
+        "adductors": "内転筋",
+        "calves": "ふくらはぎ",
+        "abdominals": "腹筋・体幹",
+        "full_body": "全身",
+        "cardio": "有酸素",
+        "neck": "首",
+        "other": "その他・モビリティ"
       }
     },
     "table": {
@@ -6557,7 +6647,17 @@
       "actions": "操作",
       "reps": "{value} 回",
       "seconds": "{value} 秒"
-    }
+    },
+    "popularSection": "人気の種目",
+    "allExercisesSection": "すべての種目",
+    "personalSection": "マイプリセット",
+    "anatomyFront": "前面",
+    "anatomyBack": "背面",
+    "viewIllustration": "フォーム",
+    "viewMuscles": "対象筋",
+    "emptyGuide": "右側の種目を選んでセットを設定すると、ここに保存されます。",
+    "emptyGuideMobile": "「すべての種目」タブから種目を選んでセットを設定すると、ここに保存されます。",
+    "presetSavedBadge": "設定済み"
   },
   "StrengthCatalog": {
     "equipment": {
@@ -7171,6 +7271,7 @@
   "CoachTurnErrors": {
     "questionStale": "この質問は期限切れです。最新の質問に回答するか、新しいメッセージを送信してください。",
     "modelUnavailable": "モデルが一時的に応答できません。モデルを切り替えて再試行してください。",
+    "stepBudgetExhausted": "情報検索のステップ上限に達したため、最終回答を作成できませんでした。質問の範囲を絞って再試行してください。",
     "aborted": "応答が中断されました。もう一度送信できます。",
     "business": "このリクエストを完了できませんでした。内容を確認して再試行してください。",
     "internal": "システムで問題が発生しました。しばらくしてからもう一度お試しください。",
@@ -7890,8 +7991,8 @@
       "date": "Date",
       "startTime": "時間",
       "durationMinutes": "時間",
-      "sessionRpe": "セッションRPE（任意）",
-      "sessionRpeShort": "セッション RPE"
+      "sessionRpe": "体感（任意）",
+      "sessionRpeShort": "体感"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -7941,7 +8042,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "体感は 1〜10 の範囲で入力してください。",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

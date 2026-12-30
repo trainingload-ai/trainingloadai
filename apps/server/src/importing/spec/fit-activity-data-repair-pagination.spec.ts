@@ -58,7 +58,7 @@ function scanner(ids = ['a', 'b', 'c']) {
     detectedFormat: 'fit',
     activity: { activities: [{ laps: [{ records: [{}] }] }] },
   } as never);
-  return { service, query };
+  return { service, query, sources };
 }
 
 describe('bounded raw-source repair pagination', () => {
@@ -160,8 +160,8 @@ describe('bounded raw-source repair pagination', () => {
   });
 
   it('hard-fails when the cursor does not advance', async () => {
-    const { service, query } = scanner();
-    query.mockImplementation(async () => [{ id: 'a' }]);
+    const { service, query, sources } = scanner();
+    query.mockImplementation(async () => [sources[0]]);
     await expect(service.scan({ all: false, limit: 25, afterId: 'a' })).rejects.toThrow(
       'RAW_SCAN_CURSOR_STALLED',
     );

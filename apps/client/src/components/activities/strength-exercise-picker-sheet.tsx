@@ -49,7 +49,7 @@ export function StrengthExercisePickerSheet({
   const Title = mobile ? DrawerTitle : DialogTitle;
   const pageTitle = (
     <Title
-      id={titleId}
+      {...(mobile ? { id: titleId } : {})}
       ref={heading}
       tabIndex={-1}
       className="truncate text-base font-semibold outline-none"
@@ -127,9 +127,9 @@ export function StrengthExercisePickerSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         {...focusHandlers}
-        aria-labelledby={titleId}
         aria-describedby={undefined}
         showCloseButton={false}
+        showFallbackTitle={false}
         desktopLayout="workspace"
         className={cn(
           "flex h-[min(36rem,80dvh)] max-w-md flex-col gap-0 overflow-hidden p-0 pc:max-w-md pc:p-0",

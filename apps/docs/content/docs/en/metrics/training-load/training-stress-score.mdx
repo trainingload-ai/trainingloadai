@@ -1,141 +1,110 @@
 ---
-title: "Training Stress Score (TSS)"
-description: "Training Stress Score (TSS) combines duration and intensity into one session load. Learn the TSS formula, rTSS, hrTSS, typical ranges, and FTP mistakes."
+title: "Power TSS (Training Stress Score) & Load Tracks"
+description: "Learn the Coggan Power TSS formula (100 × hours × IF²), how Trainingload.ai maps TRIMP100, Power TSS, GOVSS, SwimScore, BikeScore, and sRPE onto unified Training Load, and how to interpret external vs. internal load."
 keywords:
   [
     "Training Stress Score",
-    "TSS",
-    "how to calculate TSS",
-    "rTSS",
-    "hrTSS",
+    "Power TSS",
+    "TSS formula",
+    "GOVSS",
+    "TRIMP100",
+    "SwimScore",
     "training load score",
   ]
 ---
 
-# Training Stress Score (TSS)
+# Power TSS (Training Stress Score) & Training Load Tracks
 
-**Training Stress Score (TSS)** estimates the training stress of one workout by combining **duration** and **relative intensity**. The usual cycling baseline is: one hour at FTP = 100 TSS. That single number lets you compare a long easy ride with a short interval session.
+**Power TSS (Training Stress Score)** is Coggan's **external power-based** training load metric. In Trainingload.ai, Power TSS belongs specifically to the measured **`POWER`** track, while all four load tracks map onto one unified **`Training Load`** scale where **100 = 1 hour at threshold intensity**.
 
-It answers the key question: **“How much stress did today’s workout place on my body?”**
+## Core Scale: 100 = 1 Hour at Threshold
 
-## Core Concept
+> **One hour all-out at threshold intensity produces 100 Load (100 Power TSS at FTP).**
 
-TSS rests on one baseline:
+- **100** = 1 hour at threshold (`FTP`, `LTHR`, `TP/CS`, or `RPE 10`)
+- **50** = 1 hour easy aerobic work (~70% threshold) or 30 minutes at threshold
+- **150+** = a demanding endurance or long threshold-heavy session
 
-> **One hour all-out at functional threshold (FTP) produces 100 TSS.**
+## Coggan Power TSS Formula (`POWER` Track)
 
-This means:
--   **100 TSS** = 1 hour @ FTP (all-out)
--   **50 TSS** = 1 hour easy (~70% FTP) or 30 minutes @ FTP
--   **150 TSS** = a very hard session, usually taking more than 2–3 hours of cycling
-
-With TSS, you can compare the stress of “a 2-hour easy run” vs. “a 30-minute interval run.”
-
-## Calculation Formula
-
-The standard TSS formula (for cycling) is:
+When an activity includes **measured power-meter data** (estimated or virtual power is excluded by the power-evidence gate) and a valid sport-specific **FTP**, Trainingload.ai calculates Coggan Power TSS as:
 
 $$
-TSS = \frac{t \times NP \times IF}{FTP \times 3600} \times 100
+\text{Power TSS} = 100 \times \frac{t}{3600} \times \left(\frac{NP}{FTP}\right)^2 = 100 \times \frac{t}{3600} \times IF^2
 $$
 
 Where:
--   $t$ = exercise duration (seconds)
--   $NP$ = [Normalized Power (NP)](/docs/metrics/power/normalized-power)
--   $IF$ = [Intensity Factor (IF)](/docs/metrics/training-load/intensity-factor)
--   $FTP$ = [Functional Threshold Power (FTP)](/docs/metrics/power/functional-threshold-power)
--   $3600$ = seconds in one hour
+- $t$ = covered active duration (seconds)
+- $NP$ = [Normalized Power (NP)](/docs/metrics/power/normalized-power) — 4th-root of the mean 4th power of 30-second rolling average power
+- $IF$ = [Intensity Factor (IF)](/docs/metrics/training-load/intensity-factor) = $NP / FTP$
+- $FTP$ = [Functional Threshold Power (FTP)](/docs/metrics/power/functional-threshold-power)
 
-In essence, this computes: **duration (hours) $\times$ squared intensity factor ($IF^2$) $\times$ 100**. Stress from intensity rises much faster than linearly—not proportionally with intensity alone.
+Because intensity is squared ($IF^2$), riding slightly harder increases mechanical stress much faster than riding slightly longer.
 
-## TSS Variants and Priority
+## All Four Training Load Tracks in Trainingload.ai
 
-Different sports use different sensors (power meter vs. GPS vs. heart rate strap), so several TSS variants exist. Trainingload.ai selects the calculation method **according to the priority you set in preferences** (default: **heart rate › power › pace › RPE**):
+Trainingload.ai does **not** label heart-rate or pace scores as "TSS". Instead, every activity receives a unified **`Training Load`** value and records its exact **`actualLoadSource`** according to your configured **Load Source Priority** (default: **`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**, editable in Settings):
 
-| Variant | Full name | Sport | Accuracy | Core of calculation | Notes |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **TSS** | **Power TSS** | Cycling/rowing | ⭐⭐⭐⭐⭐ | **Power** | Most direct when power data and FTP are reliable; based on NP and FTP. |
-| **hrTSS** | **Heart Rate TSS** | All sports | ⭐⭐ | **Heart rate (TRIMP)** | Based on time in HR zones ([TRIMP](/docs/metrics/training-load/training-impulse)). **Cardiac lag** underestimates short-interval load. |
-| **rTSS** | **Running TSS** | Running | ⭐⭐⭐⭐ | **Pace** | Based on [NGP](/docs/metrics/pace/normalized-graded-pace) and threshold pace (rFTPa). Terrain-corrected; useful when threshold pace and route data are reliable. |
-| **sTSS** | **Swim TSS** | Swimming | ⭐⭐⭐ | **Speed** | Based on CSS (critical swim speed) and distance/time. |
-| **tTSS** | **Time TSS** | Fallback | ⭐ | **Average heart rate** | Rough estimate when only average HR is available; higher error. |
-
-## Typical Reference Ranges
-
-Understanding TSS ranges helps you judge a session’s impact and recovery needs:
-
-| TSS range | Fatigue level | Recovery suggestion | Typical examples |
+| Track (`actualLoadSource`) | Category | Exact Algorithm in Trainingload.ai | Required Threshold / Inputs |
 | :--- | :--- | :--- | :--- |
-| **< 150** | **Low** | Usually fully recovered the next day | 1–2 h aerobic endurance ride; 45 min easy run. |
-| **150 - 300** | **Medium** | Residual fatigue may remain the next day | 3–4 h long ride; high-intensity interval workout. |
-| **300 - 450** | **High** | Fatigue may still be present after two days | Half-distance triathlon; Grand Tour–style stage; ultra-long endurance workout. |
-| **> 450** | **Epic** | May need several days to recover; can affect immunity | Ironman; extreme endurance challenge. |
+| **`HEART_RATE`** *(default #1)* | **Internal Load** | **`TRIMP100`**: Normalized Banister exponential TRIMP (`100 = 1h @ LTHR`; falls back at runtime to `0.88 × MAX_HR` if LTHR is unset). See [TRIMP & TRIMP100](/docs/metrics/training-load/training-impulse). | `MAX_HR`, `RESTING_HR`, `LTHR` (optional), sex |
+| **`POWER`** *(default #2)* | **External Load** | **Coggan `Power TSS`**: `100 × (t / 3600) × (NP / FTP)²`. Gated on measured power-meter evidence. | `FTP` (per sport) + measured power meter |
+| **`PACE`** *(default #3)* | **External Load** | **Running (with weight)**: Skiba **`GOVSS`** (120s speed + slope mechanical running power → 30s normalized LNP vs. reference threshold power).<br />**Running (without weight)**: **`RUNNING_PACE_ESTIMATE`** using 30s normalized speed (grade-adjusted when grade coverage ≥ 80%) vs. `TP/CS`.<br />**Swimming**: Skiba **`SwimScore`** (requires ≥ 80% speed coverage).<br />**Cycling**: Skiba **`BikeScore`** (`xPower` vs. `CP`, measured power gated). | Run: `CS`/`TP` (+ weight for GOVSS)<br />Swim: `CSS` + weight<br />Bike: `CP` + measured power |
+| **`SESSIONRPE`** *(default #4)* | **Subjective Internal Load** | **Normalized Foster sRPE**: `duration (min) × RPE (1–10) ÷ 6` (`100 = 1h @ RPE 10`). | `sessionRpe` (1–10) + duration |
 
-## Recommendations
+## External Load vs. Internal Load Differences
 
-### How Trainingload.ai uses TSS
+- **External Load (`POWER` / `PACE`)** reflects mechanical work performed—watts on the pedals or speed and grade on the road/pool.
+- **Internal Load (`HEART_RATE` / `SESSIONRPE`)** reflects cardiovascular and physiological strain inside the body.
 
-Trainingload.ai treats TSS as one input, not as a verdict. A workout with high TSS may justify easier follow-up training, but the decision should also consider sport type, recent ATL, current CTL, subjective feedback, and whether the workout matched the plan.
+If your running or cycling activity uses **`HEART_RATE` (`TRIMP100`)** while your planned workout was estimated from **`PACE`** or **`POWER`**, heat, humidity, dehydration, poor sleep, or accumulated fatigue can cause heart rate drift—making your actual internal Load noticeably higher than the planned external Load. That difference is a valuable physiological warning sign, not a bug.
 
-In practice, TSS is most useful when it is connected to the plan:
+## Typical Single-Session Load Ranges
 
--   Compare **planned TSS vs. completed TSS** after each workout.
--   Watch weekly load progression before increasing volume or intensity.
--   Use TSS together with [ATL](/docs/metrics/pmc/acute-training-load), [CTL](/docs/metrics/pmc/chronic-training-load), and [TSB](/docs/metrics/pmc/training-stress-balance), rather than treating a single workout score in isolation.
+| Load Range | Fatigue Impact | Recovery Guidance | Typical Examples |
+| :--- | :--- | :--- | :--- |
+| **< 150** | **Low** | Usually recovered by the next day | 1–2 h aerobic endurance ride; 45–60 min easy run |
+| **150 – 300** | **Medium** | Residual fatigue may remain the next day | 3–4 h long ride; demanding threshold or interval session |
+| **300 – 450** | **High** | Fatigue may persist for two or more days | Half-distance triathlon; long mountain stage or marathon |
+| **> 450** | **Very High** | Multi-day recovery required | Full-distance Ironman; ultra-endurance event |
 
-### 1. Watch out for “inflated” TSS
-If you often see single-session TSS above 200 or even 300, first check whether your **FTP/threshold is set too low**.
--   For most amateurs, 300 TSS in one session is a rare physiological challenge.
--   If FTP is set too low, IF is inflated, and TSS rises disproportionately.
+## Practical Tips & Limitations
 
-### 2. No data? Manual estimation
-If your device died or you did strength training, use **RPE (rating of perceived exertion)** to estimate load and keep your [PMC chart](/docs/metrics/pmc/chronic-training-load) continuous:
-
-$$
-TSS \approx \frac{\text{duration (min)} \times \text{RPE}(1-10)}{60} \times 10
-$$
-
-*Note: this is a rough heuristic. RPE 10 corresponds to ~100 TSS per hour.*
-
-## Limitations
-
-1.  **Cross-sport trap**: although TSS aims to standardize, **100 TSS of running** usually causes more mechanical damage (musculoskeletal impact) than **100 TSS of cycling**. Don’t treat them as fully interchangeable.
-2.  **Non-physiological stress**: TSS does not include environmental stress (heat, altitude) or life stress (poor sleep, work anxiety), which also raise true recovery cost.
+1. **Watch for misconfigured thresholds**: If single-session Load is consistently inflated (for example > 200 on routine workouts), verify your `FTP` (for `POWER`), `CS/TP` (for `PACE`), or `MAX_HR` / `RESTING_HR` / `LTHR` (for `HEART_RATE`).
+2. **Use Session RPE when sensors are absent**: For strength training, dead watches, or missing straps, enter an RPE (1–10) so `duration (min) × RPE ÷ 6` keeps your [CTL](/docs/metrics/pmc/chronic-training-load) and [ATL](/docs/metrics/pmc/acute-training-load) timeline continuous.
+3. **Cross-sport comparison requires context**: 100 Load of running produces more musculoskeletal impact than 100 Load of cycling or swimming, even though both sit on the same `100 = 1h @ threshold` scale.
 
 ## FAQ
 
-### Is higher TSS always better?
+### How is Power TSS calculated?
 
-No. Higher TSS means higher modeled stress, not automatically better training. Productive training depends on the goal of the session, the phase of the plan, and whether you can recover before the next key workout.
+Power TSS = `100 × (seconds / 3600) × (NP / FTP)²`, which equals `hours × IF² × 100`. Trainingload.ai only computes Power TSS when measured power-meter data and FTP are present.
 
-### Can TSS compare running and cycling directly?
+### Does Trainingload.ai use Power TSS for heart-rate or pace workouts?
 
-Only cautiously. TSS helps normalize workload, but running usually adds more musculoskeletal stress than cycling at the same score.
+No. Heart-rate workouts use normalized Banister **`TRIMP100`**, running pace uses Skiba **`GOVSS`** (or **`RUNNING_PACE_ESTIMATE`** without weight), swimming uses **`SwimScore`**, cycling pace-track uses **`BikeScore`**, and subjective entries use **`SESSIONRPE`** (`minutes × RPE ÷ 6`). All tracks output unified **Training Load** on the same `100 = 1h @ threshold` scale.
 
-### Why does an incorrect FTP distort TSS?
+### Why can my actual Load differ from my planned Load?
 
-TSS depends on intensity relative to threshold. If FTP is set too low, IF becomes too high and TSS can be inflated; if FTP is too high, training stress can be understated.
+Besides running longer or harder than planned, your actual activity may be scored on an internal track (`HEART_RATE` `TRIMP100`) while your planned workout was estimated on an external track (`PACE` or `POWER`). Heat, fatigue, or cardiac drift increase internal Load even at identical pace or power.
 
-### How do I calculate TSS?
+### Why does an incorrect FTP distort Power TSS?
 
-For cycling, TSS = (seconds × NP × IF) / (FTP × 3600) × 100, which is duration in hours × IF² × 100. Running uses rTSS from NGP and threshold pace; heart-rate sessions can use hrTSS from [TRIMP](/docs/metrics/training-load/training-impulse).
+Because `IF = NP / FTP` is squared in the formula, setting FTP too low inflates Power TSS disproportionately, while setting FTP too high understates training stress.
 
-### What is a typical TSS for one workout?
+## Next Steps
 
-Under 150 is usually a low-fatigue day. 150–300 often leaves residual fatigue. 300+ is a hard endurance day for most amateurs—check FTP before you trust a huge score.
-
-## Next steps
-
-- [Calculate TSS from duration, NP, and FTP](/tss-calculator)
-- [Project CTL, ATL, and TSB from daily TSS](/training-load-calculator)
+- [Calculate Power TSS from duration, NP, and FTP](/tss-calculator)
+- [Project CTL, ATL, and TSB from daily Load](/training-load-calculator)
 - [Manage training load with CTL, ATL, and TSB in your plan](/training-load)
-- Read [Intensity Factor](/docs/metrics/training-load/intensity-factor) to see how IF squares inside TSS
+- Read [Intensity Factor (IF)](/docs/metrics/training-load/intensity-factor) and [TRIMP & TRIMP100](/docs/metrics/training-load/training-impulse)
 - [Estimate FTP from an activity file](/ftp-calculator)
 - [Use AI coach review to adjust training load safely](/ai-training-plan)
 
 ## References
 
--   [TrainingPeaks: Training Stress Scores (TSS) Explained](https://help.trainingpeaks.com/hc/en-us/articles/204071944-Training-Stress-Scores-TSS-Explained)
--   [Joe Friel: The Triathlete's Training Bible](https://joefrieltraining.com/)
+- [TrainingPeaks: Training Stress Scores (TSS) Explained](https://help.trainingpeaks.com/hc/en-us/articles/204071944-Training-Stress-Scores-TSS-Explained)
+- Skiba, P. F. (2006). *Calculation of Power Output and Quantification of Training Stress in Distance Runners: The Development of the GOVSS Algorithm*.
+- [Joe Friel: The Triathlete's Training Bible](https://joefrieltraining.com/)
 
 > Normalized Power (NP), Intensity Factor (IF), and Training Stress Score (TSS) are registered trademarks of [Peaksware, LLC](https://trainingpeaks.com/).

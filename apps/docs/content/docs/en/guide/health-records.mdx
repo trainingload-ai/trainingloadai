@@ -21,12 +21,16 @@ Trainingload.ai places daily sleep, heart rate variability (HRV), and resting he
 
 - Confirm your account time zone in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones), since daily health rollups follow your local calendar day.
 - Connect at least one health source such as Apple Health (through the iPhone app), Garmin, COROS, Polar, Suunto, or Intervals.icu.
-- Grant health permissions under **Me → Menu → Data authorization** on mobile, or turn on health/wellness sync in the provider dialog on the web.
+- Grant Apple Health permissions (or trigger a 30-day resync) under **Me → Menu → Connections → Apple Health** on iPhone, or turn on health/wellness sync in the provider dialog under **Account → Third Party Connections** on the web.
 
-## 1. Open Health Records on web and mobile
+## 1. Open Health Records vs. manage Apple Health permissions
 
 - **Web**: Review daily recovery cards right on **Overview** and inside **AI Coach** conversations.
-- **Mobile**: Open **Me → Health records** to inspect daily summaries, nutrition and body observations, and each reading's source platform.
+- **View health records on mobile**:
+  - **iPhone**: Open **Me → Menu → Health Records** to inspect daily summaries, sleep stages, nutrition and body observations, and each reading's source platform.
+  - **iPad**: Open **Account → Health Records**.
+- **Manage Apple Health permissions and 30-day resync (iPhone)**:
+  - Open **Me → Menu → Connections → Apple Health** (separate from the Health Records viewer page) to verify Apple Health read permissions (including Sleep Analysis) and trigger a 30-day resync.
 
 The recovery summary on **Overview** lets you compare 1-, 3-, or 7-day trends against the previous equal period. Pair it with **AI Coach** cards or mobile **Health records** to inspect 1-, 7-, and 30-day logs including nutrition and hydration, skin temperature deviations, blood pressure, overnight breathing variations, and source labels.
 
@@ -36,6 +40,10 @@ The recovery summary on **Overview** lets you compare 1-, 3-, or 7-day trends ag
   description="Review daily recovery trends, sleep stages, and provider-attributed health observations across 1-, 7-, and 30-day windows."
   route="Overview"
 />
+
+## Apple Health sleep syncing and permissions
+
+If Apple Health sleep or recovery metrics are not syncing on iPhone, note that **Health Records** (**Me → Menu → Health Records** on iPhone, **Account → Health Records** on iPad) is only for viewing records. To check permissions (including Sleep Analysis) or trigger a **30-day resync**, open **Me → Menu → Connections → Apple Health** on iPhone, confirm Sleep read access is enabled in iOS Health settings, and run a 30-day resync.
 
 ## 2. Supported daily health metrics and observations
 
@@ -51,6 +59,8 @@ Trainingload.ai brings daily readings from different platforms into one consiste
 | **Body Battery** | Energy reserve summary | Garmin |
 | **SpO2** | Blood oxygen saturation summary when recorded | Garmin, COROS, Apple Health |
 | **Steps** | Daily step total | Garmin, COROS, Polar, Suunto, Apple Health |
+
+**Garmin Body Battery sync:** Once you connect Garmin (via Garmin OAuth or Garmin Personal API) and enable health/wellness sync under **Account → Third Party Connections**, daily **Body Battery** readings sync automatically alongside sleep, HRV, resting heart rate, and stress—no separate manual import is needed.
 
 When your connected platforms provide additional observations—such as daily calories and macros, hydration, skin temperature deviation, blood pressure, or overnight breathing variations—**Health records** lists them too, each labeled with its source platform.
 
@@ -92,7 +102,8 @@ Ask AI Coach about recent recovery, sleep debt, or readiness and it displays hea
 
 ## Troubleshooting
 
-- **Health records are empty after connecting a platform:** Confirm the health/wellness sync switch is on under **Account → Third Party Connections** (or **Me → Menu → Data authorization** on mobile). If a platform separates activity and health sync (such as COROS), run one manual health sync.
+- **Apple Health sleep or health records are not syncing:** Do not look for sync controls inside **Health Records** (which is read-only: **Me → Menu → Health Records** on iPhone, **Account → Health Records** on iPad). Instead, open **Me → Menu → Connections → Apple Health** on iPhone to confirm Apple Health permissions (including Sleep) are enabled and run a **30-day resync**; also confirm Apple Health itself has sleep data recorded in the iOS Health app.
+- **Health records are empty after connecting another platform:** Confirm the health/wellness sync switch is on under **Account → Third Party Connections** on web (or **Me → Menu → Connections** on iPhone). If a platform separates activity and health sync (such as COROS), run one manual health sync.
 - **Sleep shows total duration without stages:** The source platform only shared a daily total rather than stage intervals. Check whether your watch recorded sleep stages in the vendor app.
 - **Resting heart rate or weight did not auto-calibrate this month:** Check that enough valid daily readings synced, confirm you are not in the cooldown period after a manual edit, and check whether days were skipped due to illness markers or outlier filtering.
 - **A reading appears on the wrong date:** Check your account time zone in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) and review overnight sleep dates.

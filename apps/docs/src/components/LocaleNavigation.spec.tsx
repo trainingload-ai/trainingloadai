@@ -133,17 +133,17 @@ it.each([
 
 it("restores the menu and browser suggestion on an available non-indexed translation", async () => {
   await visit("/running-times/3k");
-  await visit("/fit-to-csv");
+  await visit("/combine-fit-files");
   expect(button(desktop)).not.toBeNull();
   await click('[aria-controls="site-mobile-menu"]');
   await click(mobile);
   expect(
     document.querySelector(
-      '#mobile-language-options a[href="/zh/fit-to-csv?q=1"]',
+      '#mobile-language-options a[href="/zh/combine-fit-files?q=1"]',
     ),
   ).not.toBeNull();
   await click("aside button");
-  expect(push).toHaveBeenCalledWith("/zh/fit-to-csv?q=1#faq", {
+  expect(push).toHaveBeenCalledWith("/zh/combine-fit-files?q=1#faq", {
     scroll: false,
   });
   expect(localStorage.getItem("preferred-locale")).toBe("zh");

@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { planSyncWorkoutInputSchema } from '../plan-sync/plan-sync.contract';
+import {
+  PLAN_SYNC_PROVIDERS,
+  planSyncWorkoutInputSchema,
+} from '../plan-sync/plan-sync.contract';
 import { changeOutput } from './memory-change.contract';
 import {
   deliveryChangeOutput,
@@ -74,7 +77,7 @@ export const calendarDeliveryIntent = z.union([
   }),
   z.strictObject({
     mode: z.literal('only'),
-    targets: z.array(targetId).min(1).max(5),
+    targets: z.array(targetId).min(1).max(PLAN_SYNC_PROVIDERS.length),
   }),
 ]);
 

@@ -12,13 +12,13 @@ import {
   Bicycle01Icon,
   BubbleChatIcon,
   Delete02Icon,
-  Dumbbell01Icon,
   Loading03Icon,
   PencilEdit02Icon,
   RunningShoesIcon,
   SwimmingIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { STRENGTH_SPORT_ICON } from "@/components/icons/sport-icon";
 import { useLocale, useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import type { Activity } from "@/api/activities";
@@ -32,7 +32,14 @@ import {
   WorkoutRenderer,
   formatStrengthPrescription,
 } from "@/components/workout/WorkoutRenderer";
-import { getStrengthEquipmentKey } from "@/lib/strength-catalog";
+import { normalizeStrengthEquipment } from "@shared/strength-exercise-taxonomy";
+import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
+import { StrengthExerciseThumbnail } from "@/components/strength-library/strength-exercise-thumbnail";
+import {
+  StrengthExercisePreviewDialog,
+  type StrengthExercisePreviewTarget,
+} from "@/components/strength-library/strength-exercise-preview-dialog";
+import { useStrengthLibraryLabels } from "@/components/strength-library/strength-library-labels";
 import { useWorkoutDetailCommands } from "@/components/plan/use-workout-detail-commands";
 import { Button } from "@/components/ui/button";
 import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
@@ -178,7 +185,8 @@ export function CalendarWorkoutInspector({
   const tMobile = useTranslations("MobileCalendarTimeline");
   const tStrength = useTranslations("WorkoutEditor.strength.preview");
   const tSetType = useTranslations("LogStrengthActivityDialog.setType");
-  const tEquipment = useTranslations("StrengthCatalog.equipment");
+  const localizeExerciseName = useLocalizedStrengthExerciseName();
+  const { equipmentLabel } = useStrengthLibraryLabels();
   const desktop = usePcViewport() === true;
   const editTrigger = useRef<HTMLButtonElement>(null);
   const coachPanel = useCoachPanel();
@@ -228,6 +236,12 @@ export function CalendarWorkoutInspector({
   };
   const [editorOpen, setEditorOpen] = useState(false);
   const [inlineEditorReady, setInlineEditorReady] = useState(false);
+  const [previewExercise, setPreviewExercise] =
+    useState<StrengthExercisePreviewTarget | null>(null);
+  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [expandedExerciseKeys, setExpandedExerciseKeys] = useState<
+    Record<string, boolean>
+  >({});
   const editorId = useId();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletingDraft, setDeletingDraft] = useState(false);
@@ -357,9 +371,9 @@ export function CalendarWorkoutInspector({
   const sportMeta = isStrength
     ? {
         label: zh ? "力量训练" : "Strength",
-        icon: Dumbbell01Icon,
-        iconClass: "text-violet-500 dark:text-violet-300",
-        pillBg: "bg-violet-500/15 text-violet-700 dark:text-violet-200",
+        icon: STRENGTH_SPORT_ICON,
+        iconClass: "text-warning/80",
+        pillBg: "bg-warning-soft text-warning",
       }
     : workout.sportType === "RUN"
       ? {
@@ -669,60 +683,114 @@ export function CalendarWorkoutInspector({
                     {zh ? "动作清单" : "Exercises"}
                   </h3>
                   <ul role="list" className="flex flex-col gap-2">
-                    {strengthExercises.map((ex, idx) => (
-                      <li key={ex.id ?? idx}>
-                        <details className="group/exercise rounded-control bg-surface text-xs">
-                          <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                            <HugeIcon
-                              icon={ArrowRight01Icon}
-                              aria-hidden="true"
-                              className="size-3 shrink-0 text-muted-foreground group-open/exercise:rotate-90"
-                            />
-                            <span className="min-w-0 flex-1 break-words font-medium text-foreground">
-                              {ex.name}
-                            </span>
-                            <span className="shrink-0 tabular-nums text-muted-foreground">
-                              {ex.setGroups.reduce(
-                                (sum, group) => sum + group.setCount,
-                                0,
-                              )}{" "}
-                              {zh ? "组" : "sets"}
-                            </span>
-                          </summary>
-                          <div className="flex flex-col gap-2 bg-surface/60 px-3 py-3 text-caption leading-relaxed text-muted-foreground">
-                            {ex.equipmentCode ? (
-                              <p>
-                                {getStrengthEquipmentKey(ex.equipmentCode)
-                                  ? tEquipment(
-                                      getStrengthEquipmentKey(
-                                        ex.equipmentCode,
-                                      )!,
-                                    )
-                                  : ex.equipmentCode}
-                              </p>
-                            ) : null}
-                            {ex.notes ? (
-                              <p className="whitespace-pre-wrap">{ex.notes}</p>
-                            ) : null}
-                            <ul role="list" className="flex flex-col gap-2">
-                              {ex.setGroups.map((group, groupIndex) => (
-                                <li key={group.id ?? groupIndex}>
-                                  <span className="font-medium text-foreground">
-                                    {tSetType(group.setType.toLowerCase())}
-                                  </span>
-                                  <p>
-                                    {formatStrengthPrescription(
-                                      group,
-                                      tStrength,
-                                    )}
-                                  </p>
-                                </li>
-                              ))}
-                            </ul>
+                    {strengthExercises.map((ex, idx) => {
+                      const exKey = String(ex.id ?? idx);
+                      const isExpanded = Boolean(expandedExerciseKeys[exKey]);
+                      const exerciseDisplayName = localizeExerciseName(ex);
+                      const setCount = ex.setGroups.reduce(
+                        (sum, group) => sum + group.setCount,
+                        0,
+                      );
+                      return (
+                        <li
+                          key={exKey}
+                          className="rounded-control bg-surface text-xs"
+                        >
+                          <div className="flex min-h-9 items-center gap-2 px-3 py-2">
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              aria-label={`${exerciseDisplayName} ${setCount} ${zh ? "组" : "sets"}`}
+                              onClick={() =>
+                                setExpandedExerciseKeys((prev) => ({
+                                  ...prev,
+                                  [exKey]: !prev[exKey],
+                                }))
+                              }
+                              className="inline-flex size-6 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <HugeIcon
+                                icon={ArrowRight01Icon}
+                                aria-hidden="true"
+                                className={cn(
+                                  "size-3 shrink-0 transition-transform",
+                                  isExpanded && "rotate-90",
+                                )}
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                previewTriggerRef.current = event.currentTarget;
+                                setPreviewExercise({
+                                  exerciseCode: ex.exerciseCode,
+                                  name: exerciseDisplayName,
+                                  equipmentCode: ex.equipmentCode,
+                                });
+                              }}
+                              className="group/preview flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <StrengthExerciseThumbnail
+                                exercise={ex}
+                                onSurface
+                                className="size-8"
+                              />
+                              <span className="min-w-0 flex-1 break-words font-medium text-foreground underline-offset-2 group-hover/preview:underline">
+                                {exerciseDisplayName}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              onClick={() =>
+                                setExpandedExerciseKeys((prev) => ({
+                                  ...prev,
+                                  [exKey]: !prev[exKey],
+                                }))
+                              }
+                              className="shrink-0 rounded-control px-1 py-1 tabular-nums text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {setCount} {zh ? "组" : "sets"}
+                            </button>
                           </div>
-                        </details>
-                      </li>
-                    ))}
+                          {isExpanded ? (
+                            <div className="flex flex-col gap-2 bg-surface/60 px-3 py-3 text-caption leading-relaxed text-muted-foreground">
+                              {ex.equipmentCode ? (
+                                <p>
+                                  {normalizeStrengthEquipment(ex.equipmentCode)
+                                    ? equipmentLabel(
+                                        normalizeStrengthEquipment(
+                                          ex.equipmentCode,
+                                        )!,
+                                      )
+                                    : ex.equipmentCode}
+                                </p>
+                              ) : null}
+                              {ex.notes ? (
+                                <p className="whitespace-pre-wrap">
+                                  {ex.notes}
+                                </p>
+                              ) : null}
+                              <ul role="list" className="flex flex-col gap-2">
+                                {ex.setGroups.map((group, groupIndex) => (
+                                  <li key={group.id ?? groupIndex}>
+                                    <span className="font-medium text-foreground">
+                                      {tSetType(group.setType.toLowerCase())}
+                                    </span>
+                                    <p>
+                                      {formatStrengthPrescription(
+                                        group,
+                                        tStrength,
+                                      )}
+                                    </p>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ) : null}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ) : null}
@@ -984,6 +1052,17 @@ export function CalendarWorkoutInspector({
           }}
         />
       </Tabs>
+      <StrengthExercisePreviewDialog
+        exercise={previewExercise}
+        onOpenChange={(open) => {
+          if (!open) setPreviewExercise(null);
+        }}
+        onRestoreFocus={() => {
+          if (previewTriggerRef.current?.isConnected) {
+            previewTriggerRef.current.focus({ preventScroll: true });
+          }
+        }}
+      />
     </div>
   );
 }

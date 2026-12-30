@@ -10,6 +10,7 @@ import {
   formatPaceFromBaseSeconds,
   type PaceUnitSystem,
 } from '../pace-zone-formatting';
+import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
 
 type Input = {
   sportType?: string;
@@ -59,7 +60,7 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
   cost: 'medium',
   searchHint: 'personal best pr best distance best 5k 10k pace',
   isEnabled: async (ctx) => hasSignedInUser(ctx),
-  maxResultChars: 3_000,
+  maxResultChars: 6_000,
   parameters: {
     type: 'object',
     additionalProperties: false,
@@ -94,52 +95,90 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ input, output }) => ({
-    sportType: output.sportType,
-    mode: output.mode,
-    range: output.range,
-    itemCount: output.itemCount,
-    cardPresented: Boolean(input.presentCard === true && output.metricCard),
-    items: output.items.slice(0, 6).map((item) => {
-      const displayPace =
-        item.displayPace ??
-        formatPaceFromBaseSeconds(
-          item.paceSec,
-          item.paceBaseM,
-          output.sportType,
-          output.unitSystem,
-        );
-      const top = item.topResults[0];
-      const topDisplayPace = top
-        ? (top.displayPace ??
+  summarizeForModel: ({ ctx, input, output }) => {
+    const athleteTz = ctx?.currentTurnCalendar?.timezone ?? 'UTC';
+    const anchorDate = ctx?.currentTurnCalendar?.date ?? null;
+    const formatBestTime = (rawTime?: string) => {
+      if (!rawTime) return {};
+      const temporal = formatActivityTemporalFacts({
+        startTime: rawTime,
+        athleteTimezone: athleteTz,
+        anchorLocalDate: anchorDate,
+      });
+      if (!temporal) return { activityTime: rawTime };
+      return {
+        localDate: temporal.localDate,
+        dayOfWeek: temporal.dayOfWeek,
+        localTime: temporal.localTime,
+        localDateTime: temporal.localDateTime,
+        localTimeOfDay: temporal.localTimeOfDay,
+        timezone: temporal.timezone,
+        ...(temporal.relativeDay ? { relativeDay: temporal.relativeDay } : {}),
+      };
+    };
+    const limitPerTarget = Math.max(
+      1,
+      Math.min(5, Math.floor(Number(input.limitPerTarget ?? 1) || 1)),
+    );
+    const slicedItems = output.items.slice(0, 6);
+    return {
+      sportType: output.sportType,
+      mode: output.mode,
+      range: output.range,
+      itemCount: output.itemCount,
+      totalMatched: output.items.length,
+      returnedCount: slicedItems.length,
+      hasMore: output.items.length > slicedItems.length,
+      limitPerTarget,
+      cardPresented: Boolean(input.presentCard === true && output.metricCard),
+      items: slicedItems.map((item) => {
+        const displayPace =
+          item.displayPace ??
           formatPaceFromBaseSeconds(
-            top.paceSec,
-            top.paceBaseM,
+            item.paceSec,
+            item.paceBaseM,
             output.sportType,
             output.unitSystem,
-          ))
-        : undefined;
-      return {
-        key: item.key,
-        paceSec: item.paceSec,
-        paceBaseM: item.paceBaseM,
-        ...(displayPace ? { displayPace } : {}),
-        timeSec: item.timeSec,
-        activityId: item.activityId,
-        activityTime: item.activityTime,
-        topResult: top
-          ? {
-              paceSec: top.paceSec,
-              paceBaseM: top.paceBaseM,
-              ...(topDisplayPace ? { displayPace: topDisplayPace } : {}),
-              timeSec: top.timeSec,
-              activityId: top.activityId,
-              activityTime: top.activityTime,
-            }
-          : null,
-      };
-    }),
-  }),
+          );
+        const rawTopResults = item.topResults ?? [];
+        const topResults = rawTopResults
+          .slice(0, limitPerTarget)
+          .map((entry, idx) => {
+            const entryDisplayPace =
+              entry.displayPace ??
+              formatPaceFromBaseSeconds(
+                entry.paceSec,
+                entry.paceBaseM,
+                output.sportType,
+                output.unitSystem,
+              );
+            return {
+              rank: idx + 1,
+              paceSec: entry.paceSec,
+              paceBaseM: entry.paceBaseM,
+              ...(entryDisplayPace ? { displayPace: entryDisplayPace } : {}),
+              timeSec: entry.timeSec,
+              activityId: entry.activityId,
+              ...formatBestTime(entry.activityTime),
+            };
+          });
+        const top = topResults[0] ?? null;
+        return {
+          key: item.key,
+          paceSec: item.paceSec,
+          paceBaseM: item.paceBaseM,
+          ...(displayPace ? { displayPace } : {}),
+          timeSec: item.timeSec,
+          activityId: item.activityId,
+          ...formatBestTime(item.activityTime),
+          topResult: top,
+          topResults,
+          returnedTopCount: topResults.length,
+          totalTopMatched: rawTopResults.length,
+        };
+      }),
+    };
+  },
   execute: async (ctx, input) => {
     const data = await ctx.coachTools.bestsSummary(ctx, input);
     const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();

@@ -5,6 +5,10 @@ import type { ActivityCoachSportContext } from '../activity-coach-sport-context'
 export default interface ComposedProfile {
   weight?: number | null;
   fitnessLevel?: unknown;
+  ftp?: number | null;
+  tp?: number | null;
+  cp?: number | null;
+  cs?: number | null;
   cyclingFtp?: number | null;
   runFtp?: number | null;
   maxHeartRate?: number | null;
@@ -163,6 +167,18 @@ export interface UnifiedActivityAnalysisInput {
   temporal_context?: {
     /** Calendar date of the activity in the activity/athlete timezone. */
     activity_local_date: string;
+    /** Server-computed English weekday name (Monday..Sunday) for the activity-local date. */
+    activity_day_of_week?: string;
+    /** 24-hour local start time (HH:mm) in the activity/athlete timezone. */
+    activity_local_time?: string;
+    /** Fine-grained local period of day (predawn/early_morning/morning/afternoon/evening/late_night). */
+    activity_time_of_day?:
+      | 'predawn'
+      | 'early_morning'
+      | 'morning'
+      | 'afternoon'
+      | 'evening'
+      | 'late_night';
     /** IANA timezone used to interpret the activity-local date. */
     activity_timezone: string;
     /** The historical load window ends on this activity-local date. */
@@ -274,13 +290,21 @@ export interface UnifiedActivityAnalysisInput {
     days_without_recorded_activity_last_14d?: number;
   };
   user_baseline: {
+    baseline_scope?: 'activity_time_snapshot';
     max_hr?: number;
     rest_hr?: number;
     lthr?: number;
     hrr?: number;
     ftp?: number;
+    tp?: number;
     cp?: number;
     w_prime?: number;
+    current_account_baseline?: {
+      ftp?: number;
+      tp?: number;
+      lthr?: number;
+    };
+    baseline_mismatch_note?: string;
   };
 }
 

@@ -26,6 +26,10 @@ const state = vi.hoisted(() => ({
   ready: true,
   unit: "metric" as "metric" | "imperial",
   theme: "light",
+  webglSupported: true,
+  throwOnConstruct: null as Error | null,
+  fireContextLostOnRemove: false,
+  markMapWebGLUnavailable: vi.fn(),
   config: {
     provider: "none",
     styleUrl: null,
@@ -35,6 +39,13 @@ const state = vi.hoisted(() => ({
     publicToken: null,
     tilePolicy: { browserOnly: true, bulkDownloadAllowed: false },
   } as RuntimeMapConfiguration,
+}));
+vi.mock("@/lib/map/webgl-support", () => ({
+  isMapWebGLSupported: () => state.webglSupported,
+  markMapWebGLUnavailable: () => {
+    state.webglSupported = false;
+    state.markMapWebGLUnavailable();
+  },
 }));
 vi.mock("@/lib/store", () => ({
   useStore: () => ({ systemUnit: state.unit }),
@@ -54,7 +65,11 @@ vi.mock("@deployment/map-engine", () => {
     handlers = new globalThis.Map<string, Set<() => void>>();
     ready = state.ready;
     fitBounds = vi.fn();
-    remove = vi.fn();
+    remove = vi.fn(() => {
+      if (state.fireContextLostOnRemove) {
+        this.fire("webglcontextlost");
+      }
+    });
     resize = vi.fn();
     addControl = vi.fn();
     setStyle = vi.fn();
@@ -66,6 +81,9 @@ vi.mock("@deployment/map-engine", () => {
     doubleClickZoom = { enable: vi.fn(), disable: vi.fn() };
     touchZoomRotate = { enable: vi.fn(), disable: vi.fn() };
     constructor() {
+      if (state.throwOnConstruct) {
+        throw state.throwOnConstruct;
+      }
       state.maps.push(this);
     }
     getContainer() {
@@ -144,6 +162,7 @@ vi.mock("@deployment/map-engine", () => {
       }
       remove = vi.fn();
     },
+    canInitializeMapEngine: vi.fn(() => true),
     configureMapEngine: vi.fn(),
     getMapAttributionOptions: () => ({}),
   };
@@ -181,6 +200,10 @@ beforeEach(() => {
   state.ready = true;
   state.unit = "metric";
   state.theme = "light";
+  state.webglSupported = true;
+  state.throwOnConstruct = null;
+  state.fireContextLostOnRemove = false;
+  state.markMapWebGLUnavailable.mockReset();
   state.config.maxZoom = 18;
   vi.stubGlobal(
     "ResizeObserver",
@@ -420,5 +443,57 @@ describe("activity map lifetime and route updates", () => {
       state.config.publicToken = null;
       vi.useRealTimers();
     }
+  });
+
+  it("blocks map instantiation and invokes onMapUnavailable when WebGL2 is unavailable", () => {
+    state.webglSupported = false;
+    const onMapUnavailable = vi.fn();
+
+    const { result, unmount } = renderHook(useActivityLayerManager, {
+      initialProps: { ...options(), onMapUnavailable },
+    });
+
+    expect(state.maps).toHaveLength(0);
+    expect(result.current.isMapUnavailable).toBe(true);
+    expect(onMapUnavailable).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  it("catches synchronous Map constructor failures, marks WebGL unavailable, and invokes onMapUnavailable", () => {
+    state.throwOnConstruct = new Error("GPUInitializationError");
+    const onMapUnavailable = vi.fn();
+
+    const { result, unmount } = renderHook(useActivityLayerManager, {
+      initialProps: { ...options(), onMapUnavailable },
+    });
+
+    expect(state.maps).toHaveLength(0);
+    expect(state.markMapWebGLUnavailable).toHaveBeenCalledTimes(1);
+    expect(result.current.isMapUnavailable).toBe(true);
+    expect(onMapUnavailable).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  it("does not misclassify normal map.remove webglcontextlost as unavailable and keeps inline callbacks stable", () => {
+    state.fireContextLostOnRemove = true;
+    const firstCallback = vi.fn();
+    const secondCallback = vi.fn();
+
+    const { result, rerender, unmount } = renderHook(useActivityLayerManager, {
+      initialProps: { ...options(), onMapUnavailable: firstCallback },
+    });
+
+    expect(state.maps).toHaveLength(1);
+    rerender({ ...options(), onMapUnavailable: secondCallback });
+    expect(state.maps).toHaveLength(1);
+    expect(result.current.isMapUnavailable).toBe(false);
+
+    unmount();
+
+    expect(state.maps[0]!.remove).toHaveBeenCalledTimes(1);
+    expect(state.markMapWebGLUnavailable).not.toHaveBeenCalled();
+    expect(firstCallback).not.toHaveBeenCalled();
+    expect(secondCallback).not.toHaveBeenCalled();
+    expect(state.webglSupported).toBe(true);
   });
 });

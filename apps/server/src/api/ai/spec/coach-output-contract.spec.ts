@@ -9,7 +9,10 @@ import {
   COACH_QUESTION_STALE_ERROR_CODE,
 } from '@shared/coach-turn-error';
 import { AiController } from '../ai.controller';
-import { CoachTurnOrchestrator } from '../coach-turn-orchestrator.service';
+import {
+  CoachTurnOrchestrator,
+  resolveCoachTotalTimeoutMs,
+} from '../coach-turn-orchestrator.service';
 import type { AiService } from '../ai.service';
 import type { CoachActivityEvent, CoachRunStatus } from '@shared/ai-coach-run-contract';
 import type { CoachUiStreamYield } from '../core/coach-ui-message-stream';
@@ -81,7 +84,7 @@ function setup(events: CoachUiStreamYield[]) {
     ),
   };
   const aiUsage = {
-    recordUsageEvent: jest.fn(async () => undefined),
+    recordUsageEvent: jest.fn(async (_event: { usage: { inputTokens: number; outputTokens: number; cachedInputTokens: number } }) => undefined),
     recordUsageEvents: jest.fn(async () => undefined),
   };
   const operation = (overrides: Record<string, unknown> = {}) => ({
@@ -167,7 +170,7 @@ function setup(events: CoachUiStreamYield[]) {
         }),
       },
     })),
-    checkpointStreamTerminal: jest.fn(async (handle: CoachRunHandle, _status?: CoachRunStatus) =>
+    checkpointStreamTerminal: jest.fn(async (handle: CoachRunHandle, _status?: CoachRunStatus, _legacy?: unknown, _options?: { factsChangedMessage?: string }) =>
       checkpoint(handle),
     ),
     checkpointStreamProgress: jest.fn(checkpoint),
@@ -190,7 +193,7 @@ function setup(events: CoachUiStreamYield[]) {
     resolve: jest.fn(),
   };
   const coachBranching = {
-    appendBranchMessage: jest.fn(async () => undefined),
+    appendBranchMessage: jest.fn(async (_input: { role: string }) => undefined),
     openBranch: jest.fn(async () => ({ branch: { id: 'branch-opened' } })),
   };
   const coachTurns = Object.assign(Object.create(CoachTurnOrchestrator.prototype), {
@@ -1622,7 +1625,7 @@ describe('AI coach client output contract through the controller', () => {
     ['AI_OPERATION_COMPLETION_PENDING', { operationId: 'active' }, false],
   ] as const)(
     'logs structured warn with readable copy when operations.begin rejects (%s)',
-    async (code, data, checkLease) => {
+    async (...[code, data, checkLease]) => {
       const { run, aiService, operations, coachRuns, logger, runSnapshots } =
         setup([]);
       operations.begin.mockRejectedValueOnce(aiOperationError(code, data));
@@ -1706,7 +1709,7 @@ describe('AI coach client output contract through the controller', () => {
       success,
     ]);
     const peekAdmission = jest
-      .fn()
+      .fn<() => Promise<{ allowed: true } | { allowed: false; code: 'AI_OPERATION_IN_PROGRESS'; data: { operationId: string } }>>()
       .mockResolvedValueOnce({
         allowed: false as const,
         code: 'AI_OPERATION_IN_PROGRESS' as const,
@@ -1813,6 +1816,52 @@ describe('turn total timeout enforcement', () => {
     try {
       const input = await opened.promise;
       await jest.advanceTimersByTimeAsync(749);
+      expect(input.signal.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(input.signal.aborted).toBe(true);
+      expect(input.signal.reason).toBe('total_timeout');
+    } finally {
+      release.resolve();
+      await completed;
+      if (previous === undefined) delete process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+      else process.env.AI_COACH_TOTAL_TIMEOUT_MS = previous;
+      jest.useRealTimers();
+    }
+  });
+
+  it('falls back to 360000ms instead of aborting immediately when AI_COACH_TOTAL_TIMEOUT_MS is invalid', async () => {
+    expect(resolveCoachTotalTimeoutMs('invalid')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('-1')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('0')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('NaN')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('Infinity')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('   ')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('9999999999999')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('600000')).toBe(600_000);
+
+    jest.useFakeTimers();
+    const previous = process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+    process.env.AI_COACH_TOTAL_TIMEOUT_MS = 'invalid';
+    const f = setup([]);
+    const opened = deferred<Parameters<AiService['coachStream']>[0]>();
+    const release = deferred<void>();
+    f.aiService.coachStream.mockImplementationOnce(async (input) =>
+      (async function* () {
+        opened.resolve(input);
+        await release.promise;
+        yield success;
+      })(),
+    );
+    const completed = f.run({
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'total-deadline-invalid' },
+    });
+    try {
+      const input = await opened.promise;
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(input.signal.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(358_999);
       expect(input.signal.aborted).toBe(false);
       await jest.advanceTimersByTimeAsync(1);
       expect(input.signal.aborted).toBe(true);

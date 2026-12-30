@@ -1,12 +1,16 @@
 import { ImportIdentityConflictError } from './import-identity-conflict.error';
 import { importLogId } from './import-log-id';
 import { ImportingJobService } from './importing-job.service';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { SensorFileQueryService } from '@/sensor/sensor-file-query.service';
 import { ActivityIngestService } from '@/api/activity/activity-ingest.service';
 import { TimezoneInferenceService } from '@/timezone/timezone-inference.service';
+import {
+  classifyActivityEnvironment,
+  normalizeIndoorOrVirtualSportDefinitionCode,
+} from '@/activity/indoor-virtual-activity.policy';
 import { generateRandomDights } from '@/utils';
 import type { Activity } from '@prisma/client';
 import {
@@ -51,6 +55,7 @@ import { sanitizeActivityRecordSpeeds } from '@/algorithm/instantaneous-speed';
 import { resolveCanonicalAverageSpeed } from '@/utils/activity-average-speed';
 import { providerFromSourceKind } from './external-provider-identity';
 import { replaceCanonicalStrengthRows } from './canonical-strength.materializer';
+import { StrengthDualRecordFusionService } from './strength-dual-record-fusion.service';
 import {
   ACTIVITY_MATERIALIZATION_VERSION,
   datasetRepairFingerprint,
@@ -294,6 +299,8 @@ export class CanonicalActivityMaterializer {
     private readonly sensorFiles: SensorFileQueryService,
     private readonly ingest: ActivityIngestService,
     private readonly jobs: ImportingJobService,
+    @Optional()
+    private readonly strengthFusion?: StrengthDualRecordFusionService,
   ) {}
 
   private publishImport<T>(
@@ -378,6 +385,34 @@ export class CanonicalActivityMaterializer {
     };
   }
 
+  private classifyPayloadEnvironment(
+    payload: CanonicalActivityPayload,
+    sportDefinitionCode?: string | null,
+  ) {
+    return classifyActivityEnvironment({
+      sportType: payload.summary.sportType
+        ? String(payload.summary.sportType)
+        : null,
+      sportDefinitionCode:
+        sportDefinitionCode ?? payload.summary.subSportType ?? null,
+      subSport: payload.summary.subSport ?? null,
+      activityName: payload.summary.name ?? null,
+      startLat: payload.summary.startLat ?? null,
+      startLng: payload.summary.startLng ?? null,
+      fileName: payload.source?.fileName ?? null,
+      metadata: payload.metadata,
+    });
+  }
+
+  private resolvePersistedTimezone(
+    payload: CanonicalActivityPayload,
+    sportDefinitionCode?: string | null,
+  ): string | null {
+    const env = this.classifyPayloadEnvironment(payload, sportDefinitionCode);
+    if (env.environment === 'VIRTUAL') return null;
+    return payload.summary.timezone ?? null;
+  }
+
   private async bindSource(args: {
     activityId: number;
     userId: string;
@@ -388,6 +423,7 @@ export class CanonicalActivityMaterializer {
     provider: ThirdPartyProvider | null;
     isPrimary: boolean;
     quality?: DatasetQuality;
+    sportDefinitionCode?: string | null;
     client?: PrismaTx;
   }) {
     const sourceUpdatedAt = args.payload.summary.endTime
@@ -413,6 +449,21 @@ export class CanonicalActivityMaterializer {
     const sourceCanonicalTitle = normalizeActivityTitle(
       args.payload.summary.name,
     );
+    const environmentClassification = this.classifyPayloadEnvironment(
+      args.payload,
+      args.sportDefinitionCode,
+    );
+    const sourceMetadata = {
+      ...(args.payload.metadata ?? {}),
+      environment: environmentClassification.environment,
+      ...(environmentClassification.environmentSignals.length > 0
+        ? { environmentSignals: environmentClassification.environmentSignals }
+        : {}),
+      materializationVersion: sameVersion ?? 0,
+      checksumAlgorithm: 'sha256',
+      ...(args.quality ? { datasetQuality: args.quality } : {}),
+      ...(sourceCanonicalTitle ? { canonicalTitle: sourceCanonicalTitle } : {}),
+    } as Prisma.InputJsonValue;
     return this.ingest.activitySource(args.client).upsert({
       where: {
         activity_source_identity_unique: {
@@ -435,15 +486,7 @@ export class CanonicalActivityMaterializer {
         sourceChecksum:
           args.payload.source.sourceChecksum ??
           args.payload.identity.datasetChecksum,
-        metadata: {
-          ...(args.payload.metadata ?? {}),
-          materializationVersion: sameVersion ?? 0,
-          checksumAlgorithm: 'sha256',
-          ...(args.quality ? { datasetQuality: args.quality } : {}),
-          ...(sourceCanonicalTitle
-            ? { canonicalTitle: sourceCanonicalTitle }
-            : {}),
-        } as Prisma.InputJsonValue,
+        metadata: sourceMetadata,
         isPrimary: args.isPrimary,
         isActive: true,
         lastImportedAt: new Date(),
@@ -466,15 +509,7 @@ export class CanonicalActivityMaterializer {
         sourceChecksum:
           args.payload.source.sourceChecksum ??
           args.payload.identity.datasetChecksum,
-        metadata: {
-          ...(args.payload.metadata ?? {}),
-          materializationVersion: sameVersion ?? 0,
-          checksumAlgorithm: 'sha256',
-          ...(args.quality ? { datasetQuality: args.quality } : {}),
-          ...(sourceCanonicalTitle
-            ? { canonicalTitle: sourceCanonicalTitle }
-            : {}),
-        } as Prisma.InputJsonValue,
+        metadata: sourceMetadata,
         isPrimary: args.isPrimary,
         isActive: true,
         lastImportedAt: new Date(),
@@ -482,8 +517,61 @@ export class CanonicalActivityMaterializer {
       },
     });
   }
-  // 确定运动定义代码
+  // Resolve canonical sportDefinitionCode and normalize indoor/virtual road defaults.
   async resolveSportDefinitionCode(
+    payload: CanonicalActivityPayload,
+    provider: ThirdPartyProvider | null,
+  ) {
+    const resolvedCode = await this.resolveRawSportDefinitionCode(
+      payload,
+      provider,
+    );
+    const metadata = (payload.metadata ?? {}) as Record<string, unknown>;
+    const env = this.classifyPayloadEnvironment(payload, resolvedCode);
+    const normalized = normalizeIndoorOrVirtualSportDefinitionCode({
+      sportType: payload.summary.sportType
+        ? String(payload.summary.sportType)
+        : null,
+      sportDefinitionCode: resolvedCode,
+      classification: env,
+      candidate: {
+        sportType: payload.summary.sportType
+          ? String(payload.summary.sportType)
+          : null,
+        sportDefinitionCode: resolvedCode,
+        subSport: payload.summary.subSport ?? null,
+        activityName: payload.summary.name ?? null,
+        startLat: payload.summary.startLat ?? null,
+        startLng: payload.summary.startLng ?? null,
+        fileName: payload.source?.fileName ?? null,
+        metadata: payload.metadata,
+      },
+      rawSport:
+        typeof metadata.providerSportType === 'string' &&
+        metadata.providerSportType.trim()
+          ? metadata.providerSportType
+          : typeof metadata.trackswapSport === 'string'
+            ? metadata.trackswapSport
+            : null,
+    });
+    if (normalized && normalized !== resolvedCode) {
+      if (typeof this.sportCatalog?.get === 'function') {
+        const definition = await this.sportCatalog.get(normalized);
+        if (definition?.active && definition.code === normalized) {
+          return definition.code;
+        }
+        // In minimal test databases where t_sport_definition only seeds fixture
+        // rows, keep resolvedCode instead of violating the FK constraint.
+        if (definition === null) {
+          return resolvedCode;
+        }
+      }
+      return normalized;
+    }
+    return resolvedCode;
+  }
+
+  private async resolveRawSportDefinitionCode(
     payload: CanonicalActivityPayload,
     provider: ThirdPartyProvider | null,
   ) {
@@ -498,12 +586,42 @@ export class CanonicalActivityMaterializer {
     const trackswapSport = metadata.trackswapSport;
     const trackswapSubSport =
       metadata.trackswapSubSportRaw ?? metadata.trackswapSubSport;
+    const externalSubCode =
+      trackswapSubSport != null && String(trackswapSubSport).trim()
+        ? String(trackswapSubSport)
+        : undefined;
+
+    // Prefer explicit third-party provider sport codes before generic upload/trackswap
+    // fallbacks so coarse mapped sports (e.g. Strava Walk mapped to trackswapSport='RUN')
+    // do not short-circuit provider-specific sport mappings.
+    if (provider && String(provider) !== 'upload') {
+      const providerSports = [
+        metadata.providerSportType,
+        metadata.activityType,
+        metadata.type,
+      ].filter(
+        (value, index, values) =>
+          value != null &&
+          String(value).trim() &&
+          values.findIndex(
+            (candidate) => String(candidate) === String(value),
+          ) === index,
+      );
+      for (const rawSport of providerSports) {
+        const direct = await this.sportCatalog.fromProvider({
+          provider,
+          externalCode: String(rawSport),
+          ...(externalSubCode !== undefined ? { externalSubCode } : {}),
+        });
+        if (direct) return direct.sport.code;
+      }
+    }
+
     if (trackswapSport != null && String(trackswapSport).trim()) {
       const composite = await this.sportCatalog.fromProvider({
         provider: 'upload',
         externalCode: String(trackswapSport),
-        externalSubCode:
-          trackswapSubSport != null ? String(trackswapSubSport) : undefined,
+        externalSubCode,
       });
       if (composite) return composite.sport.code;
     }
@@ -633,7 +751,7 @@ export class CanonicalActivityMaterializer {
     const summary = payload.summary;
     return {
       fileKey: payload.source.fileKey ?? null,
-      fileName: payload.source.fileName ?? null,
+      fileName: payload.source?.fileName ?? null,
       fileType:
         payload.source.fileName?.split('.').pop()?.toLowerCase() ?? null,
       sportType: summary.sportType,
@@ -646,7 +764,7 @@ export class CanonicalActivityMaterializer {
           : null,
       startTime: summary.startTime ? new Date(summary.startTime) : null,
       endTime: summary.endTime ? new Date(summary.endTime) : null,
-      timezone: summary.timezone ?? null,
+      timezone: this.resolvePersistedTimezone(payload, sportDefinitionCode),
       startLat: summary.startLat ?? null,
       startLng: summary.startLng ?? null,
       endLat: summary.endLat ?? null,
@@ -1009,6 +1127,16 @@ export class CanonicalActivityMaterializer {
         args.payload.summary,
         rebuildFallbackTimezone,
       );
+      const activeStrengthFusionCount =
+        typeof tx.activityStrengthFusion?.count === 'function'
+          ? await tx.activityStrengthFusion.count({
+              where: {
+                activityId: args.token.activityId,
+                status: 'ACTIVE',
+              },
+            })
+          : 0;
+      const hasActiveStrengthFusion = activeStrengthFusionCount > 0;
       const mergedTitle = resolveMergedActivityTitle({
         existing: {
           activityName: activity.activityName,
@@ -1016,7 +1144,7 @@ export class CanonicalActivityMaterializer {
           originalTitle: activity.originalTitle,
         },
         incoming: incomingTitle,
-        sameSource: samePrimarySource,
+        sameSource: samePrimarySource && !hasActiveStrengthFusion,
       });
       const updated = await this.ingest.activity(tx).update({
         where: { id: args.token.activityId },
@@ -1070,7 +1198,10 @@ export class CanonicalActivityMaterializer {
           ),
         });
       }
-      if (Array.isArray(args.payload.strengthSets)) {
+      if (
+        Array.isArray(args.payload.strengthSets) &&
+        !hasActiveStrengthFusion
+      ) {
         await replaceCanonicalStrengthRows(
           tx,
           args.token.activityId,
@@ -1276,6 +1407,14 @@ export class CanonicalActivityMaterializer {
         isPrimary: true,
         client: tx,
       });
+
+      if (this.strengthFusion && !hasActiveStrengthFusion) {
+        await this.strengthFusion.tryFuseForWatchActivity({
+          userId: args.userId,
+          activityId: updated.id,
+          tx,
+        });
+      }
 
       return updated;
     });
@@ -1911,7 +2050,11 @@ export class CanonicalActivityMaterializer {
             endTime: args.payload.summary.endTime
               ? new Date(args.payload.summary.endTime)
               : undefined,
-            timezone: args.payload.summary.timezone ?? undefined,
+            timezone:
+              this.resolvePersistedTimezone(
+                args.payload,
+                sportDefinitionCode,
+              ) ?? undefined,
             startLat: args.payload.summary.startLat ?? undefined,
             startLng: args.payload.summary.startLng ?? undefined,
             endLat: args.payload.summary.endLat ?? undefined,
@@ -2052,8 +2195,13 @@ export class CanonicalActivityMaterializer {
       throw error;
     }
 
+    const resolvedEnvironment = this.classifyPayloadEnvironment(
+      args.payload,
+      sportDefinitionCode,
+    );
     let resolvedActivity = activity;
     if (
+      !resolvedEnvironment.isIndoorOrVirtual &&
       !activity.timezone &&
       activity.startLat != null &&
       activity.startLng != null
@@ -2072,10 +2220,24 @@ export class CanonicalActivityMaterializer {
       }
     }
 
-    await this.timezoneInitializer.initializeFromCoordinateActivity(
-      args.userId,
-      resolvedActivity,
-    );
+    if (!resolvedEnvironment.isIndoorOrVirtual) {
+      await this.timezoneInitializer.initializeFromCoordinateActivity(
+        args.userId,
+        {
+          ...resolvedActivity,
+          sportDefinitionCode,
+          metadata: args.payload.metadata,
+          fileName: args.payload.source.fileName,
+        },
+      );
+    }
+
+    if (this.strengthFusion && !args.itemLockToken) {
+      await this.strengthFusion.tryFuseForWatchActivity({
+        userId: args.userId,
+        activityId: resolvedActivity.id,
+      });
+    }
 
     return {
       activity: resolvedActivity,

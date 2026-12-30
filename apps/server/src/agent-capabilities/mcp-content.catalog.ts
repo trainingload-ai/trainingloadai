@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { planSyncProviderSchema } from './plan-sync/plan-sync.contract';
 
 export const MCP_STATIC_RESOURCES = [
   {
@@ -160,9 +161,7 @@ export const MCP_PROMPT_DEFINITIONS = [
     description: 'Discuss workouts without saving or sending them.',
     argsSchema: z
       .object({
-        provider: z
-          .enum(['garmin', 'suunto', 'wahoo', 'coros', 'intervals_icu'])
-          .optional(),
+        provider: planSyncProviderSchema.optional(),
       })
       .strict(),
     render: (args: { provider?: string }) =>

@@ -1734,11 +1734,19 @@
         "source": "Source"
       },
       "sourceLabels": {
-        "manual": "Manual",
-        "auto": "System estimate",
-        "imported": "Third-party sync",
-        "intervals_icu": "Intervals.icu sync",
-        "unknown": "Unknown source"
+        "manual": "수동 입력",
+        "auto": "시스템 추정",
+        "monthly_baseline": "월간 기준선 보정",
+        "imported": "외부 가져오기",
+        "intervals_icu": "Intervals.icu",
+        "apple_health": "Apple Health",
+        "garmin": "Garmin",
+        "coros": "COROS",
+        "polar": "Polar",
+        "strava": "Strava",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "unknown": "알 수 없는 출처"
       },
       "validation": {
         "completeRowFirst": "현재 행을 먼저 완료하세요.",
@@ -2261,6 +2269,7 @@
     "activityFeed": "활동 피드",
     "source": "출처",
     "sourceUpload": "수동 업로드",
+    "sourceManual": "수동 기록",
     "coachReview": "코치 리뷰",
     "bestIntervals": {
       "title": "이 활동의 최고 기록",
@@ -2326,19 +2335,19 @@
     "sportTypeRecalculateConfirmCancel": "취소",
     "sportTypeRecalculateConfirmContinue": "계속하다",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "세션 RPE 정보",
-      "label": "세션 RPE",
+      "chipLabel": "체감",
+      "helpAriaLabel": "체감 설명",
+      "label": "체감",
       "notSet": "설정되지 않음",
       "notSetShort": "—",
-      "hint": "Subjective effort (1–10). 훈련 로드 우선순위에 세션 RPE가 포함될 때 사용됩니다.",
+      "hint": "운동 체감 강도(1–10). 훈련 부하 우선순위에 체감이 포함될 때 PMC에 반영됩니다.",
       "placeholder": "예를 들어 7",
       "save": "구하다",
       "clear": "분명한",
-      "saved": "세션 RPE가 저장되었습니다.",
-      "cleared": "세션 RPE가 삭제되었습니다.",
+      "saved": "체감이 저장되었습니다.",
+      "cleared": "체감이 삭제되었습니다.",
       "invalid": "1에서 10 사이의 숫자를 입력하세요.",
-      "failed": "세션 RPE를 업데이트할 수 없습니다."
+      "failed": "체감을 업데이트할 수 없습니다."
     },
     "strength": {
       "title": "근력 운동 기록",
@@ -2355,8 +2364,8 @@
       "completed": "완료",
       "notCompleted": "미완료",
       "plan": "계획: 본 세트 {count}세트",
-      "sessionRpe": "세션 RPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "체감 {value}",
+      "rpe": "체감 {value}",
       "emptyPlanned": "근력 운동 처방이 연결되어 있으나 수행한 세트 기록은 없습니다.",
       "empty": "연결된 근력 운동 처방이나 수행한 세트가 없습니다.",
       "unrecognizedExercise": "인식되지 않은 운동",
@@ -2365,6 +2374,23 @@
         "open": "중량 자유",
         "bodyweight": "맨몸",
         "assisted": "보조 {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "병합된 기록",
+        "badgeAriaLabel": "병합된 근력 기록: {physiology} 및 {strength}. 데이터 출처 보기",
+        "popoverTitle": "데이터 출처 안내",
+        "popoverDescription": "심박수와 훈련 부하는 워치 기록에서, 운동 종목과 세트 상세는 근력 앱에서 가져와 병합되었습니다.",
+        "physiologySourceLabel": "심박수 및 부하 출처",
+        "strengthSourceLabel": "종목 및 세트 출처",
+        "exerciseSetSummary": "{exercises}개 종목 · {sets}세트",
+        "unmergeAction": "두 개의 독립 활동으로 분리",
+        "confirmTitle": "두 개의 독립 활동으로 분리할까요?",
+        "confirmDescription": "{physiology}와(과) {strength} 기록이 별도의 활동으로 복원됩니다. 훈련 부하가 다시 계산되며, 이 두 기록은 이후 자동으로 다시 병합되지 않습니다.",
+        "confirmCancel": "취소",
+        "confirmProceed": "활동 분리",
+        "confirmPending": "분리 중…",
+        "unmergeSuccess": "두 개의 독립 활동으로 분리되었습니다",
+        "unmergeFailed": "활동 분리에 실패했습니다"
       }
     }
   },
@@ -2382,7 +2408,9 @@
   },
   "ActivityMap": {
     "locked": "잠김",
-    "unlocked": "잠금 해제됨"
+    "unlocked": "잠금 해제됨",
+    "webglUnavailableTitle": "대화형 지도를 사용할 수 없음",
+    "webglUnavailableDescription": "현재 브라우저 세션에서 WebGL2를 사용할 수 없습니다. 대화형 지도를 보려면 하드웨어 가속을 활성화해 주세요."
   },
   "Overview": {
     "noData": "사용 가능한 데이터가 없습니다.",
@@ -2405,6 +2433,32 @@
       "aerobicEfficiencyPower": "전력 효율성",
       "runningEffectiveness": "달리기 효과",
       "efficiencyIndex": "효율성 지수"
+    },
+    "loadSource": {
+      "heartRate": {
+        "short": "심박 · TRIMP100",
+        "detail": "내부 부하 · 심박수 (TRIMP100)"
+      },
+      "power": {
+        "short": "파워 · TSS",
+        "detail": "외부 부하 · 파워 (Coggan TSS)"
+      },
+      "paceRun": {
+        "short": "페이스 · GOVSS",
+        "detail": "외부 부하 · 러닝 페이스 (GOVSS)"
+      },
+      "paceSwim": {
+        "short": "페이스 · SwimScore",
+        "detail": "외부 부하 · 수영 페이스 (SwimScore)"
+      },
+      "paceCycling": {
+        "short": "페이스 · BikeScore",
+        "detail": "외부 부하 · 사이클링 (BikeScore)"
+      },
+      "sessionRpe": {
+        "short": "주관 sRPE",
+        "detail": "내부 부하 · 주관적 강도 (Session RPE)"
+      }
     }
   },
   "HeartRatePage": {
@@ -2424,7 +2478,7 @@
       "maxPct": "최대 심박수 %",
       "energy": "에너지",
       "trimp": "트림",
-      "tss": "TSS(시간)",
+      "tss": "심박 부하",
       "powerDecoupling": "비밀번호:시간",
       "paceDecoupling": "아빠:시",
       "peakEpoc": "피크 EPOC",
@@ -2480,7 +2534,7 @@
     },
     "trimpInfo": {
       "title": "트레이닝 임펄스",
-      "description": "TRIMP(Training Impulse)는 Eric Banister가 제안했습니다. 이 애플리케이션은 주로 <highlight>TRIMPexp(지수형 심박수 측정)</highlight>을 사용합니다. (최대 심박수 및 안정시 심박수를 사용할 수 없는 경우 TRIMPavg(평균 심박수 조정)로 대체됩니다.)",
+      "description": "TRIMP(Training Impulse)는 Eric Banister가 제안한 지표입니다. 이 앱은 심박수, 최대 심박수, 안정시 심박수를 기반으로 <highlight>TRIMPexp(지수 심박 스케일링)</highlight>을 계산합니다.",
       "details": "이 알고리즘은 혈중 젖산염 농도의 비선형 증가를 시뮬레이션하기 위해 지수 인자를 도입합니다. <highlight>심박수 강도가 증가함에 따라 훈련 스트레스는 기하급수적으로 증가합니다</highlight>, 따라서 고강도 훈련의 생리적 부하를 보다 정확하게 정량화합니다.",
       "source": "알고리즘 소스",
       "sourceLink": "fallrnr.com-TRIMPexp 지수 스케일링",
@@ -2492,7 +2546,7 @@
         "hard": "고강도 / 임계값",
         "severe": "극도의 강도 / 지구력"
       },
-      "note": "참고: 이 페이지에 표시된 TRIMP 값은 TRIMP(100)이며 TSS와 같은 측정항목과 비교할 수 있도록 정규화되었습니다.",
+      "note": "참고: 이 심박수 페이지에는 원본 Banister TRIMP가 표시됩니다. 통합 훈련 부하(Load)와 PMC(CTL/ATL/TSB)에는 정규화된 TRIMP100(100 = LTHR 강도 1시간)이 사용됩니다.",
       "hrPercentage": "심박수 %",
       "cumulativeTrimp": "누적 TRIMP",
       "noData": "TRIMP 데이터 없음"
@@ -2742,7 +2796,7 @@
       "avgPower": "평균 전력",
       "maxPower": "최대 전력",
       "normalizedPower": "정규화된 전력(NP)",
-      "trainingStressScore": "훈련 스트레스 점수(eTSS)",
+      "trainingStressScore": "파워 TSS",
       "intensityFactor": "강도 계수(IF)",
       "variabilityIndex": "변동성 지수(VI)",
       "relativeIntensity": "상대 강도(RI)",
@@ -2822,7 +2876,7 @@
       "sourceLink": "스키바 / 골든치타"
     },
     "tssInfo": {
-      "title": "TSS(훈련 스트레스 점수)",
+      "title": "파워 TSS (Training Stress Score)",
       "description": "TSS는 Coggan 시스템에서 유래되었으며 운동으로 인해 신체에 가해지는 총 스트레스를 측정합니다.",
       "details": "핵심 계산: <b>TSS = 100 × IF² × Hours</b><br></br>IF(강도 계수) = NP / FTP<br></br>NP(Normalized Power)는 유산소 대사 부하를 반영합니다.",
       "source": "원천",
@@ -3380,8 +3434,8 @@
       "weekPressure": {
         "title": "주간 부하",
         "description": "훈련 부하",
-        "details": "이번 주의 총 훈련 부하입니다.",
-        "unit": "TSS"
+        "details": "통합 기준(100 = 역치 강도 1시간)의 이번 주 누적 훈련 부하입니다. 설정한 소스 우선순위에 따라 외부 부하(파워 TSS / 페이스 GOVSS / SwimScore) 또는 내부 부하(심박 TRIMP100 / sRPE)로 계산됩니다.",
+        "unit": "부하"
       },
       "weekCount": {
         "title": "주간 세션",
@@ -4570,7 +4624,7 @@
       "restDay": "쉬는 날",
       "chooseWorkoutType": "훈련 유형 선택",
       "enduranceTypeHint": "달리기, 자전거 타기, 수영 또는 스트레칭.",
-      "strengthTypeHint": "운동, 세트, 중량, RPE별로 근력 운동을 구성하세요.",
+      "strengthTypeHint": "운동, 세트, 중량, 체감별로 근력 운동을 구성하세요.",
       "emptyDayHint": "해당 날짜에는 예정된 교육이 없습니다.",
       "sessionLabel": "섹션 {index}",
       "trainingDays": "훈련일",
@@ -4741,7 +4795,7 @@
       "session": {
         "title": "세션 설정",
         "durationMinutes": "시간(분)",
-        "plannedSessionRpe": "예정 세션 RPE"
+        "plannedSessionRpe": "예정 체감"
       },
       "exercise": {
         "title": "운동 {number}",
@@ -4785,7 +4839,7 @@
         },
         "efforts": {
           "none": "목표 없음",
-          "rpe": "RPE",
+          "rpe": "체감",
           "rir": "RIR"
         }
       },
@@ -4798,7 +4852,8 @@
         "openLoad": "부하 미지정",
         "bodyweight": "맨몸",
         "unnamedExercise": "이름 없는 운동",
-        "moreExercises": "운동 {count}개 더"
+        "moreExercises": "운동 {count}개 더",
+        "rpe": "체감 {value}"
       },
       "buttons": {
         "addSetGroup": "세트 그룹 추가",
@@ -5141,7 +5196,7 @@
       "chartAria": "이번 주 실제 및 계획 부하",
       "noData": "이번 주 부하 데이터가 없습니다",
       "loadUnitHintLabel": "훈련 부하 안내",
-      "loadUnitHint": "훈련 부하는 시간과 강도를 종합해 세션 및 주간 스트레스를 수치화합니다(TSS, Training Stress Score와 동등)."
+      "loadUnitHint": "훈련 부하는 통합 기준(100 = 역치 강도 1시간)으로 CTL, ATL, TSB를 산출하며, 설정한 소스 우선순위에 따라 외부 부하(파워 TSS / 페이스 GOVSS / SwimScore) 또는 내부 부하(심박 TRIMP100 / sRPE)를 사용합니다."
     },
     "summary": {
       "title": "요약",
@@ -5419,8 +5474,8 @@
       "rangeYtd": "올해",
       "closeFocusedView": "집중 보기 닫기",
       "noDataInRange": "선택한 기간에 데이터가 없습니다",
-      "dailyTss": "일간 TSS",
-      "dailyLoad": "일간 부하",
+      "dailyTss": "일간 훈련 부하",
+      "dailyLoad": "일간 훈련 부하",
       "tsbPanelTitle": "컨디션 TSB",
       "optimalBandLabel": "-30 ~ -10 최적",
       "profile": "프로필",
@@ -5798,7 +5853,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "수동"
+      "manual": "수동 기록",
+      "upload": "수동 업로드"
     },
     "common": {
       "unknownTime": "알 수 없는 시간",
@@ -5876,7 +5932,7 @@
     },
     "logStrength": {
       "cardTitle": "근력 운동 기록",
-      "description": "완료한 근력 운동의 종목, 세트, 중량, RPE를 수동으로 기록합니다.",
+      "description": "완료한 근력 운동의 종목, 세트, 중량, 체감을 수동으로 기록합니다.",
       "action": "근력 운동 기록"
     }
   },
@@ -6158,7 +6214,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "수동"
+      "manual": "수동 기록",
+      "upload": "수동 업로드"
     },
     "common": {
       "unknownTime": "알 수 없는 시간",
@@ -6579,15 +6636,48 @@
         "back": "등",
         "shoulders": "어깨",
         "arms": "팔",
-        "legs": "하체·둔근",
+        "legs": "하체",
         "core": "코어",
-        "unclassified": "미분류"
+        "unclassified": "미분류",
+        "other": "전신 및 기타",
+        "glutes": "둔근",
+        "full_body_cardio": "전신 및 유산소"
       },
       "equipment": {
         "cable": "케이블",
         "suspension_trainer": "서스펜션 트레이너",
         "medicine_ball": "메디신볼",
-        "box": "박스"
+        "box": "박스",
+        "smith_machine": "스미스 머신",
+        "plate": "원판",
+        "suspension": "서스펜션",
+        "other": "기타",
+        "bodyweight_filter": "맨몸",
+        "cable_filter": "케이블",
+        "bands_and_other": "밴드 및 기타"
+      },
+      "allInSection": "{section} 전체",
+      "muscles": {
+        "chest": "가슴",
+        "lats": "광배근",
+        "upper_back": "등 상부",
+        "traps": "승모근",
+        "lower_back": "허리",
+        "shoulders": "어깨",
+        "biceps": "이두근",
+        "triceps": "삼두근",
+        "forearms": "전완근",
+        "quadriceps": "대퇴사두근",
+        "hamstrings": "햄스트링",
+        "glutes": "둔근",
+        "abductors": "외전근",
+        "adductors": "내전근",
+        "calves": "종아리",
+        "abdominals": "복근/코어",
+        "full_body": "전신",
+        "cardio": "유산소",
+        "neck": "목",
+        "other": "기타/가동성"
       }
     },
     "table": {
@@ -6596,7 +6686,17 @@
       "actions": "작업",
       "reps": "{value}회",
       "seconds": "{value}초"
-    }
+    },
+    "popularSection": "인기 운동",
+    "allExercisesSection": "전체 운동",
+    "personalSection": "개인 프리셋",
+    "anatomyFront": "전면",
+    "anatomyBack": "후면",
+    "viewIllustration": "동작 시범",
+    "viewMuscles": "근육 분포",
+    "emptyGuide": "오른쪽에서 운동을 선택해 세트를 설정하면 여기에 저장됩니다.",
+    "emptyGuideMobile": "전체 운동 탭에서 운동을 선택해 세트를 설정하면 여기에 저장됩니다.",
+    "presetSavedBadge": "저장됨"
   },
   "StrengthCatalog": {
     "equipment": {
@@ -7171,6 +7271,7 @@
   "CoachTurnErrors": {
     "questionStale": "이 질문은 만료되었습니다. 최신 질문에 답하거나 새 메시지를 보내세요.",
     "modelUnavailable": "모델이 일시적으로 응답할 수 없습니다. 모델을 전환한 후 다시 시도해 주세요.",
+    "stepBudgetExhausted": "최종 답변을 작성하기 전에 정보 조회 단계 한도에 도달했습니다. 질문 범위를 좁혀 다시 시도해 주세요.",
     "aborted": "응답이 중단되었습니다. 다시 보낼 수 있습니다.",
     "business": "요청을 완료할 수 없습니다. 내용을 확인한 후 다시 시도해 주세요.",
     "internal": "시스템에 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.",
@@ -7890,8 +7991,8 @@
       "date": "Date",
       "startTime": "시간",
       "durationMinutes": "시간",
-      "sessionRpe": "세션 RPE(선택)",
-      "sessionRpeShort": "세션 RPE"
+      "sessionRpe": "체감(선택)",
+      "sessionRpeShort": "체감"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -7941,7 +8042,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "체감은 1에서 10 사이여야 합니다.",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

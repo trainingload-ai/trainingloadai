@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
 
 const TRANSIENT_WRITE_CONFLICT_RE =
   /write conflict or a deadlock|could not serialize access|deadlock detected/i;
@@ -61,7 +62,7 @@ export class PrismaService
   }
   async onModuleInit() {
     await this.$connect();
-    if (process.env.SELF_HOST_MODE?.trim()) {
+    if (isSelfHostModeEnabled()) {
       const [state] = await this.$queryRaw<Array<{core: string | null; managed: string | null; singleOwner: boolean}>>`
         SELECT to_regclass('public._trainingload_core_migrations')::text AS core,
           to_regclass('public._prisma_migrations')::text AS managed,

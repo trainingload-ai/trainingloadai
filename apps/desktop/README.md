@@ -112,6 +112,53 @@ Apple submissions are recorded before waiting for a result, so failed or timed-o
 - The startup window uses the Client's desktop theme tokens and loading spinner. The existing next-themes preference is cached locally for startup, with a system-theme default and reduced-motion support. It does not add a second theme setting.
 - Startup failures display a stable error code and retain existing data. Browser isolation, sandboxing, loopback-only services, and the private internal API credential stay enabled.
 
+## Local AI and timeout overrides
+
+Local Ollama models (`AI_PROVIDER=ollama`) and Self-host local/LAN endpoints (loopback, `host.docker.internal`, RFC1918 private IPv4, private/link-local IPv6, and mDNS `.local` hosts) automatically use local-friendly defaults—including a `180000` ms AI Coach stream idle timeout, `300000` ms background review timeout, `180000` ms today suggestion / plan advice / explainer / competition-impact timeouts, `210000` ms memory extraction lease (`200000` ms judge timeout), and `60000` ms context compression timeout—so consumer hardware works out of the box without relaxing remote cloud provider defaults.
+
+To override AI timeout or runtime tuning settings without modifying files inside the signed application bundle, create a plain `.env` file in the Desktop `userData` directory (next to `desktop-preferences.json`):
+
+- macOS: `~/Library/Application Support/Trainingload.ai/.env`
+- Windows: `%APPDATA%\Trainingload.ai\.env`
+- Linux: `~/.config/Trainingload.ai/.env`
+- Source development or `--user-data-dir`: `<userData>/.env`
+
+Desktop isolates the bundled server from ancestor `.env` files on disk and resolves allowed overrides in three layers (highest priority first):
+
+1. Parent process environment (`process.env`)
+2. `userData/.env`
+3. Backend built-in defaults
+
+Only these whitelisted variables are accepted from either `process.env` or `userData/.env`, each validated against exact backend bounds:
+
+- Timeout and lease overrides (plain positive integer milliseconds, passed to the server child after bootstrap):
+  - `AI_COACH_STREAM_IDLE_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_COACH_STEP_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_COACH_TOTAL_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_COACH_COMPRESS_TIMEOUT_MS` (`1000`–`3600000`)
+  - `OLLAMA_STREAM_IDLE_TIMEOUT_MS` (`1000`–`3600000`)
+  - `REVIEW_MODEL_CALL_TIMEOUT_MS` (`10000`–`3600000`)
+  - `AI_PLAN_EXECUTION_ADVICE_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_TODAY_SUGGESTION_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_COACH_EXPLAINER_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_COMPETITION_IMPACT_TIMEOUT_MS` (`1000`–`3600000`)
+  - `AI_DOCS_FETCH_TIMEOUT_MS` (`1000`–`30000`)
+  - `DEEPSEEK_WEB_TOOL_TIMEOUT_MS` (`1000`–`120000`)
+  - `AI_WEB_TOOL_TIMEOUT_MS` (`1000`–`120000`)
+  - `MEMORY_EXTRACTION_LEASE_MS` (`30000`–`300000`)
+- Runtime tuning overrides (passed to the server child after bootstrap):
+  - `AI_COACH_MAX_AGENT_STEPS` (integer `1`–`32`)
+  - `AI_COACH_REASONING_EFFORT` (`minimal` | `low` | `medium` | `high`)
+  - `LOG_FORMAT` (`pretty` | `json`)
+- Process-startup overrides (injected into the `server` child at `fork` time before Node.js, OpenSSL, or `Intl` initialize):
+  - `TZ` (valid IANA timezone, e.g. `Asia/Shanghai`, `America/New_York`, `UTC`, `Etc/GMT-8`)
+  - `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (and lowercase aliases `http_proxy`, `https_proxy`, `all_proxy`, `no_proxy`, normalized to canonical uppercase with `process.env > userData/.env` and uppercase > lowercase precedence; proxy URLs must use `http://`, `https://`, `socks5://`, or `socks5h://` with a valid host, no whitespace/control characters, and no non-root path, query string, or fragment). Whenever any valid proxy is active, Desktop automatically merges `127.0.0.1,localhost,::1,[::1]` into `NO_PROXY` (preserving an explicit `"*"` wildcard as-is) so local Ollama and loopback traffic never route through an external proxy. Desktop injects `NODE_USE_ENV_PROXY=1` on the `server` child only when `HTTP_PROXY` or `HTTPS_PROXY` uses `http://`/`https://` and no effective proxy slot uses `socks5://`/`socks5h://`, preventing Node.js startup crashes while keeping non-HTTP(S) proxy configurations safe.
+  - `NODE_EXTRA_CA_CERTS` (local absolute path to an existing, readable regular PEM certificate file up to 5 MiB; symlinks, directories, relative paths, UNC/drive-less paths, oversized files, and missing files are rejected with a sanitized warning without blocking startup)
+
+The retired `COACH_REVIEW_UPSTREAM_TIMEOUT_MS` key is no longer forwarded; if present, Desktop logs a sanitized deprecation warning pointing to `REVIEW_MODEL_CALL_TIMEOUT_MS` without blocking startup or printing any value. Invalid or out-of-range values are ignored and fall back to the next layer. Non-whitelisted keys, symlinks, non-regular files, and `.env` files larger than 64 KiB are rejected safely without blocking startup, and values (including proxy URLs/credentials and certificate contents) are never printed to logs. Whitelisted overrides—including proxy settings, `NODE_EXTRA_CA_CERTS`, `NODE_USE_ENV_PROXY`, and `TZ`—are passed only to the local `server` child process and cannot overwrite Desktop-managed runtime or security keys. The `client` child process receives `NO_PROXY=127.0.0.1,localhost,::1` and `no_proxy=127.0.0.1,localhost,::1` with no proxy or CA variables so local BFF-to-server traffic always stays direct.
+
+Long-running local LLM requests automatically bypass Node.js's default 300-second undici `headersTimeout`/`bodyTimeout`: whenever the effective LLM timeout exceeds `240000` ms (including local Ollama/LAN defaults), outbound LLM clients use a bounded, proxy-aware undici dispatcher with expanded headers/body timeouts, and the local BFF proxy uses a direct loopback undici `Agent` with unlimited headers/body timeouts while keeping cancellation governed by `AbortSignal` and backend deadlines.
+
 ## Existing development-profile credentials
 
 Instance secrets are encrypted in the data root's `credential-vault.json` and validated against the database before reuse. Existing owner identity and signing records are retained. Never reset the database or disable encryption to bypass `DESKTOP_INSTANCE_SECRET_MISMATCH`.

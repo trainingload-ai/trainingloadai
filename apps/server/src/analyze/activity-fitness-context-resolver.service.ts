@@ -18,6 +18,9 @@ import {
   type ResolvedZoneVersion,
 } from './resolved-fitness-context';
 import { ActivityDependencyFingerprintService } from './activity-dependency-fingerprint.service';
+import {
+  AUTO_MAX_HR_CEILING,
+} from '@/api/user/fitness-metric-validator';
 import { PrismaService } from '@/prisma/prisma.service';
 import { UserService } from '@/api/user/user.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
@@ -360,7 +363,7 @@ export class ActivityFitnessContextResolverService {
         type: PeakType.hr,
         scaleType: ScaleType.TIME,
         scaleValue: 5,
-        value: { gte: 80, lte: 240 },
+        value: { gte: 80, lte: AUTO_MAX_HR_CEILING },
       },
       orderBy: { value: 'desc' },
     });

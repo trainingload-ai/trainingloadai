@@ -1,16 +1,17 @@
 {
   "name": "@trainingloadai/docs",
-  "version": "1.4.11",
+  "version": "1.4.18",
   "private": true,
   "engines": {
     "node": ">=22.0.0"
   },
   "scripts": {
-    "build": "pnpm i18n:check && pnpm seo:check && pnpm screenshots:check && next build --webpack",
+    "build": "pnpm i18n:check && pnpm seo:check && pnpm screenshots:check && pnpm search:index && next build --webpack",
     "dev": "next dev --turbo --port 3000",
     "start": "next start",
     "test": "vitest run",
     "postinstall": "fumadocs-mdx",
+    "search:index": "node scripts/generate-search-indexes.mjs",
     "i18n:check": "node scripts/check-message-contract.mjs",
     "seo:check": "node scripts/check-docs-seo.mjs",
     "screenshots:check": "node scripts/check-docs-screenshots.mjs",

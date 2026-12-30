@@ -466,7 +466,15 @@ describe('ActivityQueryService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           OR: expect.arrayContaining([
-            expect.objectContaining({ activitySources: expect.any(Object) }),
+            expect.objectContaining({
+              activitySources: expect.objectContaining({
+                some: expect.objectContaining({ sourceKind: 'FILE' }),
+              }),
+            }),
+            expect.objectContaining({
+              thirdPartyProvider: null,
+              activitySources: { none: { isActive: true } },
+            }),
           ]),
         }),
       ]),
@@ -667,7 +675,23 @@ describe('ActivityQueryService', () => {
     expect(prisma.activity.findMany).toHaveBeenCalledWith({
       where: readyActivityWhere({
         userId: 'owner',
-        sportType: 'RUN',
+        AND: [
+          {
+            sportType: 'RUN',
+            AND: [
+              {
+                OR: [
+                  { sportDefinitionCode: null },
+                  {
+                    sportDefinitionCode: {
+                      notIn: ['WALKING', 'INDOOR_WALKING', 'HIKING'],
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
         startTime: { lte: to },
       }),
       orderBy: { startTime: 'desc' },
@@ -675,13 +699,24 @@ describe('ActivityQueryService', () => {
       select: expect.objectContaining({
         hashId: true,
         avgPower: true,
+        pwHr: true,
+        paHr: true,
+        ascent: true,
         trimp: { select: { trimp100: true } },
-        coggan: { select: { bikeStress: true } },
+        coggan: {
+          select: expect.objectContaining({
+            bikeStress: true,
+            isopower: true,
+            intensityFactor: true,
+            efficiencyFactor: true,
+          }),
+        },
         fitnessMetricsSnapshot: {
           select: expect.objectContaining({
             resolutionVersion: true,
             actualLoad: true,
             resolvedVo2maxValue: true,
+            ftpValue: true,
           }),
         },
       }),

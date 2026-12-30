@@ -4,9 +4,17 @@ export type SummaryMetric = {
   label: string;
   value: string;
   unit?: string;
+  subLabel?: string;
+  subLabelTitle?: string;
 };
 
-function SummaryMetricCell({ label, unit, value }: SummaryMetric) {
+function SummaryMetricCell({
+  label,
+  subLabel,
+  subLabelTitle,
+  unit,
+  value,
+}: SummaryMetric) {
   return (
     <div
       data-testid="activity-summary-metric"
@@ -25,13 +33,30 @@ function SummaryMetricCell({ label, unit, value }: SummaryMetric) {
           </span>
         ) : null}
       </div>
+      {subLabel ? (
+        <span
+          data-testid="activity-summary-metric-sublabel"
+          title={subLabelTitle}
+          className="mt-1 inline-flex w-fit max-w-full items-center truncate rounded-badge bg-muted px-2 text-caption font-medium text-muted-foreground"
+        >
+          {subLabel}
+        </span>
+      ) : null}
     </div>
   );
 }
 
 export function ActivitySummaryMetrics({ metrics }: { metrics: SummaryMetric[] }) {
   return (
-    <ActivityMetricGrid desktopColumns={6} variant="cards">
+    <ActivityMetricGrid
+      desktopColumns={6}
+      variant="cards"
+      className={
+        metrics.length === 7
+          ? "@min-[52rem]/activity-metrics:grid-cols-7"
+          : undefined
+      }
+    >
       {metrics.map((metric) => <SummaryMetricCell key={metric.label} {...metric} />)}
     </ActivityMetricGrid>
   );

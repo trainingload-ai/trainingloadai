@@ -13,6 +13,7 @@ import {
   Calculator,
   Droplets,
   FileChartColumn,
+  FileSpreadsheet,
   Flame,
   FlaskConical,
   GitMerge,
@@ -155,6 +156,13 @@ export default async function ToolsPage({
     string,
     { bestFor: string; output: string; question: string; docsLabel: string }
   >;
+  const tRunningStandards =
+    lang === "ja"
+      ? await getTranslations({
+          locale: "ja",
+          namespace: "runningStandards",
+        })
+      : null;
   const tFitFileViewer = await getTranslations({
     locale: lang,
     namespace: "fitFileViewer",
@@ -384,6 +392,60 @@ export default async function ToolsPage({
       docsLabel: toolDetails.runningPaceCalculator.docsLabel,
       featured: false,
     },
+    ...(tRunningStandards
+      ? [
+          {
+            key: "runningTimes5k",
+            title: t("runningTimes5k.title"),
+            description: t("runningTimes5k.description"),
+            href: withLocalePath(lang, "/running-times/5k"),
+            icon: RunIcon,
+            tone: toolTones.running,
+            signal: t("runningTimes5k.signal"),
+            type: ui.training,
+            bestFor: t("runningTimes5k.bestFor"),
+            output: t("runningTimes5k.output"),
+            question: tRunningStandards("distances.5k.calculator.heading"),
+            docsHref: withLocalePath(lang, "/running-times/5k"),
+            docsLabel: ui.openTool,
+            featured: false,
+          },
+          {
+            key: "runningTimes10k",
+            title: t("runningTimes10k.title"),
+            description: t("runningTimes10k.description"),
+            href: withLocalePath(lang, "/running-times/10k"),
+            icon: RunIcon,
+            tone: toolTones.running,
+            signal: t("runningTimes10k.signal"),
+            type: ui.training,
+            bestFor: t("runningTimes10k.bestFor"),
+            output: t("runningTimes10k.output"),
+            question: tRunningStandards("distances.10k.calculator.heading"),
+            docsHref: withLocalePath(lang, "/running-times/10k"),
+            docsLabel: ui.openTool,
+            featured: false,
+          },
+          {
+            key: "runningTimesHalfMarathon",
+            title: t("runningTimesHalfMarathon.title"),
+            description: t("runningTimesHalfMarathon.description"),
+            href: withLocalePath(lang, "/running-times/half-marathon"),
+            icon: Trophy,
+            tone: toolTones.running,
+            signal: t("runningTimesHalfMarathon.signal"),
+            type: ui.training,
+            bestFor: t("runningTimesHalfMarathon.bestFor"),
+            output: t("runningTimesHalfMarathon.output"),
+            question: tRunningStandards(
+              "distances.half-marathon.calculator.heading",
+            ),
+            docsHref: withLocalePath(lang, "/running-times/half-marathon"),
+            docsLabel: ui.openTool,
+            featured: false,
+          },
+        ]
+      : []),
     ...(band
       ? [
           {
@@ -897,6 +959,26 @@ export default async function ToolsPage({
       docsLabel: tFitFileViewer("hub.docsLabel"),
       featured: false,
     },
+    ...(lang === "ja"
+      ? [
+          {
+            key: "fitToCsv",
+            title: t("fitToCsv.title"),
+            description: t("fitToCsv.description"),
+            href: withLocalePath(lang, "/fit-to-csv"),
+            icon: FileSpreadsheet,
+            tone: toolTones.files,
+            signal: t("fitToCsv.signal"),
+            type: ui.utility,
+            bestFor: t("fitToCsv.title"),
+            output: t("fitToCsv.output"),
+            question: t("fitToCsv.description"),
+            docsHref: withLocalePath(lang, "/fit-to-csv"),
+            docsLabel: ui.openTool,
+            featured: false,
+          },
+        ]
+      : []),
     ...(lang === "en"
       ? [
           {

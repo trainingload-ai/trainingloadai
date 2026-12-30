@@ -1,0 +1,1118 @@
+{
+  "barbell-back-squat": {
+    "name": "Squat arrière barre"
+  },
+  "barbell-front-squat": {
+    "name": "Squat avant barre"
+  },
+  "goblet-squat": {
+    "name": "Goblet squat haltère"
+  },
+  "bodyweight-squat": {
+    "name": "Squat au poids du corps"
+  },
+  "hack-squat": {
+    "name": "Hack squat machine"
+  },
+  "leg-press": {
+    "name": "Presse à cuisses"
+  },
+  "leg-extension": {
+    "name": "Leg extension machine"
+  },
+  "dumbbell-sumo-squat": {
+    "name": "Haltères Squat sumo"
+  },
+  "box-squat": {
+    "name": "Squat sur boîte"
+  },
+  "smith-machine-squat": {
+    "name": "Cadre guidé (Smith) Squat"
+  },
+  "sissy-squat": {
+    "name": "Sissy squat"
+  },
+  "wall-sit": {
+    "name": "Chaise contre le mur"
+  },
+  "spanish-squat": {
+    "name": "Squat espagnol avec bande"
+  },
+  "pendulum-squat": {
+    "name": "Squat pendulaire"
+  },
+  "belt-squat": {
+    "name": "Squat ceinture"
+  },
+  "kettlebell-front-rack-squat": {
+    "name": "Double kettlebell Squat avant"
+  },
+  "heel-elevated-goblet-squat": {
+    "name": "Talons surélevés Goblet squat"
+  },
+  "barbell-pause-squat": {
+    "name": "Barre Squat avec pause"
+  },
+  "conventional-deadlift": {
+    "name": "Soulevé de terre classique"
+  },
+  "romanian-deadlift": {
+    "name": "Soulevé de terre roumain barre"
+  },
+  "dumbbell-romanian-deadlift": {
+    "name": "Soulevé de terre roumain haltères"
+  },
+  "sumo-deadlift": {
+    "name": "Soulevé de terre sumo"
+  },
+  "trap-bar-deadlift": {
+    "name": "Soulevé de terre barre hexagonale"
+  },
+  "barbell-hip-thrust": {
+    "name": "Hip thrust barre"
+  },
+  "glute-bridge": {
+    "name": "Pont fessier au poids du corps"
+  },
+  "single-leg-glute-bridge": {
+    "name": "Unilatéral (une jambe) Pont fessier"
+  },
+  "nordic-hamstring-curl": {
+    "name": "Nordic hamstring curl"
+  },
+  "lying-leg-curl": {
+    "name": "Leg curl allongé"
+  },
+  "seated-leg-curl": {
+    "name": "Leg curl assis"
+  },
+  "kettlebell-swing": {
+    "name": "Swing kettlebell"
+  },
+  "back-extension": {
+    "name": "Extension lombaire à 45°"
+  },
+  "good-morning": {
+    "name": "Good morning barre"
+  },
+  "cable-pull-through": {
+    "name": "Poulie Tirage entre jambes"
+  },
+  "swiss-ball-hamstring-curl": {
+    "name": "Swiss ball Leg curl ischios"
+  },
+  "cable-glute-kickback": {
+    "name": "Poulie Extension hanche fessiers"
+  },
+  "hip-abduction-machine": {
+    "name": "Assis Abduction de hanche Machine"
+  },
+  "bulgarian-split-squat": {
+    "name": "Squat bulgare haltères"
+  },
+  "dumbbell-walking-lunge": {
+    "name": "Haltères Fentes marchées"
+  },
+  "reverse-lunge": {
+    "name": "Haltères Fente arrière"
+  },
+  "forward-lunge": {
+    "name": "Poids du corps Fente avant"
+  },
+  "dumbbell-step-up": {
+    "name": "Haltères Montée sur banc"
+  },
+  "single-leg-romanian-deadlift": {
+    "name": "Unilatéral (une jambe) Soulevé de terre roumain"
+  },
+  "cossack-squat": {
+    "name": "Squat cosaque"
+  },
+  "lateral-lunge": {
+    "name": "Haltères Fente latérale"
+  },
+  "split-squat": {
+    "name": "Haltères Fente statique"
+  },
+  "pistol-squat": {
+    "name": "Squat pistolet sur une jambe"
+  },
+  "curtsy-lunge": {
+    "name": "Haltères Fente croisée"
+  },
+  "single-leg-box-squat": {
+    "name": "Unilatéral (une jambe) Squat sur boîte"
+  },
+  "single-leg-leg-press": {
+    "name": "Unilatéral (une jambe) Développé"
+  },
+  "poliquin-step-up": {
+    "name": "Montée sur cale Poliquin"
+  },
+  "standing-calf-raise": {
+    "name": "Debout Extension mollets"
+  },
+  "seated-calf-raise": {
+    "name": "Assis Extension mollets"
+  },
+  "single-leg-calf-raise": {
+    "name": "Unilatéral (une jambe) Debout Extension mollets"
+  },
+  "bent-knee-single-leg-calf-raise": {
+    "name": "Genou fléchi Unilatéral (une jambe) Extension mollets"
+  },
+  "tibialis-raise": {
+    "name": "Au mur Relevé tibial antérieur"
+  },
+  "eccentric-heel-drop": {
+    "name": "Excentrique Descente de talon excentrique"
+  },
+  "leg-press-calf-raise": {
+    "name": "Mollets à la presse"
+  },
+  "banded-ankle-dorsiflexion": {
+    "name": "Avec élastique Mobilisation dorsiflexion cheville"
+  },
+  "banded-ankle-eversion": {
+    "name": "Avec élastique Éversion de cheville"
+  },
+  "short-foot-exercise": {
+    "name": "Exercice du pied court (voûte plantaire)"
+  },
+  "barbell-bench-press": {
+    "name": "Développé couché barre"
+  },
+  "dumbbell-bench-press": {
+    "name": "Développé couché haltères"
+  },
+  "incline-dumbbell-press": {
+    "name": "Développé incliné haltères"
+  },
+  "incline-barbell-bench-press": {
+    "name": "Incliné Barre Sur banc Développé"
+  },
+  "push-up": {
+    "name": "Pompes classiques"
+  },
+  "incline-push-up": {
+    "name": "Incliné Pompes"
+  },
+  "diamond-push-up": {
+    "name": "Diamant Pompes"
+  },
+  "chest-dip": {
+    "name": "Dips pectoraux"
+  },
+  "cable-chest-fly": {
+    "name": "Écarté poulie vis-à-vis"
+  },
+  "pec-deck-fly": {
+    "name": "Écarté machine (Pec Deck)"
+  },
+  "dumbbell-chest-fly": {
+    "name": "Plat Haltères Écarté"
+  },
+  "machine-chest-press": {
+    "name": "Assis Machine Développé poitrine"
+  },
+  "dumbbell-floor-press": {
+    "name": "Haltères Au sol Développé"
+  },
+  "low-to-high-cable-fly": {
+    "name": "Poulie basse vers haut Poulie Écarté"
+  },
+  "barbell-overhead-press": {
+    "name": "Développé militaire barre"
+  },
+  "seated-dumbbell-shoulder-press": {
+    "name": "Développé épaules assis haltères"
+  },
+  "arnold-press": {
+    "name": "Développé Arnold"
+  },
+  "dumbbell-lateral-raise": {
+    "name": "Élévations latérales haltères"
+  },
+  "cable-lateral-raise": {
+    "name": "Unilatéral (un bras) Poulie Élévations latérales"
+  },
+  "face-pull": {
+    "name": "Face Pull à la poulie"
+  },
+  "rear-delt-dumbbell-fly": {
+    "name": "Buste penché Haltères Oiseau deltoïdes postérieurs"
+  },
+  "reverse-pec-deck": {
+    "name": "Oiseau machine Machine"
+  },
+  "landmine-press": {
+    "name": "Développé landmine unilatéral"
+  },
+  "dumbbell-front-raise": {
+    "name": "Haltères Élévations frontales"
+  },
+  "upright-row": {
+    "name": "Poulie ou haltères Tirage menton"
+  },
+  "dumbbell-shrug": {
+    "name": "Haltères Haussement d'épaules"
+  },
+  "band-pull-apart": {
+    "name": "Bande élastique Écarté bande élastique"
+  },
+  "cable-external-rotation": {
+    "name": "Poulie Rotation externe épaule"
+  },
+  "barbell-bent-over-row": {
+    "name": "Rowing barre buste penché"
+  },
+  "single-arm-dumbbell-row": {
+    "name": "Unilatéral (un bras) Haltères Rowing"
+  },
+  "seated-cable-row": {
+    "name": "Tirage horizontal poulie (prise V)"
+  },
+  "chest-supported-dumbbell-row": {
+    "name": "Poitrine appuyée Haltères Rowing"
+  },
+  "t-bar-row": {
+    "name": "Rowing T-Bar poitrine appuyée"
+  },
+  "pendlay-row": {
+    "name": "Rowing Pendlay barre"
+  },
+  "inverted-row": {
+    "name": "Rowing inversé au poids du corps"
+  },
+  "meadows-row": {
+    "name": "Rowing Meadows unilatéral"
+  },
+  "machine-seated-row": {
+    "name": "Machine Assis Rowing"
+  },
+  "seal-row": {
+    "name": "Rowing phoque sur banc"
+  },
+  "wide-grip-seated-cable-row": {
+    "name": "Prise large Assis Poulie Rowing"
+  },
+  "renegade-row": {
+    "name": "Rowing renégat haltères"
+  },
+  "trx-face-pull": {
+    "name": "Tirage haut sangles de suspension"
+  },
+  "prone-y-t-w-raise": {
+    "name": "Élévations Y-T-W sur le ventre"
+  },
+  "pull-up": {
+    "name": "Traction pronation"
+  },
+  "chin-up": {
+    "name": "Traction supination"
+  },
+  "neutral-grip-pull-up": {
+    "name": "Prise neutre Tractions"
+  },
+  "assisted-pull-up": {
+    "name": "Assisté Tractions"
+  },
+  "lat-pulldown": {
+    "name": "Tirage vertical prise large"
+  },
+  "close-grip-lat-pulldown": {
+    "name": "Prise neutre serrée Tirage vertical"
+  },
+  "single-arm-lat-pulldown": {
+    "name": "Unilatéral (un bras) Poulie Tirage vertical"
+  },
+  "straight-arm-pulldown": {
+    "name": "Bras tendus Poulie Tirage vertical"
+  },
+  "dumbbell-pullover": {
+    "name": "Haltères Pull-over"
+  },
+  "scapular-pull-up": {
+    "name": "Scapulaire Tractions"
+  },
+  "barbell-bicep-curl": {
+    "name": "Barre Curl biceps"
+  },
+  "dumbbell-bicep-curl": {
+    "name": "Curl biceps haltères"
+  },
+  "hammer-curl": {
+    "name": "Curl marteau haltères"
+  },
+  "incline-dumbbell-curl": {
+    "name": "Incliné Haltères Curl"
+  },
+  "preacher-curl": {
+    "name": "Curl pupitre barre EZ"
+  },
+  "cable-bicep-curl": {
+    "name": "Poulie Barre droite Curl"
+  },
+  "triceps-rope-pushdown": {
+    "name": "Extension triceps à la corde"
+  },
+  "overhead-cable-triceps-extension": {
+    "name": "Au-dessus de la tête Poulie Extension triceps"
+  },
+  "skull-crusher": {
+    "name": "Barre au front (EZ)"
+  },
+  "close-grip-bench-press": {
+    "name": "Prise serrée Sur banc Développé"
+  },
+  "bench-dip": {
+    "name": "Sur banc Dips triceps"
+  },
+  "wrist-curl": {
+    "name": "Haltères Flexion de poignets"
+  },
+  "front-plank": {
+    "name": "Gainage planche avant-bras"
+  },
+  "side-plank": {
+    "name": "Gainage latéral"
+  },
+  "copenhagen-plank": {
+    "name": "Planche de Copenhague"
+  },
+  "dead-bug": {
+    "name": "Dead bug"
+  },
+  "bird-dog": {
+    "name": "Bird dog"
+  },
+  "pallof-press": {
+    "name": "Pallof press"
+  },
+  "hanging-leg-raise": {
+    "name": "Relevé de jambes suspendu"
+  },
+  "ab-wheel-rollout": {
+    "name": "Roue abdominale"
+  },
+  "cable-woodchopper": {
+    "name": "Poulie Bûcheron poulie"
+  },
+  "cable-crunch": {
+    "name": "À genoux Poulie Crunch"
+  },
+  "bicycle-crunch": {
+    "name": "Crunch vélo"
+  },
+  "russian-twist": {
+    "name": "Rotation russe lestée"
+  },
+  "hollow-body-hold": {
+    "name": "Gainage creux (Hollow hold)"
+  },
+  "mountain-climber": {
+    "name": "Grimpeur (Mountain climber)"
+  },
+  "farmers-walk": {
+    "name": "Marche du fermier"
+  },
+  "suitcase-carry": {
+    "name": "Porté valise unilatéral"
+  },
+  "box-jump": {
+    "name": "Saut sur boîte (Box jump)"
+  },
+  "pogo-hop": {
+    "name": "Sauts pogo pieds joints"
+  },
+  "single-leg-hop": {
+    "name": "Saut avant sur une jambe stabilisé"
+  },
+  "jump-squat": {
+    "name": "Poids du corps Squat sauté"
+  },
+  "medicine-ball-slam": {
+    "name": "Au-dessus de la tête Médecine-ball Frappe au sol"
+  },
+  "sled-push": {
+    "name": "Poussée de traîneau"
+  },
+  "banded-monster-walk": {
+    "name": "Marche du monstre avec bande"
+  },
+  "clamshell": {
+    "name": "Coquillage avec élastique"
+  },
+  "worlds-greatest-stretch": {
+    "name": "Étirement complet du coureur"
+  },
+  "hip-90-90-switch": {
+    "name": "Mobilité de hanche 90/90"
+  },
+  "decline-barbell-bench-press": {
+    "name": "Décliné Barre Sur banc Développé"
+  },
+  "decline-dumbbell-bench-press": {
+    "name": "Décliné Haltères Sur banc Développé"
+  },
+  "smith-machine-bench-press": {
+    "name": "Cadre guidé (Smith) Sur banc Développé"
+  },
+  "smith-machine-incline-bench-press": {
+    "name": "Cadre guidé (Smith) Banc incliné Développé"
+  },
+  "high-to-low-cable-fly": {
+    "name": "Poulie haute vers bas Poulie Vis-à-vis"
+  },
+  "seated-cable-chest-fly": {
+    "name": "Assis Poulie Écarté poitrine"
+  },
+  "incline-dumbbell-fly": {
+    "name": "Incliné Haltères Écarté"
+  },
+  "plate-loaded-chest-press": {
+    "name": "À charges libres Incliné Développé poitrine"
+  },
+  "decline-push-up": {
+    "name": "Décliné Pompes"
+  },
+  "wide-grip-push-up": {
+    "name": "Prise large Pompes"
+  },
+  "dumbbell-squeeze-press": {
+    "name": "Développé serré haltères"
+  },
+  "plate-svend-press": {
+    "name": "Press poitrine au disque (Svend)"
+  },
+  "standing-cable-chest-press": {
+    "name": "Debout Poulie Développé poitrine"
+  },
+  "trx-chest-press": {
+    "name": "Sangles de suspension Développé poitrine"
+  },
+  "weighted-chest-dip": {
+    "name": "Lesté Dips pectoraux"
+  },
+  "weighted-pull-up": {
+    "name": "Lesté Tractions"
+  },
+  "weighted-chin-up": {
+    "name": "Lesté Tractions supination"
+  },
+  "underhand-lat-pulldown": {
+    "name": "Prise supination Tirage vertical"
+  },
+  "v-bar-lat-pulldown": {
+    "name": "Poignée V Tirage vertical"
+  },
+  "plate-loaded-lat-pulldown": {
+    "name": "À charges libres Tirage haut"
+  },
+  "single-arm-cable-row-kneeling": {
+    "name": "À genoux Unilatéral (un bras) Poulie Rowing"
+  },
+  "rope-straight-arm-pulldown": {
+    "name": "Corde Bras tendus Tirage vertical"
+  },
+  "machine-pullover": {
+    "name": "Machine Pull-over"
+  },
+  "band-assisted-pull-up": {
+    "name": "Assisté par bande Tractions"
+  },
+  "behind-the-neck-lat-pulldown": {
+    "name": "Prise moyenne Tirage vertical"
+  },
+  "barbell-pullover": {
+    "name": "Barre Pull-over"
+  },
+  "seated-cable-row-straight-bar": {
+    "name": "Assis Poulie Rowing (Barre droite)"
+  },
+  "smith-machine-bent-over-row": {
+    "name": "Cadre guidé (Smith) Buste penché Rowing"
+  },
+  "landmine-t-bar-row": {
+    "name": "Rowing T-Bar landmine"
+  },
+  "bent-over-dumbbell-row": {
+    "name": "Buste penché Deux haltères Rowing"
+  },
+  "single-arm-machine-row": {
+    "name": "Unilatéral (un bras) Machine Rowing"
+  },
+  "reverse-grip-barbell-row": {
+    "name": "Prise supination Barre Rowing"
+  },
+  "high-cable-row": {
+    "name": "Assis High Poulie Rowing"
+  },
+  "plate-loaded-low-row": {
+    "name": "À charges libres Tirage bas"
+  },
+  "banded-seated-row": {
+    "name": "Bande élastique Assis Rowing"
+  },
+  "trx-low-row": {
+    "name": "Sangles de suspension Tirage bas"
+  },
+  "kettlebell-gorilla-row": {
+    "name": "Kettlebell Gorille Rowing"
+  },
+  "chest-supported-barbell-row": {
+    "name": "Banc incliné Barre Rowing"
+  },
+  "barbell-shrug": {
+    "name": "Barre Haussement d'épaules"
+  },
+  "smith-machine-shrug": {
+    "name": "Cadre guidé (Smith) Haussement d'épaules"
+  },
+  "trap-bar-shrug": {
+    "name": "Barre hexagonale Haussement d'épaules"
+  },
+  "cable-shrug": {
+    "name": "Poulie Haussement d'épaules"
+  },
+  "machine-shrug": {
+    "name": "Machine Haussement d'épaules"
+  },
+  "incline-dumbbell-shrug": {
+    "name": "Poitrine appuyée Incliné Haltères Haussement d'épaules"
+  },
+  "kelso-shrug": {
+    "name": "Shrug Kelso sur banc incliné"
+  },
+  "superman-hold": {
+    "name": "Extension dorsale Superman"
+  },
+  "weighted-back-extension": {
+    "name": "Lesté à 45° Extension lombaire"
+  },
+  "reverse-hyperextension": {
+    "name": "Hyperextension inversée"
+  },
+  "machine-back-extension": {
+    "name": "Assis Machine Extension lombaire"
+  },
+  "stability-ball-back-extension": {
+    "name": "Swiss ball Extension lombaire"
+  },
+  "seated-good-morning": {
+    "name": "Assis Barre Good morning"
+  },
+  "smith-machine-good-morning": {
+    "name": "Cadre guidé (Smith) Good morning"
+  },
+  "rack-pull": {
+    "name": "Barre Soulevé de terre partiel"
+  },
+  "prone-back-extension-hold": {
+    "name": "Isométrique Extension lombaire Maintien"
+  },
+  "dumbbell-shoulder-press": {
+    "name": "Développé épaules haltères"
+  },
+  "smith-machine-shoulder-press": {
+    "name": "Cadre guidé (Smith) Assis Développé épaules"
+  },
+  "seated-barbell-overhead-press": {
+    "name": "Assis Barre Au-dessus de la tête Développé"
+  },
+  "machine-shoulder-press": {
+    "name": "Assis Machine Développé épaules"
+  },
+  "barbell-push-press": {
+    "name": "Barre Développé poussé"
+  },
+  "cable-rear-delt-fly": {
+    "name": "Poulie Oiseau deltoïdes postérieurs"
+  },
+  "seated-dumbbell-lateral-raise": {
+    "name": "Assis Haltères Élévations latérales"
+  },
+  "machine-lateral-raise": {
+    "name": "Machine Élévations latérales"
+  },
+  "plate-front-raise": {
+    "name": "Disque Élévations frontales"
+  },
+  "cable-front-raise": {
+    "name": "Poulie Élévations frontales"
+  },
+  "single-arm-kettlebell-press": {
+    "name": "Unilatéral (un bras) Kettlebell Au-dessus de la tête Développé"
+  },
+  "band-shoulder-external-rotation": {
+    "name": "Élastique Rotation externe épaule"
+  },
+  "cable-internal-rotation": {
+    "name": "Poulie Rotation interne épaule"
+  },
+  "wall-angel": {
+    "name": "Ange au mur (Wall Angel)"
+  },
+  "pike-push-up": {
+    "name": "Pike Pompes"
+  },
+  "barbell-upright-row": {
+    "name": "Barre Tirage menton"
+  },
+  "incline-y-raise": {
+    "name": "Incliné Haltères Élévation en Y"
+  },
+  "ez-bar-bicep-curl": {
+    "name": "Barre EZ Curl biceps"
+  },
+  "dumbbell-preacher-curl": {
+    "name": "Haltères Curl pupitre"
+  },
+  "machine-preacher-curl": {
+    "name": "Machine Curl pupitre"
+  },
+  "cable-rope-hammer-curl": {
+    "name": "Poulie Corde Curl marteau"
+  },
+  "concentration-curl": {
+    "name": "Haltères Curl concentré"
+  },
+  "spider-curl": {
+    "name": "Haltères Curl araignée"
+  },
+  "bayesian-cable-curl": {
+    "name": "Bayésien Unilatéral (un bras) Poulie Curl"
+  },
+  "seated-dumbbell-curl": {
+    "name": "Assis Haltères Curl biceps"
+  },
+  "reverse-barbell-curl": {
+    "name": "Prise supination Barre Curl"
+  },
+  "reverse-cable-curl": {
+    "name": "Prise supination Poulie Curl"
+  },
+  "high-cable-bicep-curl": {
+    "name": "Au-dessus de la tête High Poulie Curl"
+  },
+  "plate-bicep-curl": {
+    "name": "Disque Curl biceps"
+  },
+  "cross-body-hammer-curl": {
+    "name": "Croisé Curl marteau"
+  },
+  "barbell-drag-curl": {
+    "name": "Barre Drag curl"
+  },
+  "band-bicep-curl": {
+    "name": "Bande élastique Curl biceps"
+  },
+  "trx-bicep-curl": {
+    "name": "Sangles de suspension Curl biceps"
+  },
+  "triceps-pushdown": {
+    "name": "Extension triceps poulie haute"
+  },
+  "single-arm-cable-triceps-pushdown": {
+    "name": "Unilatéral (un bras) Poulie Extension triceps poulie"
+  },
+  "reverse-grip-triceps-pushdown": {
+    "name": "Prise supination Poulie Extension poulie"
+  },
+  "triceps-dip": {
+    "name": "Barres parallèles Dips triceps"
+  },
+  "weighted-triceps-dip": {
+    "name": "Lesté Dips triceps"
+  },
+  "assisted-dip-machine": {
+    "name": "Assisté machine Dips"
+  },
+  "machine-seated-dip": {
+    "name": "Assis Dips Machine"
+  },
+  "dumbbell-overhead-triceps-extension": {
+    "name": "Deux bras Haltères Au-dessus de la tête Extension triceps"
+  },
+  "single-arm-dumbbell-overhead-extension": {
+    "name": "Unilatéral (un bras) Haltères Au-dessus de la tête Extension triceps"
+  },
+  "dumbbell-skull-crusher": {
+    "name": "Haltères Allongé Extension triceps"
+  },
+  "dumbbell-triceps-kickback": {
+    "name": "Haltères Kickback triceps"
+  },
+  "cable-triceps-kickback": {
+    "name": "Unilatéral (un bras) Poulie Kickback triceps"
+  },
+  "machine-triceps-extension": {
+    "name": "Machine Extension triceps"
+  },
+  "jm-press": {
+    "name": "JM press barre"
+  },
+  "band-triceps-pushdown": {
+    "name": "Bande élastique Extension triceps poulie"
+  },
+  "trx-triceps-extension": {
+    "name": "Sangles de suspension Extension triceps"
+  },
+  "barbell-wrist-curl": {
+    "name": "Barre Flexion de poignets"
+  },
+  "reverse-wrist-curl": {
+    "name": "Reverse Haltères Flexion de poignets"
+  },
+  "behind-the-back-barbell-wrist-curl": {
+    "name": "Derrière le dos Barre Flexion de poignets"
+  },
+  "wrist-roller": {
+    "name": "Enrouleur de poignet"
+  },
+  "dead-hang": {
+    "name": "Suspension passive à la barre"
+  },
+  "plate-pinch-hold": {
+    "name": "Disque Pince de disque"
+  },
+  "towel-dead-hang": {
+    "name": "Suspension à la serviette"
+  },
+  "zottman-curl": {
+    "name": "Curl Zottman haltères"
+  },
+  "zercher-squat": {
+    "name": "Squat Zercher barre"
+  },
+  "kettlebell-goblet-squat": {
+    "name": "Kettlebell Goblet squat"
+  },
+  "smith-machine-bulgarian-split-squat": {
+    "name": "Cadre guidé (Smith) Squat bulgare"
+  },
+  "smith-machine-lunge": {
+    "name": "Cadre guidé (Smith) Fente"
+  },
+  "barbell-walking-lunge": {
+    "name": "Barre Fentes marchées"
+  },
+  "barbell-reverse-lunge": {
+    "name": "Barre Fente arrière"
+  },
+  "single-leg-extension": {
+    "name": "Unilatéral (une jambe) Extension"
+  },
+  "v-squat-machine": {
+    "name": "V-Squat Machine"
+  },
+  "backward-sled-drag": {
+    "name": "Traction de traîneau à reculons"
+  },
+  "petersen-step-up": {
+    "name": "Montée inclinée Petersen"
+  },
+  "barbell-stiff-leg-deadlift": {
+    "name": "Barre Soulevé de terre jambes tendues"
+  },
+  "dumbbell-stiff-leg-deadlift": {
+    "name": "Haltères Soulevé de terre jambes tendues"
+  },
+  "smith-machine-romanian-deadlift": {
+    "name": "Cadre guidé (Smith) Soulevé de terre roumain"
+  },
+  "single-leg-lying-leg-curl": {
+    "name": "Unilatéral (une jambe) Allongé Leg curl"
+  },
+  "standing-leg-curl-machine": {
+    "name": "Debout Unilatéral (une jambe) Curl Machine"
+  },
+  "slider-hamstring-curl": {
+    "name": "Patins glissants Leg curl ischios"
+  },
+  "trx-hamstring-curl": {
+    "name": "Sangles de suspension Leg curl ischios"
+  },
+  "kettlebell-romanian-deadlift": {
+    "name": "Kettlebell Soulevé de terre roumain"
+  },
+  "single-leg-kettlebell-deadlift": {
+    "name": "Un bras une jambe Kettlebell Soulevé de terre"
+  },
+  "smith-machine-hip-thrust": {
+    "name": "Cadre guidé (Smith) Hip thrust"
+  },
+  "machine-hip-thrust": {
+    "name": "Hip thrust Machine"
+  },
+  "single-leg-hip-thrust": {
+    "name": "Unilatéral (une jambe) Haltères Hip thrust"
+  },
+  "frog-pump": {
+    "name": "Frog pump fessiers"
+  },
+  "glute-focused-back-extension": {
+    "name": "Ciblé fessiers à 45° Extension lombaire"
+  },
+  "smith-machine-reverse-lunge": {
+    "name": "Cadre guidé (Smith) Fente arrière"
+  },
+  "barbell-step-up": {
+    "name": "Barre Montée sur banc"
+  },
+  "dumbbell-sumo-deadlift": {
+    "name": "Haltères Soulevé de terre sumo"
+  },
+  "banded-hip-thrust": {
+    "name": "Bande élastique Hip thrust"
+  },
+  "glute-kickback-machine": {
+    "name": "Extension hanche fessiers Machine"
+  },
+  "dumbbell-hip-thrust": {
+    "name": "Haltères Hip thrust"
+  },
+  "cable-hip-abduction": {
+    "name": "Debout Poulie Abduction de hanche"
+  },
+  "side-lying-hip-abduction": {
+    "name": "Allongé sur le côté Relevé de jambes"
+  },
+  "banded-side-lying-abduction": {
+    "name": "Avec élastique Allongé sur le côté Relevé de jambes"
+  },
+  "fire-hydrant": {
+    "name": "Abduction de hanche à quatre pattes"
+  },
+  "banded-standing-hip-abduction": {
+    "name": "Debout Élastique Abduction de hanche"
+  },
+  "lateral-band-walk": {
+    "name": "Marche latérale avec élastique"
+  },
+  "hip-adduction-machine": {
+    "name": "Assis Adduction de hanche Machine"
+  },
+  "cable-hip-adduction": {
+    "name": "Debout Poulie Adduction de hanche"
+  },
+  "isometric-ball-squeeze": {
+    "name": "Sur le dos Isométrique Pression ballon adducteurs"
+  },
+  "side-lying-adductor-lift": {
+    "name": "Allongé sur le côté Élévation adducteurs"
+  },
+  "smith-machine-sumo-squat": {
+    "name": "Cadre guidé (Smith) Squat sumo"
+  },
+  "smith-machine-calf-raise": {
+    "name": "Cadre guidé (Smith) Debout Extension mollets"
+  },
+  "dumbbell-standing-calf-raise": {
+    "name": "Haltères Debout Extension mollets"
+  },
+  "barbell-seated-calf-raise": {
+    "name": "Barre Assis Extension mollets"
+  },
+  "donkey-calf-raise": {
+    "name": "Mollets buste penché"
+  },
+  "single-leg-seated-calf-raise": {
+    "name": "Unilatéral (une jambe) Assis Extension mollets"
+  },
+  "tib-bar-raise": {
+    "name": "Chargé Barre tibiale Élévation"
+  },
+  "bodyweight-crunch": {
+    "name": "Au sol Crunch"
+  },
+  "machine-ab-crunch": {
+    "name": "Assis Machine Crunch abdominal"
+  },
+  "stability-ball-crunch": {
+    "name": "Swiss ball Crunch"
+  },
+  "reverse-crunch": {
+    "name": "Crunch inversé"
+  },
+  "decline-bench-crunch": {
+    "name": "Banc décliné Crunch"
+  },
+  "hanging-knee-raise": {
+    "name": "Hanging Relevé de genoux"
+  },
+  "captains-chair-leg-raise": {
+    "name": "Relevé de jambes chaise romaine"
+  },
+  "dragon-flag": {
+    "name": "Drapeau du dragon"
+  },
+  "v-up": {
+    "name": "V-Up au poids du corps"
+  },
+  "heel-touch-crunch": {
+    "name": "Touches de talons alternées"
+  },
+  "dumbbell-side-bend": {
+    "name": "Haltères Flexion latérale du buste"
+  },
+  "trx-pike": {
+    "name": "Sangles de suspension Pike"
+  },
+  "plank-shoulder-tap": {
+    "name": "Planche haute touches d'épaules"
+  },
+  "l-sit-hold": {
+    "name": "Maintien L-Sit"
+  },
+  "barbell-power-clean": {
+    "name": "Épaulé en puissance barre"
+  },
+  "barbell-hang-clean": {
+    "name": "Épaulé suspendu barre"
+  },
+  "barbell-snatch": {
+    "name": "Arraché en puissance barre"
+  },
+  "barbell-clean-and-jerk": {
+    "name": "Épaulé-jeté barre"
+  },
+  "barbell-thruster": {
+    "name": "Thruster barre"
+  },
+  "dumbbell-thruster": {
+    "name": "Thruster haltères"
+  },
+  "kettlebell-turkish-get-up": {
+    "name": "Relevé turc kettlebell"
+  },
+  "kettlebell-snatch": {
+    "name": "Unilatéral (un bras) Kettlebell Arraché"
+  },
+  "kettlebell-clean-and-press": {
+    "name": "Kettlebell Épaulé-développé"
+  },
+  "burpee": {
+    "name": "Burpee"
+  },
+  "burpee-box-jump": {
+    "name": "Burpee Saut par-dessus boîte"
+  },
+  "medicine-ball-rotational-throw": {
+    "name": "Médecine-ball Rotational Au mur Throw"
+  },
+  "wall-ball-shot": {
+    "name": "Lancer de medecine-ball au mur"
+  },
+  "battle-rope-alternating-waves": {
+    "name": "Cordes ondulatoires alternées"
+  },
+  "battle-rope-power-slams": {
+    "name": "Frappes doubles cordes ondulatoires"
+  },
+  "bear-crawl": {
+    "name": "Marche de l'ours"
+  },
+  "sled-pull": {
+    "name": "Tirage de traîneau"
+  },
+  "dumbbell-clean-and-press": {
+    "name": "Haltères Épaulé-développé"
+  },
+  "rowing-machine": {
+    "name": "Rameur d'intérieur"
+  },
+  "ski-erg": {
+    "name": "SkiErg"
+  },
+  "air-bike": {
+    "name": "Vélo à air (Assault Bike)"
+  },
+  "jump-rope": {
+    "name": "Corde à sauter"
+  },
+  "double-unders": {
+    "name": "Double-unders corde à sauter"
+  },
+  "jumping-jacks": {
+    "name": "Jumping jacks"
+  },
+  "high-knees": {
+    "name": "Montées de genoux"
+  },
+  "treadmill-incline-walk": {
+    "name": "Marche inclinée sur tapis"
+  },
+  "stair-climber": {
+    "name": "Simulateur d'escaliers"
+  },
+  "shuttle-run": {
+    "name": "Navettes sprint"
+  },
+  "elliptical-trainer": {
+    "name": "Vélo elliptique"
+  },
+  "stationary-bike-warmup": {
+    "name": "Vélo stationnaire"
+  },
+  "lying-neck-flexion": {
+    "name": "Sur le dos Flexion du cou"
+  },
+  "lying-neck-extension": {
+    "name": "Sur le ventre Extension du cou"
+  },
+  "side-lying-neck-flexion": {
+    "name": "Allongé sur le côté Flexion latérale du cou"
+  },
+  "band-four-way-neck": {
+    "name": "Bande élastique 4 directions Renforcement cervical"
+  },
+  "isometric-neck-press": {
+    "name": "4 directions Isométrique Maintien cervical"
+  },
+  "plate-neck-extension": {
+    "name": "Lesté Disque Extension du cou"
+  },
+  "thoracic-open-book": {
+    "name": "Ouverture thoracique allongé (Open Book)"
+  },
+  "cat-cow-stretch": {
+    "name": "Dos rond / dos creux (Chat-Vache)"
+  },
+  "supine-windshield-wiper": {
+    "name": "Essuie-glaces hanches sur le dos"
+  },
+  "band-shoulder-dislocation": {
+    "name": "Élastique Passage d'épaules"
+  },
+  "kneeling-hip-flexor-stretch": {
+    "name": "Demi-agenouillé Étirement fléchisseurs de hanche"
+  },
+  "pigeon-pose-stretch": {
+    "name": "Étirement du pigeon (fessiers)"
+  },
+  "dynamic-hamstring-scoop": {
+    "name": "Étirement dynamique ischios"
+  },
+  "wall-calf-stretch": {
+    "name": "Debout Au mur Étirement mollets et soléaire"
+  },
+  "foam-roll-thoracic": {
+    "name": "Rouleau de massage Extension thoracique"
+  },
+  "foam-roll-it-band-quad": {
+    "name": "Rouleau de massage Auto-massage quadriceps"
+  },
+  "single-leg-balance-hold": {
+    "name": "Unilatéral (une jambe) Équilibre et proprioception"
+  },
+  "a-skip-drill": {
+    "name": "Gamme de course A-Skip"
+  },
+  "b-skip-drill": {
+    "name": "Gamme de course B-Skip"
+  },
+  "banded-hip-flexor-march": {
+    "name": "Debout Avec élastique Marche fléchisseurs de hanche"
+  }
+}

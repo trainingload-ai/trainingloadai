@@ -1,81 +1,74 @@
 ---
-title: "Trainingsbelastung (TSS, TRIMP & IF)"
-description: "Trainingsbelastung quantifiziert die Dosis einzelner Einheiten und Wochen mit TSS, TRIMP und Intensitätsfaktor. So vergleichst du Workouts und unterstützt dein Plan-Review."
+title: "Trainingsbelastung (Einheitliche Load, TRIMP100, Power TSS, GOVSS & sRPE)"
+description: "Wie Trainingload.ai die Trainingsbelastung auf der einheitlichen Skala (100 = 1 Std. an der Schwelle) über interne (HF TRIMP100, sRPE) und externe (Power TSS, GOVSS, SwimScore, BikeScore) Spuren berechnet."
 keywords:
   [
     "was ist Trainingsbelastung",
     "Trainingsbelastung erklärt",
-    "TSS vs TRIMP",
-    "Trainingsbelastung Kennzahlen",
-    "Trainingsbelastung messen",
+    "externe vs interne Trainingsbelastung",
+    "TRIMP100 vs Power TSS",
+    "GOVSS",
   ]
 ---
 
-# Trainingsbelastung (TSS, TRIMP & IF)
+# Trainingsbelastung (Training Load)
 
-**Trainingsbelastung** ist die modellierte Trainingsdosis einer Einheit, einer Woche oder eines Blocks. Diese Übersicht verbindet TSS, TRIMP und den Intensitätsfaktor, damit du eine lange lockere Einheit mit einem kurzen Intervalltag vergleichen und entscheiden kannst, ob du aufbaust, hältst, regenerierst oder anpasst. Für die praktische Steuerung in der App siehe [Trainingsbelastungs-Management](/de/training-load); die Detailseiten unten erklären Definition und Formel jeder Kennzahl.
+**Trainingsbelastung (Training Load)** ist das einheitliche Maß von Trainingload.ai für die Belastung einzelner Einheiten, Wochen und Trainingsblöcke. Jede Aktivität wird auf eine gemeinsame Referenzskala abgebildet — **100 Load = 1 Stunde an der Schwelle** — und speist das PMC ([CTL](/de/docs/metrics/pmc/chronic-training-load), [ATL](/de/docs/metrics/pmc/acute-training-load), [TSB](/de/docs/metrics/pmc/training-stress-balance)) sowie den Soll-Ist-Planvergleich. Für die Anwendung im Trainingsplan siehe [Trainingsbelastung steuern](/de/training-load).
 
-Ohne Belastungskennzahl lassen sich „2 Stunden lockeres Radfahren/Laufen“ und „30 Minuten Intervalle“ kaum vergleichen – und es fällt schwerer zu sehen, ob die aktuelle Belastung schneller steigt, als deine Erholung mithalten kann.
+## Zweistufiges Trainingsbelastungs-System
+
+1. **Einheitliche Spitzenkennzahl `Training Load` (`100 = 1 Std. an der Schwelle`)**: Steuert direkt CTL, ATL, TSB, Kalender-Summen und den Vergleich von geplanter vs. tatsächlicher Belastung.
+2. **Vier Berechnungsspuren mit einstellbarer Priorität**: Für jede Aktivität wählt Trainingload.ai die erste Spur mit gültigem Wert (> 0) gemäß deiner **Quellenpriorität** in den Einstellungen. Standardpriorität: **`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`** (jederzeit anpassbar).
+
+| Standard-Priorität | Spur (`actualLoadSource`) | Belastungsart | Algorithmus in Trainingload.ai | Benötigte Schwellen / Daten |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`HEART_RATE`** | **Interne Belastung** | Normalisierter exponentieller Banister-TRIMP (**`TRIMP100`**). Ohne LTHR wird zur Laufzeit `0,88 × MAX_HR` genutzt. *(Hinweis: Die Herzfrequenz-Detailseite zeigt den rohen Banister-TRIMP; Load und PMC nutzen `TRIMP100`.)* | `MAX_HR`, `RESTING_HR`, `LTHR` (optional), Geschlecht |
+| **2** | **`POWER`** | **Externe Belastung** | Coggan **`Power TSS`**: `100 × (Sekunden / 3600) × (NP / FTP)²`. Erfordert gemessene Leistungsmesser-Daten (geschätzte/virtuelle Leistung wird gefiltert). | Sportartspezifische `FTP` + gemessener Powermeter |
+| **3** | **`PACE`** | **Externe Belastung** | **Laufen (mit Gewicht)**: Skiba **`GOVSS`** (Geschwindigkeit + Steigung).<br />**Laufen (ohne Gewicht)**: **`RUNNING_PACE_ESTIMATE`** auf Basis von `CS/TP` (mit GAP ab ≥ 80 % Steigungsabdeckung).<br />**Schwimmen**: Skiba **`SwimScore`** (≥ 80 % Geschwindigkeitsabdeckung).<br />**Radfahren**: Skiba **`BikeScore`** (`xPower` vs. `CP`, nur mit gemessener Leistung). | Laufen: `CS`/`TP` (+ Gewicht für GOVSS)<br />Schwimmen: `CSS` + Gewicht<br />Radfahren: `CP` + Powermeter |
+| **4** | **`SESSIONRPE`** | **Subjektive interne Belastung** | Normalisierter Foster-**Session-RPE**: `Dauer (Min.) × RPE (1–10) ÷ 6` (`100 = 1 Std. @ RPE 10`). | `sessionRpe` (1–10) + Dauer |
+
+## Externe vs. interne Belastung
+
+- **Externe Belastung (`POWER` / `PACE`)** misst die mechanische Arbeit bzw. Geschwindigkeit relativ zur Schwelle.
+- **Interne Belastung (`HEART_RATE` / `SESSIONRPE`)** misst die kardiovaskuläre oder wahrgenommene physiologische Beanspruchung.
+
+Bei Hitze, Luftfeuchtigkeit, Dehydration, Schlafmangel oder Ermüdung lässt kardiale Drift die Herzfrequenz bei gleicher Pace oder Leistung ansteigen. Dadurch liegt **`HEART_RATE` (`TRIMP100`)** über **`PACE` (`GOVSS`)** oder **`POWER` (`Power TSS`)**. Das ist ein wertvolles physiologisches Warnsignal und kein Rechenfehler.
 
 ## Zentrale Kennzahlen
 
 <Cards>
   <Card
-    title="TSS (Training Stress Score)"
+    title="Power TSS & Trainingsbelastungs-Spuren"
     href="/de/docs/metrics/training-load/training-stress-score"
   />
   <Card
-    title="IF (Intensitätsfaktor)"
+    title="IF (Intensity Factor)"
     href="/de/docs/metrics/training-load/intensity-factor"
   />
   <Card
-    title="TRIMP (Training Impulse)"
+    title="TRIMP & TRIMP100 (Training Impulse)"
     href="/de/docs/metrics/training-load/training-impulse"
   />
 </Cards>
 
-## Warum Trainingsbelastung quantifizieren?
+## FAQ
 
-1. **Objektiver Vergleich:** Unterschiedliche Dauern und Einheitstypen mit einem gemeinsamen Maßstab bewerten.
-2. **Trendverfolgung:** Schleichende oder plötzliche Veränderungen der modellierten Wochenbelastung erkennen.
-3. **Erholungskontext:** Belastungsverlauf mit Ausführungsqualität und Körpergefühl verbinden, wenn Training und Ruhe geplant werden.
+### Welche Spur nutzt Trainingload.ai standardmäßig?
 
-## Wie Trainingsbelastung adaptive Planung unterstützt
+Standardmäßig gilt **`HEART_RATE` (`TRIMP100`) > `POWER` (`Power TSS`) > `PACE` (`GOVSS` / `RUNNING_PACE_ESTIMATE` / `SwimScore` / `BikeScore`) > `SESSIONRPE`**. Die Reihenfolge lässt sich in den Einstellungen ändern.
 
-Trainingsbelastung ist nicht der Plan selbst, sondern die Datengrundlage für bessere Planentscheidungen:
+### Warum kann meine tatsächliche Load höher sein als die geplante Load?
 
-- **Nach absolvierten Einheiten:** Tatsächliche Belastung mit der geplanten Belastung vergleichen statt nur auf „erledigt“ zu schauen.
-- **Im Review:** CTL, ATL und TSB vergleichen langsamere und schnellere modellierte Belastungstrends; sie messen Fitness, Ermüdung oder Bereitschaft nicht direkt.
-- **Vor Anpassungen:** Ausgefallene Einheiten, ungewöhnlich starke Müdigkeit oder ein steiler Belastungsanstieg begründen Anpassungen der nächsten Einheiten.
-
-Trainingload.ai folgt diesem Prinzip im gesamten Kreislauf: Plan → absolvierte Einheiten → Belastungstrend → KI-Coach-Review → bestätigte Anpassung.
-
-## Häufige Fragen
-
-### Was ist Trainingsbelastung?
-
-Trainingsbelastung ist eine modellierte Trainingsdosis. Einzelwerte wie TSS oder TRIMP schätzen eine Einheit; CTL und ATL fassen diese Werte über die Zeit zusammen, damit du Wochen vergleichen kannst statt nur „geschafft oder nicht“.
-
-### TSS vs. TRIMP: Was misst die Trainingsbelastung?
-
-TSS ist der übliche externe Belastungswert, wenn Leistung oder verlässliche Pace vorliegt. TRIMP misst interne Belastung aus Herzfrequenz und Dauer. Trainingload.ai kann je nach Sportart und Quellenpriorität beides nutzen.
-
-### Wie messe ich Trainingsbelastung beim Laufen und Radfahren?
-
-Beim Radfahren nutzt man meist Leistungs-TSS aus NP, IF und FTP. Beim Laufen oft rTSS aus NGP und Schwellenpace – oder TRIMP, wenn nur die Herzfrequenz zuverlässig ist. Vergleiche Werte zuerst innerhalb derselben Sportart, bevor du sportartübergreifend vergleichst.
-
-### Wo mache ich nach dieser Übersicht weiter?
-
-Lies die Definitionen von [TSS](/de/docs/metrics/training-load/training-stress-score), [TRIMP](/de/docs/metrics/training-load/training-impulse) und [Intensitätsfaktor](/de/docs/metrics/training-load/intensity-factor) und gehe dann zu [Trainingsbelastung mit CTL, ATL und TSB im Plan steuern](/de/training-load).
+Geplante Einheiten werden oft aus externen Pace- oder Leistungszielen geschätzt, während die abgeschlossene Aktivität standardmäßig intern über `HEART_RATE` (`TRIMP100`) bewertet wird. Hitze oder Ermüdung erhöhen die interne Belastung bei identischer Geschwindigkeit.
 
 ## Verwandte Konzepte
 
-- [Training Stress Score (TSS)](/de/docs/metrics/training-load/training-stress-score): Trainingsstress einer einzelnen Einheit.
-- [Intensitätsfaktor (IF)](/de/docs/metrics/training-load/intensity-factor): Trainingsintensität relativ zur Schwelle.
-- [Training Impulse (TRIMP)](/de/docs/metrics/training-load/training-impulse): Herzfrequenzbasierte interne Belastung.
-- [TSS aus Dauer, NP und FTP berechnen](/de/tss-calculator)
-- [CTL, ATL und TSB aus täglichem TSS vorausberechnen](/de/training-load-calculator)
-- [Chronic Training Load (CTL)](/de/docs/metrics/pmc/chronic-training-load): Langfristiger Belastungstrend.
-- [Acute Training Load (ATL)](/de/docs/metrics/pmc/acute-training-load): Schneller aktueller Belastungstrend.
-- [Training Stress Balance (TSB)](/de/docs/metrics/pmc/training-stress-balance): Heutiger CTL minus heutiger ATL.
-- [Trainingsbelastung sicher per KI-Coach-Review anpassen](/de/ai-training-plan)
+- [Power TSS & Trainingsbelastungs-Spuren](/de/docs/metrics/training-load/training-stress-score)
+- [Intensity Factor (IF)](/de/docs/metrics/training-load/intensity-factor)
+- [TRIMP & TRIMP100](/de/docs/metrics/training-load/training-impulse)
+- [Power TSS aus Dauer, NP und FTP berechnen](/de/tss-calculator)
+- [CTL, ATL und TSB aus täglicher Load projizieren](/de/training-load-calculator)
+- [Chronic Training Load (CTL)](/de/docs/metrics/pmc/chronic-training-load)
+- [Acute Training Load (ATL)](/de/docs/metrics/pmc/acute-training-load)
+- [Training Stress Balance (TSB)](/de/docs/metrics/pmc/training-stress-balance)
+- [Trainingsplan mit AI Coach anpassen](/de/ai-training-plan)

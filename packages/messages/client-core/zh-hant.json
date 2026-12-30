@@ -1826,10 +1826,18 @@
         "source": "來源"
       },
       "sourceLabels": {
-        "manual": "手動",
+        "manual": "手動輸入",
         "auto": "系統估算",
-        "imported": "第三方同步",
-        "intervals_icu": "Intervals.icu 同步",
+        "monthly_baseline": "月度基線校準",
+        "imported": "外部匯入",
+        "intervals_icu": "Intervals.icu",
+        "apple_health": "Apple Health",
+        "garmin": "Garmin",
+        "coros": "COROS",
+        "polar": "Polar",
+        "strava": "Strava",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
         "unknown": "未知來源"
       },
       "validation": {
@@ -2354,6 +2362,7 @@
     "activityFeed": "活動流",
     "source": "來源",
     "sourceUpload": "手動上載",
+    "sourceManual": "手動記錄",
     "coachReview": "教練復盤",
     "bestIntervals": {
       "title": "本次最佳表現",
@@ -2419,19 +2428,19 @@
     "sportTypeRecalculateConfirmCancel": "取消",
     "sportTypeRecalculateConfirmContinue": "繼續",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "主觀強度說明",
-      "label": "主觀強度 (RPE)",
+      "chipLabel": "體感",
+      "helpAriaLabel": "體感說明",
+      "label": "體感",
       "notSet": "未填寫",
       "notSetShort": "—",
-      "hint": "單次訓練主觀用力程度（1～10）。當負荷來源優先順序包含「主觀 RPE」時會納入 PMC。",
+      "hint": "單次訓練的體感強度（1～10）。當負荷來源優先順序包含體感時會納入 PMC。",
       "placeholder": "例如 7",
       "save": "儲存",
       "clear": "清除",
-      "saved": "已儲存主觀強度",
-      "cleared": "已清除主觀強度",
+      "saved": "已儲存體感",
+      "cleared": "已清除體感",
       "invalid": "請輸入 1～10 之間的數字",
-      "failed": "儲存主觀強度失敗"
+      "failed": "儲存體感失敗"
     },
     "strength": {
       "title": "肌力訓練紀錄",
@@ -2448,8 +2457,8 @@
       "completed": "已完成",
       "notCompleted": "未完成",
       "plan": "計畫: {count} 工作組",
-      "sessionRpe": "訓練 RPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "體感 {value}",
+      "rpe": "體感 {value}",
       "emptyPlanned": "已連結肌力處方，暫無實際訓練紀錄。",
       "empty": "目前活動沒有已連結的肌力處方或實際組數。",
       "unrecognizedExercise": "未辨識動作",
@@ -2458,6 +2467,23 @@
         "open": "重量自選",
         "bodyweight": "自體重量",
         "assisted": "輔助 {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "已融合紀錄",
+        "badgeAriaLabel": "雙源融合肌力紀錄：{physiology} 與 {strength}，檢視資料來源",
+        "popoverTitle": "資料來源說明",
+        "popoverDescription": "心率曲線與訓練負荷來自手錶紀錄，動作、組數與負重明細來自肌力訓練 App。",
+        "physiologySourceLabel": "心率與負荷來源",
+        "strengthSourceLabel": "動作與組數來源",
+        "exerciseSetSummary": "{exercises} 個動作 · {sets} 組",
+        "unmergeAction": "拆分為兩筆獨立活動",
+        "confirmTitle": "拆分為兩筆獨立活動？",
+        "confirmDescription": "{physiology} 與 {strength} 將恢復為兩筆獨立活動，系統會重新計算訓練負荷，且這兩筆紀錄之後不會再次自動合併。",
+        "confirmCancel": "取消",
+        "confirmProceed": "確認拆分",
+        "confirmPending": "拆分中…",
+        "unmergeSuccess": "已拆分為兩筆獨立活動",
+        "unmergeFailed": "拆分活動失敗"
       }
     }
   },
@@ -2475,7 +2501,9 @@
   },
   "ActivityMap": {
     "locked": "已鎖定",
-    "unlocked": "未鎖定"
+    "unlocked": "未鎖定",
+    "webglUnavailableTitle": "互動式地圖無法使用",
+    "webglUnavailableDescription": "目前瀏覽器環境無法使用 WebGL2，請啟用硬體加速後檢視互動式地圖。"
   },
   "Overview": {
     "noData": "暫無資料",
@@ -2498,6 +2526,32 @@
       "aerobicEfficiencyPower": "功率有氧效率",
       "runningEffectiveness": "跑步效率",
       "efficiencyIndex": "效率指數"
+    },
+    "loadSource": {
+      "heartRate": {
+        "short": "心率 · TRIMP100",
+        "detail": "內部負荷 · 心率（TRIMP100）"
+      },
+      "power": {
+        "short": "功率 · TSS",
+        "detail": "外部負荷 · 功率（Coggan TSS）"
+      },
+      "paceRun": {
+        "short": "配速 · GOVSS",
+        "detail": "外部負荷 · 跑步配速（GOVSS）"
+      },
+      "paceSwim": {
+        "short": "配速 · SwimScore",
+        "detail": "外部負荷 · 游泳配速（SwimScore）"
+      },
+      "paceCycling": {
+        "short": "配速 · BikeScore",
+        "detail": "外部負荷 · 騎行（BikeScore）"
+      },
+      "sessionRpe": {
+        "short": "主觀 sRPE",
+        "detail": "內部負荷 · 主觀體感（sRPE）"
+      }
     }
   },
   "HeartRatePage": {
@@ -2517,7 +2571,7 @@
       "maxPct": "最大 HR %",
       "energy": "能量",
       "trimp": "TRIMP",
-      "tss": "TSS(hr)",
+      "tss": "心率負荷",
       "powerDecoupling": "Pw:Hr",
       "paceDecoupling": "Pa:Hr",
       "peakEpoc": "峰值 EPOC",
@@ -2573,7 +2627,7 @@
     },
     "trimpInfo": {
       "title": "訓練衝量（TRIMP）",
-      "description": "TRIMP（Training Impulse）由 Eric Banister 提出。本應用主要使用 <highlight>TRIMPexp（指數心率縮放）</highlight>。（如果最大心率同靜息心率不可用，會改用 TRIMPavg（平均心率縮放）。）",
+      "description": "TRIMP（Training Impulse）由 Eric Banister 提出。本應用依據活動心率、最大心率與靜息心率，採用 <highlight>TRIMPexp（指數心率縮放）</highlight>演算法計算。",
       "details": "呢個算法加入指數因子去模擬血乳酸濃度嘅非線性上升。<highlight>隨住心率強度上升，訓練壓力會呈指數增加</highlight>，因此更準確量化高強度訓練嘅生理負荷。",
       "source": "算法來源",
       "sourceLink": "fellrnr.com - TRIMPexp Exponential Scaling",
@@ -2585,7 +2639,7 @@
         "hard": "高強度／閾值",
         "severe": "極高強度／耐力"
       },
-      "note": "注意：本頁顯示嘅 TRIMP 數值係 TRIMP(100)，已標準化以便同 TSS 等指標對比。",
+      "note": "備註：本心率詳情頁顯示的是原始 Banister TRIMP；用於統一訓練負荷（Load）與 PMC（CTL/ATL/TSB）的是歸一化 TRIMP100（100 = 1 小時 LTHR 閾值強度）。",
       "hrPercentage": "心率 %",
       "cumulativeTrimp": "累計 TRIMP",
       "noData": "沒有 TRIMP 資料"
@@ -2835,7 +2889,7 @@
       "avgPower": "平均功率",
       "maxPower": "最大功率",
       "normalizedPower": "標準化功率（NP）",
-      "trainingStressScore": "訓練壓力分數（eTSS）",
+      "trainingStressScore": "功率 TSS",
       "intensityFactor": "強度因子（IF）",
       "variabilityIndex": "變異指數（VI）",
       "relativeIntensity": "相對強度（RI）",
@@ -2915,7 +2969,7 @@
       "sourceLink": "Skiba / GoldenCheetah"
     },
     "tssInfo": {
-      "title": "TSS (Training Stress Score)",
+      "title": "功率 TSS（Training Stress Score）",
       "description": "TSS 源自 Coggan 系統，用嚟衡量一節訓練對身體造成嘅總壓力。",
       "details": "核心計算：<b>TSS = 100 × IF² × 小時</b><br></br>IF（強度因子）= NP / FTP<br></br>NP（標準化功率）反映有氧代謝負荷",
       "source": "來源",
@@ -3473,8 +3527,8 @@
       "weekPressure": {
         "title": "週壓力",
         "description": "訓練壓力",
-        "details": "本週累計訓練壓力（通常為 TSS／TRIMP 等綜合負荷）。",
-        "unit": "TSS"
+        "details": "本週累計訓練負荷，採用統一標尺（100 = 1 小時閾值強度）驅動 CTL/ATL/TSB，依來源優先順序採用外部負荷（功率 TSS / 配速 GOVSS / SwimScore）或內部負荷（心率 TRIMP100 / 主觀 sRPE）計算。",
+        "unit": "負荷"
       },
       "weekCount": {
         "title": "週次數",
@@ -4664,7 +4718,7 @@
       "restDay": "休息日",
       "chooseWorkoutType": "選擇訓練類型",
       "enduranceTypeHint": "跑步、騎車、游泳或伸展訓練。",
-      "strengthTypeHint": "依動作、組數、重量和 RPE 編排肌力訓練。",
+      "strengthTypeHint": "依動作、組數、重量和體感編排肌力訓練。",
       "emptyDayHint": "當天還沒有安排訓練。",
       "sessionLabel": "第 {index} 節",
       "trainingDays": "訓練日",
@@ -4835,7 +4889,7 @@
       "session": {
         "title": "訓練設定",
         "durationMinutes": "訓練時長（分鐘）",
-        "plannedSessionRpe": "計劃訓練 RPE"
+        "plannedSessionRpe": "計劃體感"
       },
       "exercise": {
         "title": "動作 {number}",
@@ -4879,7 +4933,7 @@
         },
         "efforts": {
           "none": "不指定",
-          "rpe": "RPE",
+          "rpe": "體感",
           "rir": "RIR"
         }
       },
@@ -4892,7 +4946,8 @@
         "openLoad": "不指定負重",
         "bodyweight": "自重",
         "unnamedExercise": "未命名動作",
-        "moreExercises": "另外 {count} 個動作"
+        "moreExercises": "另外 {count} 個動作",
+        "rpe": "體感 {value}"
       },
       "buttons": {
         "addSetGroup": "新增組方案",
@@ -5235,7 +5290,7 @@
       "chartAria": "本週實際負荷與計劃負荷",
       "noData": "本週暫無負荷資料",
       "loadUnitHintLabel": "關於訓練負荷",
-      "loadUnitHint": "訓練負荷綜合時長與強度量化單次及週累計壓力，數值等效 TSS（訓練壓力分數）。"
+      "loadUnitHint": "訓練負荷採用統一標尺（100 = 1 小時閾值強度）驅動 CTL、ATL 與 TSB，依你設定的來源優先順序採用外部負荷（功率 TSS / 配速 GOVSS / SwimScore）或內部負荷（心率 TRIMP100 / 主觀 sRPE）計算。"
     },
     "summary": {
       "title": "摘要",
@@ -5513,8 +5568,8 @@
       "rangeYtd": "今年",
       "closeFocusedView": "關閉篩選檢視",
       "noDataInRange": "所選時間範圍內暫無資料",
-      "dailyTss": "日負荷",
-      "dailyLoad": "當日負荷",
+      "dailyTss": "日訓練負荷",
+      "dailyLoad": "日訓練負荷",
       "tsbPanelTitle": "狀態 TSB",
       "optimalBandLabel": "-30 ~ -10 最佳訓練",
       "profile": "維度",
@@ -5876,7 +5931,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手動"
+      "manual": "手動記錄",
+      "upload": "手動上載"
     },
     "mirror": {
       "untitled": "等待來源同步的活動",
@@ -5959,7 +6015,7 @@
     },
     "logStrength": {
       "cardTitle": "補錄力量訓練",
-      "description": "手動紀錄已完成的力量訓練動作、組次、負重與整體 RPE。",
+      "description": "手動紀錄已完成的力量訓練動作、組次、負重與體感。",
       "action": "補錄力量活動"
     }
   },
@@ -6213,7 +6269,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手動"
+      "manual": "手動記錄",
+      "upload": "手動上載"
     },
     "common": {
       "unknownTime": "未知時間",
@@ -6634,15 +6691,48 @@
         "back": "背部",
         "shoulders": "肩部",
         "arms": "手臂",
-        "legs": "腿臀",
+        "legs": "腿部",
         "core": "核心",
-        "unclassified": "未分類"
+        "unclassified": "未分類",
+        "other": "全身與其他",
+        "glutes": "臀部",
+        "full_body_cardio": "全身與有氧"
       },
       "equipment": {
         "cable": "滑輪/龍門架",
         "suspension_trainer": "懸吊訓練帶",
         "medicine_ball": "藥球",
-        "box": "跳箱"
+        "box": "跳箱",
+        "smith_machine": "史密斯機",
+        "plate": "槓片",
+        "suspension": "懸吊訓練帶",
+        "other": "其他器材",
+        "bodyweight_filter": "徒手",
+        "cable_filter": "繩索",
+        "bands_and_other": "彈力帶與其他"
+      },
+      "allInSection": "全部{section}",
+      "muscles": {
+        "chest": "胸部",
+        "lats": "背闊肌",
+        "upper_back": "上背部",
+        "traps": "斜方肌",
+        "lower_back": "下背部",
+        "shoulders": "肩部",
+        "biceps": "二頭肌",
+        "triceps": "三頭肌",
+        "forearms": "前臂",
+        "quadriceps": "股四頭肌",
+        "hamstrings": "膕繩肌",
+        "glutes": "臀肌",
+        "abductors": "外展肌",
+        "adductors": "內收肌",
+        "calves": "小腿",
+        "abdominals": "腹肌/核心",
+        "full_body": "全身/爆發",
+        "cardio": "有氧/體能",
+        "neck": "頸部",
+        "other": "其他/活動度"
       }
     },
     "table": {
@@ -6651,7 +6741,17 @@
       "actions": "操作",
       "reps": "{value} 次",
       "seconds": "{value} 秒"
-    }
+    },
+    "popularSection": "熱門動作",
+    "allExercisesSection": "全部動作",
+    "personalSection": "個人預設",
+    "anatomyFront": "正面",
+    "anatomyBack": "背面",
+    "viewIllustration": "動作示範",
+    "viewMuscles": "肌群分佈",
+    "emptyGuide": "點擊右側任意動作，設定訓練組後即可儲存到這裡。",
+    "emptyGuideMobile": "切換到「全部動作」，選擇任意動作設定訓練組即可儲存到這裡。",
+    "presetSavedBadge": "已預設"
   },
   "StrengthCatalog": {
     "equipment": {
@@ -7269,6 +7369,7 @@
   "CoachTurnErrors": {
     "questionStale": "這個問題已過期。請回答最新的問題，或傳送一則新訊息。",
     "modelUnavailable": "模型暫時無法回應，請嘗試切換模型後重試。",
+    "stepBudgetExhausted": "資訊檢索步驟已達上限，未能整理出最終回答。請縮小問題範圍後重試。",
     "aborted": "本次生成已中斷，你可以重新傳送。",
     "business": "目前請求無法完成，請檢查要求後重試。",
     "internal": "系統發生錯誤，請稍後再試。",
@@ -7988,8 +8089,8 @@
       "date": "日期",
       "startTime": "時間",
       "durationMinutes": "時長",
-      "sessionRpe": "本次訓練 RPE（選填）",
-      "sessionRpeShort": "本次訓練 RPE"
+      "sessionRpe": "體感（選填）",
+      "sessionRpeShort": "體感"
     },
     "pickerPlaceholder": "搜尋或輸入自訂動作...",
     "addCustomExercise": "新增「{name}」",
@@ -8039,7 +8140,7 @@
       "invalidDuration": "請輸入有效時長（1-1440 分鐘）。",
       "exerciseRequired": "請至少新增一個動作。",
       "invalidDate": "請輸入有效的日期和開始時間。",
-      "invalidRpe": "整體 RPE 需在 1 到 10 之間。",
+      "invalidRpe": "體感需在 1 到 10 之間。",
       "submitFailed": "儲存失敗，請重試。"
     },
     "linkedBanner": "關聯課次：{name}",

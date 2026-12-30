@@ -8,6 +8,7 @@ import type {
 import { mapTrackSwapActivityToCanonicalPayload } from './trackswap-canonical.mapper';
 import { decodeTrackFile } from '../trackswap-file';
 import { garminPersonalActivity } from './garmin-personal-activity';
+import { extractProviderEnvironmentMetadata } from '@/activity/indoor-virtual-activity.policy';
 
 /** Transport-specific source identity; parsing/materialization remain shared. */
 export class PersonalFileSourceAdapter implements ImportSourceAdapter {
@@ -43,6 +44,7 @@ export class PersonalFileSourceAdapter implements ImportSourceAdapter {
                   activity,
                   input.rawPayload,
                   activities.length === 1,
+                  decoded.document?.diagnostics?.distanceAnomalies,
                 )
               : {
                   ...activity,
@@ -72,6 +74,8 @@ export class PersonalFileSourceAdapter implements ImportSourceAdapter {
                   .digest('hex')
               : input.sourceChecksum,
           metadata: {
+            ...extractProviderEnvironmentMetadata(input.rawPayload),
+            ...extractProviderEnvironmentMetadata(input.metadata),
             ...input.metadata,
             rawFileChecksum: input.sourceChecksum ?? null,
           },

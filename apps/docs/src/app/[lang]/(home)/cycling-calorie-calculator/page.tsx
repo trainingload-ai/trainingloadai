@@ -485,7 +485,7 @@ export default async function CyclingCalorieCalculatorPage({
 
       <CalculatorPromo
         lang="en"
-        toolId="power_zones_calculator"
+        toolId="cycling_calorie_calculator"
         namespace="powerZonesCalculator.page.promo"
         variant="load"
       />

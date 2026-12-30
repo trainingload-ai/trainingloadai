@@ -4,6 +4,7 @@ import { localizedCoachTurnError } from "./coach-turn-errors";
 
 const labels = {
   modelUnavailable: "model unavailable",
+  stepBudgetExhausted: "step budget exhausted",
   questionStale: "question expired",
   aborted: "request interrupted",
   business: "business request failed",
@@ -17,6 +18,7 @@ const labels = {
 describe("localizedCoachTurnError", () => {
   it.each([
     ["model_unavailable", "model unavailable"],
+    ["step_budget_exhausted", "step budget exhausted"],
     ["question_stale", "question expired"],
     ["aborted", "request interrupted"],
     ["internal", "internal failure"],

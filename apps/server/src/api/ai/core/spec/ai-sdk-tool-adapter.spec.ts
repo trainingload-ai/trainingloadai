@@ -2,8 +2,14 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { UnprocessableEntityException } from '@nestjs/common';
 import {
   createAiSdkCoachTools,
+  createTurnReadToolDedupCache,
   stringifyAiSdkToolResultForModel,
 } from '../ai-sdk-tool-adapter';
+import {
+  buildDocsServiceUnavailableResult,
+  DOCS_SERVICE_UNAVAILABLE_CODE,
+  DocsServiceUnavailableError,
+} from '../docs-index';
 import type { AiToolContext, AiToolDef } from '../tool.types';
 import { askUserQuestionToolParametersSchema } from '../../../../../../../packages/shared/ai-coach-schema';
 import { skillActivateTool } from '../tools/skillActivate.tool';
@@ -74,7 +80,7 @@ describe('createAiSdkCoachTools', () => {
   it('rejects an out-of-scope draft before validation or rejection auditing', async () => {
     const validateInput = jest.fn(() => ({ ok: true as const }));
     const execute = jest.fn(async () => ({}));
-    const onPlanValidationRejected = jest.fn();
+    const onPlanValidationRejected = jest.fn(() => undefined);
     const tools = createAiSdkCoachTools({
       tools: [
         baseTool({
@@ -178,7 +184,7 @@ describe('createAiSdkCoachTools', () => {
           allowedToolNames: ['training.data_coverage'],
           requiredToolNames: ['training.data_coverage'],
           completedToolNames,
-          submitResult: jest.fn(),
+          submitResult: jest.fn(() => undefined),
         },
       },
     });
@@ -330,7 +336,7 @@ describe('createAiSdkCoachTools', () => {
   });
 
   it('defers plan_stage_phase schema checks to validateInput so rejections are audited and actionable', async () => {
-    const onPlanValidationRejected = jest.fn();
+    const onPlanValidationRejected = jest.fn(() => undefined);
     const execute = jest.fn(async () => ({ kind: 'plan_phase_staged' }));
     const tools = createAiSdkCoachTools({
       tools: [
@@ -428,6 +434,75 @@ describe('createAiSdkCoachTools', () => {
     ]);
 
     expect(order).toEqual(['start:1', 'end:1', 'start:2', 'end:2']);
+  });
+
+  it('degrades DocsServiceUnavailableError to non-retryable payload and short-circuits subsequent docs_search/docs_get calls in the same turn', async () => {
+    const searchExecute = jest.fn(async () => {
+      throw new DocsServiceUnavailableError('Docs search request failed: 502 Bad Gateway', {
+        reason: 'http_5xx',
+        status: 502,
+      });
+    });
+    const getExecute = jest.fn(async () => ({
+      id: '/docs/metrics/ctl',
+      content: 'should never be called after circuit trips',
+    }));
+
+    const readToolCache = createTurnReadToolDedupCache();
+    const tools = createAiSdkCoachTools({
+      ctx: createCtx(),
+      readToolCache,
+      tools: [
+        baseTool({
+          name: 'docs.search',
+          parameters: {
+            type: 'object',
+            properties: { query: { type: 'string' } },
+            required: ['query'],
+            additionalProperties: false,
+          },
+          execute: searchExecute,
+        }),
+        baseTool({
+          name: 'docs.get',
+          parameters: {
+            type: 'object',
+            properties: { ref: { type: 'string' } },
+            required: ['ref'],
+            additionalProperties: false,
+          },
+          execute: getExecute,
+        }),
+      ],
+    });
+
+    const first = await tools.docs_search.execute?.(
+      { query: 'CTL' },
+      { toolCallId: 'docs-1', messages: [] },
+    );
+    expect(first).toEqual(buildDocsServiceUnavailableResult());
+    expect(first).toMatchObject({
+      available: false,
+      retryable: false,
+      code: DOCS_SERVICE_UNAVAILABLE_CODE,
+    });
+    expect(searchExecute).toHaveBeenCalledTimes(1);
+
+    // Subsequent docs_search and docs_get in the same turn short-circuit locally without calling execute.
+    const t0 = Date.now();
+    const secondSearch = await tools.docs_search.execute?.(
+      { query: 'different query ATL' },
+      { toolCallId: 'docs-2', messages: [] },
+    );
+    const secondGet = await tools.docs_get.execute?.(
+      { ref: 'en:metrics/pmc/chronic-training-load' },
+      { toolCallId: 'docs-3', messages: [] },
+    );
+    expect(Date.now() - t0).toBeLessThan(50);
+    expect(secondSearch).toEqual(buildDocsServiceUnavailableResult());
+    expect(secondGet).toEqual(buildDocsServiceUnavailableResult());
+    expect(searchExecute).toHaveBeenCalledTimes(1);
+    expect(getExecute).not.toHaveBeenCalled();
   });
 });
 

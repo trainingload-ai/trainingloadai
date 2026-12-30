@@ -1,3 +1,5 @@
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
+
 export type SignupPolicyErrorCode =
   | 'SIGNUP_DISABLED'
   | 'SELF_HOST_OWNER_REQUIRED';
@@ -20,7 +22,7 @@ function value(env: NodeJS.ProcessEnv, key: string): string {
 export function isSelfHostDeployment(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return value(env, 'DEPLOYMENT_MODE') === 'self-host' || Boolean(value(env, 'SELF_HOST_MODE'));
+  return isSelfHostModeEnabled(env);
 }
 
 /**

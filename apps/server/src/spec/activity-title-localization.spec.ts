@@ -106,6 +106,7 @@ describe('Server activity title localization (AI Coach & MCP)', () => {
   describe('activitySearchTool.summarizeForModel', () => {
     it('surfaces displayTitle, titleSource, activityName, and linkedWorkout', () => {
       const summary = activitySearchTool.summarizeForModel?.({
+        maxChars: 16000,
         input: {},
         output: {
           items: [
@@ -133,6 +134,9 @@ describe('Server activity title localization (AI Coach & MCP)', () => {
 
       expect(summary).toEqual({
         itemCount: 1,
+        totalMatched: 1,
+        returnedCount: 1,
+        hasMore: false,
         items: [
           expect.objectContaining({
             hashId: 'h-1',

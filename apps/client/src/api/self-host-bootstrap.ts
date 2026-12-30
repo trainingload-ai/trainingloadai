@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { useRuntimeCapabilities } from "@/api/runtime-capabilities";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 
 export type SelfHostBootstrapStatus = {
   schemaVersion: 1;
@@ -101,7 +102,7 @@ export function useSelfHostSessionPolicy() {
   const runtimeCapabilities = useRuntimeCapabilities();
   const isSelfHost =
     runtimeCapabilities.data?.deployment === "self-host" ||
-    Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
+    isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
   const sessionPolicy = useSelfHostSessionPolicyStatus(isSelfHost);
   const usesLocalOwnerAccess =
     isSelfHost && sessionPolicy.data?.accessMode !== "credentials";

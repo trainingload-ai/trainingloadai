@@ -8,6 +8,19 @@ import {
   getSelfHostAiProviderPreset,
   type SelfHostAiProvider,
 } from '@shared/self-host-ai-catalog';
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
+import {
+  createCoachUpstreamFetch,
+  resolveCoachUpstreamTransportConfig,
+} from './coach-upstream-transport';
+export { isLocalCoachModel } from './local-model-timeout.util';
+export {
+  closeCachedCoachUpstreamDispatchers,
+  createCoachUpstreamFetch,
+  resolveCoachUpstreamDispatcher,
+  resolveCoachUpstreamEffectiveTimeoutMs,
+  resolveCoachUpstreamTransportConfig,
+} from './coach-upstream-transport';
 
 function getSiteUrl() {
   const raw =
@@ -110,7 +123,7 @@ export function getCoachUpstreamProvider(): CoachUpstreamProvider | null {
   if (explicit) return explicit;
 
   // Self-host never guesses a provider from stale cloud credentials.
-  if (process.env.SELF_HOST_MODE?.trim()) return null;
+  if (isSelfHostModeEnabled()) return null;
 
   if (process.env.OPENAI_API_KEY?.trim()) return 'openai';
   if (process.env.OPENROUTER_API_KEY?.trim()) return 'openrouter';
@@ -121,6 +134,33 @@ export function getCoachUpstreamProvider(): CoachUpstreamProvider | null {
 
 export function isCoachUpstreamConfigured(): boolean {
   return getCoachUpstreamProvider() !== null;
+}
+
+export function getCoachUpstreamBaseUrl(
+  provider: CoachUpstreamProvider | null,
+): string | undefined {
+  if (!provider) return undefined;
+  if (provider === 'openrouter') {
+    return (
+      process.env.OPENROUTER_BASE_URL?.trim() || 'https://openrouter.ai/api/v1'
+    );
+  }
+  if (provider === 'openai') {
+    return process.env.OPENAI_BASE_URL?.trim() || 'https://api.openai.com/v1';
+  }
+  if (provider === 'aliyun') {
+    return (
+      process.env.DASHSCOPE_BASE_URL?.trim() ||
+      'https://dashscope.aliyuncs.com/compatible-mode/v1'
+    );
+  }
+  if (provider === 'deepseek') {
+    return process.env.DEEPSEEK_BASE_URL?.trim() || 'https://api.deepseek.com';
+  }
+  if (provider === 'custom-openai-compatible') {
+    return process.env.AI_BASE_URL?.trim() || undefined;
+  }
+  return providerBaseUrl(provider)?.trim() || undefined;
 }
 
 export function getCoachBaseUrlForLog(
@@ -148,13 +188,36 @@ export function getCoachModel(options?: CoachClientOptions): string {
   return providerModel(provider, options?.thinking ? 'REASONING' : 'DEFAULT');
 }
 
+const OPENAI_SDK_DEFAULT_TIMEOUT_MS = 600_000;
+
 export function createCoachClient(_options?: CoachClientOptions): OpenAI {
   // 所有上游都通过 OpenAI SDK 的 compatible client 接入，上层无需关心 baseURL/header 差异。
   const provider = getCoachUpstreamProvider();
+  const baseUrlForTransport = getCoachUpstreamBaseUrl(provider);
+  const transportPlan = resolveCoachUpstreamTransportConfig({
+    provider,
+    baseUrl: baseUrlForTransport,
+  });
+  const customFetch = createCoachUpstreamFetch({
+    provider,
+    baseUrl: baseUrlForTransport,
+  });
+  const transportOptions: {
+    fetch?: typeof globalThis.fetch;
+    timeout?: number;
+  } = {
+    ...(customFetch ? { fetch: customFetch } : {}),
+    ...(transportPlan &&
+    transportPlan.headersTimeout > OPENAI_SDK_DEFAULT_TIMEOUT_MS
+      ? { timeout: transportPlan.headersTimeout }
+      : {}),
+  };
+
   if (provider === 'openai') {
     return new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
       baseURL: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
+      ...transportOptions,
     });
   }
   if (provider === 'openrouter') {
@@ -170,6 +233,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
         'HTTP-Referer': siteUrl,
         'X-Title': title,
       },
+      ...transportOptions,
     });
   }
 
@@ -179,6 +243,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
       baseURL:
         process.env.DASHSCOPE_BASE_URL ??
         'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      ...transportOptions,
     });
   }
 
@@ -186,6 +251,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
     return new OpenAI({
       apiKey: process.env.DEEPSEEK_API_KEY,
       baseURL: process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com',
+      ...transportOptions,
     });
   }
 
@@ -193,6 +259,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
     return new OpenAI({
       apiKey: process.env.AI_API_KEY || 'not-required',
       baseURL: process.env.AI_BASE_URL,
+      ...transportOptions,
     });
   }
 
@@ -200,18 +267,54 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
     return new OpenAI({
       apiKey: providerApiKey(provider) || 'not-required',
       baseURL: providerBaseUrl(provider),
+      ...transportOptions,
     });
   }
 
   throw new Error('SELF_HOST_AI_NOT_CONFIGURED');
 }
 
-function getReasoningEffort(): 'low' | 'medium' | 'high' | undefined {
+function getReasoningEffort():
+  | 'minimal'
+  | 'low'
+  | 'medium'
+  | 'high'
+  | undefined {
   const raw = String(process.env.AI_COACH_REASONING_EFFORT ?? '')
     .trim()
     .toLowerCase();
-  if (raw === 'low' || raw === 'medium' || raw === 'high') return raw;
+  if (raw === 'minimal' || raw === 'low' || raw === 'medium' || raw === 'high')
+    return raw;
   return undefined;
+}
+
+const DEFAULT_COACH_MAX_OUTPUT_TOKENS = 4_096;
+const DEFAULT_COACH_REASONING_MAX_OUTPUT_TOKENS = 6_144;
+const MIN_COACH_MAX_OUTPUT_TOKENS = 256;
+const MAX_COACH_MAX_OUTPUT_TOKENS = 65_536;
+
+/**
+ * Resolve the per-step output token cap for AI Coach calls.
+ * Supports AI_COACH_MAX_OUTPUT_TOKENS (default 4096) and
+ * AI_COACH_REASONING_MAX_OUTPUT_TOKENS (default 6144).
+ */
+export function resolveCoachMaxOutputTokens(options?: {
+  thinking?: boolean;
+}): number {
+  const thinking = options?.thinking === true;
+  const raw = thinking
+    ? process.env.AI_COACH_REASONING_MAX_OUTPUT_TOKENS
+    : process.env.AI_COACH_MAX_OUTPUT_TOKENS;
+  const parsed = Number(raw);
+  if (Number.isFinite(parsed) && parsed > 0) {
+    return Math.min(
+      MAX_COACH_MAX_OUTPUT_TOKENS,
+      Math.max(MIN_COACH_MAX_OUTPUT_TOKENS, Math.trunc(parsed)),
+    );
+  }
+  return thinking
+    ? DEFAULT_COACH_REASONING_MAX_OUTPUT_TOKENS
+    : DEFAULT_COACH_MAX_OUTPUT_TOKENS;
 }
 
 export function buildThinkingRequestExtras(args: {
@@ -230,9 +333,12 @@ export function buildThinkingRequestExtras(args: {
     return {};
   }
   if (catalog?.reasoningControl === 'deepseek-thinking') {
+    // DeepSeek v4 reasoning models at 'medium'/'high' spend 4.6k-6k+ reasoning
+    // tokens per step (~120-135s and risking content starvation under 6144 cap);
+    // default to 'low' while preserving AI_COACH_REASONING_EFFORT override.
     return {
       thinking: { type: 'enabled' },
-      reasoning_effort: getReasoningEffort() ?? 'high',
+      reasoning_effort: getReasoningEffort() ?? 'low',
     };
   }
   if (catalog?.reasoningControl === 'reasoning-effort') {
@@ -293,6 +399,13 @@ export function createCoachLanguageModel(
     throw new Error('AI Coach upstream provider/model is not configured');
   }
 
+  const baseUrlForTransport = getCoachUpstreamBaseUrl(provider);
+  const customFetch = createCoachUpstreamFetch({
+    provider,
+    baseUrl: baseUrlForTransport,
+  });
+  const fetchOption = customFetch ? { fetch: customFetch } : {};
+
   if (provider === 'openrouter') {
     const siteUrl = getSiteUrl();
     const title = process.env.OPENROUTER_APP_TITLE ?? 'Trainingload.ai';
@@ -306,6 +419,7 @@ export function createCoachLanguageModel(
         'X-Title': title,
       },
       includeUsage: true,
+      ...fetchOption,
     });
     return openrouter(model);
   }
@@ -314,6 +428,7 @@ export function createCoachLanguageModel(
     const openai = createOpenAI({
       apiKey: process.env.OPENAI_API_KEY,
       baseURL: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
+      ...fetchOption,
     });
     return openai.responses(model);
   }
@@ -326,6 +441,7 @@ export function createCoachLanguageModel(
         process.env.DASHSCOPE_BASE_URL ??
         'https://dashscope.aliyuncs.com/compatible-mode/v1',
       includeUsage: true,
+      ...fetchOption,
     });
     return aliyun(model);
   }
@@ -336,6 +452,7 @@ export function createCoachLanguageModel(
       apiKey: process.env.AI_API_KEY || 'not-required',
       baseURL: process.env.AI_BASE_URL,
       includeUsage: true,
+      ...fetchOption,
     });
     return custom(model);
   }
@@ -347,6 +464,7 @@ export function createCoachLanguageModel(
       // The setup screen historically stored Google's OpenAI-compatible
       // suffix. The native SDK targets the parent Gemini endpoint instead.
       baseURL: configuredBaseUrl?.replace(/\/openai\/?$/, ''),
+      ...fetchOption,
     });
     return google(model);
   }
@@ -355,6 +473,7 @@ export function createCoachLanguageModel(
     const xai = createXai({
       apiKey: providerApiKey(provider),
       baseURL: providerBaseUrl(provider),
+      ...fetchOption,
     });
     return xai.responses(model);
   }
@@ -365,6 +484,7 @@ export function createCoachLanguageModel(
       apiKey: providerApiKey(provider) || 'not-required',
       baseURL: providerBaseUrl(provider),
       includeUsage: true,
+      ...fetchOption,
     });
     return compatible(model);
   }
@@ -374,27 +494,7 @@ export function createCoachLanguageModel(
     apiKey: process.env.DEEPSEEK_API_KEY,
     baseURL: process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com',
     includeUsage: true,
+    ...fetchOption,
   });
   return deepseek(model);
-}
-
-/**
- * Per-attempt request options for background review model calls (digest,
- * plan review judgment, adjustment composition). The SDK default is a 10 min
- * timeout per attempt; review calls must fail fast and fall back instead.
- */
-export function coachReviewRequestOptions(signal?: AbortSignal) {
-  const configured = Number(process.env.COACH_REVIEW_UPSTREAM_TIMEOUT_MS);
-  const timeout =
-    Number.isFinite(configured) && configured > 0
-      ? Math.min(120_000, Math.max(5_000, configured))
-      : 35_000;
-  return {
-    ...(signal ? { signal } : {}),
-    timeout,
-    // OpenAI SDK only retries connection errors, 408/409/429 and 5xx.
-    // Authentication, billing, and forbidden responses therefore fall through
-    // to the conservative fallback immediately.
-    maxRetries: 2,
-  };
 }

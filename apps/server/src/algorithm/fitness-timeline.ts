@@ -11,6 +11,7 @@ export const FITNESS_TIMELINE_WINDOWS_DAYS = {
   LTHR_CORROBORATION: 42,
   VO2_MAX_DECAY: 40,
   VO2_MAX_TRUNCATION: 120,
+  MAX_HR_ROLLING: 730,
 } as const;
 
 export type FitnessTimelineMetric =
@@ -41,6 +42,8 @@ export type FitnessTimelineValue = {
   value: number;
   value2?: number | null;
   effectiveAt: Date;
+  /** Creation timestamp for MANUAL 1970-01-01 baselines so historical imports cannot overwrite them. */
+  authoredAt?: Date | null;
   origin: Exclude<FitnessValueOrigin, 'UNAVAILABLE'>;
   evidenceFingerprint: string;
   sourceMetricId?: string | null;
@@ -52,7 +55,74 @@ export type FitnessTimelineObservation = Omit<
   'origin'
 > & {
   origin?: 'AUTO';
+  /** Latest supporting activity timestamp (typically endTime) that produced this candidate. */
+  latestEvidenceAt?: Date | null;
 };
+
+export type ManualProtectionPrevious = {
+  origin: string;
+  value?: number;
+  effectiveAt?: Date;
+  authoredAt?: Date | null;
+};
+
+export type ManualProtectionCandidate = {
+  metric: FitnessTimelineMetric;
+  value: number;
+  effectiveAt: Date;
+  latestEvidenceAt?: Date | null;
+};
+
+export function resolveActivityEvidenceAt(
+  activity?: {
+    startTime?: Date | null;
+    endTime?: Date | null;
+    timerTime?: number | null;
+    elapsedTime?: number | null;
+  } | null,
+): Date | null {
+  if (!activity) return null;
+  if (
+    activity.endTime instanceof Date &&
+    Number.isFinite(activity.endTime.getTime())
+  ) {
+    return activity.endTime;
+  }
+  if (
+    activity.startTime instanceof Date &&
+    Number.isFinite(activity.startTime.getTime())
+  ) {
+    const durationSec =
+      typeof activity.elapsedTime === 'number' &&
+      Number.isFinite(activity.elapsedTime) &&
+      activity.elapsedTime > 0
+        ? activity.elapsedTime
+        : typeof activity.timerTime === 'number' &&
+            Number.isFinite(activity.timerTime) &&
+            activity.timerTime > 0
+          ? activity.timerTime
+          : 0;
+    return new Date(activity.startTime.getTime() + durationSec * 1000);
+  }
+  return null;
+}
+
+/**
+ * Unified MANUAL sovereignty guard for all automatic activity-estimated metrics.
+ *
+ * Product policy:
+ * - If the athlete has a MANUAL value, automatic estimation only recommends
+ *   (ESTIMATED track) and NEVER promotes/overwrites with AUTO, regardless of
+ *   direction, magnitude, breakthrough ratio, or elapsed time.
+ * - If no MANUAL value exists (or after the athlete deletes all MANUAL rows),
+ *   automatic estimation both recommends (ESTIMATED) and applies (AUTO).
+ */
+export function isManualFitnessProtectedFromAuto(args: {
+  previous: ManualProtectionPrevious | null | undefined;
+  candidate?: ManualProtectionCandidate;
+}): boolean {
+  return args.previous?.origin === 'MANUAL';
+}
 
 export type FitnessTimelineChangePoint = FitnessTimelineValue & {
   projectionVersion: number;
@@ -180,10 +250,10 @@ export class FitnessTimelineProjector {
     const key = metricKey(value.metric, value.sport);
     const current = this.current.get(key);
     if (
-      current &&
-      current.effectiveAt.getTime() === value.effectiveAt.getTime() &&
-      current.origin === 'MANUAL' &&
-      value.origin !== 'MANUAL'
+      current?.origin === 'MANUAL' &&
+      value.origin !== 'MANUAL' &&
+      (current.effectiveAt.getTime() === value.effectiveAt.getTime() ||
+        (value.origin === 'AUTO' && value.metric !== 'RESTING_HR'))
     ) {
       return;
     }
@@ -208,14 +278,6 @@ export class FitnessTimelineProjector {
       a.localeCompare(b),
     )) {
       const previous = this.current.get(key);
-      // MANUAL wins an exact-timestamp tie. A later AUTO change point may
-      // evolve the timeline again when automatic updates remain enabled,
-      // matching the existing recordedAt-based effective-value semantics.
-      if (
-        previous?.origin === 'MANUAL' &&
-        previous.effectiveAt.getTime() === args.effectiveAt.getTime()
-      )
-        continue;
       const sorted = [...group].sort((left, right) => {
         const activity =
           (left.sourceActivityIds?.[0] ?? 0) -
@@ -230,7 +292,31 @@ export class FitnessTimelineProjector {
         selected = sorted.reduce((best, candidate) =>
           candidate.value > best.value ? candidate : best,
         );
-        if (previous && previous.value >= selected.value) continue;
+        const rollingWindowMs =
+          FITNESS_TIMELINE_WINDOWS_DAYS.MAX_HR_ROLLING * 24 * 60 * 60 * 1000;
+        const previousExpiredAuto =
+          previous?.origin === 'AUTO' &&
+          args.effectiveAt.getTime() - previous.effectiveAt.getTime() >
+            rollingWindowMs;
+        if (
+          previous &&
+          !previousExpiredAuto &&
+          previous.value >= selected.value
+        )
+          continue;
+      }
+      if (
+        isManualFitnessProtectedFromAuto({
+          previous,
+          candidate: {
+            metric: selected.metric,
+            value: selected.value,
+            effectiveAt: args.effectiveAt,
+            latestEvidenceAt: selected.latestEvidenceAt,
+          },
+        })
+      ) {
+        continue;
       }
       if (sameValue(previous, selected)) continue;
 
