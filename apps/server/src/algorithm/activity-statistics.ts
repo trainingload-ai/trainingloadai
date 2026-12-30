@@ -1,4 +1,8 @@
 import { $Enums } from '@prisma/client';
+import {
+  inferRunCadenceEncoding,
+  normalizeRecordedCadenceSampleWithEncoding,
+} from './sensor-signal-sanitization';
 
 export const ACTIVITY_STATISTICS_ALGORITHM_VERSION = 1;
 export const ACTIVITY_STATISTICS_MAX_GAP_SECONDS = 10;
@@ -187,6 +191,7 @@ function averageOrNull(sum: number, seconds: number): number | null {
 export function computeActivityStatistics(
   records: ActivityStatisticsRecord[],
   sportType: $Enums.SportType,
+  sportDefinitionCode?: string | null,
 ): ActivityStatisticsResult {
   const ordered = [...records]
     .filter((record) => Number.isFinite(record.tMs))
@@ -200,7 +205,11 @@ export function computeActivityStatistics(
     (ordered[ordered.length - 1].tMs - ordered[0].tMs) / 1000;
   if (!(activitySeconds > 0)) return { distributions: [], terrain: null };
 
-  const cadenceMultiplier = sportType === $Enums.SportType.RUN ? 2 : 1;
+  const runCadenceEncoding = inferRunCadenceEncoding(
+    ordered.map((record) => record.cadence),
+    sportType,
+    sportDefinitionCode,
+  );
   const cadenceActiveMinimum =
     sportType === $Enums.SportType.CYCLING
       ? 30
@@ -251,10 +260,13 @@ export function computeActivityStatistics(
       metric: 'CADENCE',
       source: 'RECORDED',
       unit: sportType === $Enums.SportType.RUN ? 'spm' : 'rpm',
-      value: (record) => {
-        const cadence = nonNegative(record.cadence);
-        return cadence == null ? null : cadence * cadenceMultiplier;
-      },
+      value: (record) =>
+        normalizeRecordedCadenceSampleWithEncoding(
+          record.cadence,
+          sportType,
+          sportDefinitionCode,
+          runCadenceEncoding,
+        ),
       activeMinimum: cadenceActiveMinimum,
       parameters: {
         cadenceConvention:
@@ -325,8 +337,12 @@ export function computeActivityStatistics(
       bucket.speedSum += speed * seconds;
       bucket.speedSeconds += seconds;
     }
-    const rawCadence = nonNegative(current.cadence);
-    const cadence = rawCadence == null ? null : rawCadence * cadenceMultiplier;
+    const cadence = normalizeRecordedCadenceSampleWithEncoding(
+      current.cadence,
+      sportType,
+      sportDefinitionCode,
+      runCadenceEncoding,
+    );
     if (cadence != null) {
       bucket.cadenceSum += cadence * seconds;
       bucket.cadenceSeconds += seconds;

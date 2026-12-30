@@ -11,6 +11,7 @@ import { AnalyzeContextBuilderService } from '@/analyze/context-builder.service'
 import { PowerEngineService } from '@/analyze/power/power-engine.service';
 import { AnalyzePersistenceService } from '@/analyze/analyze-persistence.service';
 import { calculateEfficiencyIndexPower } from '@/algorithm/power';
+import { sanitizeActivityRecordPowers } from '@/algorithm/sensor-signal-sanitization';
 import type { UserZoneSetting } from '@/utils/zones';
 import { pickPositiveThreshold } from '../fitness-metric-priority';
 
@@ -153,8 +154,9 @@ export class PowerBaseTask implements MetricsTask {
         ? ctx.outputs.paceBase.avgSpeed
         : undefined;
 
+    const sanitizedCanonical = sanitizeActivityRecordPowers(canonical);
     const agg = this.powerEngine.computePowerSeriesAggregates(
-      toSensorData(canonical),
+      toSensorData(sanitizedCanonical),
       ctx.cache.sampleSec,
       {
         avgHeartRate: reusableAvgHeartRate,
@@ -162,6 +164,14 @@ export class PowerBaseTask implements MetricsTask {
       },
     );
     if (!agg) return ctx;
+
+    let maxPower: number | undefined;
+    for (let i = 0; i < agg.powerRecords.length; i += 1) {
+      const val = agg.powerRecords[i];
+      if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+        if (maxPower === undefined || val > maxPower) maxPower = val;
+      }
+    }
 
     const userWeight = preload?.context?.userWeight;
     const eff = this.powerEngine.computePowerEfficiencyMetrics(agg, userWeight);
@@ -180,6 +190,7 @@ export class PowerBaseTask implements MetricsTask {
         ...ctx.outputs,
         powerBase: {
           avgPower: round(agg.avgPower, 2),
+          ...(maxPower !== undefined ? { maxPower: round(maxPower, 2) } : {}),
           efficiencyIndexPower,
           re: eff.re,
           ei: eff.ei,
@@ -196,6 +207,7 @@ export class PowerBaseTask implements MetricsTask {
       activity.id,
       {
         avgPower: base.avgPower,
+        maxPower: base.maxPower,
         efficiencyIndexPower: base.efficiencyIndexPower,
         re: base.re,
         ei: base.ei,

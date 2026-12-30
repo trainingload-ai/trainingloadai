@@ -1772,4 +1772,790 @@ describe('CanonicalActivityMaterializer provider identity reuse', () => {
       );
     },
   );
+
+  it('crops a contaminated vehicle tail during materialize() and synchronizes summary distance, duration, speeds, and laps', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    prisma.activity.findFirst.mockResolvedValue(null);
+
+    const startMs = Date.parse('2026-10-10T07:00:00.000Z');
+    // 120s real run at 3.2 m/s (384m) + 30s car ride at 16 m/s (480m) with cadence=0
+    const records = Array.from({ length: 151 }, (_, sec) => {
+      const inCar = sec > 120;
+      const dist = inCar ? 120 * 3.2 + (sec - 120) * 16 : sec * 3.2;
+      return {
+        index: sec,
+        lapIndex: inCar ? 1 : 0,
+        timestamp: new Date(startMs + sec * 1_000).toISOString(),
+        distance: dist,
+        speed: inCar ? 16 : 3.2,
+        cadence: inCar ? 0 : 86,
+        heartRate: inCar ? 110 : 152,
+        positionLat: inCar ? 31.3 : 31.23,
+        positionLong: inCar ? 121.6 : 121.47,
+      };
+    });
+
+    const payload: CanonicalActivityPayload = {
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:car-tail-run',
+        fileName: 'car-tail.fit',
+      },
+      identity: {
+        sourceUid: 'file:car-tail-run',
+        dedupeKey: 'dedupe-car-tail-run',
+        datasetChecksum: 'checksum-car-tail-run',
+      },
+      summary: {
+        name: 'Morning Run',
+        sportType: 'RUN' as any,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 150_000).toISOString(),
+        timezone: 'UTC',
+        distance: 864,
+        elapsedTime: 150,
+        timerTime: 150,
+        avgSpeed: 864 / 150,
+        maxSpeed: 16,
+        avgCadence: 69,
+        maxCadence: 86,
+        avgHeartRate: 143,
+        maxHeartRate: 152,
+        endLat: 31.3,
+        endLng: 121.6,
+        numLaps: 2,
+      },
+      laps: [
+        {
+          index: 0,
+          startTime: new Date(startMs).toISOString(),
+          endTime: new Date(startMs + 120_000).toISOString(),
+          elapsedTime: 120,
+          timerTime: 120,
+          distance: 384,
+          avgSpeed: 3.2,
+          maxSpeed: 3.2,
+        },
+        {
+          index: 1,
+          startTime: new Date(startMs + 121_000).toISOString(),
+          endTime: new Date(startMs + 150_000).toISOString(),
+          elapsedTime: 29,
+          timerTime: 29,
+          distance: 480,
+          avgSpeed: 16,
+          maxSpeed: 16,
+        },
+      ],
+      records,
+      lengths: [],
+      metadata: {},
+    } as never;
+
+    await materializer.materialize({
+      itemJobId: 'item-car-tail',
+      userId: 'user-1',
+      payload,
+    });
+
+    const createdData = prisma.activity.create.mock.calls[0]?.[0]
+      ?.data as Record<string, unknown>;
+    expect(createdData.distance).toBeCloseTo(384, 1);
+    expect(createdData.elapsedTime).toBe(120);
+    expect(createdData.timerTime).toBe(120);
+    expect(createdData.maxSpeed).toBeCloseTo(3.2, 2);
+    expect(createdData.avgSpeed).toBeCloseTo(3.2, 2);
+    expect(createdData.endLat).toBe(31.23);
+    expect(createdData.endLng).toBe(121.47);
+    expect(createdData.avgCadence).toBe(172);
+    expect(createdData.numLaps).toBe(1);
+
+    const createdLaps = prisma.activityLap.createMany.mock.calls[0]?.[0]
+      ?.data as Array<Record<string, unknown>>;
+    expect(createdLaps).toHaveLength(1);
+    expect(createdLaps[0].index).toBe(0);
+  });
+
+  it('does not crop a clean run without a vehicle tail during materialize()', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    prisma.activity.findFirst.mockResolvedValue(null);
+
+    const startMs = Date.parse('2026-10-11T07:00:00.000Z');
+    const records = Array.from({ length: 121 }, (_, sec) => ({
+      index: sec,
+      lapIndex: 0,
+      timestamp: new Date(startMs + sec * 1_000).toISOString(),
+      distance: sec * 3.5,
+      speed: 3.5,
+      cadence: 88,
+      heartRate: 155,
+    }));
+
+    const payload: CanonicalActivityPayload = {
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:clean-run',
+        fileName: 'clean.fit',
+      },
+      identity: {
+        sourceUid: 'file:clean-run',
+        dedupeKey: 'dedupe-clean-run',
+        datasetChecksum: 'checksum-clean-run',
+      },
+      summary: {
+        name: 'Clean Run',
+        sportType: 'RUN' as any,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 120_000).toISOString(),
+        timezone: 'UTC',
+        distance: 420,
+        elapsedTime: 120,
+        timerTime: 120,
+        avgSpeed: 3.5,
+        maxSpeed: 3.5,
+        avgCadence: 88,
+        maxCadence: 92,
+      },
+      laps: [
+        {
+          index: 0,
+          startTime: new Date(startMs).toISOString(),
+          endTime: new Date(startMs + 120_000).toISOString(),
+          elapsedTime: 120,
+          timerTime: 120,
+          distance: 420,
+          avgSpeed: 3.5,
+          maxSpeed: 3.5,
+        },
+      ],
+      records,
+      lengths: [],
+      metadata: {},
+    } as never;
+
+    await materializer.materialize({
+      itemJobId: 'item-clean-run',
+      userId: 'user-1',
+      payload,
+    });
+
+    const createdData = prisma.activity.create.mock.calls[0]?.[0]
+      ?.data as Record<string, unknown>;
+    expect(createdData.distance).toBe(420);
+    expect(createdData.elapsedTime).toBe(120);
+    expect(createdData.maxSpeed).toBe(3.5);
+    expect(createdData.avgCadence).toBe(176);
+    expect(createdData.maxCadence).toBe(184);
+  });
+
+  it('clips a cross-boundary lap via timestamp fallback when record.lapIndex is absent and recomputes lap HR/Power/Cadence/maxSpeed', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    prisma.activity.findFirst.mockResolvedValue(null);
+
+    const startMs = Date.parse('2026-10-12T07:00:00.000Z');
+    // Single lap spanning the full 150s (120s run + 30s car tail); records omit lapIndex.
+    const records = Array.from({ length: 151 }, (_, sec) => {
+      const inCar = sec > 120;
+      const dist = inCar ? 120 * 3.2 + (sec - 120) * 16 : sec * 3.2;
+      return {
+        index: sec,
+        timestamp: new Date(startMs + sec * 1_000).toISOString(),
+        distance: dist,
+        speed: inCar ? 16 : 3.2,
+        cadence: inCar ? 0 : 86,
+        heartRate: inCar ? 105 : 155,
+        power: inCar ? 900 : 260,
+      };
+    });
+
+    const payload: CanonicalActivityPayload = {
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:cross-boundary-lap-no-index',
+        fileName: 'cross-lap.fit',
+      },
+      identity: {
+        sourceUid: 'file:cross-boundary-lap-no-index',
+        dedupeKey: 'dedupe-cross-boundary-lap-no-index',
+        datasetChecksum: 'checksum-cross-boundary-lap-no-index',
+      },
+      summary: {
+        name: 'Cross Lap Run',
+        sportType: 'RUN' as any,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 150_000).toISOString(),
+        timezone: 'UTC',
+        distance: 864,
+        elapsedTime: 150,
+        timerTime: 150,
+        avgSpeed: 864 / 150,
+        maxSpeed: 16,
+      },
+      laps: [
+        {
+          index: 0,
+          startTime: new Date(startMs).toISOString(),
+          endTime: new Date(startMs + 150_000).toISOString(),
+          elapsedTime: 150,
+          timerTime: 150,
+          distance: 864,
+          avgSpeed: 864 / 150,
+          maxSpeed: 16,
+          avgHeartRate: 145,
+          maxHeartRate: 155,
+          avgPower: 388,
+          maxPower: 900,
+          avgCadence: 69,
+          maxCadence: 86,
+        },
+      ],
+      records,
+      lengths: [],
+      metadata: {},
+    } as never;
+
+    await materializer.materialize({
+      itemJobId: 'item-cross-lap',
+      userId: 'user-1',
+      payload,
+    });
+
+    const createdLaps = prisma.activityLap.createMany.mock.calls[0]?.[0]
+      ?.data as Array<Record<string, unknown>>;
+    expect(createdLaps).toHaveLength(1);
+    expect(createdLaps[0]).toMatchObject({
+      index: 0,
+      elapsedTime: 120,
+      timerTime: 120,
+      distance: 384,
+      maxSpeed: 3.2,
+      avgHeartRate: 155,
+      maxHeartRate: 155,
+      avgPower: 260,
+      maxPower: 260,
+      avgCadence: 172,
+      maxCadence: 172,
+    });
+  });
+
+  it('clears dirty summary HR and power fields when all samples are sanitized away', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    prisma.activity.findFirst.mockResolvedValue(null);
+
+    const startMs = Date.parse('2026-10-13T07:00:00.000Z');
+    const records = Array.from({ length: 10 }, (_, sec) => ({
+      index: sec,
+      lapIndex: 0,
+      timestamp: new Date(startMs + sec * 1_000).toISOString(),
+      distance: sec * 8,
+      speed: 8,
+      heartRate: 255, // FIT sentinel bad byte on every sample
+      power: 4500, // Impossible multi-kW bad reading on every sample
+    }));
+
+    const payload: CanonicalActivityPayload = {
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:all-dirty-hr-power',
+        fileName: 'dirty.fit',
+      },
+      identity: {
+        sourceUid: 'file:all-dirty-hr-power',
+        dedupeKey: 'dedupe-all-dirty-hr-power',
+        datasetChecksum: 'checksum-all-dirty-hr-power',
+      },
+      summary: {
+        name: 'Dirty Ride',
+        sportType: 'CYCLING' as any,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 9_000).toISOString(),
+        timezone: 'UTC',
+        distance: 72,
+        elapsedTime: 9,
+        timerTime: 9,
+        avgSpeed: 8,
+        maxSpeed: 8,
+        avgHeartRate: 255,
+        maxHeartRate: 255,
+        avgPower: 4500,
+        maxPower: 4500,
+      },
+      laps: [],
+      records,
+      lengths: [],
+      metadata: {},
+    } as never;
+
+    await materializer.materialize({
+      itemJobId: 'item-all-dirty',
+      userId: 'user-1',
+      payload,
+    });
+
+    const createdData = prisma.activity.create.mock.calls[0]?.[0]
+      ?.data as Record<string, unknown>;
+    expect(createdData.maxHeartRate).toBeUndefined();
+    expect(createdData.avgHeartRate).toBeUndefined();
+    expect(createdData.maxPower).toBeUndefined();
+    expect(createdData.avgPower).toBeUndefined();
+  });
+
+  it('preserves timerTime and avgSpeed when cropping a vehicle tail after a 15-minute auto-pause', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    prisma.activity.findFirst.mockResolvedValue(null);
+
+    const startMs = Date.parse('2026-10-14T07:00:00.000Z');
+    // 20 min running (4000m @ 3.333 m/s, t=0..1200s) + 15 min auto-pause gap
+    // (1200..2100s) + 5 min car ride (t=2100..2400s @ 16 m/s, 4800m).
+    const runRecords = Array.from({ length: 1201 }, (_, sec) => ({
+      index: sec,
+      lapIndex: 0,
+      timestamp: new Date(startMs + sec * 1_000).toISOString(),
+      distance: (sec / 1200) * 4000,
+      speed: 4000 / 1200,
+      cadence: 86,
+      heartRate: 156,
+    }));
+    const carRecords = Array.from({ length: 301 }, (_, idx) => {
+      const sec = 2100 + idx;
+      return {
+        index: 1201 + idx,
+        lapIndex: 1,
+        timestamp: new Date(startMs + sec * 1_000).toISOString(),
+        distance: 4000 + idx * 16,
+        speed: 16,
+        cadence: 0,
+        heartRate: 98,
+      };
+    });
+
+    const payload: CanonicalActivityPayload = {
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:auto-pause-car-tail',
+        fileName: 'pause-car.fit',
+      },
+      identity: {
+        sourceUid: 'file:auto-pause-car-tail',
+        dedupeKey: 'dedupe-auto-pause-car-tail',
+        datasetChecksum: 'checksum-auto-pause-car-tail',
+      },
+      summary: {
+        name: 'Run With Auto Pause And Car Tail',
+        sportType: 'RUN' as any,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 2400_000).toISOString(),
+        timezone: 'UTC',
+        distance: 8800,
+        elapsedTime: 2400,
+        timerTime: 1500, // 20 min running + 5 min car driving (15 min pause excluded)
+        avgSpeed: 8800 / 1500,
+        maxSpeed: 16,
+      },
+      laps: [
+        {
+          index: 0,
+          startTime: new Date(startMs).toISOString(),
+          endTime: new Date(startMs + 1200_000).toISOString(),
+          elapsedTime: 1200,
+          timerTime: 1200,
+          distance: 4000,
+          avgSpeed: 4000 / 1200,
+          maxSpeed: 4000 / 1200,
+          avgCadence: 86,
+          maxCadence: 90,
+        },
+        {
+          index: 1,
+          startTime: new Date(startMs + 2100_000).toISOString(),
+          endTime: new Date(startMs + 2400_000).toISOString(),
+          elapsedTime: 300,
+          timerTime: 300,
+          distance: 4800,
+          avgSpeed: 16,
+          maxSpeed: 16,
+        },
+      ],
+      records: [...runRecords, ...carRecords],
+      lengths: [],
+      metadata: {},
+    } as never;
+
+    await materializer.materialize({
+      itemJobId: 'item-auto-pause-car',
+      userId: 'user-1',
+      payload,
+    });
+
+    const createdData = prisma.activity.create.mock.calls[0]?.[0]
+      ?.data as Record<string, unknown>;
+    expect(createdData.distance).toBeCloseTo(4000, 1);
+    expect(createdData.elapsedTime).toBe(1200);
+    expect(createdData.timerTime).toBe(1200);
+    expect(createdData.avgSpeed).toBeCloseTo(4000 / 1200, 2);
+    expect(createdData.maxSpeed).toBeCloseTo(4000 / 1200, 2);
+  });
+
+  it('forwards token.sportDefinitionCode in commitStagedDataset so WALKING cadence (110 spm) is never doubled', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    const startMs = Date.parse('2026-10-15T07:00:00.000Z');
+    const payload: CanonicalActivityPayload = {
+      ...intervalsPayload(),
+      summary: {
+        ...intervalsPayload().summary,
+        sportType: 'RUN' as any,
+        subSportType: undefined,
+        providerSportType: 'Walk',
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 60_000).toISOString(),
+        avgCadence: 110,
+        maxCadence: 122,
+      },
+      laps: [
+        {
+          index: 0,
+          startTime: new Date(startMs).toISOString(),
+          endTime: new Date(startMs + 60_000).toISOString(),
+          elapsedTime: 60,
+          timerTime: 60,
+          distance: 100,
+          avgCadence: 110,
+          maxCadence: 122,
+        },
+      ],
+      records: Array.from({ length: 10 }, (_, sec) => ({
+        index: sec,
+        lapIndex: 0,
+        timestamp: new Date(startMs + sec * 1_000).toISOString(),
+        distance: sec * 1.4,
+        speed: 1.4,
+        cadence: 110,
+      })),
+    };
+
+    await materializer.commitStagedDataset({
+      token: {
+        activityId: 42,
+        expectedPrimarySourceId: null,
+        canonicalSnapshotId: 'snapshot-walk',
+        sportDefinitionCode: 'WALKING',
+        provider: 'intervals_icu',
+        quality: {} as never,
+        matchingFields: {},
+      },
+      userId: 'user-1',
+      payload,
+      stagedParquetFiles: [],
+    });
+
+    const updatedData = prisma.activity.update.mock.calls[0]?.[0]
+      ?.data as Record<string, unknown>;
+    expect(updatedData.avgCadence).toBe(110);
+    expect(updatedData.maxCadence).toBe(122);
+    const createdLaps = prisma.activityLap.createMany.mock.calls[0]?.[0]
+      ?.data as Array<Record<string, unknown>>;
+    expect(createdLaps[0]?.avgCadence).toBe(110);
+    expect(createdLaps[0]?.maxCadence).toBe(122);
+  });
+
+  it('recomputes avgPower and avgHeartRate alongside maxPower/maxHeartRate when non-cropped records have partial spikes', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    prisma.activity.findFirst.mockResolvedValue(null);
+
+    const startMs = Date.parse('2026-10-16T07:00:00.000Z');
+    // 100 clean samples (200W, 150 bpm) + 10 bad samples (4500W, 255 bpm)
+    const records = Array.from({ length: 110 }, (_, sec) => {
+      const bad = sec >= 50 && sec < 60;
+      return {
+        index: sec,
+        lapIndex: 0,
+        timestamp: new Date(startMs + sec * 1_000).toISOString(),
+        distance: sec * 8,
+        speed: 8,
+        power: bad ? 4500 : 200,
+        heartRate: bad ? 255 : 150,
+      };
+    });
+
+    const payload: CanonicalActivityPayload = {
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:partial-spike-avg',
+        fileName: 'partial-spike.fit',
+      },
+      identity: {
+        sourceUid: 'file:partial-spike-avg',
+        dedupeKey: 'dedupe-partial-spike-avg',
+        datasetChecksum: 'checksum-partial-spike-avg',
+      },
+      summary: {
+        name: 'Spiked Ride',
+        sportType: 'CYCLING' as any,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 109_000).toISOString(),
+        timezone: 'UTC',
+        distance: 872,
+        elapsedTime: 109,
+        timerTime: 109,
+        avgSpeed: 8,
+        maxSpeed: 8,
+        avgPower: 591, // contaminated by 10x 4500W
+        maxPower: 4500,
+        avgHeartRate: 160, // contaminated by 10x 255 bpm
+        maxHeartRate: 255,
+      },
+      laps: [],
+      records,
+      lengths: [],
+      metadata: {},
+    } as never;
+
+    await materializer.materialize({
+      itemJobId: 'item-partial-spike',
+      userId: 'user-1',
+      payload,
+    });
+
+    const createdData = prisma.activity.create.mock.calls[0]?.[0]
+      ?.data as Record<string, unknown>;
+    expect(createdData.maxPower).toBe(200);
+    expect(createdData.avgPower).toBe(200);
+    expect(Number(createdData.avgPower)).toBeLessThanOrEqual(
+      Number(createdData.maxPower),
+    );
+    expect(createdData.maxHeartRate).toBe(150);
+    expect(createdData.avgHeartRate).toBe(150);
+    expect(Number(createdData.avgHeartRate)).toBeLessThanOrEqual(
+      Number(createdData.maxHeartRate),
+    );
+  });
+
+  it('handles cross-boundary lap edge cases: missing endTime derived from elapsedTime, empty clipped lap dropped, all-dirty sensors cleared, and non-finite timerTime guarded', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    prisma.activity.findFirst.mockResolvedValue(null);
+
+    const startMs = Date.parse('2026-10-17T07:00:00.000Z');
+    // 120s run: lap 0 (t=0..100s) has clean records; lap 1 (t=101..120s) has
+    // all-dirty HR=255 / Power=4500 / Speed=50 (sanitized to undefined) / Cadence=255;
+    // then 30s car tail (t=121..150s).
+    const records = Array.from({ length: 151 }, (_, sec) => {
+      const inCar = sec > 120;
+      const inDirtyLap = sec >= 101 && sec <= 120;
+      const dist = inCar ? 120 * 3.2 + (sec - 120) * 16 : sec * 3.2;
+      return {
+        index: sec,
+        lapIndex: sec <= 100 ? 0 : inDirtyLap ? 1 : 2,
+        timestamp: new Date(startMs + sec * 1_000).toISOString(),
+        distance: dist,
+        speed: inCar ? 16 : inDirtyLap ? -1 : 3.2,
+        cadence: inCar ? 0 : inDirtyLap ? 255 : 86,
+        heartRate: inCar ? 105 : inDirtyLap ? 255 : 155,
+        power: inCar ? 900 : inDirtyLap ? 4500 : 250,
+      };
+    });
+
+    const payload: CanonicalActivityPayload = {
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:lap-4-edge-cases',
+        fileName: 'lap-edges.fit',
+      },
+      identity: {
+        sourceUid: 'file:lap-4-edge-cases',
+        dedupeKey: 'dedupe-lap-4-edge-cases',
+        datasetChecksum: 'checksum-lap-4-edge-cases',
+      },
+      summary: {
+        name: 'Lap Edge Cases',
+        sportType: 'RUN' as any,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 150_000).toISOString(),
+        timezone: 'UTC',
+        distance: 864,
+        elapsedTime: 150,
+        timerTime: 150,
+        avgSpeed: 864 / 150,
+        maxSpeed: 16,
+      },
+      laps: [
+        // Lap 0: uncropped, retained with normalized cadence and stripped 255 sentinel
+        {
+          index: 0,
+          startTime: new Date(startMs).toISOString(),
+          endTime: new Date(startMs + 100_000).toISOString(),
+          elapsedTime: 100,
+          timerTime: 100,
+          distance: 320,
+          avgSpeed: 3.2,
+          maxSpeed: 3.2,
+          avgCadence: 86,
+          maxCadence: 255,
+        },
+        // Lap 1: cross-boundary lap with NO endTime (derived from elapsedTime=50),
+        // non-finite timerTime, and all-dirty HR/Power/Speed/Cadence in retained window
+        {
+          index: 1,
+          startTime: new Date(startMs + 101_000).toISOString(),
+          endTime: undefined,
+          elapsedTime: 50,
+          timerTime: Number.NaN,
+          distance: 544,
+          avgSpeed: 10.88,
+          maxSpeed: 16,
+          avgHeartRate: 255,
+          maxHeartRate: 255,
+          avgPower: 4500,
+          maxPower: 4500,
+          avgCadence: 255,
+          maxCadence: 255,
+        },
+        // Lap 99: cross-boundary lap starting before croppedEndMs (t=119.5s < 120s)
+        // but with 0 retained records matching lapIndex=99 -> must be dropped.
+        {
+          index: 99,
+          startTime: new Date(startMs + 119_500).toISOString(),
+          endTime: new Date(startMs + 150_000).toISOString(),
+          elapsedTime: 30,
+          timerTime: 30,
+          distance: 480,
+          avgSpeed: 16,
+          maxSpeed: 16,
+          avgHeartRate: 255,
+        },
+      ],
+      records,
+      lengths: [],
+      metadata: {},
+    } as never;
+
+    await materializer.materialize({
+      itemJobId: 'item-lap-edges',
+      userId: 'user-1',
+      payload,
+    });
+
+    const createdLaps = prisma.activityLap.createMany.mock.calls[0]?.[0]
+      ?.data as Array<Record<string, unknown>>;
+    // Lap 99 (0 retained records) is dropped; only laps 0 and 1 remain.
+    expect(createdLaps).toHaveLength(2);
+    // Lap 0: uncropped cadence normalized (86 -> 172) and FIT sentinel 255 cleared
+    expect(createdLaps[0]).toMatchObject({
+      index: 0,
+      avgCadence: 172,
+      maxCadence: undefined,
+    });
+    // Lap 1: endTime derived -> clipped to t=120s (elapsed 19s), NaN timerTime
+    // guarded to 19, and all-dirty HR/Power/Speed/Cadence explicitly cleared!
+    expect(createdLaps[1]).toMatchObject({
+      index: 1,
+      elapsedTime: 19,
+      timerTime: 19,
+      maxSpeed: null,
+      avgHeartRate: undefined,
+      maxHeartRate: undefined,
+      avgPower: undefined,
+      maxPower: undefined,
+      avgCadence: undefined,
+      maxCadence: undefined,
+    });
+  });
+
+  it('normalizes uncropped lap cadences consistently with activity cadence and handles laps: undefined safely', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    prisma.activity.findFirst.mockResolvedValue(null);
+
+    const startMs = Date.parse('2026-10-18T07:00:00.000Z');
+    const records = Array.from({ length: 20 }, (_, sec) => ({
+      index: sec,
+      lapIndex: 0,
+      timestamp: new Date(startMs + sec * 1_000).toISOString(),
+      distance: sec * 3.5,
+      speed: 3.5,
+      cadence: 86,
+      heartRate: 152,
+    }));
+
+    const payloadWithLaps: CanonicalActivityPayload = {
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:uncropped-lap-cadence',
+        fileName: 'uncropped-lap.fit',
+      },
+      identity: {
+        sourceUid: 'file:uncropped-lap-cadence',
+        dedupeKey: 'dedupe-uncropped-lap-cadence',
+        datasetChecksum: 'checksum-uncropped-lap-cadence',
+      },
+      summary: {
+        name: 'Uncropped Run',
+        sportType: 'RUN' as any,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 19_000).toISOString(),
+        timezone: 'UTC',
+        distance: 66.5,
+        elapsedTime: 19,
+        timerTime: 19,
+        avgSpeed: 3.5,
+        maxSpeed: 3.5,
+        avgCadence: 86,
+        maxCadence: 90,
+      },
+      laps: [
+        {
+          index: 0,
+          startTime: new Date(startMs).toISOString(),
+          endTime: new Date(startMs + 19_000).toISOString(),
+          elapsedTime: 19,
+          timerTime: 19,
+          distance: 66.5,
+          avgCadence: 86,
+          maxCadence: 255, // FIT sentinel must be stripped
+        },
+      ],
+      records,
+      lengths: [],
+      metadata: {},
+    } as never;
+
+    await materializer.materialize({
+      itemJobId: 'item-uncropped-lap',
+      userId: 'user-1',
+      payload: payloadWithLaps,
+    });
+
+    const createdData = prisma.activity.create.mock.calls[0]?.[0]
+      ?.data as Record<string, unknown>;
+    expect(createdData.avgCadence).toBe(172);
+    expect(createdData.maxCadence).toBe(180);
+    const createdLaps = prisma.activityLap.createMany.mock.calls[0]?.[0]
+      ?.data as Array<Record<string, unknown>>;
+    expect(createdLaps[0]).toMatchObject({
+      avgCadence: 172,
+      maxCadence: undefined,
+    });
+
+    // laps: undefined must not throw TypeError
+    const payloadUndefinedLaps = {
+      ...payloadWithLaps,
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:undefined-laps',
+        fileName: 'no-laps.fit',
+      },
+      identity: {
+        sourceUid: 'file:undefined-laps',
+        dedupeKey: 'dedupe-undefined-laps',
+        datasetChecksum: 'checksum-undefined-laps',
+      },
+      laps: undefined,
+    } as unknown as CanonicalActivityPayload;
+
+    await expect(
+      materializer.materialize({
+        itemJobId: 'item-undefined-laps',
+        userId: 'user-1',
+        payload: payloadUndefinedLaps,
+      }),
+    ).resolves.toMatchObject({ created: true });
+  });
 });

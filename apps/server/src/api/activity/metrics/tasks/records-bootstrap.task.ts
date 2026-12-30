@@ -3,6 +3,7 @@ import type { CanonicalActivityRecord, MetricsContext } from '../context';
 import type { MetricsTask } from '../task';
 import { SensorDataService } from '@/sensor/sensor-data.service';
 import { detectSampleSec } from '@/algorithm/utils';
+import { sanitizeCanonicalActivityRecords } from '@/algorithm/sensor-signal-sanitization';
 import { PrismaService } from '@/prisma/prisma.service';
 
 /**
@@ -32,14 +33,23 @@ export class RecordsBootstrapTask implements MetricsTask {
   async pre(ctx: MetricsContext) {
     const activity = ctx.inputs.activity;
     if (!activity?.id) return ctx;
+    const sportType = activity.sportType ?? ctx.inputs.sportType;
     if (ctx.inputs.canonicalRecords) {
+      const sanitizedCanonical = sanitizeCanonicalActivityRecords(
+        ctx.inputs.canonicalRecords,
+        sportType,
+      );
       const sampleSec =
         ctx.cache.sampleSec ??
-        (ctx.inputs.canonicalRecords.length > 0
-          ? detectSampleSec(ctx.inputs.canonicalRecords)
+        (sanitizedCanonical.length > 0
+          ? detectSampleSec(sanitizedCanonical)
           : undefined);
       return {
         ...ctx,
+        inputs: {
+          ...ctx.inputs,
+          canonicalRecords: sanitizedCanonical,
+        },
         cache: {
           ...ctx.cache,
           sampleSec,
@@ -76,7 +86,7 @@ export class RecordsBootstrapTask implements MetricsTask {
         );
       }
 
-      const canonical: CanonicalActivityRecord[] =
+      const rawCanonical: CanonicalActivityRecord[] =
         rows?.map((r) => ({
           time: r.time,
           tMs: new Date(r.time).getTime(),
@@ -96,6 +106,11 @@ export class RecordsBootstrapTask implements MetricsTask {
           gap: r.gap ?? undefined,
           aePace: r.aePace ?? undefined,
         })) ?? [];
+
+      const canonical = sanitizeCanonicalActivityRecords(
+        rawCanonical,
+        sportType,
+      );
 
       // 计算采样间隔（单位：秒）
       const sampleSec =

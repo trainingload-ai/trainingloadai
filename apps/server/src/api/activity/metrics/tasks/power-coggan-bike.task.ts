@@ -5,6 +5,7 @@ import { toSensorData } from '../context';
 import type { MetricsTask } from '../task';
 import { PowerEngineService } from '@/analyze/power/power-engine.service';
 import { AnalyzePersistenceService } from '@/analyze/analyze-persistence.service';
+import { sanitizeActivityRecordPowers } from '@/algorithm/sensor-signal-sanitization';
 
 @Injectable()
 export class PowerCogganBikeTask implements MetricsTask {
@@ -42,7 +43,7 @@ export class PowerCogganBikeTask implements MetricsTask {
     const bikeScore =
       typeof cp === 'number' && Number.isFinite(cp) && cp > 0
         ? this.powerEngine.computeBikeScoreMetrics(
-            toSensorData(canonical),
+            toSensorData(sanitizeActivityRecordPowers(canonical)),
             agg,
             cp,
           )

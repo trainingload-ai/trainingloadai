@@ -95,7 +95,9 @@ type PersistedPriorSucceeded = {
   originalMetadata: Prisma.JsonValue | null;
 };
 
-function metadataAsObject(value: Prisma.JsonValue | null | undefined): Record<string, unknown> {
+function metadataAsObject(
+  value: Prisma.JsonValue | null | undefined,
+): Record<string, unknown> {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     return value as Record<string, unknown>;
   }
@@ -286,6 +288,16 @@ export class ActivityAiReviewService {
         coggan: true,
         bikeScore: true,
         fitnessMetricsSnapshot: true,
+        metricDistributions: {
+          where: { metric: 'CADENCE' },
+          select: {
+            metric: true,
+            unit: true,
+            average: true,
+            activeAverage: true,
+            max: true,
+          },
+        },
         activitySources: {
           where: { isActive: true },
           orderBy: [{ isPrimary: 'desc' }, { lastImportedAt: 'desc' }],
@@ -335,13 +347,12 @@ export class ActivityAiReviewService {
       args.userId,
       activity.sportType,
     );
-    // 最后构建教练证据包
+    // 最后构建教练证据包（直接复用 Postgres 已查出的 metricDistributions / t_activity，零 DuckDB 读取）
     const unifiedInput = await buildUnifiedActivityAnalysisInput(
       activity,
       args.userId,
       profile,
       this.pmcService,
-      () => this.sensors.getRecordSeriesStats(activity.id, 'cadence'),
     );
     // 计算教练证据包哈希
     const evidenceHash = await hashActivityCoachDedupe({
@@ -447,23 +458,23 @@ export class ActivityAiReviewService {
     const repair = args.languageRepair;
     const repairEligibleSucceeded = Boolean(
       existing &&
-        repair &&
-        existing.id === repair.reviewId &&
-        existing.status === 'SUCCEEDED' &&
-        usesCurrentContract(existing) &&
-        existing.evidenceHash === repair.evidenceHash &&
-        !readStoredCoachMarkdown(existing.content, language),
+      repair &&
+      existing.id === repair.reviewId &&
+      existing.status === 'SUCCEEDED' &&
+      usesCurrentContract(existing) &&
+      existing.evidenceHash === repair.evidenceHash &&
+      !readStoredCoachMarkdown(existing.content, language),
     );
     const repairEligibleExpiredLease = Boolean(
       existing &&
-        repair &&
-        persistedPrior &&
-        existing.id === repair.reviewId &&
-        !this.hasLiveManualLease(existing) &&
-        usesCurrentContractVersions(persistedPrior) &&
-        persistedPrior.evidenceHash === repair.evidenceHash &&
-        Boolean(readStoredCoachMarkdown(existing.content)) &&
-        !readStoredCoachMarkdown(existing.content, language),
+      repair &&
+      persistedPrior &&
+      existing.id === repair.reviewId &&
+      !this.hasLiveManualLease(existing) &&
+      usesCurrentContractVersions(persistedPrior) &&
+      persistedPrior.evidenceHash === repair.evidenceHash &&
+      Boolean(readStoredCoachMarkdown(existing.content)) &&
+      !readStoredCoachMarkdown(existing.content, language),
     );
     if (repair && !repairEligibleSucceeded && !repairEligibleExpiredLease) {
       throw new ConflictException('ACTIVITY_REVIEW_CHANGED');
@@ -968,9 +979,10 @@ export class ActivityAiReviewService {
       status,
       needsLanguageRepair,
       markdown,
-      summary: usable ? row?.summary ?? null : null,
-      verdict: usable ? row?.verdict ?? null : null,
-      evidenceHash: usable || needsLanguageRepair ? effectiveEvidenceHash : null,
+      summary: usable ? (row?.summary ?? null) : null,
+      verdict: usable ? (row?.verdict ?? null) : null,
+      evidenceHash:
+        usable || needsLanguageRepair ? effectiveEvidenceHash : null,
       updatedAt: usable && row?.updatedAt ? row.updatedAt.toISOString() : null,
     };
   }
@@ -1071,7 +1083,9 @@ export class ActivityAiReviewService {
         } as Prisma.InputJsonValue,
         content,
         verdict: publicRuntimeText(language, 'reviewDemoVerdict'),
-        summary: publicRuntimeText(language, 'reviewDemoSummary', { load: actualLoad }),
+        summary: publicRuntimeText(language, 'reviewDemoSummary', {
+          load: actualLoad,
+        }),
         provider: 'public-demo',
         model: 'curated-v1',
         attempts: 1,

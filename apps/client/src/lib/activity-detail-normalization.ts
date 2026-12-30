@@ -21,27 +21,59 @@ function firstFiniteNumber(...values: unknown[]) {
   return undefined;
 }
 
+const WALKING_OR_HIKING_SPORT_CODES = new Set([
+  "WALKING",
+  "HIKING",
+  "INDOOR_WALKING",
+  "TREADMILL_WALKING",
+]);
+const SINGLE_FOOT_RUN_CADENCE_MIN = 65;
+const SINGLE_FOOT_RUN_CADENCE_MAX_EXCLUSIVE = 125;
+
+function isWalkingOrHikingSportCode(
+  sportDefinitionCode: string | null | undefined,
+) {
+  if (!sportDefinitionCode) return false;
+  return WALKING_OR_HIKING_SPORT_CODES.has(
+    sportDefinitionCode.trim().toUpperCase(),
+  );
+}
+
 function normalizeRunningCadence(
   value: number | undefined,
   sportType: string | null | undefined,
+  sportDefinitionCode?: string | null,
 ) {
-  if (value == null || String(sportType ?? "").toUpperCase() !== "RUN") {
+  if (
+    value == null ||
+    String(sportType ?? "").toUpperCase() !== "RUN" ||
+    isWalkingOrHikingSportCode(sportDefinitionCode)
+  ) {
     return value;
   }
   // FIT running cadence is strides/min; the UI convention is steps/min.
-  return value > 0 && value < 130 ? value * 2 : value;
+  // Align with backend SSOT: only double [65, 125) so [125, 129] never
+  // overflows > 250 and already-spm values are never double-multiplied.
+  return value >= SINGLE_FOOT_RUN_CADENCE_MIN &&
+    value < SINGLE_FOOT_RUN_CADENCE_MAX_EXCLUSIVE
+    ? value * 2
+    : value;
 }
 
 export function normalizeActivityDetail(
   payload: ActivityDetailPayload,
 ): Activity {
+  const sportDefinitionCode =
+    payload.sportDefinitionCode ?? payload.subSportType;
   const averageCadence = normalizeRunningCadence(
     firstFiniteNumber(payload.averageCadence, payload.avgCadence),
     payload.sportType,
+    sportDefinitionCode,
   );
   const maxCadence = normalizeRunningCadence(
     firstFiniteNumber(payload.maxCadence),
     payload.sportType,
+    sportDefinitionCode,
   );
   return {
     ...payload,

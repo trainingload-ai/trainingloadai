@@ -51,7 +51,19 @@ import {
 } from './activity-dataset-selector.service';
 import { acquireActivityWriteLock } from '@/prisma/activity-write-lock';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
+import { cropContaminatedActivityTail } from '@/algorithm/activity-evidence-trim';
 import { sanitizeActivityRecordSpeeds } from '@/algorithm/instantaneous-speed';
+import {
+  inferRunCadenceEncoding,
+  isPlausibleHeartRateBpm,
+  MAX_PLAUSIBLE_CADENCE_VALUE,
+  normalizeRecordedCadenceSampleWithEncoding,
+  normalizeSummaryCadenceWithEncoding,
+  sanitizeActivityRecordDistances,
+  sanitizeActivityRecordPowers,
+  sanitizeHeartRateSeries,
+  type RunCadenceEncoding,
+} from '@/algorithm/sensor-signal-sanitization';
 import { resolveCanonicalAverageSpeed } from '@/utils/activity-average-speed';
 import { providerFromSourceKind } from './external-provider-identity';
 import { replaceCanonicalStrengthRows } from './canonical-strength.materializer';
@@ -62,66 +74,581 @@ import {
   type ActivityDatasetRepair,
 } from './activity-dataset-repair';
 
-type ResolvedCanonicalMaxSpeeds = {
-  activity: number | null | undefined;
-  laps: ReadonlyMap<number, number | null>;
+type ResolvedCanonicalMaterialization = {
+  summary: CanonicalActivityPayload['summary'];
+  laps: CanonicalLap[];
+  lapMaxSpeeds: ReadonlyMap<number, number | null>;
+  tailCropped: boolean;
 };
 
-function resolveCanonicalMaxSpeeds(
+const CANONICAL_ACTIVE_GAP_MAX_SEC = 10;
+
+function parseIsoMs(value?: string | null): number | null {
+  if (!value) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function computeActiveDurationSec(
+  records: readonly CanonicalActivityPayload['records'][number][],
+): number {
+  let totalSec = 0;
+  let prevMs: number | null = null;
+  for (const record of records) {
+    const tMs = parseIsoMs(record.timestamp);
+    if (tMs == null) continue;
+    if (prevMs != null) {
+      const dtSec = (tMs - prevMs) / 1000;
+      if (dtSec > 0 && dtSec <= CANONICAL_ACTIVE_GAP_MAX_SEC) {
+        totalSec += dtSec;
+      }
+    }
+    prevMs = tMs;
+  }
+  return totalSec;
+}
+
+function resolveSanitizedCanonicalPayload(
   payload: CanonicalActivityPayload,
-): ResolvedCanonicalMaxSpeeds {
-  const records = payload.records ?? [];
-  if (
-    (payload.summary.sportType !== 'RUN' &&
-      payload.summary.sportType !== 'CYCLING') ||
-    records.length === 0
-  ) {
-    return { activity: payload.summary.maxSpeed, laps: new Map() };
+  sportDefinitionCodeOverride?: string | null,
+): ResolvedCanonicalMaterialization {
+  const rawRecords = payload.records ?? [];
+  const rawLaps = payload.laps ?? [];
+  const sportType = payload.summary.sportType;
+  const sportDefinitionCode =
+    sportDefinitionCodeOverride ?? payload.summary.subSportType ?? null;
+
+  const normalizeLapCadence = (
+    lap: CanonicalLap,
+    encoding: RunCadenceEncoding,
+  ): CanonicalLap => {
+    const nextAvg =
+      normalizeSummaryCadenceWithEncoding(
+        lap.avgCadence,
+        sportType,
+        sportDefinitionCode,
+        encoding,
+      ) ?? undefined;
+    const nextMax =
+      normalizeSummaryCadenceWithEncoding(
+        lap.maxCadence,
+        sportType,
+        sportDefinitionCode,
+        encoding,
+      ) ?? undefined;
+    if (nextAvg === lap.avgCadence && nextMax === lap.maxCadence) {
+      return lap;
+    }
+    return {
+      ...lap,
+      avgCadence: nextAvg,
+      maxCadence: nextMax,
+    };
+  };
+
+  if (rawRecords.length === 0) {
+    const summaryEncoding = inferRunCadenceEncoding(
+      [
+        payload.summary.avgCadence,
+        payload.summary.maxCadence,
+        ...rawLaps.flatMap((lap) => [lap.avgCadence, lap.maxCadence]),
+      ],
+      sportType,
+      sportDefinitionCode,
+    );
+    return {
+      summary: {
+        ...payload.summary,
+        avgCadence:
+          normalizeSummaryCadenceWithEncoding(
+            payload.summary.avgCadence,
+            sportType,
+            sportDefinitionCode,
+            summaryEncoding,
+          ) ?? undefined,
+        maxCadence:
+          normalizeSummaryCadenceWithEncoding(
+            payload.summary.maxCadence,
+            sportType,
+            sportDefinitionCode,
+            summaryEncoding,
+          ) ?? undefined,
+      },
+      laps: rawLaps.map((lap) => normalizeLapCadence(lap, summaryEncoding)),
+      lapMaxSpeeds: new Map(),
+      tailCropped: false,
+    };
   }
 
-  const sanitizedRecords = sanitizeActivityRecordSpeeds(
-    records,
-    payload.summary.sportType,
+  // Must run BEFORE speed sanitization because vehicle speeds (> 12 m/s) are
+  // flattened by sanitizeActivityRecordSpeeds.
+  const { records: croppedRecords, trim } = cropContaminatedActivityTail(
+    rawRecords,
+    sportType,
   );
-  const correctedLapIndexes = new Set<number>();
-  let hasCorrection = false;
-  for (let index = 0; index < records.length; index += 1) {
-    if (sanitizedRecords[index] === records[index]) continue;
-    hasCorrection = true;
-    const lapIndex = records[index]?.lapIndex;
-    if (typeof lapIndex === 'number') correctedLapIndexes.add(lapIndex);
-  }
-  if (!hasCorrection) {
-    return { activity: payload.summary.maxSpeed, laps: new Map() };
+  const speedSanitized = sanitizeActivityRecordSpeeds(
+    croppedRecords,
+    sportType,
+  );
+  const distanceSanitized = sanitizeActivityRecordDistances(
+    speedSanitized,
+    sportType,
+  );
+  const hrSanitized = sanitizeHeartRateSeries(distanceSanitized);
+  const sanitizedRecords = sanitizeActivityRecordPowers(hrSanitized);
+
+  const hasRecordCadence = sanitizedRecords.some(
+    (record) =>
+      typeof record.cadence === 'number' &&
+      Number.isFinite(record.cadence) &&
+      record.cadence > 0 &&
+      record.cadence <= MAX_PLAUSIBLE_CADENCE_VALUE,
+  );
+  const runCadenceEncoding = inferRunCadenceEncoding(
+    hasRecordCadence
+      ? sanitizedRecords.map((record) => record.cadence)
+      : [
+          payload.summary.avgCadence,
+          payload.summary.maxCadence,
+          ...rawLaps.flatMap((lap) => [lap.avgCadence, lap.maxCadence]),
+        ],
+    sportType,
+    sportDefinitionCode,
+  );
+  const baseAvgCadence =
+    normalizeSummaryCadenceWithEncoding(
+      payload.summary.avgCadence,
+      sportType,
+      sportDefinitionCode,
+      runCadenceEncoding,
+    ) ?? undefined;
+  const baseMaxCadence =
+    normalizeSummaryCadenceWithEncoding(
+      payload.summary.maxCadence,
+      sportType,
+      sportDefinitionCode,
+      runCadenceEncoding,
+    ) ?? undefined;
+
+  const correctedSpeedLapIndexes = new Set<number>();
+  let hasSpeedCorrection = false;
+  let hasDistanceCorrection = false;
+  let hasHrCorrection = false;
+  let hasPowerCorrection = false;
+  for (let index = 0; index < croppedRecords.length; index += 1) {
+    if (speedSanitized[index] !== croppedRecords[index]) {
+      hasSpeedCorrection = true;
+      const lapIndex = croppedRecords[index]?.lapIndex;
+      if (typeof lapIndex === 'number') correctedSpeedLapIndexes.add(lapIndex);
+    }
+    if (distanceSanitized[index] !== speedSanitized[index]) {
+      hasDistanceCorrection = true;
+    }
+    if (hrSanitized[index] !== distanceSanitized[index]) {
+      hasHrCorrection = true;
+    }
+    if (sanitizedRecords[index] !== hrSanitized[index]) {
+      hasPowerCorrection = true;
+    }
   }
 
-  let activityMax: number | null = null;
   const lapMaxSpeeds = new Map<number, number | null>();
-  for (const record of sanitizedRecords) {
+  let recordMaxSpeed: number | null = null;
+  let recordMaxPower: number | null = null;
+  let recordPowerSum = 0;
+  let recordPowerCount = 0;
+  let recordMaxHr: number | null = null;
+  let recordHrSum = 0;
+  let recordHrCount = 0;
+  let recordMaxCadence: number | null = null;
+  let recordCadenceSum = 0;
+  let recordCadenceCount = 0;
+  let firstCleanDist: number | null = null;
+  let lastCleanDist: number | null = null;
+  let lastRawCroppedDist: number | null = null;
+  let lastCleanLat: number | null = null;
+  let lastCleanLng: number | null = null;
+
+  for (let i = 0; i < sanitizedRecords.length; i += 1) {
+    const record = sanitizedRecords[i];
     const lapIndex = record.lapIndex;
     if (
       typeof lapIndex === 'number' &&
-      correctedLapIndexes.has(lapIndex) &&
+      (trim != null || correctedSpeedLapIndexes.has(lapIndex)) &&
       !lapMaxSpeeds.has(lapIndex)
     ) {
       lapMaxSpeeds.set(lapIndex, null);
     }
     if (
-      typeof record.speed !== 'number' ||
-      !Number.isFinite(record.speed) ||
-      record.speed < 0
+      typeof record.speed === 'number' &&
+      Number.isFinite(record.speed) &&
+      record.speed >= 0
     ) {
-      continue;
+      recordMaxSpeed = Math.max(recordMaxSpeed ?? record.speed, record.speed);
+      if (
+        typeof lapIndex === 'number' &&
+        (trim != null || correctedSpeedLapIndexes.has(lapIndex))
+      ) {
+        lapMaxSpeeds.set(
+          lapIndex,
+          Math.max(lapMaxSpeeds.get(lapIndex) ?? record.speed, record.speed),
+        );
+      }
     }
-    activityMax = Math.max(activityMax ?? record.speed, record.speed);
-    if (typeof lapIndex === 'number' && correctedLapIndexes.has(lapIndex)) {
-      lapMaxSpeeds.set(
-        lapIndex,
-        Math.max(lapMaxSpeeds.get(lapIndex) ?? record.speed, record.speed),
-      );
+    if (
+      typeof record.distance === 'number' &&
+      Number.isFinite(record.distance) &&
+      record.distance >= 0
+    ) {
+      if (firstCleanDist === null) firstCleanDist = record.distance;
+      lastCleanDist = record.distance;
+    }
+    const rawDist = croppedRecords[i]?.distance;
+    if (
+      typeof rawDist === 'number' &&
+      Number.isFinite(rawDist) &&
+      rawDist >= 0
+    ) {
+      lastRawCroppedDist = rawDist;
+    }
+    if (
+      typeof record.positionLat === 'number' &&
+      Number.isFinite(record.positionLat) &&
+      typeof record.positionLong === 'number' &&
+      Number.isFinite(record.positionLong)
+    ) {
+      lastCleanLat = record.positionLat;
+      lastCleanLng = record.positionLong;
+    }
+    if (
+      typeof record.power === 'number' &&
+      Number.isFinite(record.power) &&
+      record.power >= 0
+    ) {
+      recordMaxPower = Math.max(recordMaxPower ?? record.power, record.power);
+      recordPowerSum += record.power;
+      recordPowerCount += 1;
+    }
+    if (isPlausibleHeartRateBpm(record.heartRate)) {
+      recordMaxHr = Math.max(recordMaxHr ?? record.heartRate, record.heartRate);
+      recordHrSum += record.heartRate;
+      recordHrCount += 1;
+    }
+    const normCadence = normalizeRecordedCadenceSampleWithEncoding(
+      record.cadence,
+      sportType,
+      sportDefinitionCode,
+      runCadenceEncoding,
+    );
+    if (normCadence != null && normCadence > 0) {
+      recordMaxCadence = Math.max(recordMaxCadence ?? normCadence, normCadence);
+      recordCadenceSum += normCadence;
+      recordCadenceCount += 1;
     }
   }
-  return { activity: activityMax, laps: lapMaxSpeeds };
+
+  const nextSummary: CanonicalActivityPayload['summary'] = {
+    ...payload.summary,
+    avgCadence: baseAvgCadence,
+    maxCadence: baseMaxCadence,
+  };
+
+  if (trim != null && sanitizedRecords.length > 0) {
+    const firstRec = sanitizedRecords[0];
+    const lastRec = sanitizedRecords[sanitizedRecords.length - 1];
+    const startMs =
+      parseIsoMs(payload.summary.startTime) ?? parseIsoMs(firstRec.timestamp);
+    const croppedEndMs = parseIsoMs(lastRec.timestamp);
+
+    if (croppedEndMs != null) {
+      nextSummary.endTime = new Date(croppedEndMs).toISOString();
+    }
+    if (startMs != null && croppedEndMs != null && croppedEndMs >= startMs) {
+      nextSummary.elapsedTime = Math.round((croppedEndMs - startMs) / 1000);
+    }
+    // Subtract only active (non-pause) duration of the cropped tail so
+    // auto-pause gaps before the contaminated tail never shrink timerTime.
+    const croppedTailRecords = rawRecords.slice(trim.startIndex);
+    let tailFirstMs: number | null = null;
+    for (const rec of croppedTailRecords) {
+      const t = parseIsoMs(rec.timestamp);
+      if (t != null) {
+        tailFirstMs = t;
+        break;
+      }
+    }
+    const boundaryGapSec =
+      croppedEndMs != null &&
+      tailFirstMs != null &&
+      tailFirstMs > croppedEndMs &&
+      (tailFirstMs - croppedEndMs) / 1000 <= CANONICAL_ACTIVE_GAP_MAX_SEC
+        ? (tailFirstMs - croppedEndMs) / 1000
+        : 0;
+    const excludedActiveTailSec =
+      boundaryGapSec + computeActiveDurationSec(croppedTailRecords);
+    if (
+      typeof payload.summary.timerTime === 'number' &&
+      Number.isFinite(payload.summary.timerTime)
+    ) {
+      const upper = nextSummary.elapsedTime ?? payload.summary.timerTime;
+      nextSummary.timerTime = Math.max(
+        0,
+        Math.round(
+          Math.min(upper, payload.summary.timerTime - excludedActiveTailSec),
+        ),
+      );
+    } else if (nextSummary.elapsedTime != null) {
+      const retainedActiveSec = computeActiveDurationSec(sanitizedRecords);
+      nextSummary.timerTime =
+        retainedActiveSec > 0
+          ? Math.round(Math.min(nextSummary.elapsedTime, retainedActiveSec))
+          : nextSummary.elapsedTime;
+    }
+    if (lastCleanDist != null) {
+      const baseOffset =
+        firstCleanDist != null && firstCleanDist > 0 ? firstCleanDist : 0;
+      nextSummary.distance =
+        Math.round(Math.max(0, lastCleanDist - baseOffset) * 100) / 100;
+    }
+    if (lastCleanLat != null && lastCleanLng != null) {
+      nextSummary.endLat = lastCleanLat;
+      nextSummary.endLng = lastCleanLng;
+    }
+    nextSummary.maxSpeed = recordMaxSpeed ?? undefined;
+    nextSummary.avgSpeed =
+      resolveCanonicalAverageSpeed({
+        distance: nextSummary.distance,
+        timerTime: nextSummary.timerTime,
+        elapsedTime: nextSummary.elapsedTime,
+      }) ?? undefined;
+    if (recordHrCount > 0) {
+      nextSummary.avgHeartRate = Math.round(recordHrSum / recordHrCount);
+      nextSummary.maxHeartRate = Math.round(recordMaxHr!);
+    } else if (hasHrCorrection) {
+      nextSummary.avgHeartRate = undefined;
+      nextSummary.maxHeartRate = undefined;
+    }
+    if (recordPowerCount > 0) {
+      nextSummary.avgPower =
+        Math.round((recordPowerSum / recordPowerCount) * 100) / 100;
+      nextSummary.maxPower = Math.round(recordMaxPower! * 100) / 100;
+    } else if (hasPowerCorrection) {
+      nextSummary.avgPower = undefined;
+      nextSummary.maxPower = undefined;
+    }
+    if (recordCadenceCount > 0) {
+      nextSummary.avgCadence =
+        Math.round((recordCadenceSum / recordCadenceCount) * 100) / 100;
+      nextSummary.maxCadence = Math.round(recordMaxCadence! * 100) / 100;
+    }
+
+    const hasRecordLapIndexes = sanitizedRecords.some(
+      (r) => typeof r.lapIndex === 'number',
+    );
+    const retainedLaps: CanonicalLap[] = [];
+    for (const lap of rawLaps) {
+      const lapStartMs = parseIsoMs(lap.startTime);
+      const lapEndMs =
+        parseIsoMs(lap.endTime) ??
+        (lapStartMs != null &&
+        typeof lap.elapsedTime === 'number' &&
+        Number.isFinite(lap.elapsedTime) &&
+        lap.elapsedTime > 0
+          ? lapStartMs + lap.elapsedTime * 1000
+          : null);
+      if (
+        croppedEndMs != null &&
+        lapStartMs != null &&
+        lapStartMs >= croppedEndMs
+      ) {
+        continue;
+      }
+      if (croppedEndMs != null && lapEndMs != null && lapEndMs > croppedEndMs) {
+        const clippedElapsed =
+          lapStartMs != null && croppedEndMs >= lapStartMs
+            ? Math.round((croppedEndMs - lapStartMs) / 1000)
+            : lap.elapsedTime;
+        const clippedLapRecords =
+          hasRecordLapIndexes && typeof lap.index === 'number'
+            ? sanitizedRecords.filter((r) => r.lapIndex === lap.index)
+            : sanitizedRecords.filter((r) => {
+                const t = parseIsoMs(r.timestamp);
+                return (
+                  t != null &&
+                  (lapStartMs == null || t >= lapStartMs) &&
+                  t <= croppedEndMs
+                );
+              });
+        if (clippedLapRecords.length === 0) {
+          continue;
+        }
+        const lapFirstDist = clippedLapRecords.find(
+          (r) => typeof r.distance === 'number' && Number.isFinite(r.distance),
+        )?.distance;
+        const lapLastDist = [...clippedLapRecords]
+          .reverse()
+          .find(
+            (r) =>
+              typeof r.distance === 'number' && Number.isFinite(r.distance),
+          )?.distance;
+        const clippedDistance =
+          lapFirstDist != null &&
+          lapLastDist != null &&
+          lapLastDist >= lapFirstDist
+            ? Math.round((lapLastDist - lapFirstDist) * 100) / 100
+            : lap.distance;
+        const clippedTimer =
+          typeof lap.timerTime === 'number' &&
+          Number.isFinite(lap.timerTime) &&
+          clippedElapsed != null
+            ? Math.max(0, Math.min(lap.timerTime, clippedElapsed))
+            : clippedElapsed;
+        let lapMaxSpeed: number | null = null;
+        let lapHrSum = 0;
+        let lapHrCount = 0;
+        let lapMaxHr: number | null = null;
+        let lapPowerSum = 0;
+        let lapPowerCount = 0;
+        let lapMaxPower: number | null = null;
+        let lapCadenceSum = 0;
+        let lapCadenceCount = 0;
+        let lapMaxCadence: number | null = null;
+        for (const rec of clippedLapRecords) {
+          if (
+            typeof rec.speed === 'number' &&
+            Number.isFinite(rec.speed) &&
+            rec.speed >= 0
+          ) {
+            lapMaxSpeed = Math.max(lapMaxSpeed ?? rec.speed, rec.speed);
+          }
+          if (isPlausibleHeartRateBpm(rec.heartRate)) {
+            lapHrSum += rec.heartRate;
+            lapHrCount += 1;
+            lapMaxHr = Math.max(lapMaxHr ?? rec.heartRate, rec.heartRate);
+          }
+          if (
+            typeof rec.power === 'number' &&
+            Number.isFinite(rec.power) &&
+            rec.power >= 0
+          ) {
+            lapPowerSum += rec.power;
+            lapPowerCount += 1;
+            lapMaxPower = Math.max(lapMaxPower ?? rec.power, rec.power);
+          }
+          const lapCadence = normalizeRecordedCadenceSampleWithEncoding(
+            rec.cadence,
+            sportType,
+            sportDefinitionCode,
+            runCadenceEncoding,
+          );
+          if (lapCadence != null && lapCadence > 0) {
+            lapCadenceSum += lapCadence;
+            lapCadenceCount += 1;
+            lapMaxCadence = Math.max(lapMaxCadence ?? lapCadence, lapCadence);
+          }
+        }
+        if (typeof lap.index === 'number') {
+          lapMaxSpeeds.set(lap.index, lapMaxSpeed);
+        }
+        retainedLaps.push({
+          ...lap,
+          endTime: new Date(croppedEndMs).toISOString(),
+          elapsedTime: clippedElapsed,
+          timerTime: clippedTimer,
+          distance: clippedDistance,
+          avgSpeed:
+            resolveCanonicalAverageSpeed({
+              distance: clippedDistance,
+              timerTime: clippedTimer,
+              elapsedTime: clippedElapsed,
+            }) ?? undefined,
+          maxSpeed: lapMaxSpeed ?? undefined,
+          avgHeartRate:
+            lapHrCount > 0 ? Math.round(lapHrSum / lapHrCount) : undefined,
+          maxHeartRate: lapHrCount > 0 ? Math.round(lapMaxHr!) : undefined,
+          avgPower:
+            lapPowerCount > 0
+              ? Math.round((lapPowerSum / lapPowerCount) * 100) / 100
+              : undefined,
+          maxPower:
+            lapPowerCount > 0
+              ? Math.round(lapMaxPower! * 100) / 100
+              : undefined,
+          avgCadence:
+            lapCadenceCount > 0
+              ? Math.round((lapCadenceSum / lapCadenceCount) * 100) / 100
+              : undefined,
+          maxCadence:
+            lapCadenceCount > 0
+              ? Math.round(lapMaxCadence! * 100) / 100
+              : undefined,
+        });
+      } else {
+        retainedLaps.push(normalizeLapCadence(lap, runCadenceEncoding));
+      }
+    }
+    if (rawLaps.length > 0) {
+      nextSummary.numLaps = retainedLaps.length;
+    }
+
+    return {
+      summary: nextSummary,
+      laps: retainedLaps,
+      lapMaxSpeeds,
+      tailCropped: true,
+    };
+  }
+
+  // Non-cropped activity: only override summary fields whose underlying records
+  // were sanitized by speed/distance/HR/power cleaners.
+  if (hasSpeedCorrection) {
+    nextSummary.maxSpeed = recordMaxSpeed ?? undefined;
+  }
+  if (
+    hasDistanceCorrection &&
+    lastRawCroppedDist != null &&
+    lastCleanDist != null &&
+    lastRawCroppedDist > lastCleanDist &&
+    typeof payload.summary.distance === 'number' &&
+    Number.isFinite(payload.summary.distance)
+  ) {
+    const excessDrift = lastRawCroppedDist - lastCleanDist;
+    nextSummary.distance =
+      Math.round(Math.max(0, payload.summary.distance - excessDrift) * 100) /
+      100;
+    nextSummary.avgSpeed =
+      resolveCanonicalAverageSpeed({
+        distance: nextSummary.distance,
+        timerTime: nextSummary.timerTime,
+        elapsedTime: nextSummary.elapsedTime,
+      }) ?? nextSummary.avgSpeed;
+  }
+  if (hasHrCorrection) {
+    if (recordHrCount > 0 && recordMaxHr != null) {
+      nextSummary.avgHeartRate = Math.round(recordHrSum / recordHrCount);
+      nextSummary.maxHeartRate = Math.round(recordMaxHr);
+    } else {
+      nextSummary.maxHeartRate = undefined;
+      nextSummary.avgHeartRate = undefined;
+    }
+  }
+  if (hasPowerCorrection) {
+    if (recordPowerCount > 0 && recordMaxPower != null) {
+      nextSummary.avgPower =
+        Math.round((recordPowerSum / recordPowerCount) * 100) / 100;
+      nextSummary.maxPower = Math.round(recordMaxPower * 100) / 100;
+    } else {
+      nextSummary.maxPower = undefined;
+      nextSummary.avgPower = undefined;
+    }
+  }
+
+  return {
+    summary: nextSummary,
+    laps: rawLaps.map((lap) => normalizeLapCadence(lap, runCadenceEncoding)),
+    lapMaxSpeeds,
+    tailCropped: false,
+  };
 }
 
 export type CanonicalDatasetCommitToken = {
@@ -746,9 +1273,9 @@ export class CanonicalActivityMaterializer {
     payload: CanonicalActivityPayload,
     sportDefinitionCode: string,
     provider: ThirdPartyProvider | null,
-    resolvedMaxSpeed: number | null | undefined,
+    resolvedSummary: CanonicalActivityPayload['summary'],
   ) {
-    const summary = payload.summary;
+    const summary = resolvedSummary;
     return {
       fileKey: payload.source.fileKey ?? null,
       fileName: payload.source?.fileName ?? null,
@@ -787,7 +1314,7 @@ export class CanonicalActivityMaterializer {
           elapsedTime: summary.elapsedTime,
           avgSpeed: summary.avgSpeed,
         }) ?? null,
-      maxSpeed: resolvedMaxSpeed ?? null,
+      maxSpeed: summary.maxSpeed ?? null,
       avgCadence: summary.avgCadence ?? null,
       maxCadence: summary.maxCadence ?? null,
       calories: summary.calories ?? null,
@@ -953,7 +1480,10 @@ export class CanonicalActivityMaterializer {
     itemJobId?: string;
     itemLockToken?: string;
   }): Promise<Activity> {
-    const resolvedMaxSpeeds = resolveCanonicalMaxSpeeds(args.payload);
+    const resolvedCanonical = resolveSanitizedCanonicalPayload(
+      args.payload,
+      args.token.sportDefinitionCode,
+    );
     return this.publishImport(args, async (tx) => {
       // Acquire fitness user lock before activity write lock to match
       // ChronologicalActivityReplayService (fitness_revision trigger also takes
@@ -1154,7 +1684,7 @@ export class CanonicalActivityMaterializer {
             args.payload,
             args.token.sportDefinitionCode,
             args.token.provider,
-            resolvedMaxSpeeds.activity,
+            resolvedCanonical.summary,
           ),
           // Upgrade or update title strictly according to the SSOT priority chain.
           ...(mergedTitle.changed &&
@@ -1185,14 +1715,14 @@ export class CanonicalActivityMaterializer {
       await this.ingest.activityLap(tx).deleteMany({
         where: { activityId: args.token.activityId },
       });
-      if (args.payload.laps.length > 0) {
+      if (resolvedCanonical.laps.length > 0) {
         await this.ingest.activityLap(tx).createMany({
-          data: args.payload.laps.map((lap) =>
+          data: resolvedCanonical.laps.map((lap) =>
             this.mapLap(
               args.token.activityId,
               lap,
               typeof lap.index === 'number'
-                ? resolvedMaxSpeeds.laps.get(lap.index)
+                ? resolvedCanonical.lapMaxSpeeds.get(lap.index)
                 : undefined,
             ),
           ),
@@ -1512,8 +2042,12 @@ export class CanonicalActivityMaterializer {
     });
     // 确定数据集质量
     const quality = this.datasetSelector.evaluate(args.payload);
-    // 确定最大速度
-    const resolvedMaxSpeeds = resolveCanonicalMaxSpeeds(args.payload);
+    // 统一裁剪污染尾段并清洗摘要/分圈
+    const resolvedCanonical = resolveSanitizedCanonicalPayload(
+      args.payload,
+      sportDefinitionCode,
+    );
+    const resolvedSummary = resolvedCanonical.summary;
     // 确定校验和
     const incomingChecksum =
       args.payload.source.sourceChecksum ??
@@ -2039,54 +2573,53 @@ export class CanonicalActivityMaterializer {
             sportType: args.payload.summary.sportType,
             sportDefinitionCode,
             subSport: args.payload.summary.subSport ?? null,
-            timestamp: args.payload.summary.timestamp
-              ? new Date(args.payload.summary.timestamp)
-              : args.payload.summary.startTime
-                ? new Date(args.payload.summary.startTime)
+            timestamp: resolvedSummary.timestamp
+              ? new Date(resolvedSummary.timestamp)
+              : resolvedSummary.startTime
+                ? new Date(resolvedSummary.startTime)
                 : undefined,
-            startTime: args.payload.summary.startTime
-              ? new Date(args.payload.summary.startTime)
+            startTime: resolvedSummary.startTime
+              ? new Date(resolvedSummary.startTime)
               : undefined,
-            endTime: args.payload.summary.endTime
-              ? new Date(args.payload.summary.endTime)
+            endTime: resolvedSummary.endTime
+              ? new Date(resolvedSummary.endTime)
               : undefined,
             timezone:
               this.resolvePersistedTimezone(
                 args.payload,
                 sportDefinitionCode,
               ) ?? undefined,
-            startLat: args.payload.summary.startLat ?? undefined,
-            startLng: args.payload.summary.startLng ?? undefined,
-            endLat: args.payload.summary.endLat ?? undefined,
-            endLng: args.payload.summary.endLng ?? undefined,
-            timerTime: args.payload.summary.timerTime ?? undefined,
-            elapsedTime: args.payload.summary.elapsedTime ?? undefined,
-            distance: args.payload.summary.distance ?? undefined,
-            ascent: args.payload.summary.ascent ?? undefined,
-            descent: args.payload.summary.descent ?? undefined,
-            enhancedAscent: args.payload.summary.enhancedAscent ?? undefined,
-            enhancedDescent: args.payload.summary.enhancedDescent ?? undefined,
-            avgHeartRate: args.payload.summary.avgHeartRate ?? undefined,
-            maxHeartRate: args.payload.summary.maxHeartRate ?? undefined,
-            avgPower: args.payload.summary.avgPower ?? undefined,
-            maxPower: args.payload.summary.maxPower ?? undefined,
+            startLat: resolvedSummary.startLat ?? undefined,
+            startLng: resolvedSummary.startLng ?? undefined,
+            endLat: resolvedSummary.endLat ?? undefined,
+            endLng: resolvedSummary.endLng ?? undefined,
+            timerTime: resolvedSummary.timerTime ?? undefined,
+            elapsedTime: resolvedSummary.elapsedTime ?? undefined,
+            distance: resolvedSummary.distance ?? undefined,
+            ascent: resolvedSummary.ascent ?? undefined,
+            descent: resolvedSummary.descent ?? undefined,
+            enhancedAscent: resolvedSummary.enhancedAscent ?? undefined,
+            enhancedDescent: resolvedSummary.enhancedDescent ?? undefined,
+            avgHeartRate: resolvedSummary.avgHeartRate ?? undefined,
+            maxHeartRate: resolvedSummary.maxHeartRate ?? undefined,
+            avgPower: resolvedSummary.avgPower ?? undefined,
+            maxPower: resolvedSummary.maxPower ?? undefined,
             avgSpeed:
               resolveCanonicalAverageSpeed({
-                distance: args.payload.summary.distance,
-                timerTime: args.payload.summary.timerTime,
-                elapsedTime: args.payload.summary.elapsedTime,
-                avgSpeed: args.payload.summary.avgSpeed,
+                distance: resolvedSummary.distance,
+                timerTime: resolvedSummary.timerTime,
+                elapsedTime: resolvedSummary.elapsedTime,
+                avgSpeed: resolvedSummary.avgSpeed,
               }) ?? undefined,
-            maxSpeed: resolvedMaxSpeeds.activity ?? undefined,
-            avgCadence: args.payload.summary.avgCadence ?? undefined,
-            maxCadence: args.payload.summary.maxCadence ?? undefined,
-            calories: args.payload.summary.calories ?? undefined,
-            poolLength: args.payload.summary.poolLength ?? undefined,
-            poolLengthUnit: args.payload.summary.poolLengthUnit ?? undefined,
-            numLaps: args.payload.summary.numLaps ?? undefined,
-            numLengths: args.payload.summary.numLengths ?? undefined,
-            numActiveLengths:
-              args.payload.summary.numActiveLengths ?? undefined,
+            maxSpeed: resolvedSummary.maxSpeed ?? undefined,
+            avgCadence: resolvedSummary.avgCadence ?? undefined,
+            maxCadence: resolvedSummary.maxCadence ?? undefined,
+            calories: resolvedSummary.calories ?? undefined,
+            poolLength: resolvedSummary.poolLength ?? undefined,
+            poolLengthUnit: resolvedSummary.poolLengthUnit ?? undefined,
+            numLaps: resolvedSummary.numLaps ?? undefined,
+            numLengths: resolvedSummary.numLengths ?? undefined,
+            numActiveLengths: resolvedSummary.numActiveLengths ?? undefined,
             ...(incomingSessionRpe !== undefined
               ? { sessionRpe: incomingSessionRpe }
               : {}),
@@ -2097,14 +2630,14 @@ export class CanonicalActivityMaterializer {
           } satisfies Prisma.ActivityUncheckedCreateInput,
         });
 
-        if (args.payload.laps.length > 0) {
+        if (resolvedCanonical.laps.length > 0) {
           await this.ingest.activityLap(tx).createMany({
-            data: args.payload.laps.map((lap) =>
+            data: resolvedCanonical.laps.map((lap) =>
               this.mapLap(
                 created.id,
                 lap,
                 typeof lap.index === 'number'
-                  ? resolvedMaxSpeeds.laps.get(lap.index)
+                  ? resolvedCanonical.lapMaxSpeeds.get(lap.index)
                   : undefined,
               ),
             ),

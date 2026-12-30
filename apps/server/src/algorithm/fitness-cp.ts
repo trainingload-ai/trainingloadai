@@ -20,6 +20,7 @@ const DISCHARGE_TAIL_WATTS = 450;
 const DISCHARGE_LINK_SECONDS = 8;
 const DISCHARGE_MIN_SPAN_SECONDS = 6;
 const DISCHARGE_MIN_DECAY_STEPS = 5;
+const POWER_MAX_FIXED_POINT_PASSES = 8;
 
 type PowerPoint = { seconds: number; value: number };
 
@@ -139,29 +140,81 @@ function dischargeBurstMask(
 export function suppressIsolatedPowerSpikes<T extends { power: number | null }>(
   samples: readonly T[],
 ): Array<Omit<T, 'power'> & { power: number | null }> {
-  const discharge = dischargeBurstMask(samples);
-  return samples.map((sample, index) => {
-    if (discharge[index]) return { ...sample, power: null };
-    const power = sample.power;
-    if (typeof power !== 'number' || !Number.isFinite(power)) return sample;
-    if (power > MAX_PLAUSIBLE_POWER_SAMPLE_WATTS) {
-      return { ...sample, power: null };
-    }
-    if (power < ISOLATED_SAMPLE_SPIKE_WATTS) return sample;
-    const neighbors = [
-      samples[index - 1]?.power,
-      samples[index + 1]?.power,
-    ].filter(
-      (value): value is number =>
-        typeof value === 'number' && Number.isFinite(value) && value >= 0,
+  if (samples.length === 0) return [];
+
+  const work: Array<{ power: number | null; tMs?: number; seconds?: number }> =
+    samples.map((sample) => {
+      const typed = sample as {
+        power: number | null;
+        tMs?: number;
+        seconds?: number;
+      };
+      return {
+        power:
+          typeof typed.power === 'number' && Number.isFinite(typed.power)
+            ? typed.power
+            : null,
+        tMs: typed.tMs,
+        seconds: typed.seconds,
+      };
+    });
+
+  // Bounded fixed-point loop so multi-stage interactions (e.g. blanking a
+  // > 3000 W ceiling sample or interpolating an isolated > 2 kW spike exposing
+  // an adjacent discharge burst) converge in a single call and guarantee
+  // strict idempotency: suppress(suppress(x)) === suppress(x).
+  for (let pass = 0; pass < POWER_MAX_FIXED_POINT_PASSES; pass += 1) {
+    const discharge = dischargeBurstMask(work);
+    const afterRangeAndDischarge: Array<number | null> = work.map(
+      (item, index) => {
+        if (discharge[index]) return null;
+        const power = item.power;
+        if (
+          typeof power !== 'number' ||
+          !Number.isFinite(power) ||
+          power < 0 ||
+          power > MAX_PLAUSIBLE_POWER_SAMPLE_WATTS
+        ) {
+          return null;
+        }
+        return power;
+      },
     );
-    if (neighbors.length === 0) return sample;
-    const baseline =
-      neighbors.reduce((sum, value) => sum + value, 0) / neighbors.length;
-    if (power > baseline * ISOLATED_SAMPLE_SPIKE_RATIO) {
-      return { ...sample, power: baseline };
+
+    let changed = false;
+    for (let index = 0; index < work.length; index += 1) {
+      let nextPower = afterRangeAndDischarge[index];
+      if (nextPower != null && nextPower >= ISOLATED_SAMPLE_SPIKE_WATTS) {
+        const neighbors = [
+          afterRangeAndDischarge[index - 1],
+          afterRangeAndDischarge[index + 1],
+        ].filter(
+          (value): value is number =>
+            typeof value === 'number' && Number.isFinite(value) && value >= 0,
+        );
+        if (neighbors.length > 0) {
+          const baseline =
+            neighbors.reduce((sum, value) => sum + value, 0) / neighbors.length;
+          if (nextPower > baseline * ISOLATED_SAMPLE_SPIKE_RATIO) {
+            nextPower = baseline;
+          }
+        }
+      }
+      if (nextPower !== work[index].power) {
+        work[index].power = nextPower;
+        changed = true;
+      }
     }
-    return sample;
+
+    if (!changed) break;
+  }
+
+  return samples.map((sample, index) => {
+    const nextPower = work[index].power;
+    if (Object.is(sample.power, nextPower)) {
+      return sample;
+    }
+    return { ...sample, power: nextPower };
   });
 }
 

@@ -43,6 +43,12 @@ import {
   readPrimaryActivityFitContext,
   toCoachActivityFitContext,
 } from '@/importing/canonical-activity.types';
+import {
+  isWalkingOrHikingSportCode,
+  MAX_PLAUSIBLE_CADENCE_VALUE,
+  SINGLE_FOOT_RUN_CADENCE_MAX_EXCLUSIVE,
+  SINGLE_FOOT_RUN_CADENCE_MIN,
+} from '@/algorithm/sensor-signal-sanitization';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -105,6 +111,13 @@ export type ActivityForCoachUnifiedInput = Activity & {
   activityZones?: ActivityZone[];
   vo2max?: ActivityVO2Max | null;
   fitnessMetricsSnapshot?: ActivityFitnessMetricsSnapshot | null;
+  metricDistributions?: Array<{
+    metric: string;
+    unit?: string | null;
+    average?: number | null;
+    activeAverage?: number | null;
+    max?: number | null;
+  }>;
   activitySources?: Array<{
     isPrimary?: boolean | null;
     metadata?: unknown;
@@ -264,7 +277,11 @@ export async function buildUnifiedActivityAnalysisInput(
       options?: PmcListRangeOptions,
     ) => Promise<PmcCoachRangeRow[]>;
   },
-  readCadenceStats?: () => Promise<{ avgValue?: number; maxValue?: number }>,
+  readCadenceStats?: () => Promise<{
+    avgValue?: number;
+    maxValue?: number;
+    source?: 'distribution' | 'activity';
+  }>,
 ): Promise<UnifiedActivityAnalysisInput> {
   // 活动时长
   const durationSec: number | undefined =
@@ -273,20 +290,87 @@ export async function buildUnifiedActivityAnalysisInput(
   const sportContext = resolveActivityCoachSportContext(activity);
   const cadence: UnifiedActivityAnalysisInput['cadence'] = {};
   if (activityCoachAllows(sportContext, 'cadence')) {
-    const recorded = await readCadenceStats?.();
+    const cadenceDistribution = activity.metricDistributions?.find(
+      (item) => item.metric === 'CADENCE',
+    );
     const running = activity.sportType === SportType.RUN;
     const cycling = activity.sportType === SportType.CYCLING;
-    const normalize = (value: number | null | undefined) => {
-      if (value == null || !Number.isFinite(value) || value <= 0)
+    const walkingOrHiking = isWalkingOrHikingSportCode(
+      activity.sportDefinitionCode,
+    );
+    const isOutOfRangeCadence = (value: number | null | undefined) =>
+      value != null &&
+      (!Number.isFinite(value) ||
+        value < 0 ||
+        value > MAX_PLAUSIBLE_CADENCE_VALUE);
+    const sanitizeCanonicalCadence = (value: number | null | undefined) => {
+      if (
+        value == null ||
+        !Number.isFinite(value) ||
+        value <= 0 ||
+        value > MAX_PLAUSIBLE_CADENCE_VALUE
+      ) {
         return undefined;
-      // The detail chart rounds the raw recording before converting running strides to steps.
-      const raw = round(value, 2);
-      return round(running && raw < 130 ? raw * 2 : raw);
+      }
+      return round(value);
     };
-    cadence.avg =
-      normalize(recorded?.avgValue) ?? normalize(activity.avgCadence);
-    cadence.max =
-      normalize(recorded?.maxValue) ?? normalize(activity.maxCadence);
+    const normalizeLegacyCadence = (value: number | null | undefined) => {
+      if (
+        value == null ||
+        !Number.isFinite(value) ||
+        value <= 0 ||
+        value > MAX_PLAUSIBLE_CADENCE_VALUE
+      ) {
+        return undefined;
+      }
+      // Preserve compatibility with legacy single-foot running cadence rows ([65, 125))
+      // while never doubling WALKING/HIKING or already-spm values (>= 125).
+      const raw = round(value, 2);
+      return round(
+        running &&
+          !walkingOrHiking &&
+          raw >= SINGLE_FOOT_RUN_CADENCE_MIN &&
+          raw < SINGLE_FOOT_RUN_CADENCE_MAX_EXCLUSIVE
+          ? raw * 2
+          : raw,
+      );
+    };
+    // Persisted t_activity_metric_distribution(metric='CADENCE') is already in
+    // canonical sport units (spm/rpm); never double-multiply it. Ignore corrupt
+    // legacy rows with out-of-range (> 250) values.
+    const distributionCorrupt =
+      cadenceDistribution != null &&
+      (isOutOfRangeCadence(cadenceDistribution.activeAverage) ||
+        isOutOfRangeCadence(cadenceDistribution.average) ||
+        isOutOfRangeCadence(cadenceDistribution.max));
+    const distAvg = distributionCorrupt
+      ? undefined
+      : (sanitizeCanonicalCadence(cadenceDistribution?.activeAverage) ??
+        sanitizeCanonicalCadence(cadenceDistribution?.average));
+    const distMax = distributionCorrupt
+      ? undefined
+      : sanitizeCanonicalCadence(cadenceDistribution?.max);
+    const hasDistributionStats = distAvg !== undefined || distMax !== undefined;
+
+    if (hasDistributionStats) {
+      cadence.avg = distAvg;
+      cadence.max = distMax;
+    } else {
+      const readerStats = await readCadenceStats?.();
+      const normalizeReaderValue =
+        readerStats?.source === 'distribution'
+          ? sanitizeCanonicalCadence
+          : normalizeLegacyCadence;
+      const readerAvg = normalizeReaderValue(readerStats?.avgValue);
+      const readerMax = normalizeReaderValue(readerStats?.maxValue);
+      if (readerAvg !== undefined || readerMax !== undefined) {
+        cadence.avg = readerAvg;
+        cadence.max = readerMax;
+      } else {
+        cadence.avg = normalizeLegacyCadence(activity.avgCadence);
+        cadence.max = normalizeLegacyCadence(activity.maxCadence);
+      }
+    }
     if (cadence.avg !== undefined || cadence.max !== undefined) {
       cadence.unit = running ? 'spm' : cycling ? 'rpm' : undefined;
     }
@@ -375,7 +459,10 @@ export async function buildUnifiedActivityAnalysisInput(
     ) {
       return false;
     }
-    return Math.abs(currentValue - snapshotValue) / snapshotValue >= driftThresholdRatio;
+    return (
+      Math.abs(currentValue - snapshotValue) / snapshotValue >=
+      driftThresholdRatio
+    );
   };
   const currentProfileFtp =
     profile?.ftp ??
@@ -427,7 +514,11 @@ export async function buildUnifiedActivityAnalysisInput(
     currentProfileFtp > 0
   ) {
     const refPower = activity.coggan?.isopower ?? activity.avgPower;
-    if (typeof refPower === 'number' && Number.isFinite(refPower) && refPower > 0) {
+    if (
+      typeof refPower === 'number' &&
+      Number.isFinite(refPower) &&
+      refPower > 0
+    ) {
       const recalcIf = round(refPower / currentProfileFtp, 2);
       const zoneHint =
         recalcIf < 0.55

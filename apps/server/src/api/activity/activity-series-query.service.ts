@@ -16,9 +16,12 @@ export class ActivitySeriesQueryService {
     private readonly sensors: SensorDataService,
   ) {}
 
-  /** The caller has already loaded the owned, ready activity. */
+  /**
+   * The caller has already loaded the owned, ready activity.
+   * Reads persisted cadence statistics directly from Postgres (zero Parquet/DuckDB IO).
+   */
   readCadenceStats(activityId: number) {
-    return this.sensors.getRecordSeriesStats(activityId, 'cadence');
+    return this.activities.findCadenceStats(activityId);
   }
 
   async chart(
