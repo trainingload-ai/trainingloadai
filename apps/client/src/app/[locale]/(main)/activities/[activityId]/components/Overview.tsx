@@ -25,11 +25,43 @@ function valueOrDash(
   return formatValue(value, metric, unitSystem);
 }
 
+type LoadSourceKey =
+  | "heartRate"
+  | "power"
+  | "paceRun"
+  | "paceSwim"
+  | "paceCycling"
+  | "sessionRpe";
+
+function resolveLoadSourceKey(
+  actualLoadSource: string | null | undefined,
+  sportType: string | null | undefined,
+): LoadSourceKey | null {
+  switch (actualLoadSource) {
+    case "HEART_RATE":
+      return "heartRate";
+    case "POWER":
+      return "power";
+    case "PACE": {
+      const normalizedSport = String(sportType ?? "").toUpperCase();
+      if (normalizedSport === "SWIM") return "paceSwim";
+      if (normalizedSport === "CYCLING") return "paceCycling";
+      return "paceRun";
+    }
+    case "SESSIONRPE":
+    case "SESSION_RPE":
+      return "sessionRpe";
+    default:
+      return null;
+  }
+}
+
 /** 与 Mobile 活动详情保持同一组固定摘要指标，不参与图表切换。 */
 const Overview = React.memo(function Overview() {
   const locale = useLocale();
   const t = useTranslations();
   const tOverview = useTranslations("Overview.stats");
+  const tLoadSource = useTranslations("Overview.loadSource");
   const activityId = useActivityId();
   const { data: activity } = useGetActivity(activityId || "");
   const { systemUnit } = useStore();
@@ -44,6 +76,20 @@ const Overview = React.memo(function Overview() {
   );
   const isCycling = activity.sportType === "CYCLING";
   const paceOrSpeedMetric = isCycling ? "speed" : "pace";
+  const hasLoad =
+    typeof activity.load === "number" && Number.isFinite(activity.load);
+  const loadSourceKey = hasLoad
+    ? resolveLoadSourceKey(activity.actualLoadSource, activity.sportType)
+    : null;
+  const loadMetric: SummaryMetric = {
+    label: t("V2ActivitiesPage.common.load"),
+    value: valueOrDash(activity.load, "count", systemUnit),
+    unit: hasLoad ? getMetricDisplayUnit("load", locale) : undefined,
+    subLabel: loadSourceKey ? tLoadSource(`${loadSourceKey}.short`) : undefined,
+    subLabelTitle: loadSourceKey
+      ? tLoadSource(`${loadSourceKey}.detail`)
+      : undefined,
+  };
   const primaryDuration =
     activity.movingTime ?? activity.elapsedTime ?? activity.duration;
   const elapsedDuration =
@@ -103,14 +149,7 @@ const Overview = React.memo(function Overview() {
           value: valueOrDash(activity.calories, "count", systemUnit),
           unit: "kcal",
         },
-        {
-          label: t("V2ActivitiesPage.common.load"),
-          value: valueOrDash(activity.load, "count", systemUnit),
-          unit:
-            typeof activity.load === "number" && Number.isFinite(activity.load)
-              ? getMetricDisplayUnit("load", locale)
-              : undefined,
-        },
+        loadMetric,
       ]
     : [
         {
@@ -140,10 +179,13 @@ const Overview = React.memo(function Overview() {
           ),
           unit: getUnit("power", systemUnit),
         },
+        ...(hasLoad ? [loadMetric] : []),
       ];
 
   const normalizedMetrics = metrics.map((metric) =>
-    metric.value === EMPTY_METRIC_VALUE ? { ...metric, unit: undefined } : metric,
+    metric.value === EMPTY_METRIC_VALUE
+      ? { ...metric, unit: undefined, subLabel: undefined, subLabelTitle: undefined }
+      : metric,
   );
 
   return (

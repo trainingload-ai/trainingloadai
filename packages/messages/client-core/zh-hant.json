@@ -2520,6 +2520,32 @@
       "aerobicEfficiencyPower": "功率有氧效率",
       "runningEffectiveness": "跑步效率",
       "efficiencyIndex": "效率指數"
+    },
+    "loadSource": {
+      "heartRate": {
+        "short": "心率 · TRIMP100",
+        "detail": "內部負荷 · 心率（TRIMP100）"
+      },
+      "power": {
+        "short": "功率 · TSS",
+        "detail": "外部負荷 · 功率（Coggan TSS）"
+      },
+      "paceRun": {
+        "short": "配速 · GOVSS",
+        "detail": "外部負荷 · 跑步配速（GOVSS）"
+      },
+      "paceSwim": {
+        "short": "配速 · SwimScore",
+        "detail": "外部負荷 · 游泳配速（SwimScore）"
+      },
+      "paceCycling": {
+        "short": "配速 · BikeScore",
+        "detail": "外部負荷 · 騎行（BikeScore）"
+      },
+      "sessionRpe": {
+        "short": "主觀 sRPE",
+        "detail": "內部負荷 · 主觀體感（sRPE）"
+      }
     }
   },
   "HeartRatePage": {
@@ -2539,7 +2565,7 @@
       "maxPct": "最大 HR %",
       "energy": "能量",
       "trimp": "TRIMP",
-      "tss": "TSS(hr)",
+      "tss": "心率負荷",
       "powerDecoupling": "Pw:Hr",
       "paceDecoupling": "Pa:Hr",
       "peakEpoc": "峰值 EPOC",
@@ -2595,7 +2621,7 @@
     },
     "trimpInfo": {
       "title": "訓練衝量（TRIMP）",
-      "description": "TRIMP（Training Impulse）由 Eric Banister 提出。本應用主要使用 <highlight>TRIMPexp（指數心率縮放）</highlight>。（如果最大心率同靜息心率不可用，會改用 TRIMPavg（平均心率縮放）。）",
+      "description": "TRIMP（Training Impulse）由 Eric Banister 提出。本應用依據活動心率、最大心率與靜息心率，採用 <highlight>TRIMPexp（指數心率縮放）</highlight>演算法計算。",
       "details": "呢個算法加入指數因子去模擬血乳酸濃度嘅非線性上升。<highlight>隨住心率強度上升，訓練壓力會呈指數增加</highlight>，因此更準確量化高強度訓練嘅生理負荷。",
       "source": "算法來源",
       "sourceLink": "fellrnr.com - TRIMPexp Exponential Scaling",
@@ -2607,7 +2633,7 @@
         "hard": "高強度／閾值",
         "severe": "極高強度／耐力"
       },
-      "note": "注意：本頁顯示嘅 TRIMP 數值係 TRIMP(100)，已標準化以便同 TSS 等指標對比。",
+      "note": "備註：本心率詳情頁顯示的是原始 Banister TRIMP；用於統一訓練負荷（Load）與 PMC（CTL/ATL/TSB）的是歸一化 TRIMP100（100 = 1 小時 LTHR 閾值強度）。",
       "hrPercentage": "心率 %",
       "cumulativeTrimp": "累計 TRIMP",
       "noData": "沒有 TRIMP 資料"
@@ -2857,7 +2883,7 @@
       "avgPower": "平均功率",
       "maxPower": "最大功率",
       "normalizedPower": "標準化功率（NP）",
-      "trainingStressScore": "訓練壓力分數（eTSS）",
+      "trainingStressScore": "功率 TSS",
       "intensityFactor": "強度因子（IF）",
       "variabilityIndex": "變異指數（VI）",
       "relativeIntensity": "相對強度（RI）",
@@ -2937,7 +2963,7 @@
       "sourceLink": "Skiba / GoldenCheetah"
     },
     "tssInfo": {
-      "title": "TSS (Training Stress Score)",
+      "title": "功率 TSS（Training Stress Score）",
       "description": "TSS 源自 Coggan 系統，用嚟衡量一節訓練對身體造成嘅總壓力。",
       "details": "核心計算：<b>TSS = 100 × IF² × 小時</b><br></br>IF（強度因子）= NP / FTP<br></br>NP（標準化功率）反映有氧代謝負荷",
       "source": "來源",
@@ -3494,8 +3520,8 @@
       "weekPressure": {
         "title": "週壓力",
         "description": "訓練壓力",
-        "details": "本週累計訓練壓力（通常為 TSS／TRIMP 等綜合負荷）。",
-        "unit": "TSS"
+        "details": "本週累計訓練負荷，採用統一標尺（100 = 1 小時閾值強度）驅動 CTL/ATL/TSB，依來源優先順序採用外部負荷（功率 TSS / 配速 GOVSS / SwimScore）或內部負荷（心率 TRIMP100 / 主觀 sRPE）計算。",
+        "unit": "負荷"
       },
       "weekCount": {
         "title": "週次數",
@@ -5257,7 +5283,7 @@
       "chartAria": "本週實際負荷與計劃負荷",
       "noData": "本週暫無負荷資料",
       "loadUnitHintLabel": "關於訓練負荷",
-      "loadUnitHint": "訓練負荷綜合時長與強度量化單次及週累計壓力，數值等效 TSS（訓練壓力分數）。"
+      "loadUnitHint": "訓練負荷採用統一標尺（100 = 1 小時閾值強度）驅動 CTL、ATL 與 TSB，依你設定的來源優先順序採用外部負荷（功率 TSS / 配速 GOVSS / SwimScore）或內部負荷（心率 TRIMP100 / 主觀 sRPE）計算。"
     },
     "summary": {
       "title": "摘要",
@@ -5496,8 +5522,8 @@
       "rangeYtd": "今年",
       "closeFocusedView": "關閉篩選檢視",
       "noDataInRange": "所選時間範圍內暫無資料",
-      "dailyTss": "日負荷",
-      "dailyLoad": "當日負荷",
+      "dailyTss": "日訓練負荷",
+      "dailyLoad": "日訓練負荷",
       "tsbPanelTitle": "狀態 TSB",
       "optimalBandLabel": "-30 ~ -10 最佳訓練",
       "profile": "維度",

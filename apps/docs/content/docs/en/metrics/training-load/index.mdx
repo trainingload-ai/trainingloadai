@@ -1,27 +1,52 @@
 ---
-title: "Training Load (TSS, TRIMP & IF)"
-description: "Training load quantifies session and weekly training dose with TSS, TRIMP, and Intensity Factor. See how these metrics compare sessions and support plan review."
+title: "Training Load (Unified Load, TRIMP100, Power TSS, GOVSS & sRPE)"
+description: "How Trainingload.ai measures Training Load on a unified 100 = 1h at threshold scale across internal (HR TRIMP100, sRPE) and external (Power TSS, GOVSS, SwimScore, BikeScore) tracks."
 keywords:
   [
     "what is training load",
     "training load explained",
-    "TSS vs TRIMP",
-    "training load metrics",
+    "external vs internal training load",
+    "TRIMP100 vs Power TSS",
+    "GOVSS training load",
     "how to measure training load",
   ]
 ---
 
-# Training Load (TSS, TRIMP & IF)
+# Training Load
 
-**Training load** is a modeled dose for one workout, one week, or a training block. This overview connects TSS, TRIMP, and Intensity Factor so you can compare a long easy session with a short interval day and decide whether to build, hold, recover, or adjust. For in-app workflow decisions, see [training load management](/training-load); the reference pages below cover each metric's definition and formula.
+**Training Load** is Trainingload.ai's unified measure of session and weekly training stress. Every workout is mapped onto a single baseline scale—**100 Load = 1 hour at threshold intensity**—so you can compare a long easy aerobic session with a short interval workout, track PMC trends ([CTL](/docs/metrics/pmc/chronic-training-load), [ATL](/docs/metrics/pmc/acute-training-load), [TSB](/docs/metrics/pmc/training-stress-balance)), and compare planned vs. actual load. For in-app workflow decisions, see [training load management](/training-load); the reference pages below cover each metric's definition and formula.
 
-Without a load metric, it is hard to compare “a 2-hour easy ride/run” with “a 30-minute interval session”. It is also harder to see whether recent load has risen faster than recovery can absorb.
+## Two-Layer Training Load Architecture
+
+Trainingload.ai separates **what drives your training trends** from **which sensor track calculated the score**:
+
+1. **Unified top-level metric — `Training Load` (`100 = 1h @ threshold`)**: Directly drives the Performance Management Chart (CTL, ATL, TSB), calendar daily/weekly totals, and planned vs. actual load comparisons.
+2. **Four calculation tracks with configurable priority**: For each activity, Trainingload.ai picks the first available track that produces a positive score according to your **Load Source Priority** in settings. The default priority is **`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**, and you can reorder or disable tracks in Settings at any time.
+
+### The Four Calculation Tracks
+
+| Priority (Default) | Track (`actualLoadSource`) | Load Type | Algorithm Used in Trainingload.ai | Threshold / Inputs |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`HEART_RATE`** | **Internal Load** | Normalized Banister exponential TRIMP (**`TRIMP100`**). Uses LTHR when set, or falls back at runtime to `0.88 × MAX_HR`. *(Note: the activity Heart Rate tab displays raw Banister TRIMP; unified Load and PMC use normalized `TRIMP100`.)* | `MAX_HR`, `RESTING_HR`, `LTHR` (or `0.88 × MAX_HR`), sex |
+| **2** | **`POWER`** | **External Load** | Coggan **`Power TSS`**: `100 × (seconds / 3600) × (NP / FTP)²`. Requires measured power-meter data (virtual/estimated power is filtered out). | Sport-specific `FTP` + measured power meter |
+| **3** | **`PACE`** | **External Load** | **Running**: Skiba **`GOVSS`** (speed + grade) when body weight is set, or **`RUNNING_PACE_ESTIMATE`** (based on `CS/TP`, grade-adjusted when grade coverage ≥ 80%) without weight.<br />**Swimming**: Skiba **`SwimScore`** (speed coverage ≥ 80%).<br />**Cycling**: Skiba **`BikeScore`** (`xPower` vs. `CP`, measured power gated). | Run: `CS`/`TP` (+ weight for GOVSS)<br />Swim: `CSS` + weight<br />Bike: `CP` + measured power |
+| **4** | **`SESSIONRPE`** | **Subjective Internal Load** | Normalized Foster **Session RPE**: `duration (min) × RPE (1–10) ÷ 6` (`100 = 1h @ RPE 10`). | `sessionRpe` (1–10) + duration |
+
+## External Load vs. Internal Load
+
+Understanding the difference between **external load** and **internal load** is essential when reading your activity overview or comparing planned vs. actual load:
+
+- **External Load (`POWER` / `PACE`)** measures the mechanical or speed output your body produced (watts against FTP, graded speed against threshold pace, swim speed against CSS).
+- **Internal Load (`HEART_RATE` / `SESSIONRPE`)** measures the cardiovascular or perceived physiological strain required to produce that output.
+
+**Why can Internal HR Load be higher than External Pace/Power Load for the same workout?**
+On hot or humid days, at altitude, when dehydrated, or when carrying residual fatigue or illness, cardiac drift pushes heart rate higher at the same pace or power. As a result, **`HEART_RATE` (`TRIMP100`)** will legitimately score higher than **`PACE` (`GOVSS`)** or **`POWER` (`Power TSS`)**. That divergence is a **meaningful physiological signal**—not a calculation bug—and often indicates elevated recovery cost.
 
 ## Key Metrics
 
 <Cards>
   <Card
-    title="TSS (Training Stress Score)"
+    title="Power TSS (Training Stress Score) & Load Tracks"
     href="/docs/metrics/training-load/training-stress-score"
   />
   <Card
@@ -29,53 +54,45 @@ Without a load metric, it is hard to compare “a 2-hour easy ride/run” with �
     href="/docs/metrics/training-load/intensity-factor"
   />
   <Card
-    title="TRIMP (Training Impulse)"
+    title="TRIMP & TRIMP100 (Training Impulse)"
     href="/docs/metrics/training-load/training-impulse"
   />
 </Cards>
 
-## Why Quantify Training Load?
-
-1.  **Objective comparison**: evaluate different durations and session types with a single yardstick.
-2.  **Trend tracking**: identify gradual or sudden changes in modeled weekly load.
-3.  **Recovery context**: combine load history with session quality and athlete feedback when planning training and rest.
-
 ## How Training Load Supports Adaptive Planning
 
-Training load is not the plan itself. It is the evidence layer behind better plan decisions:
+Training load is the evidence layer behind better training decisions:
 
-- **After completed workouts**: actual load can be compared with planned load instead of relying only on completion status.
-- **During review**: CTL, ATL, and TSB compare slower and faster modeled load trends; they do not directly measure fitness, fatigue, or readiness.
-- **Before adjustment**: missed workouts, unusually high fatigue, or a fast load ramp can justify changing the next few sessions.
-
-Trainingload.ai uses this pattern throughout the product loop: plan → completed workouts → load trend → AI coach review → confirmed adjustment.
+- **After completed workouts**: Compare actual load against planned load—and check the activity's load source badge (for example `HR · TRIMP100` vs. `Pace · GOVSS` or `Power · TSS`) to see whether any gap comes from duration/intensity or an external-vs-internal track difference.
+- **During weekly review**: [CTL](/docs/metrics/pmc/chronic-training-load), [ATL](/docs/metrics/pmc/acute-training-load), and [TSB](/docs/metrics/pmc/training-stress-balance) summarize slower and faster modeled load trends from your daily unified Load.
+- **Before adjustment**: Missed workouts, elevated internal load relative to pace/power, or a rapid ramp rate can justify adjusting upcoming sessions.
 
 ## FAQ
 
-### What is training load?
+### What is Training Load in Trainingload.ai?
 
-Training load is a modeled training dose. Session scores such as TSS or TRIMP estimate one workout; CTL and ATL summarize those scores over time so you can compare weeks, not just “did I finish.”
+Training Load is a unified session and weekly stress score scaled so that **100 = 1 hour at threshold intensity**. It feeds daily and weekly totals, PMC (CTL/ATL/TSB), and planned-vs-actual workout comparisons.
 
-### TSS vs TRIMP: which measures training load?
+### Which load track does Trainingload.ai use by default?
 
-TSS is the usual external-load score when power or reliable pace exists. TRIMP is internal load from heart rate and duration. Trainingload.ai can use either, depending on the sport and your load-source priority.
+The default priority is **`HEART_RATE` (`TRIMP100`) > `POWER` (`Power TSS`) > `PACE` (`GOVSS` / `RUNNING_PACE_ESTIMATE` / `SwimScore` / `BikeScore`) > `SESSIONRPE`**. You can change this priority in Settings.
 
-### How do I measure training load for running and cycling?
+### Why is my running Load higher than planned when it is hot or I am tired?
 
-Cycling usually uses power TSS from NP, IF, and FTP. Running often uses rTSS from NGP and threshold pace, or TRIMP when only heart rate is trustworthy. Compare scores inside one sport before you compare across sports.
+Planned running workouts are often estimated from external pace targets, while your completed activity may be scored via internal `HEART_RATE` (`TRIMP100`). Heat, dehydration, poor sleep, or fatigue raise heart rate for the same pace, so higher internal Load reflects real physiological cost rather than a formula error.
 
 ### Where should I go after this hub?
 
-Open the definition pages for [TSS](/docs/metrics/training-load/training-stress-score), [TRIMP](/docs/metrics/training-load/training-impulse), and [Intensity Factor](/docs/metrics/training-load/intensity-factor). Then [manage training load with CTL, ATL, and TSB in your plan](/training-load).
+Read [Power TSS & Training Load Tracks](/docs/metrics/training-load/training-stress-score), [TRIMP & TRIMP100](/docs/metrics/training-load/training-impulse), and [Intensity Factor](/docs/metrics/training-load/intensity-factor), or [manage training load with CTL, ATL, and TSB in your plan](/training-load).
 
 ## Related Concepts
 
-- [Training Stress Score (TSS)](/docs/metrics/training-load/training-stress-score): single-session training stress.
+- [Power TSS & Training Load Tracks](/docs/metrics/training-load/training-stress-score): Coggan Power TSS and how all four load tracks map to unified Load.
 - [Intensity Factor (IF)](/docs/metrics/training-load/intensity-factor): workout intensity relative to threshold.
-- [Training Impulse (TRIMP)](/docs/metrics/training-load/training-impulse): heart-rate-based internal load.
-- [Calculate TSS from duration, NP, and FTP](/tss-calculator)
-- [Project CTL, ATL, and TSB from daily TSS](/training-load-calculator)
-- [Chronic Training Load (CTL)](/docs/metrics/pmc/chronic-training-load): longer-term load trend.
-- [Acute Training Load (ATL)](/docs/metrics/pmc/acute-training-load): faster recent-load trend.
+- [Training Impulse (TRIMP & TRIMP100)](/docs/metrics/training-load/training-impulse): raw Banister TRIMP vs. normalized TRIMP100 internal load.
+- [Calculate Power TSS from duration, NP, and FTP](/tss-calculator)
+- [Project CTL, ATL, and TSB from daily Load](/training-load-calculator)
+- [Chronic Training Load (CTL)](/docs/metrics/pmc/chronic-training-load): 42-day exponential load trend.
+- [Acute Training Load (ATL)](/docs/metrics/pmc/acute-training-load): 7-day exponential load trend.
 - [Training Stress Balance (TSB)](/docs/metrics/pmc/training-stress-balance): current CTL minus current ATL.
 - [Use AI coach review to adjust training load safely](/ai-training-plan)

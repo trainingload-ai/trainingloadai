@@ -1,27 +1,44 @@
 ---
-title: "Carga de treino (TSS, TRIMP e IF)"
-description: "A carga de treino quantifica a dose de treino por sessão e por semana usando TSS, TRIMP e Fator de Intensidade. Veja como essas métricas comparam sessões e apoiam a revisão do plano."
+title: "Carga de treino (Load unificada, TRIMP100, Power TSS, GOVSS e sRPE)"
+description: "Como o Trainingload.ai mede a carga de treino na escala unificada (100 = 1 h no limiar) combinando trilhas internas (FC TRIMP100, sRPE) e externas (Power TSS, GOVSS, SwimScore, BikeScore)."
 keywords:
   [
     "o que é carga de treino",
-    "carga de treino explicada",
-    "TSS vs TRIMP",
-    "métricas de carga de treino",
+    "carga externa vs interna",
+    "TRIMP100 vs Power TSS",
+    "GOVSS",
     "como medir carga de treino",
   ]
 ---
 
-# Carga de treino (TSS, TRIMP e IF)
+# Carga de treino (Training Load)
 
-**Carga de treino** é uma dose modelada para um treino, uma semana ou um bloco de preparação. Esta visão geral conecta TSS, TRIMP e Fator de Intensidade (IF) para que você compare uma sessão longa e leve com um dia curto de intervalos e decida se deve construir, manter, recuperar ou ajustar. Para decisões no fluxo do app, veja [gestão de carga de treino](/pt-BR/training-load); as páginas de referência abaixo cobrem a definição e a fórmula de cada métrica.
+**Training Load (Carga de treino)** é a métrica unificada do Trainingload.ai para quantificar o estresse de uma sessão, semana ou bloco. Cada atividade é mapeada para uma escala comum — **100 Load = 1 hora na intensidade de limiar** — alimentando o PMC ([CTL](/pt-BR/docs/metrics/pmc/chronic-training-load), [ATL](/pt-BR/docs/metrics/pmc/acute-training-load), [TSB](/pt-BR/docs/metrics/pmc/training-stress-balance)) e a comparação planejado vs. realizado. Veja também [gestão de carga de treino](/pt-BR/training-load).
 
-Sem uma métrica de carga, é difícil comparar "um pedal ou corrida leve de 2 horas" com "uma sessão intervalada de 30 minutos". Também fica mais difícil perceber se a carga recente subiu mais rápido do que a sua recuperação consegue absorver.
+## Arquitetura em duas camadas
+
+1. **Métrica unificada superior — `Training Load` (`100 = 1 h @ limiar`)**: alimenta diretamente CTL, ATL, TSB, totais do calendário e comparação planejado vs. realizado.
+2. **Quatro trilhas de cálculo com prioridade configurável**: para cada atividade, o Trainingload.ai seleciona a primeira trilha válida (> 0) segundo a **prioridade de fontes** nas Configurações. Ordem padrão: **`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`** (editável nas Configurações).
+
+| Prioridade (padrão) | Trilha (`actualLoadSource`) | Tipo | Algoritmo no Trainingload.ai | Limiares / Dados |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`HEART_RATE`** | **Carga interna** | TRIMP exponencial de Banister normalizado (**`TRIMP100`**). Sem LTHR usa `0,88 × MAX_HR`. *(Obs.: a aba Frequência cardíaca mostra o TRIMP de Banister bruto; Load e PMC usam `TRIMP100`.)* | `MAX_HR`, `RESTING_HR`, `LTHR` (opcional), sexo |
+| **2** | **`POWER`** | **Carga externa** | **`Power TSS`** de Coggan: `100 × (segundos / 3600) × (NP / FTP)²`. Exige medidor de potência real (potência virtual/estimada é filtrada). | `FTP` por esporte + medidor de potência |
+| **3** | **`PACE`** | **Carga externa** | **Corrida (com peso)**: Skiba **`GOVSS`** (velocidade + inclinação).<br />**Corrida (sem peso)**: **`RUNNING_PACE_ESTIMATE`** (`CS/TP`, GAP se cobertura de inclinação ≥ 80%).<br />**Natação**: Skiba **`SwimScore`** (cobertura ≥ 80%).<br />**Ciclismo**: Skiba **`BikeScore`** (`xPower` vs. `CP`, potência medida). | Corrida: `CS`/`TP` (+ peso para GOVSS)<br />Natação: `CSS` + peso<br />Ciclismo: `CP` + medidor de potência |
+| **4** | **`SESSIONRPE`** | **Carga interna subjetiva** | **Session RPE** de Foster normalizado: `duração (min) × RPE (1–10) ÷ 6` (`100 = 1 h @ RPE 10`). | `sessionRpe` (1–10) + duração |
+
+## Carga externa vs. carga interna
+
+- **Carga externa (`POWER` / `PACE`)**: mede trabalho mecânico ou ritmo relativo ao limiar.
+- **Carga interna (`HEART_RATE` / `SESSIONRPE`)**: mede o esforço cardiovascular ou fisiológico percebido.
+
+Com calor, umidade, desidratação ou fadiga acumulada, a deriva cardíaca eleva a FC no mesmo ritmo ou potência, fazendo **`HEART_RATE` (`TRIMP100`)** superar **`PACE` (`GOVSS`)** ou **`POWER` (`Power TSS`)**. Isso é um sinal fisiológico real de maior custo de recuperação, não um erro de cálculo.
 
 ## Métricas principais
 
 <Cards>
   <Card
-    title="TSS (Training Stress Score)"
+    title="Power TSS e trilhas de carga"
     href="/pt-BR/docs/metrics/training-load/training-stress-score"
   />
   <Card
@@ -29,53 +46,29 @@ Sem uma métrica de carga, é difícil comparar "um pedal ou corrida leve de 2 h
     href="/pt-BR/docs/metrics/training-load/intensity-factor"
   />
   <Card
-    title="TRIMP (Training Impulse)"
+    title="TRIMP e TRIMP100 (Training Impulse)"
     href="/pt-BR/docs/metrics/training-load/training-impulse"
   />
 </Cards>
 
-## Por que quantificar a carga de treino?
-
-1. **Comparação objetiva**: avalie diferentes durações e tipos de sessão com uma única régua.
-2. **Acompanhamento de tendências**: identifique mudanças graduais ou bruscas na carga semanal modelada.
-3. **Contexto de recuperação**: combine o histórico de carga com a qualidade das sessões e a percepção do atleta ao planejar treino e descanso.
-
-## Como a carga de treino sustenta o planejamento adaptativo
-
-A carga de treino não é o plano em si. Ela é a camada de evidência que embasa melhores decisões de planejamento:
-
-- **Após treinos concluídos**: a carga realizada pode ser comparada à carga planejada, em vez de depender apenas do status de conclusão.
-- **Durante a revisão**: CTL, ATL e TSB comparam tendências modeladas de carga mais lentas e mais rápidas; eles não medem diretamente condicionamento fisiológico, fadiga ou prontidão.
-- **Antes de ajustar**: treinos perdidos, fadiga incomumente alta ou uma rampa rápida de carga podem justificar alterações nas próximas sessões.
-
-O Trainingload.ai aplica esse ciclo em todo o produto: plano → treinos concluídos → tendência de carga → revisão do Treinador de IA → ajuste confirmado.
-
 ## Perguntas frequentes
 
-### O que é carga de treino?
+### Qual trilha o Trainingload.ai usa por padrão?
 
-Carga de treino é uma dose modelada de treino. Pontuações por sessão como TSS ou TRIMP estimam um único treino; CTL e ATL resumem essas pontuações ao longo do tempo para que você compare semanas, e não apenas "se eu concluí ou não".
+A prioridade padrão é **`HEART_RATE` (`TRIMP100`) > `POWER` (`Power TSS`) > `PACE` (`GOVSS` / `RUNNING_PACE_ESTIMATE` / `SwimScore` / `BikeScore`) > `SESSIONRPE`**, personalizável nas Configurações.
 
-### TSS vs. TRIMP: qual mede a carga de treino?
+### Por que minha carga real pode ficar acima da planejada em dias quentes?
 
-O TSS é a pontuação habitual de carga externa quando há potência ou ritmo confiável. O TRIMP mede carga interna a partir de frequência cardíaca e duração. O Trainingload.ai pode usar qualquer um deles, dependendo da modalidade e da sua prioridade de fonte de carga.
-
-### Como medir a carga de treino na corrida e no ciclismo?
-
-O ciclismo costuma usar TSS de potência a partir de NP, IF e FTP. A corrida frequentemente usa rTSS a partir de NGP e ritmo de limiar, ou TRIMP quando apenas a frequência cardíaca é confiável. Compare as pontuações dentro da mesma modalidade antes de comparar entre modalidades.
-
-### Para onde ir depois desta página?
-
-Abra as páginas de definição de [TSS](/pt-BR/docs/metrics/training-load/training-stress-score), [TRIMP](/pt-BR/docs/metrics/training-load/training-impulse) e [Fator de Intensidade](/pt-BR/docs/metrics/training-load/intensity-factor). Depois, veja como [gerenciar a carga de treino com CTL, ATL e TSB no seu plano](/pt-BR/training-load).
+Treinos planejados costumam ser estimados por metas externas de ritmo ou potência, enquanto a atividade concluída pode ser pontuada internamente via `HEART_RATE` (`TRIMP100`). Calor e fadiga elevam a FC no mesmo ritmo, refletindo custo fisiológico maior.
 
 ## Conceitos relacionados
 
-- [Training Stress Score (TSS)](/pt-BR/docs/metrics/training-load/training-stress-score): estresse de treino de uma única sessão.
-- [Fator de Intensidade (IF)](/pt-BR/docs/metrics/training-load/intensity-factor): intensidade do treino em relação ao limiar.
-- [Training Impulse (TRIMP)](/pt-BR/docs/metrics/training-load/training-impulse): carga interna baseada em frequência cardíaca.
-- [Calcule o TSS a partir de duração, NP e FTP](/pt-BR/tss-calculator)
-- [Projete CTL, ATL e TSB a partir do TSS diário](/pt-BR/training-load-calculator)
-- [Carga Crônica de Treino (CTL)](/pt-BR/docs/metrics/pmc/chronic-training-load): tendência de carga de longo prazo.
-- [Fadiga (ATL)](/pt-BR/docs/metrics/pmc/acute-training-load): tendência mais rápida de carga recente.
-- [Forma (TSB)](/pt-BR/docs/metrics/pmc/training-stress-balance): CTL atual menos ATL atual.
-- [Use a revisão do Treinador de IA para ajustar a carga de treino com segurança](/pt-BR/ai-training-plan)
+- [Power TSS e trilhas de carga](/pt-BR/docs/metrics/training-load/training-stress-score)
+- [Fator de Intensidade (IF)](/pt-BR/docs/metrics/training-load/intensity-factor)
+- [TRIMP e TRIMP100](/pt-BR/docs/metrics/training-load/training-impulse)
+- [Calcular Power TSS](/pt-BR/tss-calculator)
+- [Projetar CTL, ATL e TSB](/pt-BR/training-load-calculator)
+- [Chronic Training Load (CTL)](/pt-BR/docs/metrics/pmc/chronic-training-load)
+- [Acute Training Load (ATL)](/pt-BR/docs/metrics/pmc/acute-training-load)
+- [Training Stress Balance (TSB)](/pt-BR/docs/metrics/pmc/training-stress-balance)
+- [Ajustar plano com treinador IA](/pt-BR/ai-training-plan)

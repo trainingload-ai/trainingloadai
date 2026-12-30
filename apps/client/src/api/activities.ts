@@ -305,6 +305,13 @@ export interface Activity {
   activityPeakMetrics?: ActivityPeakMetric[];
   /** Calendar/feed presentation fields returned by the activity list endpoint. */
   load?: number | null;
+  actualLoadSource?:
+    | "HEART_RATE"
+    | "POWER"
+    | "PACE"
+    | "SESSIONRPE"
+    | "SESSION_RPE"
+    | null;
   ascent?: number | null;
   descent?: number | null;
   calories?: number | null;

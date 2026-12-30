@@ -1,141 +1,81 @@
 ---
-title: "Training Impulse (TRIMP)"
-description: "TRIMP (Training Impulse) macht aus Herzfrequenz und Dauer eine interne Trainingsbelastung. Erfahre Banister-Formel, Edwards-Zonen und wann TRIMP besser passt als TSS."
+title: "Training Impulse (TRIMP & TRIMP100)"
+description: "Wie Trainingload.ai den rohen exponentiellen Banister-TRIMP auf der Herzfrequenz-Seite und den normalisierten TRIMP100 (100 = 1 Std. bei LTHR) für Training Load und PMC berechnet."
 keywords:
   [
     "TRIMP",
+    "TRIMP100",
     "Training Impulse",
     "Banister TRIMP",
     "Herzfrequenz Trainingsbelastung",
-    "Edwards TRIMP",
-    "interne Trainingsbelastung",
   ]
 ---
 
-# Training Impulse (TRIMP)
+# Training Impulse (TRIMP & TRIMP100)
 
-**TRIMP** (Training Impulse) ist ein herzfrequenzbasierter Belastungswert. Er multipliziert die Dauer mit einer nichtlinearen Intensitätsgewichtung, sodass härtere Minuten stärker zählen als lockere. Banister stellte die Methode 1975 vor und verfeinerte sie 1991, um die **interne Trainingsbelastung** zu erfassen, wenn Leistung oder verlässliche Pace fehlen.
+**TRIMP (Training Impulse)** ist Banisters klassische Kennzahl für **interne Trainingsbelastung**. Sie kombiniert Dauer mit einer exponentiellen Gewichtung der Herzfrequenzreserve, sodass intensive Minuten deutlich stärker zählen als lockere.
 
-Während Leistung und Pace externe Arbeit beschreiben, nutzt TRIMP **Herzfrequenz und Dauer**, um die interne Reaktion des Körpers abzuschätzen. Er beantwortet eine praxisnahe Frage: **Wie fassen wir Herzfrequenz und Zeit in einem Belastungswert zusammen, wenn keine Leistung vorliegt oder sinnvoll ist?**
+In Trainingload.ai ist **`HEART_RATE` (`TRIMP100`)** die **Standard-Spur Nr. 1** (`HEART_RATE > POWER > PACE > SESSIONRPE`), anpassbar in den Einstellungen.
 
-## Grundidee
+## Roher Banister-TRIMP vs. normalisierter `TRIMP100`
 
-Die einfache Basis lautet: **Belastung = Dauer × Intensität**.
+1. **Roher Banister-TRIMP (auf der Aktivitäts-Herzfrequenz-Seite)**: Der unnormalisierte exponentielle Banister-Wert für die reine Herzfrequenzanalyse.
+2. **Normalisierter `TRIMP100` (für einheitliche `Training Load` und PMC)**: Skaliert den rohen TRIMP auf **100 = 1 Stunde bei LTHR**, damit Herzfrequenz-Einheiten konsistent in [CTL](/de/docs/metrics/pmc/chronic-training-load), [ATL](/de/docs/metrics/pmc/acute-training-load) und [TSB](/de/docs/metrics/pmc/training-stress-balance) eingehen.
 
-Bei TRIMP steht „Intensität“ nicht bloß für die durchschnittliche Herzfrequenz, sondern bildet die **nichtlineare** Beanspruchung bei höherem Puls ab:
+## Exakte Formeln in Trainingload.ai
 
-- Der Sprung von 130 auf 140 bpm erzeugt vergleichsweise wenig Zusatzstress.
-- Der Sprung von 180 auf 190 bpm (nahe Maximum) löst meist eine deutlich größere interne Beanspruchung aus.
+### 1. Roher Banister-TRIMP (`TRIMPexp`)
 
-Banister führte daher eine exponentielle Gewichtung ein, damit Arbeit bei hoher Herzfrequenz stärker zählt als gleich lange Arbeit bei niedrigem Puls.
+$$
+\text{HR}_r = \frac{\text{HR}_{\text{avg}} - \text{HR}_{\text{rest}}}{\text{HR}_{\text{max}} - \text{HR}_{\text{rest}}}
+$$
 
-## Formel (Banister TRIMP)
+$$
+\text{TRIMP} = t_{\text{min}} \times \text{HR}_r \times 0.64 \times e^{k \times \text{HR}_r}
+$$
 
-Trainingload.ai kann den klassischen **Banister TRIMP (Exponentialmodell)** verwenden, wenn die nötigen Herzfrequenzwerte vorliegen:
+Mit $k = 1{,}92$ (Männer) bzw. $k = 1{,}67$ (Frauen) und Standard-Ruhepuls 60 bpm, falls nicht gesetzt.
 
-```text
-TRIMP = t_min * HR_ratio * 0.64 * exp(k * HR_ratio)
-```
+> **Wichtig**: Für `TRIMPexp` sind gültige `MAX_HR` und `RESTING_HR` erforderlich. Trainingload.ai fällt **nicht** auf ein Durchschnitts-HF-`TRIMPavg` zurück.
 
-Dabei gilt:
+### 2. Normalisierter `TRIMP100` (`HEART_RATE`-Spur)
 
-- $t_{min}$ = Dauer (Minuten)
-- $HR_{ratio}$ = Herzfrequenzreserve-Anteil (HRR-Verhältnis)
+Ist keine `LTHR` gesetzt, verwendet Trainingload.ai zur Laufzeit **`0,88 × MAX_HR`**:
 
-  ```text
-  HR_ratio = (HR_avg - HR_rest) / (HR_max - HR_rest)
-  ```
+$$
+\text{LTHR}_{\text{norm}} = \text{LTHR} \;\text{oder}\; (0.88 \times \text{HR}_{\text{max}})
+$$
 
-- $e$ = Eulersche Zahl (2,718…)
-- $k$ = Geschlechtsfaktor (Männer **1,92**, Frauen **1,67**), der unterschiedliche Laktatschwellen-Reaktionen bei hohem Puls abbildet.
+$$
+\text{ratio}_{\text{th}} = \frac{\text{LTHR}_{\text{norm}} - \text{HR}_{\text{rest}}}{\text{HR}_{\text{max}} - \text{HR}_{\text{rest}}}
+$$
 
-### Beispiel
+$$
+\text{TRIMP100} = 100 \times \frac{\text{TRIMP}}{60 \times \text{ratio}_{\text{th}} \times 0.64 \times e^{k \times \text{ratio}_{\text{th}}}}
+$$
 
-Angenommen, ein männlicher Athlet hat HFmax 200 und Ruhepuls 50:
+## Interne vs. externe Belastung & Grenzen
 
-1. **Lockerer Lauf 1 Std. @ 140 bpm** (`HR_ratio = 0,6`):
+Bei Hitze, Dehydration oder Müdigkeit treibt kardiale Drift den internen **`TRIMP100`** über die externe Pace- oder Power-Load — ein echtes physiologisches Signal für höheren Erholungsbedarf. Umgekehrt unterschätzt Herzfrequenz aufgrund der **Herzfrequenz-Trägheit** sehr kurze Sprints (15–60 Sek.).
 
-   ```text
-   TRIMP ≈ 60 * 0.6 * 0.64 * exp(1.92 * 0.6) ≈ 72
-   ```
+## FAQ
 
-2. **Harte Belastung 1 Std. @ 185 bpm** (`HR_ratio = 0,9`):
+### Warum weicht der TRIMP-Wert auf der Herzfrequenz-Seite von der Aktivitäts-Load ab?
 
-   ```text
-   TRIMP ≈ 60 * 0.9 * 0.64 * exp(1.92 * 0.9) ≈ 194
-   ```
+Die Herzfrequenz-Seite zeigt den **rohen Banister-TRIMP**; die einheitliche **Training Load** und das PMC verwenden den **normalisierten `TRIMP100`** (`100 = 1 Std. @ LTHR`).
 
-Bei gleicher Dauer fällt der TRIMP bei hoher Intensität fast dreimal so hoch aus – das zeigt die nichtlineare Wirkung der Intensität.
+### Verwendet Trainingload.ai `hrTSS` oder `TRIMPavg`?
 
-## Varianten und Weiterentwicklung
-
-Neben Banisters Modell gibt es weitere Varianten. Je nach Datenlage unterstützt Trainingload.ai:
-
-| Variante | Vollständiger Name | Kernsignal | Stärken / Grenzen |
-| :--- | :--- | :--- | :--- |
-| **TRIMP** | **Banister TRIMP** | **Exponentiell gewichtete HF** | ⭐⭐⭐⭐ Stark für gleichmäßige aerobe Einheiten bei stabiler HF. Weniger empfindlich bei kurzen Intervallen. |
-| **TRIMP_zone** | **Edwards TRIMP** | **HF-Zonen-Summe** | ⭐⭐⭐ Einfach und anschaulich. Teilt die HF in 5 gewichtete Zonen (z. B. Z1=1, Z5=5); Grenzwerteffekte als Nachteil. |
-| **TRIMP_avg** | **Durchschnitts-HF** | **Durchschnitts-HF** | ⭐⭐ Zu grob. Nutzt `Zeit × HF_avg`, ignoriert die Kosten hoher Intensität und unterschätzt harte Einheiten. |
-| **sRPE** | **Session-RPE** | **Subjektive Bewertung** | ⭐ Fallback. $Zeit \times RPE(1\text{–}10)$. Nützlich ohne HF-Daten, hängt aber von ehrlicher Einschätzung ab. |
-
-## Typische Einsatzbereiche
-
-### 1. Datenquelle für den PMC
-
-Bei Sportarten ohne einfache Leistungsmessung (Schwimmen, Trailrunning, Studio) ist TRIMP eine praxisnahe Belastungsquelle für [ATL](/de/docs/metrics/pmc/acute-training-load) und [CTL](/de/docs/metrics/pmc/chronic-training-load).
-
-- **TSS** wird meist für Radfahren und Straßenlauf genutzt.
-- **TRIMP** funktioniert für jede aerobe Aktivität.
-
-## So nutzt Trainingload.ai TRIMP
-
-Trainingload.ai behandelt TRIMP als interne Belastungseingabe. Das ist besonders hilfreich, wenn Leistung, verlässliche Pace oder strukturierte Zielwerte fehlen. Im Plan-Review erklärt TRIMP oft, warum eine Einheit teuer war, obwohl der äußere Output moderat wirkte.
-
-Am meisten Aussagekraft hat TRIMP im Kontext:
-
-- vergleiche ihn mit RPE und deinen Notizen;
-- achte auf Hitze, Dehydrierung und Herzfrequenzdrift;
-- bewerte kurze Sprints oder anaerobe Intervalle nicht allein über TRIMP.
-
-### 2. Abweichungen zwischen HF und RPE prüfen
-
-Wenn das **TRIMP/RPE-Verhältnis** auffällt:
-
-- **Normal:** Hoher TRIMP geht mit hoher RPE einher.
-- **Auffällig:** Hoher TRIMP bei niedriger RPE (Pulsdrift durch Dehydrierung oder Infekt) oder niedriger TRIMP bei hoher RPE (Puls steigt kaum an – oft ein Zeichen starker Erschöpfung).
-
-## Grenzen
-
-1. **Herzfrequenz-Verzögerung:** Bei 30-Sekunden-Sprints springt die Leistung sofort hoch, während der Puls erst verzögert folgt – TRIMP unterschätzt kurze anaerobe Intervalle.
-2. **Umwelteinflüsse:** Hitze, Flüssigkeitsmangel, Koffein und Schlafmangel heben den Puls an (Herzfrequenzdrift) und blähen den TRIMP auf, ohne dass die Muskulatur mehr geleistet hat.
-3. **Keine mechanische Unterscheidung:** 100 TRIMP beim Schwimmen und 100 TRIMP beim Laufen belasten den Bewegungsapparat völlig unterschiedlich.
-
-## Häufige Fragen
-
-### Was ist TRIMP im Training?
-
-TRIMP ist ein Training-Impulse-Wert: Dauer × Herzfrequenz-Intensität, wobei härtere Minuten stärker zählen. Er schätzt interne Trainingsbelastung statt externer Arbeit wie Leistungs-TSS beim Radfahren.
-
-### Wie berechnet man Banister TRIMP?
-
-Mit `Minuten × HRR-Verhältnis × 0,64 × exp(k × HRR-Verhältnis)`. Das HRR-Verhältnis ist `(Durchschnitts-HF − Ruhepuls) / (HFmax − Ruhepuls)`. Der Faktor `k` beträgt 1,92 bei Männern und 1,67 bei Frauen.
-
-### TRIMP vs. TSS: Was sollte ich nutzen?
-
-Nutze TSS, wenn Leistung oder verlässliche Laufpace vorhanden sind. Nutze TRIMP bei herzfrequenzbasierten Einheiten – Schwimmen, Trail, Kraft-/Ausdauertraining oder überall ohne verlässlichen externen Belastungswert.
-
-### Warum erfasst TRIMP kurze Intervalle schlecht?
-
-Die Herzfrequenz hinkt der Leistung hinterher. Ein 30-Sekunden-Sprint erzeugt sofort hohen Output, aber der Puls zieht erst spät nach – daher unterschätzt TRIMP kurze anaerobe Arbeit. Ergänze ihn mit RPE oder Leistungs-/Pace-Werten.
+Nein. Die Herzfrequenz-Spur verwendet ausschließlich **Banister-`TRIMP100`**. Fehlen Herzfrequenzdaten oder `MAX_HR`, greift die nächste Spur deiner Priorität (`POWER`, `PACE` oder `SESSIONRPE`).
 
 ## Nächste Schritte
 
-- [Trainingsbelastung mit CTL, ATL und TSB im Plan steuern](/de/training-load)
-- Einzelwerte vergleichen mit [Training Stress Score](/de/docs/metrics/training-load/training-stress-score)
-- [Herzfrequenz-Trainingszonen berechnen](/de/heart-rate-zones-calculator)
-- [Trainingsbelastung sicher per KI-Coach-Review anpassen](/de/ai-training-plan)
+- [Trainingsbelastung mit CTL, ATL und TSB steuern](/de/training-load)
+- [Power TSS & Belastungsspuren](/de/docs/metrics/training-load/training-stress-score)
+- [Herzfrequenzzonen-Rechner](/de/heart-rate-zones-calculator)
+- [Trainingsplan mit AI Coach anpassen](/de/ai-training-plan)
 
-## Referenzen
+## Quellen
 
 - [Fellrnr: TRIMP Explained](https://fellrnr.com/wiki/TRIMP)
-- Banister, E.W. (1991). Modeling Elite Athletic Performance. In: MacDougall, J.D., Wenger, H.A., Green, H.J. (eds) Physiological Testing of the High-Performance Athlete.
+- Banister, E.W. (1991). Modeling Elite Athletic Performance.

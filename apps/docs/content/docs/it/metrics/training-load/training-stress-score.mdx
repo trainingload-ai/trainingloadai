@@ -1,141 +1,75 @@
 ---
-title: "Training Stress Score (TSS)"
-description: "Il Training Stress Score (TSS) combina durata e intensità in un unico punteggio di carico per sessione. Scopri formula del TSS, rTSS, hrTSS, intervalli tipici ed errori sull'FTP."
+title: "Power TSS (Training Stress Score) e piste di carico"
+description: "Scopri la formula Coggan Power TSS (100 × ore × IF²) e come Trainingload.ai unifica TRIMP100, Power TSS, GOVSS, SwimScore, BikeScore e sRPE nel Training Load."
 keywords:
   [
     "Training Stress Score",
-    "TSS",
-    "come calcolare il TSS",
-    "rTSS",
-    "hrTSS",
-    "punteggio carico di allenamento",
+    "Power TSS",
+    "calcolare TSS",
+    "GOVSS",
+    "TRIMP100",
+    "SwimScore",
   ]
 ---
 
-# Training Stress Score (TSS)
+# Power TSS (Training Stress Score) e piste di carico
 
-Il **Training Stress Score (TSS)** stima lo stress di allenamento di una singola sessione combinando **durata** e **intensità relativa**. Il riferimento classico nel ciclismo è: un'ora all'FTP = 100 TSS. Questo singolo numero ti permette di confrontare un lungo facile in bici con una breve seduta di ripetute.
+**Power TSS** è la metrica **esterna basata sulla potenza** di Coggan. In Trainingload.ai appartiene specificamente alla pista **`POWER`** con misuratore reale, mentre tutte e quattro le piste confluiscono nella scala unificata **`Training Load`** (**100 = 1 ora alla soglia**).
 
-Risponde alla domanda chiave: **«Quanto stress ha imposto al mio organismo l'allenamento di oggi?»**
+## Formula Coggan Power TSS (pista `POWER`)
 
-## Concetto chiave
-
-Il TSS poggia su un unico punto di riferimento:
-
-> **Un'ora a tutta alla soglia funzionale (FTP) produce 100 TSS.**
-
-Ciò significa:
--   **100 TSS** = 1 ora all'FTP (sforzo massimale)
--   **50 TSS** = 1 ora facile (~70% FTP) oppure 30 minuti all'FTP
--   **150 TSS** = una sessione molto impegnativa, che di solito richiede oltre 2–3 ore di ciclismo
-
-Grazie al TSS puoi confrontare lo stress di «una corsa facile di 2 ore» con quello di «30 minuti di ripetute».
-
-## Formula di calcolo
-
-La formula standard del TSS (nel ciclismo) è:
+Con **dati di potenza misurati** e **FTP** configurata:
 
 $$
-TSS = \frac{t \times NP \times IF}{FTP \times 3600} \times 100
+\text{Power TSS} = 100 \times \frac{t}{3600} \times \left(\frac{NP}{FTP}\right)^2 = 100 \times \frac{t}{3600} \times IF^2
 $$
 
-Dove:
--   $t$ = durata dell'esercizio (in secondi)
--   $NP$ = [Normalized Power (NP)](/it/docs/metrics/power/normalized-power)
--   $IF$ = [Intensity Factor (IF)](/it/docs/metrics/training-load/intensity-factor)
--   $FTP$ = [Functional Threshold Power (FTP)](/it/docs/metrics/power/functional-threshold-power)
--   $3600$ = secondi in un'ora
+- $t$ = durata attiva coperta (secondi)
+- $NP$ = [Normalized Power (NP)](/it/docs/metrics/power/normalized-power)
+- $IF$ = [Intensity Factor (IF)](/it/docs/metrics/training-load/intensity-factor) = $NP / FTP$
+- $FTP$ = [Functional Threshold Power (FTP)](/it/docs/metrics/power/functional-threshold-power)
 
-In sostanza si calcola: **durata (ore) $\times$ quadrato dell'intensity factor ($IF^2$) $\times$ 100**. Lo stress legato all'intensità cresce molto più rapidamente di una proporzione lineare.
+## Tutte e quattro le piste reali in Trainingload.ai
 
-## Varianti del TSS e priorità
+Trainingload.ai segue la priorità delle fonti (predefinita: **`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**) ed espone chiaramente **`actualLoadSource`**:
 
-Discipline diverse utilizzano sensori diversi (misuratore di potenza, GPS, fascia cardio), perciò esistono diverse varianti del TSS. Trainingload.ai seleziona il metodo di calcolo **in base alla priorità che imposti nelle preferenze** (predefinita: **frequenza cardiaca › potenza › passo › RPE**):
-
-| Variante | Nome completo | Sport | Accuratezza | Base del calcolo | Note |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **TSS** | **Power TSS** | Ciclismo/canottaggio | ⭐⭐⭐⭐⭐ | **Potenza** | La più diretta quando potenza e FTP sono affidabili; basata su NP e FTP. |
-| **hrTSS** | **Heart Rate TSS** | Tutti gli sport | ⭐⭐ | **Frequenza cardiaca (TRIMP)** | Basata sul tempo nelle zone FC ([TRIMP](/it/docs/metrics/training-load/training-impulse)). Il **ritardo cardiaco** sottostima le ripetute brevi. |
-| **rTSS** | **Running TSS** | Corsa | ⭐⭐⭐⭐ | **Passo** | Basata su [NGP](/it/docs/metrics/pace/normalized-graded-pace) e passo di soglia (rFTPa). Corretta per il terreno; utile con soglia e tracce affidabili. |
-| **sTSS** | **Swim TSS** | Nuoto | ⭐⭐⭐ | **Velocità** | Basata su CSS (velocità critica di nuoto) e distanza/tempo. |
-| **tTSS** | **Time TSS** | Riserva | ⭐ | **Frequenza cardiaca media** | Stima approssimativa quando è disponibile solo la FC media; margine d'errore più alto. |
-
-## Intervalli di riferimento tipici
-
-Conoscere gli intervalli del TSS aiuta a valutare l'impatto della sessione e il fabbisogno di recupero:
-
-| Fascia TSS | Livello di fatica | Indicazione di recupero | Esempi tipici |
+| Pista (`actualLoadSource`) | Categoria | Algoritmo in Trainingload.ai | Input richiesti |
 | :--- | :--- | :--- | :--- |
-| **< 150** | **Basso** | Di solito recupero completo entro il giorno seguente | Uscita aerobica di 1–2 h in bici; corsa facile di 45 min. |
-| **150 - 300** | **Medio** | Può restare fatica residua il giorno seguente | Lungo in bici di 3–4 h; sessione di ripetute ad alta intensità. |
-| **300 - 450** | **Alto** | La fatica può persistere anche dopo due giorni | Triathlon medio (70.3); tappa da Grande Giro; lungo estremo di endurance. |
-| **> 450** | **Epico** | Può richiedere diversi giorni di recupero; può incidere sulle difese immunitarie | Ironman; sfida di ultra-endurance. |
+| **`HEART_RATE`** *(predef. #1)* | **Interno** | **`TRIMP100`**: TRIMP esponenziale di Banister normalizzato (`100 = 1 h @ LTHR`; oppure `0,88 × MAX_HR` se LTHR manca). Vedi [TRIMP e TRIMP100](/it/docs/metrics/training-load/training-impulse). | `MAX_HR`, `RESTING_HR`, `LTHR` (opzionale), sesso |
+| **`POWER`** *(predef. #2)* | **Esterno** | **Coggan `Power TSS`**: `100 × (t / 3600) × (NP / FTP)²` (potenza misurata). | `FTP` + misuratore di potenza |
+| **`PACE`** *(predef. #3)* | **Esterno** | **Corsa con peso**: Skiba **`GOVSS`**.<br />**Corsa senza peso**: **`RUNNING_PACE_ESTIMATE`** (`CS/TP`, GAP se copertura ≥ 80%).<br />**Nuoto**: Skiba **`SwimScore`**.<br />**Ciclismo**: Skiba **`BikeScore`** (`xPower` vs. `CP`). | Corsa: `CS`/`TP` (+ peso)<br />Nuoto: `CSS` + peso<br />Ciclismo: `CP` + misuratore di potenza |
+| **`SESSIONRPE`** *(predef. #4)* | **Interno soggettivo** | **Foster sRPE normalizzato**: `durata (min) × RPE (1–10) ÷ 6` (`100 = 1 h @ RPE 10`). | `sessionRpe` (1–10) + durata |
 
-## Raccomandazioni
+## Carico esterno vs. interno
 
-### Come Trainingload.ai utilizza il TSS
+Quando il carico interno **`TRIMP100`** supera **`GOVSS`** o **`Power TSS`**, ciò riflette in genere deriva cardiaca dovuta a caldo, disidratazione o fatica — un segnale fisiologico reale e non un errore.
 
-Trainingload.ai considera il TSS un dato di ingresso, non un verdetto automatico. Una sessione con TSS alto può giustificare giorni successivi più leggeri, ma la decisione deve tenere conto anche dello sport, dell'ATL recente, del CTL attuale, delle sensazioni soggettive e dell'aderenza al piano di allenamento.
+## Intervalli tipici per sessione
 
-In pratica, il TSS rende al massimo quando è collegato al piano:
-
--   Confronta **TSS pianificato vs. TSS completato** dopo ogni allenamento.
--   Osserva la progressione del carico settimanale prima di aumentare volume o intensità.
--   Usa il TSS insieme ad [ATL](/it/docs/metrics/pmc/acute-training-load), [CTL](/it/docs/metrics/pmc/chronic-training-load) e [TSB](/it/docs/metrics/pmc/training-stress-balance), invece di giudicare il singolo punteggio in isolamento.
-
-### 1. Attenzione al TSS «gonfiato»
-Se vedi spesso singole sessioni oltre 200 o persino 300 TSS, controlla subito se la tua **FTP o soglia è impostata troppo bassa**.
--   Per la maggior parte degli amatori, 300 TSS in un solo allenamento sono una sfida fisiologica rara.
--   Con un'FTP sottostimata, l'IF sale artificialmente e il TSS aumenta in modo sproporzionato.
-
-### 2. Niente dati? Stima manuale
-Se il dispositivo si è scaricato o hai svolto una seduta di forza, usa l'**RPE (scala dello sforzo percepito)** per stimare il carico e mantenere continuo il tuo [grafico PMC](/it/docs/metrics/pmc/chronic-training-load):
-
-$$
-TSS \approx \frac{\text{durata (min)} \times \text{RPE}(1-10)}{60} \times 10
-$$
-
-*Nota: è un'euristica approssimativa. Un RPE 10 corrisponde a ~100 TSS all'ora.*
-
-## Limiti
-
-1.  **Trappola del confronto tra sport**: per quanto il TSS cerchi di normalizzare lo sforzo, **100 TSS di corsa** causano di solito molto più danno meccanico (impatto muscolo-scheletrico) rispetto a **100 TSS di ciclismo**. Non trattarli come perfettamente intercambiabili.
-2.  **Stress non fisiologici**: il TSS non include lo stress ambientale (caldo, altitudine) né lo stress quotidiano (poco sonno, pressione lavorativa), che aumentano comunque il costo reale del recupero.
+| Intervallo Load | Fatica | Recupero indicativo | Esempi |
+| :--- | :--- | :--- | :--- |
+| **< 150** | **Bassa** | Di solito recuperato il giorno dopo | 1–2 h aerobico; 45–60 min corsa facile |
+| **150 – 300** | **Media** | Possibile fatica residua il giorno dopo | 3–4 h lungo; seduta intensa di soglia/ripetute |
+| **300 – 450** | **Alta** | Può richiedere 2+ giorni di recupero | Triathlon medio; maratona |
+| **> 450** | **Molto alta** | Più giorni di recupero | Ironman; ultra-endurance |
 
 ## FAQ
 
-### Un TSS più alto è sempre meglio?
+### Trainingload.ai usa Power TSS per attività con FC o passo?
 
-No. Un TSS più alto indica uno stress modellato maggiore, non automaticamente un allenamento migliore. L'efficacia dipende dall'obiettivo della sessione, dalla fase del piano e dalla tua capacità di recuperare prima del lavoro chiave successivo.
+No. La FC usa **`TRIMP100`**, la corsa usa **`GOVSS`** (o **`RUNNING_PACE_ESTIMATE`** senza peso), il nuoto **`SwimScore`**, il ciclismo su pista pace **`BikeScore`** e l'input soggettivo **`SESSIONRPE`** (`min × RPE ÷ 6`).
 
-### Il TSS permette di confrontare direttamente corsa e ciclismo?
+### Perché una FTP errata distorce il Power TSS?
 
-Solo con cautela. Il TSS aiuta a normalizzare il carico complessivo, ma a parità di punteggio la corsa impone generalmente uno stress muscolo-scheletrico superiore rispetto al ciclismo.
+Perché `IF = NP / FTP` è elevato al quadrato: una FTP troppo bassa gonfia sproporzionatamente il Power TSS.
 
-### Perché un'FTP errata falsa il TSS?
+## Prossimi passi
 
-Il TSS dipende dall'intensità relativa alla soglia. Se l'FTP è troppo bassa, l'IF diventa eccessivo e il TSS viene gonfiato; se l'FTP è troppo alta, lo stress di allenamento viene sottostimato.
-
-### Come si calcola il TSS?
-
-Nel ciclismo, TSS = (secondi × NP × IF) / (FTP × 3600) × 100, ovvero durata in ore × IF² × 100. La corsa usa l'rTSS da NGP e passo di soglia; le sessioni con sola frequenza cardiaca possono usare l'hrTSS derivato dal [TRIMP](/it/docs/metrics/training-load/training-impulse).
-
-### Qual è un TSS tipico per un singolo allenamento?
-
-Sotto 150 è di solito una giornata a bassa fatica. Tra 150 e 300 lascia spesso fatica residua. Oltre 300 è una giornata di endurance molto dura per la maggior parte degli amatori: verifica l'FTP prima di fidarti di un valore enorme.
-
-## Passi successivi
-
-- [Calcola il TSS da durata, NP e FTP](/it/tss-calculator)
-- [Simula CTL, ATL e TSB dal TSS giornaliero](/it/training-load-calculator)
-- [Gestisci il carico di allenamento con CTL, ATL e TSB nel tuo piano](/it/training-load)
-- Leggi [Intensity Factor](/it/docs/metrics/training-load/intensity-factor) per capire come l'IF elevato al quadrato incide sul TSS
-- [Stima l'FTP da un file di attività](/it/ftp-calculator)
-- [Usa la revisione del Coach AI per adattare il carico di allenamento in sicurezza](/it/ai-training-plan)
-
-## Riferimenti
-
--   [TrainingPeaks: Training Stress Scores (TSS) Explained](https://help.trainingpeaks.com/hc/en-us/articles/204071944-Training-Stress-Scores-TSS-Explained)
--   [Joe Friel: The Triathlete's Training Bible](https://joefrieltraining.com/)
+- [Calcola Power TSS](/it/tss-calculator)
+- [Proietta CTL, ATL e TSB](/it/training-load-calculator)
+- [Gestisci il carico nel piano](/it/training-load)
+- [Intensity Factor (IF)](/it/docs/metrics/training-load/intensity-factor) e [TRIMP e TRIMP100](/it/docs/metrics/training-load/training-impulse)
+- [Stima FTP da file attività](/it/ftp-calculator)
+- [Adatta il piano con AI Coach](/it/ai-training-plan)
 
 > Normalized Power (NP), Intensity Factor (IF) e Training Stress Score (TSS) sono marchi registrati di [Peaksware, LLC](https://trainingpeaks.com/).

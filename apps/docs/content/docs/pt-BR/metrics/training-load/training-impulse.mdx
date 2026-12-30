@@ -1,141 +1,81 @@
 ---
-title: "Training Impulse (TRIMP)"
-description: "TRIMP (training impulse) transforma frequência cardíaca e duração em carga interna de treino. Veja a fórmula de Banister, as zonas de Edwards e quando o TRIMP supera o TSS."
+title: "Training Impulse (TRIMP e TRIMP100)"
+description: "Como o Trainingload.ai calcula o TRIMP exponencial de Banister bruto na aba FC e o TRIMP100 normalizado (100 = 1 h na LTHR) para Training Load e PMC."
 keywords:
   [
     "TRIMP",
+    "TRIMP100",
     "training impulse",
     "TRIMP de Banister",
     "carga de treino por frequência cardíaca",
-    "TRIMP de Edwards",
-    "carga interna de treino",
   ]
 ---
 
-# Training Impulse (TRIMP)
+# Training Impulse (TRIMP e TRIMP100)
 
-**TRIMP** (*training impulse*, impulso de treino) é uma pontuação de carga de treino baseada em frequência cardíaca. Ela multiplica a duração por um peso não linear de intensidade, de modo que minutos mais intensos valham mais do que minutos leves. Banister publicou o método em 1975 e o refinou em 1991 para quantificar a **carga interna de treino** quando potência ou ritmo confiável não estão disponíveis.
+**TRIMP (Training Impulse)** é o modelo clássico de Banister para **carga interna**: combina duração com ponderação exponencial da reserva de frequência cardíaca para refletir o aumento não linear do estresse fisiológico em intensidades mais altas.
 
-Enquanto potência e ritmo descrevem o trabalho externo, o TRIMP utiliza **frequência cardíaca e duração** para estimar a resposta interna do organismo. Ele responde a uma pergunta prática: **como combinar frequência cardíaca e tempo em uma única pontuação de carga quando a potência não está disponível ou não é adequada?**
+No Trainingload.ai, **`HEART_RATE` (`TRIMP100`)** é a **primeira trilha padrão** (`HEART_RATE > POWER > PACE > SESSIONRPE`), ajustável nas Configurações.
 
-## Conceito central
+## TRIMP de Banister bruto vs. `TRIMP100` normalizado
 
-A lógica básica é: **Carga = Duração × Intensidade**.
+1. **TRIMP de Banister bruto (exibido na aba Frequência cardíaca)**: valor exponencial bruto sem normalização pelo limiar.
+2. **`TRIMP100` normalizado (usado em `Training Load` e PMC)**: normaliza para **100 = 1 hora na LTHR**, integrando-se com `Power TSS`, `GOVSS`, `SwimScore`, `BikeScore` e `SESSIONRPE` no [CTL](/pt-BR/docs/metrics/pmc/chronic-training-load), [ATL](/pt-BR/docs/metrics/pmc/acute-training-load) e [TSB](/pt-BR/docs/metrics/pmc/training-stress-balance).
 
-No TRIMP, "intensidade" não é apenas frequência cardíaca média; ela reflete a resposta **não linear** associada a frequências cardíacas mais altas.
+## Fórmulas exatas no Trainingload.ai
 
-- Subir de 130 para 140 bpm adiciona relativamente pouco estresse.
-- Subir de 180 para 190 bpm (próximo ao máximo) geralmente gera uma resposta interna muito maior.
+### 1. TRIMP exponencial bruto (`TRIMPexp`)
 
-Banister introduziu uma ponderação exponencial para que esforços com FC alta contribuam muito mais do que esforços com FC baixa na mesma duração.
+$$
+\text{HR}_r = \frac{\text{HR}_{\text{avg}} - \text{HR}_{\text{rest}}}{\text{HR}_{\text{max}} - \text{HR}_{\text{rest}}}
+$$
 
-## Fórmula (TRIMP de Banister)
+$$
+\text{TRIMP} = t_{\text{min}} \times \text{HR}_r \times 0.64 \times e^{k \times \text{HR}_r}
+$$
 
-O Trainingload.ai pode usar o **TRIMP de Banister (modelo exponencial)** clássico quando os dados de frequência cardíaca necessários estão disponíveis:
+Com $k = 1{,}92$ (homens) ou $k = 1{,}67$ (mulheres), e FC de repouso padrão de 60 bpm se não definida.
 
-```text
-TRIMP = t_min * HR_ratio * 0.64 * exp(k * HR_ratio)
-```
+> **Importante**: `TRIMPexp` exige `MAX_HR` e `RESTING_HR` válidos. O Trainingload.ai **não** faz fallback para uma aproximação `TRIMPavg` por FC média.
 
-Onde:
+### 2. `TRIMP100` normalizado (trilha `HEART_RATE`)
 
-- $t_{min}$ = duração (minutos)
-- $HR_{ratio}$ = razão da frequência cardíaca de reserva (HRR)
+Se `LTHR` não estiver definida, o sistema usa automaticamente **`0,88 × MAX_HR`** em tempo de execução:
 
-  ```text
-  HR_ratio = (HR_avg - HR_rest) / (HR_max - HR_rest)
-  ```
+$$
+\text{LTHR}_{\text{norm}} = \text{LTHR} \;\text{ou}\; (0.88 \times \text{HR}_{\text{max}})
+$$
 
-- $e$ = número de Euler (2,718…)
-- $k$ = coeficiente por sexo (masculino **1,92**, feminino **1,67**), refletindo diferentes respostas do limiar de lactato em FC elevada.
+$$
+\text{ratio}_{\text{th}} = \frac{\text{LTHR}_{\text{norm}} - \text{HR}_{\text{rest}}}{\text{HR}_{\text{max}} - \text{HR}_{\text{rest}}}
+$$
 
-### Exemplo
+$$
+\text{TRIMP100} = 100 \times \frac{\text{TRIMP}}{60 \times \text{ratio}_{\text{th}} \times 0.64 \times e^{k \times \text{ratio}_{\text{th}}}}
+$$
 
-Considere um atleta do sexo masculino (FC máx 200, FC repouso 50):
+## Carga interna vs. externa e limitações
 
-1. **Corrida leve de 1 h a 140 bpm** (`HR_ratio = 0.6`):
-
-   ```text
-   TRIMP ≈ 60 * 0.6 * 0.64 * exp(1.92 * 0.6) ≈ 72
-   ```
-
-2. **Esforço forte de 1 h a 185 bpm** (`HR_ratio = 0.9`):
-
-   ```text
-   TRIMP ≈ 60 * 0.9 * 0.64 * exp(1.92 * 0.9) ≈ 194
-   ```
-
-Mesmo com a mesma duração, o TRIMP em alta intensidade pode ser ~3× maior que o valor em baixa intensidade, evidenciando o efeito não linear da intensidade.
-
-## Variantes e evolução
-
-Além do modelo de Banister, existem outras variantes. O Trainingload.ai oferece suporte a elas conforme a disponibilidade de dados:
-
-| Variante       | Nome completo      | Sinal central                 | Prós / Contras                                                                                                                            |
-| :------------- | :----------------- | :---------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| **TRIMP**      | **TRIMP de Banister** | **FC com peso exponencial**   | ⭐⭐⭐⭐ Útil para treino aeróbio contínuo com FC confiável. Menos sensível a intervalos curtos.                                          |
-| **TRIMP_zone** | **TRIMP de Edwards**  | **Acúmulo por zonas de FC**   | ⭐⭐⭐ Simples e intuitivo. Divide a FC em 5 zonas com pesos (ex.: Z1=1, Z5=5). Efeitos de fronteira são uma limitação.                   |
-| **TRIMP_avg**  | **FC média**          | **Frequência cardíaca média** | ⭐⭐ Simples demais. Usa `Time * HR_avg` e ignora o custo da alta intensidade, subestimando facilmente sessões fortes.                    |
-| **sRPE**       | **RPE da sessão**     | **Avaliação subjetiva**       | ⭐ Alternativa de reserva. $Time \times RPE(1-10)$. Útil sem dados de FC, mas depende de autorrelato honesto.                             |
-
-## Casos de uso típicos
-
-### 1. Fonte de dados para o PMC
-
-Em modalidades nas quais é difícil obter potência (natação, corrida em trilha, musculação), o TRIMP serve como uma entrada prática alternativa de carga para calcular [ATL](/pt-BR/docs/metrics/pmc/acute-training-load) e [CTL](/pt-BR/docs/metrics/pmc/chronic-training-load).
-
-- **TSS** é normalmente usado no ciclismo e na corrida de rua.
-- **TRIMP** pode ser usado em qualquer atividade aeróbia.
-
-## Como o Trainingload.ai usa o TRIMP
-
-O Trainingload.ai trata o TRIMP como uma entrada de carga interna. Ele é especialmente útil quando faltam potência, ritmo confiável ou alvos estruturados de treino. Na revisão do plano, o TRIMP ajuda a explicar por que uma sessão pareceu custosa mesmo quando a produção externa foi modesta.
-
-O TRIMP funciona melhor quando interpretado com contexto:
-
-- compare-o com o RPE e as anotações do atleta;
-- observe calor, desidratação e deriva cardíaca;
-- evite usá-lo isoladamente para sprints curtos ou intervalos anaeróbios.
-
-### 2. Revisar discrepâncias entre FC e RPE
-
-Se a sua **razão TRIMP/RPE** parecer anormal:
-
-- **Normal**: TRIMP alto acompanha RPE alto.
-- **Anormal**: TRIMP alto com RPE baixo (deriva cardíaca por desidratação ou doença), ou TRIMP baixo com RPE alto (FC não sobe — frequentemente observado em *overreaching* parassimpático).
-
-## Limitações
-
-1. **Atraso cardíaco (*cardiac lag*)**: em sprints máximos de 30 segundos, a potência atinge o pico imediatamente, mas a FC sobe devagar e só alcança o pico depois. O TRIMP pode subestimar a carga de intervalos anaeróbios curtos.
-2. **Ruído ambiental**: calor, desidratação, cafeína e privação de sono elevam a FC (deriva cardíaca), inflando o TRIMP — seu coração bate mais rápido, mas isso não significa que seus músculos produziram mais trabalho.
-3. **Falta de especificidade mecânica**: 100 TRIMP de natação vs. corrida impõem estresses musculoesqueléticos muito diferentes; o TRIMP não distingue carga mecânica.
+Com calor ou fadiga, a deriva cardíaca eleva o `TRIMP100` acima da carga externa de ritmo ou potência (sinal fisiológico normal). Por outro lado, o **atraso cardíaco** pode subestimar sprints curtos (15–60 s).
 
 ## Perguntas frequentes
 
-### O que é TRIMP no treino?
+### Por que o TRIMP na aba FC difere do Load no resumo da atividade?
 
-TRIMP é uma pontuação de impulso de treino: duração × intensidade de frequência cardíaca, dando mais peso aos minutos mais fortes. Ele estima a carga interna de treino, e não o trabalho externo como o TSS por potência no ciclismo.
+A aba Frequência cardíaca mostra o **TRIMP de Banister bruto**, enquanto o **Training Load** unificado e o PMC usam **`TRIMP100` normalizado** (`100 = 1 h @ LTHR`).
 
-### Como calcular o TRIMP de Banister?
+### O Trainingload.ai usa `hrTSS` ou `TRIMPavg`?
 
-Use `minutos × razão da FC de reserva × 0,64 × exp(k × razão da FC)`. A razão da FC é `(FC média − FC repouso) / (FC máx − FC repouso)`. O coeficiente `k` é 1,92 para homens e 1,67 para mulheres.
-
-### TRIMP vs. TSS: qual devo usar?
-
-Use TSS quando houver potência ou ritmo de corrida confiável. Use TRIMP quando a sessão for baseada em frequência cardíaca — natação, trilha, academia ou qualquer treino aeróbio sem carga externa confiável.
-
-### Por que o TRIMP pode subestimar intervalos curtos?
-
-A frequência cardíaca responde com atraso em relação à potência. Um sprint de 30 segundos eleva a potência instantaneamente, mas a FC demora a subir, fazendo o TRIMP subestimar esforços anaeróbios curtos. Combine-o com RPE ou uma métrica de potência/ritmo.
+Não. A trilha de FC usa exclusivamente **Banister `TRIMP100`**. Na ausência de dados de FC ou `MAX_HR`, o sistema usa a próxima trilha da sua prioridade (`POWER`, `PACE` ou `SESSIONRPE`).
 
 ## Próximos passos
 
-- [Gerencie a carga de treino com CTL, ATL e TSB no seu plano](/pt-BR/training-load)
-- Compare pontuações por sessão com [Training Stress Score](/pt-BR/docs/metrics/training-load/training-stress-score)
-- [Calcule zonas de carga de treino por frequência cardíaca](/pt-BR/heart-rate-zones-calculator)
-- [Use a revisão do Treinador de IA para ajustar a carga de treino com segurança](/pt-BR/ai-training-plan)
+- [Gerenciar carga com CTL, ATL e TSB](/pt-BR/training-load)
+- [Power TSS e trilhas de carga](/pt-BR/docs/metrics/training-load/training-stress-score)
+- [Calculadora de zonas de frequência cardíaca](/pt-BR/heart-rate-zones-calculator)
+- [Ajustar plano com treinador IA](/pt-BR/ai-training-plan)
 
 ## Referências
 
 - [Fellrnr: TRIMP Explained](https://fellrnr.com/wiki/TRIMP)
-- Banister, E.W. (1991). Modeling Elite Athletic Performance. In: MacDougall, J.D., Wenger, H.A., Green, H.J. (eds) Physiological Testing of the High-Performance Athlete.
+- Banister, E.W. (1991). Modeling Elite Athletic Performance.

@@ -1,88 +1,75 @@
 ---
-title: "トレーニングストレススコア（TSS）"
-description: "トレーニングストレススコア（TSS）は時間と相対強度を1つのセッション負荷へまとめます。計算式、rTSS・hrTSS、目安レンジ、FTP 誤設定の影響を解説します。"
-keywords: ["トレーニングストレススコア", "TSS", "TSS 計算", "rTSS", "hrTSS", "トレーニング負荷スコア"]
+title: "パワー TSS（Training Stress Score）とトレーニング負荷トラック"
+description: "Coggan パワー TSS の公式（100 × 時間 × IF²）と、Trainingload.ai が TRIMP100・Power TSS・GOVSS・SwimScore・BikeScore・sRPE を統一 Training Load に統合する仕組みを解説します。"
+keywords:
+  [
+    "Training Stress Score",
+    "パワー TSS",
+    "TSS 計算方法",
+    "GOVSS",
+    "TRIMP100",
+    "SwimScore",
+  ]
 ---
 
-# トレーニングストレススコア（TSS）
+# パワー TSS（Training Stress Score）とトレーニング負荷トラック
 
-**トレーニングストレススコア（TSS）**は、**時間**と**相対強度**を組み合わせて1回のワークアウト負荷を見積もる指標です。サイクリングの基準は「FTP で1時間全力走 = 100 TSS」で、長時間のイージーライドと短時間インターバルを同じ尺度で比較できます。
+**パワー TSS（Power TSS）**は Coggan 体系における**実測パワー由来の外部負荷指標**です。Trainingload.ai では **`POWER`** トラック専用として扱い、全4トラックを共通の **`Training Load`** スケール（**100 = 閾値強度 1 時間**）へ統合します。
 
-## 基本概念
+## Coggan パワー TSS 公式（`POWER` トラック）
 
-> **機能的作業閾値（FTP）で1時間全力運動した負荷を 100 TSS と定義します。**
-
-- **100 TSS**：FTP で1時間全力
-- **50 TSS**：約 70% FTP で1時間、または FTP で30分
-- **150 TSS**：2〜3時間超のハードなロングライド相当
-
-## 計算式
+**実測パワーメーター**データと有効な **FTP** がある場合に算出します（仮想・推定パワーは除外されます）：
 
 $$
-TSS = \frac{t \times NP \times IF}{FTP \times 3600} \times 100
+\text{Power TSS} = 100 \times \frac{t}{3600} \times \left(\frac{NP}{FTP}\right)^2 = 100 \times \frac{t}{3600} \times IF^2
 $$
 
-- $t$：時間（秒）
-- $NP$：[標準化パワー（NP）](/ja/docs/metrics/power/normalized-power)
-- $IF$：[強度係数（IF）](/ja/docs/metrics/training-load/intensity-factor)
-- $FTP$：[機能的作業閾値パワー（FTP）](/ja/docs/metrics/power/functional-threshold-power)
+- $t$ = 有効パワー計測時間（秒）
+- $NP$ = [ノーマライズドパワー（NP）](/ja/docs/metrics/power/normalized-power)
+- $IF$ = [強度係数（IF）](/ja/docs/metrics/training-load/intensity-factor) = $NP / FTP$
+- $FTP$ = [機能的作業閾値パワー（FTP）](/ja/docs/metrics/power/functional-threshold-power)
 
-本質的には **時間（時） × $IF^2$ × 100** であり、強度が上がると負荷は非線形に跳ね上がります。
+## Trainingload.ai の4つの計算トラック
 
-## TSS の種類と優先順位
+設定された優先順位（デフォルト：**`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**）に従い、最初の有効トラックが統一 **`Training Load`** と **`actualLoadSource`** を決定します。
 
-Trainingload.ai は設定された負荷ソース優先順位（既定：**心拍数 › パワー › ペース › RPE**）に従って方式を選びます。
-
-| 種別 | 正式名称 | 主な種目 | 精度目安 | 計算基準 | 備考 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **TSS** | **Power TSS** | バイク・ローイング | ⭐⭐⭐⭐⭐ | パワー（NP・FTP） | パワーと FTP が正確なら最も直接的。 |
-| **hrTSS** | **Heart Rate TSS** | 全種目 | ⭐⭐ | 心拍（[TRIMP](/ja/docs/metrics/training-load/training-impulse)） | 心拍遅延により短時間インターバルは低めに出やすい。 |
-| **rTSS** | **Running TSS** | ランニング | ⭐⭐⭐⭐ | ペース（[NGP](/ja/docs/metrics/pace/normalized-graded-pace)・rFTPa） | 起伏補正に対応し、閾値ペースが正確なら有用。 |
-| **sTSS** | **Swim TSS** | スイミング | ⭐⭐⭐ | 泳速（CSS） | 臨界泳速と距離・時間から算出。 |
-| **tTSS** | **Time TSS** | フォールバック | ⭐ | 平均心拍 | 平均心拍のみの場合の粗い推定。 |
-
-## 目安レンジ
-
-| TSS 範囲 | 負荷目安 | 回復の目安 | 代表例 |
+| トラック（`actualLoadSource`） | 区分 | Trainingload.ai の実装アルゴリズム | 必要な閾値・データ |
 | :--- | :--- | :--- | :--- |
-| **< 150** | 軽度 | 翌日には概ね回復 | 1〜2時間有酸素ライド、45分ジョグ。 |
-| **150 - 300** | 中度 | 翌日に疲労が残ることがある | 3〜4時間ロングライド、高強度インターバル。 |
-| **300 - 450** | 高度 | 2日後にも疲労が残りやすい | ミドルトライアスロン、超ロング練習。 |
-| **> 450** | 非常に高い | 数日の回復が必要 | アイアンマン、極限の長距離レース。 |
+| **`HEART_RATE`** *（デフォルト #1）* | **内部負荷** | **`TRIMP100`**：正規化 Banister 指数 TRIMP（`100 = 1 時間 @ LTHR`、LTHR 未設定時は `0.88 × MAX_HR`）。詳細は [TRIMP と TRIMP100](/ja/docs/metrics/training-load/training-impulse)。 | `MAX_HR`、`RESTING_HR`、`LTHR`（任意）、性別 |
+| **`POWER`** *（デフォルト #2）* | **外部負荷** | **Coggan `Power TSS`**：`100 × (t / 3600) × (NP / FTP)²`（実測パワー必須）。 | `FTP` + パワーメーター |
+| **`PACE`** *（デフォルト #3）* | **外部負荷** | **ラン（体重あり）**：Skiba **`GOVSS`**（速度 + 勾配）。<br />**ラン（体重なし）**：**`RUNNING_PACE_ESTIMATE`**（`CS/TP` 基準、勾配カバー率 ≥ 80% で GAP 適用）。<br />**スイム**：Skiba **`SwimScore`**。<br />**バイク**：Skiba **`BikeScore`**（`xPower` vs `CP`）。 | ラン：`CS`/`TP`（GOVSS は体重要）<br />スイム：`CSS` + 体重<br />バイク：`CP` + パワーメーター |
+| **`SESSIONRPE`** *（デフォルト #4）* | **主観的内部負荷** | **正規化 Foster sRPE**：`時間(分) × RPE(1–10) ÷ 6`（100 = RPE 10 で 1 時間）。 | `sessionRpe`（1–10）+ 時間 |
 
-## Trainingload.ai での活用と注意点
+## 外部負荷と内部負荷の差について
 
-- **計画と紐付ける**：予定 TSS と実績 TSS を比べ、[ATL](/ja/docs/metrics/pmc/acute-training-load)・[CTL](/ja/docs/metrics/pmc/chronic-training-load)・[TSB](/ja/docs/metrics/pmc/training-stress-balance) や体感とセットで判断します。
-- **高すぎる TSS に注意**：頻繁に 200〜300 超が出る場合は FTP／閾値が低く設定されていないか点検します。
-- **データ欠損時の RPE 推定**：`TSS ≈ (分 × RPE(1-10) / 60) × 10`（RPE 10 ≒ 100 TSS/時）。
-- **種目間の違い**：同じ 100 TSS でもランニングはサイクリングより筋骨格の衝撃が大きいです。また暑熱・標高・睡眠不足などのストレスは TSS に含まれません。
+暑さや疲労で心拍ドリフトが起きると、同じペースやパワーでも内部負荷 **`TRIMP100`** が外部負荷 **`GOVSS`** や **`Power TSS`** より高くなります。これはエラーではなく、生理的な回復負担が増えているサインです。
+
+## 1セッションあたりの負荷目安
+
+| 負荷範囲 | 疲労レベル | 回復の目安 | 典型例 |
+| :--- | :--- | :--- | :--- |
+| **< 150** | **低** | 翌日には概ね回復 | 1–2 時間の有酸素ライド、45–60 分のイージーラン |
+| **150 – 300** | **中** | 翌日に疲労が残る場合あり | 3–4 時間のロングライド、高強度インターバル/閾値走 |
+| **300 – 450** | **高** | 2日以上の回復が必要になることも | ミドルディスタンス・トライアスロン、フルマラソン |
+| **> 450** | **非常に高** | 数日間の回復が必要 | アイアンマン、ウルトラ持久競技 |
 
 ## よくある質問
 
-### TSS は高いほど良いですか？
-いいえ。高い TSS は大きなストレスを示しますが、次のポイント練習までに回復できなければ逆効果になります。
+### 心拍やペースのワークアウトも Power TSS で計算されますか？
 
-### ランとバイクの TSS をそのまま比べられますか？
-慎重に扱ってください。同じスコアでもランの方が着地衝撃による筋ダメージが大きくなります。
+いいえ。心拍は **`TRIMP100`**、ランのペースは **`GOVSS`**（体重未設定時は **`RUNNING_PACE_ESTIMATE`**）、スイムは **`SwimScore`**、バイクのペース軌道は **`BikeScore`**、主観入力は **`SESSIONRPE`**（`分 × RPE ÷ 6`）で計算され、すべて統一 **Training Load** に集約されます。
 
-### FTP がずれると TSS にどう影響しますか？
-FTP を低く設定すると IF が過大になり、$IF^2$ で TSS が大きく膨らみます。高すぎれば過小評価されます。
+### FTP が不正確だと Power TSS が大きくズレるのはなぜですか？
 
-### 1回あたりの標準的な TSS は？
-150 未満は軽め、150〜300 は翌日も疲れが残りやすく、一般選手で 300 超はかなりハードなセッションです。
+公式に $IF^2 = (NP / FTP)^2$ が含まれるため、FTP を低く設定しすぎると Power TSS が二乗的に過大評価されます。
 
 ## 次のステップ
 
-- [時間・NP・FTP から TSS を計算する](/ja/tss-calculator)
-- [日次 TSS から CTL・ATL・TSB を試算する](/ja/training-load-calculator)
-- [プランで CTL・ATL・TSB 負荷を管理する](/ja/training-load)
-- [強度係数（IF）](/ja/docs/metrics/training-load/intensity-factor)
-- [アクティビティから FTP を推定する](/ja/ftp-calculator)
-- [負荷変化に合わせて AI コーチとプランを調整する](/ja/ai-training-plan)
+- [パワー TSS 計算機](/ja/tss-calculator)
+- [CTL・ATL・TSB シミュレーター](/ja/training-load-calculator)
+- [計画でのトレーニング負荷管理](/ja/training-load)
+- [強度係数（IF）](/ja/docs/metrics/training-load/intensity-factor)と[TRIMP と TRIMP100](/ja/docs/metrics/training-load/training-impulse)
+- [アクティビティファイルから FTP を推定](/ja/ftp-calculator)
+- [AI コーチでトレーニング計画を調整](/ja/ai-training-plan)
 
-## 参考資料
-
-- [TrainingPeaks: Training Stress Scores (TSS) Explained](https://help.trainingpeaks.com/hc/en-us/articles/204071944-Training-Stress-Scores-TSS-Explained)
-- [Joe Friel: The Triathlete's Training Bible](https://joefrieltraining.com/)
-
-> Normalized Power (NP)、Intensity Factor (IF)、Training Stress Score (TSS) は [Peaksware, LLC](https://trainingpeaks.com/) の登録商標です。
+> Normalized Power (NP), Intensity Factor (IF), and Training Stress Score (TSS) are registered trademarks of [Peaksware, LLC](https://trainingpeaks.com/).

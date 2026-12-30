@@ -2427,6 +2427,32 @@
       "aerobicEfficiencyPower": "전력 효율성",
       "runningEffectiveness": "달리기 효과",
       "efficiencyIndex": "효율성 지수"
+    },
+    "loadSource": {
+      "heartRate": {
+        "short": "심박 · TRIMP100",
+        "detail": "내부 부하 · 심박수 (TRIMP100)"
+      },
+      "power": {
+        "short": "파워 · TSS",
+        "detail": "외부 부하 · 파워 (Coggan TSS)"
+      },
+      "paceRun": {
+        "short": "페이스 · GOVSS",
+        "detail": "외부 부하 · 러닝 페이스 (GOVSS)"
+      },
+      "paceSwim": {
+        "short": "페이스 · SwimScore",
+        "detail": "외부 부하 · 수영 페이스 (SwimScore)"
+      },
+      "paceCycling": {
+        "short": "페이스 · BikeScore",
+        "detail": "외부 부하 · 사이클링 (BikeScore)"
+      },
+      "sessionRpe": {
+        "short": "주관 sRPE",
+        "detail": "내부 부하 · 주관적 강도 (Session RPE)"
+      }
     }
   },
   "HeartRatePage": {
@@ -2446,7 +2472,7 @@
       "maxPct": "최대 심박수 %",
       "energy": "에너지",
       "trimp": "트림",
-      "tss": "TSS(시간)",
+      "tss": "심박 부하",
       "powerDecoupling": "비밀번호:시간",
       "paceDecoupling": "아빠:시",
       "peakEpoc": "피크 EPOC",
@@ -2502,7 +2528,7 @@
     },
     "trimpInfo": {
       "title": "트레이닝 임펄스",
-      "description": "TRIMP(Training Impulse)는 Eric Banister가 제안했습니다. 이 애플리케이션은 주로 <highlight>TRIMPexp(지수형 심박수 측정)</highlight>을 사용합니다. (최대 심박수 및 안정시 심박수를 사용할 수 없는 경우 TRIMPavg(평균 심박수 조정)로 대체됩니다.)",
+      "description": "TRIMP(Training Impulse)는 Eric Banister가 제안한 지표입니다. 이 앱은 심박수, 최대 심박수, 안정시 심박수를 기반으로 <highlight>TRIMPexp(지수 심박 스케일링)</highlight>을 계산합니다.",
       "details": "이 알고리즘은 혈중 젖산염 농도의 비선형 증가를 시뮬레이션하기 위해 지수 인자를 도입합니다. <highlight>심박수 강도가 증가함에 따라 훈련 스트레스는 기하급수적으로 증가합니다</highlight>, 따라서 고강도 훈련의 생리적 부하를 보다 정확하게 정량화합니다.",
       "source": "알고리즘 소스",
       "sourceLink": "fallrnr.com-TRIMPexp 지수 스케일링",
@@ -2514,7 +2540,7 @@
         "hard": "고강도 / 임계값",
         "severe": "극도의 강도 / 지구력"
       },
-      "note": "참고: 이 페이지에 표시된 TRIMP 값은 TRIMP(100)이며 TSS와 같은 측정항목과 비교할 수 있도록 정규화되었습니다.",
+      "note": "참고: 이 심박수 페이지에는 원본 Banister TRIMP가 표시됩니다. 통합 훈련 부하(Load)와 PMC(CTL/ATL/TSB)에는 정규화된 TRIMP100(100 = LTHR 강도 1시간)이 사용됩니다.",
       "hrPercentage": "심박수 %",
       "cumulativeTrimp": "누적 TRIMP",
       "noData": "TRIMP 데이터 없음"
@@ -2764,7 +2790,7 @@
       "avgPower": "평균 전력",
       "maxPower": "최대 전력",
       "normalizedPower": "정규화된 전력(NP)",
-      "trainingStressScore": "훈련 스트레스 점수(eTSS)",
+      "trainingStressScore": "파워 TSS",
       "intensityFactor": "강도 계수(IF)",
       "variabilityIndex": "변동성 지수(VI)",
       "relativeIntensity": "상대 강도(RI)",
@@ -2844,7 +2870,7 @@
       "sourceLink": "스키바 / 골든치타"
     },
     "tssInfo": {
-      "title": "TSS(훈련 스트레스 점수)",
+      "title": "파워 TSS (Training Stress Score)",
       "description": "TSS는 Coggan 시스템에서 유래되었으며 운동으로 인해 신체에 가해지는 총 스트레스를 측정합니다.",
       "details": "핵심 계산: <b>TSS = 100 × IF² × Hours</b><br></br>IF(강도 계수) = NP / FTP<br></br>NP(Normalized Power)는 유산소 대사 부하를 반영합니다.",
       "source": "원천",
@@ -3401,8 +3427,8 @@
       "weekPressure": {
         "title": "주간 부하",
         "description": "훈련 부하",
-        "details": "이번 주의 총 훈련 부하입니다.",
-        "unit": "TSS"
+        "details": "통합 기준(100 = 역치 강도 1시간)의 이번 주 누적 훈련 부하입니다. 설정한 소스 우선순위에 따라 외부 부하(파워 TSS / 페이스 GOVSS / SwimScore) 또는 내부 부하(심박 TRIMP100 / sRPE)로 계산됩니다.",
+        "unit": "부하"
       },
       "weekCount": {
         "title": "주간 세션",
@@ -5163,7 +5189,7 @@
       "chartAria": "이번 주 실제 및 계획 부하",
       "noData": "이번 주 부하 데이터가 없습니다",
       "loadUnitHintLabel": "훈련 부하 안내",
-      "loadUnitHint": "훈련 부하는 시간과 강도를 종합해 세션 및 주간 스트레스를 수치화합니다(TSS, Training Stress Score와 동등)."
+      "loadUnitHint": "훈련 부하는 통합 기준(100 = 역치 강도 1시간)으로 CTL, ATL, TSB를 산출하며, 설정한 소스 우선순위에 따라 외부 부하(파워 TSS / 페이스 GOVSS / SwimScore) 또는 내부 부하(심박 TRIMP100 / sRPE)를 사용합니다."
     },
     "summary": {
       "title": "요약",
@@ -5402,8 +5428,8 @@
       "rangeYtd": "올해",
       "closeFocusedView": "집중 보기 닫기",
       "noDataInRange": "선택한 기간에 데이터가 없습니다",
-      "dailyTss": "일간 TSS",
-      "dailyLoad": "일간 부하",
+      "dailyTss": "일간 훈련 부하",
+      "dailyLoad": "일간 훈련 부하",
       "tsbPanelTitle": "컨디션 TSB",
       "optimalBandLabel": "-30 ~ -10 최적",
       "profile": "프로필",
