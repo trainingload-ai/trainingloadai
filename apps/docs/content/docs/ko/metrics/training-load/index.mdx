@@ -1,27 +1,44 @@
 ---
-title: "훈련 부하 (TSS, TRIMP & IF)"
-description: "훈련 부하는 TSS, TRIMP, 강도 지수(IF)로 단일 세션과 주간 훈련 자극을 수치화합니다. 이 지표들이 운동을 비교하고 계획 리뷰를 돕는 방식을 확인하세요."
+title: "훈련 부하 (통합 Load, TRIMP100, 파워 TSS, GOVSS & sRPE)"
+description: "Trainingload.ai가 통합 기준(100 = 역치 강도 1시간)으로 내적 부하(심박 TRIMP100, sRPE)와 외적 부하(파워 TSS, GOVSS, SwimScore, BikeScore)를 계산해 PMC에 반영하는 구조를 설명합니다."
 keywords:
   [
     "훈련 부하란",
-    "훈련 부하 설명",
-    "TSS vs TRIMP",
-    "훈련 부하 지표",
+    "외적 부하 vs 내적 부하",
+    "TRIMP100 vs Power TSS",
+    "GOVSS",
     "훈련 부하 측정 방법",
   ]
 ---
 
-# 훈련 부하 (TSS, TRIMP & IF)
+# 훈련 부하 (Training Load)
 
-**훈련 부하(Training load)**는 한 번의 운동, 한 주, 또는 한 훈련 블록의 자극 크기를 모델링한 수치입니다. 이 개요는 TSS, TRIMP, 강도 지수(IF)를 한데 연결해 2시간짜리 가벼운 운동과 30분짜리 인터벌 세션을 객관적으로 비교하고 증량·유지·회복·조정을 결정할 수 있게 돕습니다. 앱 안에서의 실제 의사결정 흐름은 [훈련 부하 관리](/ko/training-load)를, 각 지표의 정의와 공식은 아래 레퍼런스 페이지를 참고하세요.
+**훈련 부하(Training Load)**는 Trainingload.ai가 단일 세션과 주간·주기별 훈련 스트레스를 수치화하는 통합 지표입니다. 모든 활동은 **100 Load = 역치 강도 1시간** 기준에 맞춰 매핑되며 PMC([CTL](/ko/docs/metrics/pmc/chronic-training-load), [ATL](/ko/docs/metrics/pmc/acute-training-load), [TSB](/ko/docs/metrics/pmc/training-stress-balance))와 계획 대비 실적 비교를 직접 구동합니다. 앱 내 활용은 [훈련 부하 관리](/ko/training-load)를 참고하세요.
 
-부하 지표가 없으면 “2시간 가벼운 라이딩/러닝”과 “30분 인터벌 세션”을 같은 기준으로 비교하기 어렵고, 최근 훈련량이 회복 속도를 앞질러 올라갔는지도 파악하기 힘듭니다.
+## 2계층 훈련 부하 체계
+
+1. **통합 최상위 지표 `Training Load` (`100 = 역치 강도 1시간`)**: CTL, ATL, TSB, 캘린더 일간/주간 합계, 계획 vs 실제 부하 비교를 직접 계산합니다.
+2. **우선순위를 조정할 수 있는 4개 계산 트랙**: 설정의 **부하 소스 우선순위**(기본값: **`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**, 언제든 변경 가능)에 따라 첫 번째 유효 트랙(> 0)을 `actualLoad`와 `actualLoadSource`로 선택합니다.
+
+| 기본 우선순위 | 트랙 (`actualLoadSource`) | 부하 구분 | Trainingload.ai 실제 알고리즘 | 필요 역치 / 입력 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`HEART_RATE`** | **내적 부하** | 정규화 Banister 지수 TRIMP(**`TRIMP100`**). LTHR 미설정 시 실행 시점에 `0.88 × MAX_HR` 사용. *(참고: 심박수 상세 탭은 원본 Banister TRIMP를 표시하고, 통합 Load와 PMC는 정규화 `TRIMP100`을 사용합니다.)* | `MAX_HR`, `RESTING_HR`, `LTHR`(선택), 성별 |
+| **2** | **`POWER`** | **외적 부하** | Coggan **`Power TSS`**: `100 × (초 / 3600) × (NP / FTP)²`. 실측 파워미터 데이터만 허용(추정/가상 파워 제외). | 종목별 `FTP` + 실측 파워미터 |
+| **3** | **`PACE`** | **외적 부하** | **러닝(체중 있음)**: Skiba **`GOVSS`**(속도 + 경사).<br />**러닝(체중 없음)**: **`RUNNING_PACE_ESTIMATE`**(`CS/TP` 기준, 경사 커버리지 ≥ 80% 시 경사 보정 속도 적용).<br />**수영**: Skiba **`SwimScore`**(속도 커버리지 ≥ 80%).<br />**사이클링**: Skiba **`BikeScore`**(`xPower` vs `CP`, 실측 파워 게이트). | 러닝: `CS`/`TP` (+ GOVSS용 체중)<br />수영: `CSS` + 체중<br />사이클링: `CP` + 파워미터 |
+| **4** | **`SESSIONRPE`** | **주관적 내적 부하** | 정규화 Foster **Session RPE**: `시간(분) × RPE(1–10) ÷ 6` (`100 = RPE 10으로 1시간`). | `sessionRpe`(1–10) + 시간 |
+
+## 외적 부하 vs 내적 부하 차이
+
+- **외적 부하(`POWER` / `PACE`)**: 역치 대비 기계적 출력 또는 속도를 측정합니다.
+- **내적 부하(`HEART_RATE` / `SESSIONRPE`)**: 그 출력을 내기 위해 심혈관계와 신체가 감당한 생리적 부담을 측정합니다.
+
+더위, 습도, 탈수, 수면 부족, 피로 누적 시 심박 드리프트로 인해 같은 페이스/파워에서도 심박수가 높아져 **`HEART_RATE`(`TRIMP100`)**가 **`PACE`(`GOVSS`)**나 **`POWER`(`Power TSS`)**보다 높게 나옵니다. 이는 계산 오류가 아니라 회복 비용 상승을 알리는 정상적인 생리 신호입니다.
 
 ## 핵심 지표
 
 <Cards>
   <Card
-    title="TSS (훈련 스트레스 점수)"
+    title="파워 TSS & 훈련 부하 트랙"
     href="/ko/docs/metrics/training-load/training-stress-score"
   />
   <Card
@@ -29,53 +46,29 @@ keywords:
     href="/ko/docs/metrics/training-load/intensity-factor"
   />
   <Card
-    title="TRIMP (훈련 임펄스)"
+    title="TRIMP & TRIMP100 (훈련 임펄스)"
     href="/ko/docs/metrics/training-load/training-impulse"
   />
 </Cards>
 
-## 왜 훈련 부하를 수치화할까요?
-
-1. **객관적 비교:** 서로 다른 시간과 유형의 세션을 하나의 기준으로 평가할 수 있습니다.
-2. **추세 추적:** 모델링된 주간 부하가 서서히 쌓이는지 급격히 뛰었는지 파악합니다.
-3. **회복 맥락 확보:** 부하 이력에 세션 품질과 주관적 컨디션을 더해 훈련과 휴식을 배치합니다.
-
-## 훈련 부하가 적응형 계획을 돕는 방식
-
-훈련 부하 자체가 계획은 아니지만 더 나은 계획 결정을 뒷받침하는 근거 층 역할을 합니다.
-
-- **운동 완료 후:** 단순히 “완료 여부”만 보지 않고 계획 부하와 실제 부하를 비교할 수 있습니다.
-- **리뷰 시점:** CTL, ATL, TSB는 완만한 장기 부하 추세와 빠른 최근 부하 추세를 비교합니다. 실제 체력, 피로, 준비도를 직접 측정하는 값은 아닙니다.
-- **조정 전 판단:** 누락된 운동, 평소보다 큰 피로, 빠른 부하 상승은 다음 며칠의 세션을 조정할 합리적인 근거가 됩니다.
-
-Trainingload.ai는 이 구조를 제품 전체 루프에 적용합니다: 계획 → 완료 운동 → 부하 추세 → AI 코치 리뷰 → 확인 후 조정.
-
 ## 자주 묻는 질문
 
-### 훈련 부하란 무엇인가요?
+### 기본 부하 계산 우선순위는 무엇인가요?
 
-훈련 부하는 모델링된 훈련 자극 크기입니다. TSS나 TRIMP 같은 세션 점수가 한 번의 운동을 추정하고, CTL과 ATL이 그 점수를 시간에 따라 누적해 “했는가”를 넘어 주간 단위로 비교할 수 있게 합니다.
+기본 우선순위는 **`HEART_RATE`(`TRIMP100`) > `POWER`(`Power TSS`) > `PACE`(`GOVSS` / `RUNNING_PACE_ESTIMATE` / `SwimScore` / `BikeScore`) > `SESSIONRPE`**이며 설정에서 변경할 수 있습니다.
 
-### TSS와 TRIMP 중 무엇으로 훈련 부하를 측정하나요?
+### 더운 날이나 피곤할 때 실제 부하가 계획 부하보다 높게 나오는 이유는?
 
-신뢰할 수 있는 파워나 페이스가 있을 때는 보통 외적 부하 점수인 TSS를 씁니다. TRIMP는 심박수와 시간으로 계산하는 내적 부하입니다. Trainingload.ai는 종목과 설정한 부하 소스 우선순위에 따라 둘 다 활용할 수 있습니다.
-
-### 러닝과 사이클링의 훈련 부하는 어떻게 측정하나요?
-
-사이클링은 보통 NP, IF, FTP 기반 파워 TSS를 사용합니다. 러닝은 NGP와 역치 페이스 기반 rTSS를 주로 쓰고, 심박수만 신뢰할 수 있는 환경에서는 TRIMP를 씁니다. 종목 간 비교보다 같은 종목 안에서의 비교부터 시작하세요.
-
-### 이 개요 다음에는 무엇을 보면 좋나요?
-
-[TSS](/ko/docs/metrics/training-load/training-stress-score), [TRIMP](/ko/docs/metrics/training-load/training-impulse), [강도 지수 (IF)](/ko/docs/metrics/training-load/intensity-factor) 정의 페이지를 살펴본 뒤 [계획에서 CTL, ATL, TSB로 훈련 부하 관리하기](/ko/training-load)로 이어 가세요.
+계획 부하는 주로 외적 페이스/파워 목표로 추정되는 반면, 실제 활동은 기본 설정상 내적 `HEART_RATE`(`TRIMP100`)로 계산됩니다. 더위나 피로로 심박수가 높아지면 실제 생리적 비용이 커지므로 내적 부하가 높게 나타납니다.
 
 ## 관련 개념
 
-- [훈련 스트레스 점수 (TSS)](/ko/docs/metrics/training-load/training-stress-score): 단일 세션 훈련 스트레스.
-- [강도 지수 (IF)](/ko/docs/metrics/training-load/intensity-factor): 역치 대비 운동 강도.
-- [훈련 임펄스 (TRIMP)](/ko/docs/metrics/training-load/training-impulse): 심박수 기반 내적 부하.
-- [시간, NP, FTP로 TSS 계산하기](/ko/tss-calculator)
-- [일일 TSS로 CTL, ATL, TSB 예측하기](/ko/training-load-calculator)
-- [만성 훈련 부하 (CTL)](/ko/docs/metrics/pmc/chronic-training-load): 장기 부하 추세.
-- [급성 훈련 부하 (ATL)](/ko/docs/metrics/pmc/acute-training-load): 빠른 최근 부하 추세.
-- [훈련 스트레스 밸런스 (TSB)](/ko/docs/metrics/pmc/training-stress-balance): 당일 CTL 빼기 당일 ATL.
-- [AI 코치 리뷰로 훈련 부하 안전하게 조정하기](/ko/ai-training-plan)
+- [파워 TSS & 훈련 부하 트랙](/ko/docs/metrics/training-load/training-stress-score)
+- [강도 지수 (IF)](/ko/docs/metrics/training-load/intensity-factor)
+- [TRIMP & TRIMP100](/ko/docs/metrics/training-load/training-impulse)
+- [파워 TSS 계산기](/ko/tss-calculator)
+- [일간 부하로 CTL, ATL, TSB 예측](/ko/training-load-calculator)
+- [만성 훈련 부하 (CTL)](/ko/docs/metrics/pmc/chronic-training-load)
+- [급성 훈련 부하 (ATL)](/ko/docs/metrics/pmc/acute-training-load)
+- [훈련 스트레스 밸런스 (TSB)](/ko/docs/metrics/pmc/training-stress-balance)
+- [AI 코치로 훈련 계획 조정](/ko/ai-training-plan)

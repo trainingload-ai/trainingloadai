@@ -1,127 +1,92 @@
 ---
-title: 訓練壓力分數（TSS）
-description: 訓練壓力分數（TSS）用時長與相對強度估算單次訓練負荷。看 TSS 公式、rTSS 與 hrTSS、常見分數區間，以及 FTP 設錯如何放大結果、跨項目為何不能直接換算。
-keywords: ["訓練壓力分數", "TSS", "TSS 怎麼算", "rTSS", "hrTSS", "訓練負荷分數"]
+title: 功率 TSS（Training Stress Score）與訓練負荷軌道
+description: 詳解 Coggan 功率 TSS 公式（100 × 小時數 × IF²），以及 Trainingload.ai 如何將心率 TRIMP100、功率 TSS、跑步 GOVSS、游泳 SwimScore、騎行 BikeScore 與主觀 sRPE 對應到統一訓練負荷標尺。
+keywords: ["功率 TSS", "訓練壓力分數", "TSS 怎麼算", "GOVSS", "TRIMP100", "SwimScore", "訓練負荷"]
 ---
 
-# 訓練壓力分數（TSS）
+# 功率 TSS（Training Stress Score）與訓練負荷軌道
 
-**訓練壓力分數（TSS）**用**時長**與**相對強度**估算一次課的訓練壓力。騎行常用基準：在 FTP 上騎 1 小時 = 100 TSS。用這一個數字比較「兩小時輕鬆騎」與「三十分鐘間歇」。
+**功率 TSS（Power TSS）**是 Coggan 體系中基於**實測功率**的外部訓練負荷指標。在 Trainingload.ai 中，Power TSS 專屬於 **`POWER`** 軌道，而全站四條軌道統一映射到 **`Training Load`（100 = 1 小時閾值強度）**標尺。
 
-它回答了最重要的問題：**「今天這次訓練到底給身體帶來多大的壓力？」**
+## 統一標尺：100 = 1 小時閾值強度
 
-## 核心概念
+> **在閾值強度下全力持續 1 小時，對應 100 訓練負荷（功率軌道即 100 Power TSS @ FTP）。**
 
-TSS 的核心理念基於一個基準：
+- **100** = 1 小時閾值強度（`FTP`、`LTHR`、`TP/CS` 或 `RPE 10`）
+- **50** = 1 小時輕鬆有氧（約 70% 閾值）或 30 分鐘閾值強度
+- **150+** = 較重的長距離耐力或高強度間歇訓練
 
-> **你在功能性閾值 (FTP) 強度下全力運動 1 小時，產生的壓力為 100 TSS。**
+## Coggan 功率 TSS 公式（`POWER` 軌道）
 
-這代表：
-- **100 TSS** = 1 小時 @ FTP（全力以赴）
-- **50 TSS** = 1 小時 @ 輕鬆騎（約 70% FTP）或 30 分鐘 @ FTP
-- **150 TSS** = 非常艱難的訓練，通常需要超過 2–3 小時的騎行。
-
-透過 TSS，你可以比較「2 小時的輕鬆跑」與「30 分鐘的間歇跑」哪個對身體壓力更大。
-
-## 計算公式
-
-最標準的 TSS 計算公式（適用於騎行）如下：
+當活動包含**實測功率計資料**（系統會過濾估算/虛擬功率）與有效的專案 **FTP** 時，計算公式為：
 
 $$
-TSS = \frac{t \times NP \times IF}{FTP \times 3600} \times 100
+\text{Power TSS} = 100 \times \frac{t}{3600} \times \left(\frac{NP}{FTP}\right)^2 = 100 \times \frac{t}{3600} \times IF^2
 $$
 
 其中：
-- $t$ = 運動持續時間（秒）
+- $t$ = 有效功率覆蓋時長（秒）
 - $NP$ = [標準化功率（NP）](/zh-hant/docs/metrics/power/normalized-power)
-- $IF$ = [強度係數（IF）](/zh-hant/docs/metrics/training-load/intensity-factor)
+- $IF$ = [強度係數（IF）](/zh-hant/docs/metrics/training-load/intensity-factor) = $NP / FTP$
 - $FTP$ = [功能性閾值功率（FTP）](/zh-hant/docs/metrics/power/functional-threshold-power)
-- $3600$ = 1 小時的秒數
 
-這個公式本質上是計算：**持續時間（小時）$\times$ 強度係數的平方（$IF^2$）$\times$ 100**。也就是說，強度升高帶來的訓練壓力不是線性增加，而是會被放大。
+## Trainingload.ai 的四條真實負荷計算軌道
 
-## TSS 的變體與優先順序
+系統依你在設定中配置的優先順序（預設：**`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**）選取第一條有效軌道，輸出統一 **`Training Load`** 並標註真實 **`actualLoadSource`**：
 
-由於不同運動的測量裝置不同（功率計 vs GPS vs 心率帶），TSS 衍生出多種變體。Trainingload.ai 依使用者預設優先順序選擇計算方式（預設為：心率 › 功率 › 配速 › RPE）：
-
-| 變體 | 全稱 | 適用運動 | 準確度 | 計算核心 | 備註 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **TSS** | **Power TSS** | 騎行／划船 | ⭐⭐⭐⭐⭐ | **功率 (Power)** | 在功率資料與 FTP 可靠時參考價值最高；基於 NP 與 FTP。 |
-| **hrTSS** | **Heart Rate TSS** | 所有運動 | ⭐⭐ | **心率 (TRIMP)** | 基於心率區間滯留時間（[TRIMP](/zh-hant/docs/metrics/training-load/training-impulse)）。受**心率滯後**影響，低估短間歇負荷。 |
-| **rTSS** | **Running TSS** | 跑步 | ⭐⭐⭐⭐ | **配速 (Pace)** | 基於 [NGP](/zh-hant/docs/metrics/pace/normalized-graded-pace) 與閾值配速（rFTPa）。在閾值配速與路線資料可靠時參考價值較高。 |
-| **sTSS** | **Swim TSS** | 游泳 | ⭐⭐⭐ | **速度 (Speed)** | 基於 CSS（臨界泳速）與游進距離／時間。 |
-| **tTSS** | **Time TSS** | 基礎備選 | ⭐ | **平均心率** | 僅有平均心率時的粗略估算，誤差較大。 |
-
-## 典型數值參考
-
-| TSS 範圍 | 疲勞程度 | 恢復建議 | 典型訓練範例 |
+| 軌道（`actualLoadSource`） | 負荷分類 | Trainingload.ai 後端真實演算法 | 依賴閾值與輸入 |
 | :--- | :--- | :--- | :--- |
-| **< 150** | **輕度 (Low)** | 次日通常完全恢復 | 1–2 小時有氧耐力騎行；45 分鐘輕鬆跑。 |
-| **150 - 300** | **中度 (Medium)** | 次日可能有殘留疲勞 | 3–4 小時長距離騎行；高強度間歇課。 |
-| **300 - 450** | **高度 (High)** | 即使兩天後也可能有疲勞感 | 半大鐵比賽；環法賽段；超長距離耐力訓練。 |
-| **> 450** | **很高 (Epic)** | 可能需要數天恢復，並影響後續訓練品質 | 大鐵比賽 (Ironman)；極限耐力挑戰。 |
+| **`HEART_RATE`** *（預設第 1）* | **內部負荷** | **`TRIMP100`**：歸一化 Banister 指數 TRIMP（`100 = 1 小時 @ LTHR`；缺 LTHR 時執行期以 `0.88 × MAX_HR` 計算）。詳見 [TRIMP 與 TRIMP100](/zh-hant/docs/metrics/training-load/training-impulse)。 | `MAX_HR`、`RESTING_HR`、`LTHR`（可選）、性別 |
+| **`POWER`** *（預設第 2）* | **外部負荷** | **Coggan `Power TSS`**：`100 × (t / 3600) × (NP / FTP)²`，需實測功率計資料。 | `FTP` + 實測功率計 |
+| **`PACE`** *（預設第 3）* | **外部負荷** | **跑步（有體重）**：Skiba **`GOVSS`**（結合速度與坡度）；<br />**跑步（無體重）**：**`RUNNING_PACE_ESTIMATE`**（基於 `TP/CS`，坡度覆蓋 ≥ 80% 採坡度等效速度）；<br />**游泳**：Skiba **`SwimScore`**（速度覆蓋 ≥ 80%）；<br />**騎行**：Skiba **`BikeScore`**（`xPower` vs `CP`，受實測功率門控）。 | 跑步：`CS`/`TP`（GOVSS 需體重）<br />游泳：`CSS` + 體重<br />騎行：`CP` + 實測功率 |
+| **`SESSIONRPE`** *（預設第 4）* | **主觀內部負荷** | **歸一化 Foster sRPE**：`時長(分) × RPE(1–10) ÷ 6`（100 = 1 小時 @ RPE 10）。 | `sessionRpe`（1–10）+ 時長 |
 
-## 建議
+## 外部負荷 vs 內部負荷差異
 
-### Trainingload.ai 如何使用 TSS
+外部負荷（`POWER` / `PACE`）衡量機械輸出或配速表現；內部負荷（`HEART_RATE` / `SESSIONRPE`）衡量心血管與主觀生理代價。當高溫、脫水或疲勞造成心率漂移時，內部 `TRIMP100` 高於外部 `GOVSS` 或 `Power TSS` 是正常的生理警訊，並非系統算錯。
 
-Trainingload.ai 將 TSS 作為一項輸入而非最終結論。高 TSS 訓練可能意味著後續需要降低強度或增加恢復，但具體是否調整，還需同時看運動類型、近期 ATL、目前 CTL、主觀回饋，以及這次訓練是否符合原計畫。
+## 典型單次負荷參考範圍
 
-- 比較**計畫 TSS 與實際完成 TSS**。
-- 在增加訓練量或強度前，觀察週負荷是否上升過快。
-- 將 TSS 與 [ATL](/zh-hant/docs/metrics/pmc/acute-training-load)、[CTL](/zh-hant/docs/metrics/pmc/chronic-training-load)、[TSB](/zh-hant/docs/metrics/pmc/training-stress-balance) 一起看，而不孤立解讀單次訓練分數。
+| 負荷範圍 | 疲勞程度 | 恢復建議 | 典型訓練範例 |
+| :--- | :--- | :--- | :--- |
+| **< 150** | **輕度** | 次日通常可恢復 | 1–2 小時有氧耐力騎行；45–60 分鐘輕鬆跑 |
+| **150 – 300** | **中度** | 次日可能有殘留疲勞 | 3–4 小時長距離；高強度間歇或閾值課 |
+| **300 – 450** | **高度** | 可能需要兩天以上恢復 | 半程鐵人三項；長距離爬坡或馬拉松 |
+| **> 450** | **極高** | 需多日系統恢復 | 全程鐵人三項；超長距離耐力挑戰 |
 
-### 1. 警惕「虛高」的 TSS
-若經常看到單次訓練 TSS 超過 200 甚至 300，先檢查你的 **FTP／閾值設定是否過低**。FTP 設太低會讓 IF 虛高，導致 TSS 被平方放大。
+## 使用建議與局限
 
-### 2. 沒有資料？手動估算
-若裝置沒電或做了力量訓練，可用 **RPE（自覺體感強度）** 手動估算，維持 [PMC 圖表](/zh-hant/docs/metrics/pmc/chronic-training-load)連續性：
-
-$$
-TSS \approx \frac{\text{時長(分)} \times \text{RPE}(1-10)}{60} \times 10
-$$
-
-*註：這是粗略經驗公式，RPE 10 對應約 TSS 100／小時。*
-
-## 限制
-
-1. **跨項目比較的陷阱**：**100 TSS 的跑步**對骨骼肌肉的機械衝擊通常遠大於 **100 TSS 的騎行**，不能視為完全等價互換。
-2. **忽略非生理壓力**：TSS 不包含高溫、高海拔等環境壓力或睡眠不足、工作焦慮等生活壓力，這些都會提高實際恢復成本。
+1. **檢查閾值設定**：若日常單次負荷動輒超過 200–300，請先確認 `FTP`、`CS/TP` 或 `MAX_HR` / `RESTING_HR` / `LTHR` 是否偏低。
+2. **無感測器時用 sRPE**：力量訓練或裝置沒電時記錄 RPE（1–10），系統以 `時長(分) × RPE ÷ 6` 補齊 [CTL](/zh-hant/docs/metrics/pmc/chronic-training-load) 與 [ATL](/zh-hant/docs/metrics/pmc/acute-training-load)。
+3. **跨項目機械負荷不同**：100 負荷的跑步通常帶來高於 100 負荷騎行或游泳的骨骼肌肉衝擊。
 
 ## 常見問題
 
-### TSS 越高越好嗎？
+### 功率 TSS 怎麼計算？
 
-不是。TSS 越高代表模型估算的訓練壓力越高，不代表訓練一定更有效。價值取決於訓練目標、所處週期以及能否在下一次關鍵課前恢復。
+`Power TSS = 100 × (秒數 / 3600) × (NP / FTP)²`，即 `小時數 × IF² × 100`，僅在具備實測功率計資料與 FTP 時計算。
 
-### TSS 可以直接比較跑步與騎行嗎？
+### 心率與配速活動也會套用 TSS 嗎？
 
-只能謹慎比較。相同 TSS 下，跑步通常帶來更高的肌肉骨骼衝擊。
+不會。心率軌道使用歸一化 Banister **`TRIMP100`**，跑步配速使用 Skiba **`GOVSS`**（無體重為 **`RUNNING_PACE_ESTIMATE`**），游泳使用 **`SwimScore`**，騎行配速軌道使用 **`BikeScore`**，主觀負荷使用 **`SESSIONRPE`**，統一對應到 `Training Load`。
 
-### 為什麼 FTP 設定不準會影響 TSS？
+### 為什麼 FTP 設錯會放大功率 TSS？
 
-TSS 依賴相對閾值強度。FTP 設太低會放大 IF 與 TSS；設太高則會低估訓練壓力。
-
-### TSS 怎麼計算？
-
-騎行：`TSS = (秒 × NP × IF) / (FTP × 3600) × 100`，即小時數 × IF² × 100。跑步常用 NGP 與閾值配速算 rTSS；心率課可用 [TRIMP](/zh-hant/docs/metrics/training-load/training-impulse) 換算 hrTSS。
-
-### 一次課多少 TSS 算正常？
-
-低於 150 通常恢復較快；150–300 隔天可能還有疲勞；對多數業餘選手，單次 300+ 已經很重——先檢查 FTP 再相信異常高分。
+因公式包含 $IF^2 = (NP / FTP)^2$，FTP 設得過低會使 Power TSS 呈平方級膨脹。
 
 ## 下一步
 
-- [用時長、NP 與 FTP 計算 TSS](/zh-hant/tss-calculator)
-- [用每日 TSS 推演 CTL、ATL、TSB](/zh-hant/training-load-calculator)
+- [用時長、NP 與 FTP 計算功率 TSS](/zh-hant/tss-calculator)
+- [用每日訓練負荷推演 CTL、ATL、TSB](/zh-hant/training-load-calculator)
 - [在計畫裡管理 CTL、ATL、TSB 訓練負荷](/zh-hant/training-load)
-- 閱讀[強度係數（IF）](/zh-hant/docs/metrics/training-load/intensity-factor)，看 IF 如何以平方進入 TSS
+- 閱讀[強度係數（IF）](/zh-hant/docs/metrics/training-load/intensity-factor)與[TRIMP 與 TRIMP100](/zh-hant/docs/metrics/training-load/training-impulse)
 - [從活動檔案估算 FTP](/zh-hant/ftp-calculator)
-- [用智能教練在負荷變化時調整訓練計畫](/zh-hant/ai-training-plan)
+- [用智慧教練在負荷變化時調整訓練計畫](/zh-hant/ai-training-plan)
 
 ## 參考資料
 
 - [TrainingPeaks: Training Stress Scores (TSS) Explained](https://help.trainingpeaks.com/hc/en-us/articles/204071944-Training-Stress-Scores-TSS-Explained)
+- Skiba, P. F. (2006). *Calculation of Power Output and Quantification of Training Stress in Distance Runners: The Development of the GOVSS Algorithm*.
 - [Joe Friel: The Triathlete's Training Bible](https://joefrieltraining.com/)
 
-> Normalized Power (NP)、Intensity Factor (IF) 以及 Training Stress Score (TSS) 皆為 [Peaksware, LLC](https://trainingpeaks.com/) 所擁有的註冊商標。
+> Normalized Power (NP), Intensity Factor (IF) 以及 Training Stress Score (TSS) 皆為 [Peaksware, LLC](https://trainingpeaks.com/) 所擁有的註冊商標。

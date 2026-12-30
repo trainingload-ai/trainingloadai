@@ -1,21 +1,45 @@
 ---
 title: 训练负荷（Training Load）
-description: 训练负荷用训练压力分数（TSS）、训练冲量（TRIMP）和强度系数（IF）量化单次课与周期训练剂量，支持计划复盘、恢复安排和后续调整。
+description: 全面了解 Trainingload.ai 的两层训练负荷体系：统一标尺（100 = 1 小时阈值强度）如何驱动 PMC，以及心率 TRIMP100、功率 TSS、配速 GOVSS/SwimScore/BikeScore 与主观 sRPE 四条轨道的区别。
 keywords:
-  ["训练负荷是什么", "训练负荷怎么看", "TSS 和 TRIMP", "训练负荷指标", "训练负荷怎么算"]
+  ["训练负荷是什么", "训练负荷怎么算", "外部负荷与内部负荷", "TRIMP100", "Power TSS", "GOVSS"]
 ---
 
 # 训练负荷（Training Load）
 
-**训练负荷**用来量化一次训练、一周或一个周期的模型化压力剂量。本页串联训练压力分数（TSS）、训练冲量（TRIMP）和强度系数（IF），帮助你把“两小时轻松有氧”和“三十分钟高强度间歇”放到同一把尺子上比较，进而判断计划该继续加量、维持还是安排恢复。产品中的负荷决策见[训练负荷管理](/zh/training-load)，各指标的详细定义见下方子页。
+**训练负荷（Training Load）**是 Trainingload.ai 用来量化单次活动、单周和训练周期压力的统一指标。所有活动都会映射到同一把标尺上——**100 负荷 = 1 小时阈值强度**——从而让“2 小时轻松有氧”和“30 分钟高强度间歇”可直接对比，并统一驱动 PMC（[CTL](/zh/docs/metrics/pmc/chronic-training-load)、[ATL](/zh/docs/metrics/pmc/acute-training-load)、[TSB](/zh/docs/metrics/pmc/training-stress-balance)）与计划 vs 实际对比。产品中的负荷管理流程见[训练负荷管理](/zh/training-load)，下方子页提供各指标公式与细节。
 
-如果缺少负荷量化，你很难把“2 小时轻松骑/跑”和“30 分钟间歇”放到同一把尺子上比较，也更难判断近期负荷是否上升过快、恢复是否跟得上。
+## 两层训练负荷体系
+
+Trainingload.ai 将**顶层统一趋势**与**底层传感器算法**清晰分层：
+
+1. **第一层：统一顶层度量 `Training Load`（100 = 1 小时阈值强度）**：直接驱动 PMC（CTL / ATL / TSB）、日历每日/每周累计，以及计划预估负荷与实际负荷对比。
+2. **第二层：四条计算轨道与可调优先级**：对每次活动，系统按你在设置中配置的**训练负荷来源优先级**依次检查，取第一个有效结果（> 0）作为本次活动的唯一 `actualLoad` 与 `actualLoadSource`。默认优先级为 **`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**，你可随时在设置中拖拽调整或关闭某条轨道。
+
+### 四条计算轨道一览
+
+| 默认优先级 | 轨道（`actualLoadSource`） | 负荷类型 | Trainingload.ai 实际算法 | 依赖阈值与数据 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`HEART_RATE`** | **内部负荷** | 归一化 Banister 指数 TRIMP（**`TRIMP100`**）。设置 LTHR 时按 LTHR 归一化，缺 LTHR 时运行时用 `0.88 × MAX_HR` 归一化。*注：活动心率详情页展示的是原始 Banister TRIMP，进入统一 Load 与 PMC 的是归一化 `TRIMP100`。* | `MAX_HR`、`RESTING_HR`、`LTHR`（可选）、性别 |
+| **2** | **`POWER`** | **外部负荷** | Coggan **`Power TSS`**：`100 × (秒数 / 3600) × (NP / FTP)²`。要求具备实测功率计数据（自动过滤虚拟/估算功率）。 | 对应项目的 `FTP` + 实测功率计 |
+| **3** | **`PACE`** | **外部负荷** | **跑步（有体重）**：Skiba **`GOVSS`**（结合速度与坡度的跑步机械功率模型）；<br />**跑步（无体重）**：**`RUNNING_PACE_ESTIMATE`**（基于 `CS/TP`，坡度覆盖率 ≥ 80% 时启用坡度等效速度）；<br />**游泳**：Skiba **`SwimScore`**（速度覆盖率 ≥ 80%）；<br />**骑行**：Skiba **`BikeScore`**（基于 `xPower` 与 `CP`，受实测功率门控）。 | 跑步：`CS`/`TP`（GOVSS 需体重）<br />游泳：`CSS` + 体重<br />骑行：`CP` + 实测功率 |
+| **4** | **`SESSIONRPE`** | **主观内部负荷** | 归一化 Foster **整节训练 RPE**：`时长(分) × RPE(1–10) ÷ 6`（100 = 1 小时 @ RPE 10）。 | `sessionRpe`（1–10）+ 时长 |
+
+## 外部负荷 vs 内部负荷：为什么数值会不一样？
+
+理解**外部负荷**与**内部负荷**的差异，能帮你更准确解读活动概览和计划对比：
+
+- **外部负荷（`POWER` / `PACE`）**衡量身体实际输出的机械做功或速度表现（相对 FTP 的功率、相对阈值配速的跑步速度与坡度、相对 CSS 的泳速）。
+- **内部负荷（`HEART_RATE` / `SESSIONRPE`）**衡量身体为了完成这次输出付出的心血管应激或主观生理代价。
+
+**为什么同样配速或功率，心率内部负荷有时比配速/功率外部负荷高？**
+在高温高湿、海拔变化、脱水、睡眠不足、生病初期或疲劳累积时，**心率漂移（Cardiac Drift）**会让相同配速/功率下的心率明显偏高，从而使 **`HEART_RATE`（`TRIMP100`）**高于 **`PACE`（`GOVSS`）**或 **`POWER`（`Power TSS`）**。这是**正常的生理信号，而非系统算错**，往往提醒你实际恢复成本高于计划预期。
 
 ## 核心指标
 
 <Cards>
   <Card
-    title="TSS（训练压力分数）"
+    title="功率 TSS 与训练负荷计算轨道"
     href="/zh/docs/metrics/training-load/training-stress-score"
   />
   <Card
@@ -23,53 +47,45 @@ keywords:
     href="/zh/docs/metrics/training-load/intensity-factor"
   />
   <Card
-    title="TRIMP（训练冲量）"
+    title="TRIMP 与 TRIMP100（训练冲量）"
     href="/zh/docs/metrics/training-load/training-impulse"
   />
 </Cards>
 
-## 为什么要量化训练负荷？
-
-1.  **客观对比**：把不同时长、不同类型训练放在同一标准下衡量。
-2.  **追踪趋势**：识别模型化周负荷的渐进变化或突然变化。
-3.  **提供恢复上下文**：把负荷历史与课程质量和运动员反馈放在一起，辅助安排训练日与休息日。
-
 ## 训练负荷如何支持自适应计划？
 
-训练负荷不是训练计划本身，而是计划调整背后的证据层：
+训练负荷是计划复盘与调整的证据层：
 
-- **完成训练之后**：可以比较实际负荷与计划负荷，而不是只看“是否完成”。
-- **做周期复盘时**：CTL、ATL 与 TSB 用于比较变化较慢和较快的模型化负荷趋势；它们不直接测量体能、疲劳或准备度。
-- **决定是否调整前**：漏训、疲劳异常升高、负荷增长过快，都可能成为调整后续训练的理由。
-
-Trainingload.ai 的核心循环正是：计划 → 完成训练 → 负荷趋势 → 智能教练复盘 → 用户确认调整。
+- **完成训练后**：对照计划预估负荷与实际负荷，并查看活动概览中的来源标签（如 `心率 · TRIMP100`、`配速 · GOVSS`、`功率 · TSS`、`主观 sRPE`），区分差异来自时长/强度变化，还是外部 vs 内部口径不同。
+- **周期复盘时**：[CTL](/zh/docs/metrics/pmc/chronic-training-load)、[ATL](/zh/docs/metrics/pmc/acute-training-load) 与 [TSB](/zh/docs/metrics/pmc/training-stress-balance) 基于每日统一 Load 刻画长期体能与短期疲劳趋势。
+- **调整课表前**：漏练、相同配速下内部心率负荷持续偏高或周负荷拉升过快，都是合理调整后续课表的依据。
 
 ## 常见问题
 
-### 训练负荷是什么？
+### Trainingload.ai 的训练负荷（Load）是什么？
 
-训练负荷是模型化的训练剂量。TSS 或 TRIMP 估算一次课；CTL 和 ATL 把这些分数汇总成趋势，用来比较周与周，而不只看“有没有完成”。
+训练负荷是统一标尺（**100 = 1 小时阈值强度**）下的单次与周期训练压力度量，用于驱动日历统计、PMC（CTL/ATL/TSB）以及计划 vs 实际对比。
 
-### TSS 和 TRIMP 哪个衡量训练负荷？
+### 默认使用哪条轨道计算训练负荷？
 
-有功率或可靠配速时，TSS 是常用的外部负荷。TRIMP 用心率和时长看内部负荷。Trainingload.ai 会按项目和你设置的负荷来源优先级选择。
+全局默认优先级是 **`HEART_RATE`（`TRIMP100`）> `POWER`（`Power TSS`）> `PACE`（`GOVSS` / `RUNNING_PACE_ESTIMATE` / `SwimScore` / `BikeScore`）> `SESSIONRPE`**。你可以随时在设置中调整顺序。
 
-### 跑步和骑行怎么测训练负荷？
+### 为什么天热或疲劳时，实际负荷会明显高于计划负荷？
 
-骑行通常用 NP、IF、FTP 算功率 TSS。跑步常用 NGP 和阈值配速算 rTSS；只有心率可信时用 TRIMP。先在同一项目内比较，再跨项目对照。
+计划课表常按外部配速或功率目标预估负荷，而实际完成活动默认按内部心率 `TRIMP100` 计算。高温、脱水或疲劳会导致心率升高，内部负荷高于外部计划负荷是真实的生理代价反映，而不是算法错误。
 
 ### 看完总览下一步去哪？
 
-打开 [TSS](/zh/docs/metrics/training-load/training-stress-score)、[TRIMP](/zh/docs/metrics/training-load/training-impulse) 和[强度系数](/zh/docs/metrics/training-load/intensity-factor)的定义页，然后[在计划里管理 CTL、ATL、TSB 训练负荷](/zh/training-load)。
+阅读[功率 TSS 与训练负荷轨道](/zh/docs/metrics/training-load/training-stress-score)、[TRIMP 与 TRIMP100](/zh/docs/metrics/training-load/training-impulse) 和[强度系数（IF）](/zh/docs/metrics/training-load/intensity-factor)，或前往[训练负荷管理](/zh/training-load)查看如何在计划中运用 CTL/ATL/TSB。
 
 ## 相关概念
 
-- [训练压力分数（TSS）](/zh/docs/metrics/training-load/training-stress-score)：单次训练压力。
-- [强度系数（IF）](/zh/docs/metrics/training-load/intensity-factor)：相对阈值的训练强度。
-- [训练冲量（TRIMP）](/zh/docs/metrics/training-load/training-impulse)：基于心率的内部负荷。
-- [用时长、NP 和 FTP 计算 TSS](/zh/tss-calculator)
-- [用每日 TSS 推演 CTL、ATL、TSB](/zh/training-load-calculator)
-- [慢性训练负荷（CTL）](/zh/docs/metrics/pmc/chronic-training-load)：长期负荷趋势。
-- [短期训练负荷（ATL）](/zh/docs/metrics/pmc/acute-training-load)：变化较快的近期负荷趋势。
+- [功率 TSS 与训练负荷计算轨道](/zh/docs/metrics/training-load/training-stress-score)：Coggan 功率 TSS 公式与四条负荷轨道对照。
+- [强度系数（IF）](/zh/docs/metrics/training-load/intensity-factor)：相对阈值的强度比值。
+- [TRIMP 与 TRIMP100（训练冲量）](/zh/docs/metrics/training-load/training-impulse)：原始 Banister TRIMP 与归一化 TRIMP100 内部负荷。
+- [用时长、NP 和 FTP 计算功率 TSS](/zh/tss-calculator)
+- [用每日训练负荷推演 CTL、ATL、TSB](/zh/training-load-calculator)
+- [慢性训练负荷（CTL）](/zh/docs/metrics/pmc/chronic-training-load)：42 天指数加权负荷趋势。
+- [短期训练负荷（ATL）](/zh/docs/metrics/pmc/acute-training-load)：7 天指数加权负荷趋势。
 - [训练压力平衡（TSB）](/zh/docs/metrics/pmc/training-stress-balance)：当前 CTL 减去当前 ATL。
 - [用智能教练在负荷变化时调整训练计划](/zh/ai-training-plan)

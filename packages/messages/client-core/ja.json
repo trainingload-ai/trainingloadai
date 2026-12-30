@@ -2429,6 +2429,32 @@
       "aerobicEfficiencyPower": "パワー効率",
       "runningEffectiveness": "ランニング効率",
       "efficiencyIndex": "効率指数"
+    },
+    "loadSource": {
+      "heartRate": {
+        "short": "心拍 · TRIMP100",
+        "detail": "内部負荷 · 心拍数（TRIMP100）"
+      },
+      "power": {
+        "short": "パワー · TSS",
+        "detail": "外部負荷 · パワー（Coggan TSS）"
+      },
+      "paceRun": {
+        "short": "ペース · GOVSS",
+        "detail": "外部負荷 · ランニングペース（GOVSS）"
+      },
+      "paceSwim": {
+        "short": "ペース · SwimScore",
+        "detail": "外部負荷 · スイムペース（SwimScore）"
+      },
+      "paceCycling": {
+        "short": "ペース · BikeScore",
+        "detail": "外部負荷 · サイクリング（BikeScore）"
+      },
+      "sessionRpe": {
+        "short": "主観 sRPE",
+        "detail": "内部負荷 · 主観的運動強度（sRPE）"
+      }
     }
   },
   "HeartRatePage": {
@@ -2448,7 +2474,7 @@
       "maxPct": "最大 HR %",
       "energy": "エネルギー",
       "trimp": "TRIMP",
-      "tss": "TSS(hr)",
+      "tss": "心拍負荷",
       "powerDecoupling": "Pw:Hr",
       "paceDecoupling": "Pa:Hr",
       "peakEpoc": "ピーク EPOC",
@@ -2504,7 +2530,7 @@
     },
     "trimpInfo": {
       "title": "トレーニングインパルス",
-      "description": "TRIMP（Training Impulse）は Eric Banister により提案されました。本アプリは主に <highlight>TRIMPexp（指数心拍スケーリング）</highlight> を使用します。（Max HR と安静時 HR が利用できない場合は TRIMPavg（平均心拍スケーリング）にフォールバックします。）",
+      "description": "TRIMP（Training Impulse）は Eric Banister が提唱した指標です。本アプリでは心拍数・最大心拍数・安静時心拍数から <highlight>TRIMPexp（指数心拍スケーリング）</highlight> を算出します。",
       "details": "このアルゴリズムは血中乳酸濃度の非線形増加を再現するため指数係数を導入しています。<highlight>心拍強度が上がるほどトレーニングストレスは指数的に増加</highlight>し、高強度トレーニングの生理学的負荷をより正確に定量化できます。",
       "source": "アルゴリズム出典",
       "sourceLink": "fellrnr.com - TRIMPexp 指数スケーリング",
@@ -2516,7 +2542,7 @@
         "hard": "高強度 / 閾値",
         "severe": "極高強度 / 持久"
       },
-      "note": "注: このページの TRIMP 値は TSS などと比較できるよう TRIMP(100) に正規化されています。",
+      "note": "注：この心拍詳細ページに表示されるのは元の Banister TRIMP です。統一トレーニング負荷（Load）および PMC（CTL/ATL/TSB）には正規化された TRIMP100（100 = LTHR 強度で 1 時間）が使用されます。",
       "hrPercentage": "心拍数 %",
       "cumulativeTrimp": "累積 TRIMP",
       "noData": "TRIMP データなし"
@@ -2766,7 +2792,7 @@
       "avgPower": "平均パワー",
       "maxPower": "最大パワー",
       "normalizedPower": "正規化パワー（NP）",
-      "trainingStressScore": "トレーニングストレススコア（eTSS）",
+      "trainingStressScore": "パワー TSS",
       "intensityFactor": "強度係数（IF）",
       "variabilityIndex": "変動係数（VI）",
       "relativeIntensity": "相対強度（RI）",
@@ -2846,7 +2872,7 @@
       "sourceLink": "Skiba / GoldenCheetah"
     },
     "tssInfo": {
-      "title": "TSS（トレーニングストレススコア）",
+      "title": "パワー TSS（Training Stress Score）",
       "description": "TSS は Coggan システム由来で、ワークアウトによる身体への総ストレスを測定します。",
       "details": "基本式: <b>TSS = 100 × IF² × 時間</b><br></br>IF（強度係数）= NP / FTP<br></br>NP（正規化パワー）は有酸素代謝負荷を反映します。",
       "source": "出典",
@@ -3403,8 +3429,8 @@
       "weekPressure": {
         "title": "Week Load",
         "description": "Training Load",
-        "details": "Total training load for the current week.",
-        "unit": "TSS"
+        "details": "統一スケール（100 = 閾値強度 1 時間）による今週の合計トレーニング負荷。設定したソース優先順位に従い、外部負荷（パワー TSS / ペース GOVSS / SwimScore）または内部負荷（心拍 TRIMP100 / sRPE）から算出されます。",
+        "unit": "負荷"
       },
       "weekCount": {
         "title": "Week Sessions",
@@ -5165,7 +5191,7 @@
       "chartAria": "今週の実績負荷と計画負荷",
       "noData": "今週の負荷データはありません",
       "loadUnitHintLabel": "トレーニング負荷について",
-      "loadUnitHint": "トレーニング負荷は時間と強度からセッションおよび週間のストレスを数値化します（TSS：トレーニングストレススコア相当）。"
+      "loadUnitHint": "トレーニング負荷は統一スケール（100 = 閾値強度 1 時間）で CTL・ATL・TSB を算出し、設定したソース優先順位に応じて外部負荷（パワー TSS / ペース GOVSS / SwimScore）または内部負荷（心拍 TRIMP100 / sRPE）を使用します。"
     },
     "summary": {
       "title": "サマリー",
@@ -5404,8 +5430,8 @@
       "rangeYtd": "年初来",
       "closeFocusedView": "フォーカス表示を閉じる",
       "noDataInRange": "選択した期間にデータがありません",
-      "dailyTss": "日次 TSS",
-      "dailyLoad": "日次負荷",
+      "dailyTss": "日次トレーニング負荷",
+      "dailyLoad": "日次トレーニング負荷",
       "tsbPanelTitle": "フォーム TSB",
       "optimalBandLabel": "-30 〜 -10 最適域",
       "profile": "項目",

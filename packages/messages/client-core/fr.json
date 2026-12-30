@@ -2430,6 +2430,32 @@
       "aerobicEfficiencyPower": "Efficacité énergétique",
       "runningEffectiveness": "Efficacité de course",
       "efficiencyIndex": "Indice d'efficacité"
+    },
+    "loadSource": {
+      "heartRate": {
+        "short": "FC · TRIMP100",
+        "detail": "Charge interne · Fréquence cardiaque (TRIMP100)"
+      },
+      "power": {
+        "short": "Puissance · TSS",
+        "detail": "Charge externe · Puissance (Coggan TSS)"
+      },
+      "paceRun": {
+        "short": "Allure · GOVSS",
+        "detail": "Charge externe · Allure de course (GOVSS)"
+      },
+      "paceSwim": {
+        "short": "Allure · SwimScore",
+        "detail": "Charge externe · Allure de natation (SwimScore)"
+      },
+      "paceCycling": {
+        "short": "Allure · BikeScore",
+        "detail": "Charge externe · Cyclisme (BikeScore)"
+      },
+      "sessionRpe": {
+        "short": "sRPE",
+        "detail": "Charge interne · Subjective (Session RPE)"
+      }
     }
   },
   "HeartRatePage": {
@@ -2449,7 +2475,7 @@
       "maxPct": "% FC maximum",
       "energy": "Énergie",
       "trimp": "DÉCOUPER",
-      "tss": "TSS (heure)",
+      "tss": "Charge FC",
       "powerDecoupling": "Mot de passe : Heure",
       "paceDecoupling": "Pa:Hr",
       "peakEpoc": "Pic EPOC",
@@ -2505,7 +2531,7 @@
     },
     "trimpInfo": {
       "title": "Impulsion de formation",
-      "description": "TRIMP (Training Impulse) a été proposé par Eric Banister. Cette application utilise principalement <highlight>TRIMPexp (Exponential Heart Rate Scaling)</highlight>. (Si la FC maximale et la FC au repos ne sont pas disponibles, elle revient à TRIMPavg (Average Heart Rate Scaling).)",
+      "description": "Le TRIMP (Training Impulse) a été proposé par Eric Banister. Cette application calcule le <highlight>TRIMPexp (pondération exponentielle de la fréquence cardiaque)</highlight> à partir de votre fréquence cardiaque, de votre FC max et de votre FC au repos.",
       "details": "Cet algorithme introduit un facteur exponentiel pour simuler l’augmentation non linéaire de la concentration sanguine de lactate. <highlight>À mesure que l'intensité de la fréquence cardiaque augmente, le stress d'entraînement augmente de façon exponentielle</highlight>, quantifiant ainsi plus précisément la charge physiologique de l'entraînement de haute intensité.",
       "source": "Source de l'algorithme",
       "sourceLink": "fellrnr.com - Mise à l'échelle exponentielle TRIMPexp",
@@ -2517,7 +2543,7 @@
         "hard": "Haute intensité/seuil",
         "severe": "Intensité / Endurance extrême"
       },
-      "note": "Remarque : La valeur TRIMP affichée sur cette page est TRIMP(100), normalisée pour être comparable à des métriques telles que TSS.",
+      "note": "Remarque : cette page affiche le TRIMP de Banister brut. La charge d’entraînement unifiée (Load) et le PMC (CTL/ATL/TSB) utilisent le TRIMP100 normalisé (100 = 1 heure à intensité LTHR).",
       "hrPercentage": "% fréquence cardiaque",
       "cumulativeTrimp": "TRIMP cumulé",
       "noData": "Aucune donnée TRIMP"
@@ -2767,7 +2793,7 @@
       "avgPower": "Puissance moyenne",
       "maxPower": "Puissance maximale",
       "normalizedPower": "Puissance normalisée (NP)",
-      "trainingStressScore": "Score de stress à l’entraînement (eTSS)",
+      "trainingStressScore": "Power TSS",
       "intensityFactor": "Facteur d'intensité (IF)",
       "variabilityIndex": "Indice de variabilité (VI)",
       "relativeIntensity": "Intensité relative (RI)",
@@ -2847,7 +2873,7 @@
       "sourceLink": "Skiba / Guépard Doré"
     },
     "tssInfo": {
-      "title": "TSS (score de stress d'entraînement)",
+      "title": "Power TSS (Training Stress Score)",
       "description": "TSS provient du système Coggan et mesure le stress total d'un entraînement sur le corps.",
       "details": "Calcul de base : <b>TSS = 100 × IF² × Hours</b><br></br>IF (Facteur d'intensité) = NP / FTP<br></br>NP (Puissance normalisée) reflète la charge métabolique aérobie",
       "source": "Source",
@@ -3404,8 +3430,8 @@
       "weekPressure": {
         "title": "Charge hebdomadaire",
         "description": "Charge d'entraînement",
-        "details": "Charge d'entraînement totale pour la semaine en cours.",
-        "unit": "TSS"
+        "details": "Charge d’entraînement hebdomadaire totale sur l’échelle unifiée (100 = 1 h au seuil), calculée selon votre priorité de sources à partir de la charge externe (Power TSS, Pace GOVSS, SwimScore) ou interne (FC TRIMP100, sRPE).",
+        "unit": "Load"
       },
       "weekCount": {
         "title": "Séances de la semaine",
@@ -5166,7 +5192,7 @@
       "chartAria": "Charge réelle et prévue de la semaine en cours",
       "noData": "Aucune donnée de charge pour cette semaine",
       "loadUnitHintLabel": "À propos de la charge d’entraînement",
-      "loadUnitHint": "La charge d’entraînement quantifie la contrainte selon la durée et l’intensité (équivalent au TSS, Training Stress Score)."
+      "loadUnitHint": "La charge d’entraînement utilise une échelle unifiée (100 = 1 h au seuil) pour calculer CTL, ATL et TSB, à partir de la charge externe (Power TSS / Pace GOVSS / SwimScore) ou interne (FC TRIMP100 / sRPE) selon votre priorité de sources."
     },
     "summary": {
       "title": "Résumé",
@@ -5405,7 +5431,7 @@
       "rangeYtd": "Année",
       "closeFocusedView": "Fermer la vue ciblée",
       "noDataInRange": "Aucune donnée sur la période",
-      "dailyTss": "TSS quotidien",
+      "dailyTss": "Charge quotidienne",
       "dailyLoad": "Charge quotidienne",
       "tsbPanelTitle": "Forme TSB",
       "optimalBandLabel": "-30 à -10 optimal",

@@ -2705,6 +2705,32 @@
       "aerobicEfficiencyPower": "Power Efficiency",
       "runningEffectiveness": "Running Effectiveness",
       "efficiencyIndex": "Efficiency Index"
+    },
+    "loadSource": {
+      "heartRate": {
+        "short": "HR · TRIMP100",
+        "detail": "Internal load · Heart Rate (TRIMP100)"
+      },
+      "power": {
+        "short": "Power · TSS",
+        "detail": "External load · Power (Coggan TSS)"
+      },
+      "paceRun": {
+        "short": "Pace · GOVSS",
+        "detail": "External load · Running Pace (GOVSS)"
+      },
+      "paceSwim": {
+        "short": "Pace · SwimScore",
+        "detail": "External load · Swimming Pace (SwimScore)"
+      },
+      "paceCycling": {
+        "short": "Pace · BikeScore",
+        "detail": "External load · Cycling (BikeScore)"
+      },
+      "sessionRpe": {
+        "short": "sRPE",
+        "detail": "Internal load · Subjective (Session RPE)"
+      }
     }
   },
   "ActivityWeather": {
@@ -2763,7 +2789,7 @@
       "maxPct": "Max HR %",
       "energy": "Energy",
       "trimp": "TRIMP",
-      "tss": "TSS(hr)",
+      "tss": "HR Load",
       "powerDecoupling": "Pw:Hr",
       "paceDecoupling": "Pa:Hr",
       "peakEpoc": "Peak EPOC",
@@ -2819,7 +2845,7 @@
     },
     "trimpInfo": {
       "title": "Training Impulse",
-      "description": "TRIMP (Training Impulse) was proposed by Eric Banister. This application primarily uses <highlight>TRIMPexp (Exponential Heart Rate Scaling)</highlight>. (If Max HR and Resting HR are unavailable, it falls back to TRIMPavg (Average Heart Rate Scaling).)",
+      "description": "TRIMP (Training Impulse) was proposed by Eric Banister. This application calculates <highlight>TRIMPexp (Exponential Heart Rate Scaling)</highlight> from your heart rate, Max HR, and Resting HR.",
       "details": "This algorithm introduces an exponential factor to simulate the non-linear increase in blood lactate concentration. <highlight>As heart rate intensity increases, training stress increases exponentially</highlight>, thus more accurately quantifying the physiological load of high-intensity training.",
       "source": "Algorithm Source",
       "sourceLink": "fellrnr.com - TRIMPexp Exponential Scaling",
@@ -2834,7 +2860,7 @@
         "hard": "High Intensity / Threshold",
         "severe": "Extreme Intensity / Endurance"
       },
-      "note": "Note: The TRIMP value shown on this page is TRIMP(100), normalized to be comparable with metrics like TSS."
+      "note": "Note: This page displays raw Banister TRIMP. Unified Training Load and PMC (CTL/ATL/TSB) use normalized TRIMP100 (100 = 1 hour at LTHR intensity)."
     },
     "decouplingInfo": {
       "title": "Aerobic Decoupling",
@@ -3081,7 +3107,7 @@
       "avgPower": "Avg Power",
       "maxPower": "Max Power",
       "normalizedPower": "Normalized Power (NP)",
-      "trainingStressScore": "Training Stress Score (eTSS)",
+      "trainingStressScore": "Power TSS",
       "intensityFactor": "Intensity Factor (IF)",
       "variabilityIndex": "Variability Index (VI)",
       "relativeIntensity": "Relative Intensity (RI)",
@@ -3161,7 +3187,7 @@
       "sourceLink": "Skiba / GoldenCheetah"
     },
     "tssInfo": {
-      "title": "TSS (Training Stress Score)",
+      "title": "Power TSS (Training Stress Score)",
       "description": "TSS comes from the Coggan system and measures the total stress of a workout on the body.",
       "details": "Core calculation: <b>TSS = 100 × IF² × Hours</b><br></br>IF (Intensity Factor) = NP / FTP<br></br>NP (Normalized Power) reflects aerobic metabolic load",
       "source": "Source",
@@ -3722,8 +3748,8 @@
       "weekPressure": {
         "title": "Week Load",
         "description": "Training Load",
-        "details": "Total training load for the current week.",
-        "unit": "TSS"
+        "details": "Total weekly Training Load on the unified 100 = 1h at threshold scale, calculated from external load (Power TSS, Pace GOVSS, SwimScore) or internal load (HR TRIMP100, sRPE) by your source priority.",
+        "unit": "Load"
       },
       "weekCount": {
         "title": "Week Sessions",
@@ -5580,7 +5606,7 @@
       "chartAria": "Actual and planned load for the current week",
       "noData": "No load data for this week",
       "loadUnitHintLabel": "About training load",
-      "loadUnitHint": "Training load quantifies session and weekly stress by duration and intensity (equivalent to TSS, Training Stress Score)."
+      "loadUnitHint": "Training Load uses a unified 100 = 1h at threshold scale to drive CTL, ATL, and TSB, calculated from external load (Power TSS / Pace GOVSS / SwimScore) or internal load (HR TRIMP100 / sRPE) according to your load-source priority."
     },
     "summary": {
       "title": "Summary",
@@ -5819,8 +5845,8 @@
       "rangeYtd": "YTD",
       "closeFocusedView": "Close focused view",
       "noDataInRange": "No data in selected range",
-      "dailyTss": "Daily TSS",
-      "dailyLoad": "Daily load",
+      "dailyTss": "Daily Load",
+      "dailyLoad": "Daily Load",
       "tsbPanelTitle": "Form TSB",
       "optimalBandLabel": "-30 to -10 optimal",
       "profile": "Profile",

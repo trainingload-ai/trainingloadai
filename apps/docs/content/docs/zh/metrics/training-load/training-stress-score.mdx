@@ -1,133 +1,101 @@
 ---
-title: 训练压力分数（TSS）
-description: 训练压力分数（TSS）用时长和相对强度估算单次训练负荷。看 TSS 公式、rTSS 与 hrTSS、常见分数区间，以及 FTP 设错如何放大结果、跨项目为何不能直接换算。
-keywords: ["训练压力分数", "TSS", "TSS 怎么算", "rTSS", "hrTSS", "训练负荷分数"]
+title: 功率 TSS（Training Stress Score）与训练负荷轨道
+description: 详解 Coggan 功率 TSS 公式（100 × 小时数 × IF²），以及 Trainingload.ai 如何将心率 TRIMP100、功率 TSS、跑步 GOVSS、游泳 SwimScore、骑行 BikeScore 与主观 sRPE 映射到统一训练负荷标尺。
+keywords: ["功率 TSS", "训练压力分数", "TSS 怎么算", "GOVSS", "TRIMP100", "SwimScore", "训练负荷"]
 ---
 
-# 训练压力分数（TSS）
+# 功率 TSS（Training Stress Score）与训练负荷轨道
 
-**训练压力分数（TSS）**用**时长**和**相对强度**估算一次课的训练压力。骑行常用基准：在 FTP 上骑 1 小时 = 100 TSS。用这一个数字比较“两小时轻松骑”和“三十分钟间歇”。
+**功率 TSS（Power TSS）**是 Coggan 体系中基于**实测功率**的外部训练负荷指标。在 Trainingload.ai 中，Power TSS 专属于 **`POWER`** 轨道；而全站所有四条计算轨道最终都统一映射到 **`Training Load`（100 = 1 小时阈值强度）**标尺，用于驱动 PMC 与计划对比。
 
-它回答了最重要的问题：**“今天这次训练到底给身体带来了多大的压力？”**
+## 统一标尺：100 = 1 小时阈值强度
 
-## 核心概念
+> **在阈值强度下全力持续 1 小时，对应 100 训练负荷（功率轨道即 100 Power TSS @ FTP）。**
 
-TSS 的核心理念基于一个基准：
+- **100** = 1 小时阈值强度（`FTP`、`LTHR`、`TP/CS` 或 `RPE 10`）
+- **50** = 1 小时轻松有氧（约 70% 阈值）或 30 分钟阈值强度
+- **150+** = 较重的耐力课或高密度阈值/间歇训练
 
-> **你在功能性阈值 (FTP) 强度下全力运动 1 小时，产生的压力为 100 TSS。**
+## Coggan 功率 TSS 公式（`POWER` 轨道）
 
-这意味着：
--   **100 TSS** = 1 小时 @ FTP (全力以赴)
--   **50 TSS** = 1 小时 @ 轻松骑 (约 70% FTP) 或 30 分钟 @ FTP
--   **150 TSS** = 非常艰难的训练，通常需要超过 2-3 小时的骑行。
-
-通过 TSS，你可以比较“2小时的轻松跑”和“30分钟的间歇跑”哪个对身体压力更大。
-
-## 计算公式
-
-最标准的 TSS 计算公式（适用于骑行）如下：
+当活动具备**实测功率计数据**（功率证据门控会自动过滤估算/虚拟功率）且已配置对应项目的 **FTP** 时，系统按如下公式计算功率 TSS：
 
 $$
-TSS = \frac{t \times NP \times IF}{FTP \times 3600} \times 100
+\text{Power TSS} = 100 \times \frac{t}{3600} \times \left(\frac{NP}{FTP}\right)^2 = 100 \times \frac{t}{3600} \times IF^2
 $$
 
 其中：
--   $t$ = 运动持续时间（秒）
--   $NP$ = [标准化功率（NP）](/zh/docs/metrics/power/normalized-power)
--   $IF$ = [强度系数（IF）](/zh/docs/metrics/training-load/intensity-factor)
--   $FTP$ = [功能性阈值功率（FTP）](/zh/docs/metrics/power/functional-threshold-power)
--   $3600$ = 1 小时的秒数
+- $t$ = 有效功率覆盖时长（秒）
+- $NP$ = [标准化功率（NP）](/zh/docs/metrics/power/normalized-power)（30 秒滚动均值功率的四次方均根）
+- $IF$ = [强度系数（IF）](/zh/docs/metrics/training-load/intensity-factor) = $NP / FTP$
+- $FTP$ = [功能性阈值功率（FTP）](/zh/docs/metrics/power/functional-threshold-power)
 
-这个公式本质上是计算：**持续时间(小时) $\times$ 强度系数的平方 ($IF^2$) $\times$ 100**。也就是说，强度升高带来的训练压力并不是线性增加，而会被放大。
+由于强度以平方项（$IF^2$）进入公式，强度提升带来的机械压力增长远快于单纯拉长时长。
 
-## TSS 的变体与优先级
+## Trainingload.ai 的四条真实负荷计算轨道
 
-由于不同运动的测量设备不同（功率计 vs GPS vs 心率带），TSS 衍生出了多种变体。Trainingload.ai 按照用户预设的优先级选择计算方式（默认为：心率 › 功率 › 配速 › RPE）：
+Trainingload.ai **不会**把心率或跑步配速负荷笼统贴成“TSS”。系统按你在设置中配置的**来源优先级**（默认：**`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**，可自由调整）取第一条有效轨道，输出统一 **`Training Load`** 并标注真实的 **`actualLoadSource`**：
 
-| 变体 | 全称 | 适用运动 | 准确度 | 计算核心 | 备注 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **TSS** | **Power TSS** | 骑行/划船 | ⭐⭐⭐⭐⭐ | **功率 (Power)** | 在功率数据与 FTP 可靠时参考价值最高；基于 NP 和 FTP。 |
-| **hrTSS** | **Heart Rate TSS** | 所有运动 | ⭐⭐ | **心率 (TRIMP)** | 基于心率区间滞留时间 ([TRIMP](/zh/docs/metrics/training-load/training-impulse))。受**心率滞后**影响，低估短间歇负荷。 |
-| **rTSS** | **Running TSS** | 跑步 | ⭐⭐⭐⭐ | **配速 (Pace)** | 基于 [NGP](/zh/docs/metrics/pace/normalized-graded-pace) 和阈值配速 (rFTPa)。在阈值配速和路线数据可靠时参考价值较高。 |
-| **sTSS** | **Swim TSS** | 游泳 | ⭐⭐⭐ | **速度 (Speed)** | 基于 CSS (临界泳速) 和游进距离/时间。 |
-| **tTSS** | **Time TSS** | 基础备选 | ⭐ | **平均心率** | 仅有平均心率时的粗略估算，误差较大。 |
-
-## 典型数值参考
-
-了解 TSS 的数值范围有助于你评估单次训练的负荷影响及所需的恢复时间：
-
-| TSS 范围 | 疲劳程度 | 恢复建议 | 典型训练示例 |
+| 轨道（`actualLoadSource`） | 负荷分类 | Trainingload.ai 后端真实算法 | 依赖阈值与输入 |
 | :--- | :--- | :--- | :--- |
-| **< 150** | **轻度 (Low)** | 次日通常完全恢复 | 1-2小时的有氧耐力骑行；45分钟轻松跑。 |
-| **150 - 300** | **中度 (Medium)** | 次日可能有残留疲劳 | 3-4小时的长距离骑行；高强度间歇课。 |
-| **300 - 450** | **高度 (High)** | 即使在两天后也可能有疲劳感 | 半大铁比赛；环法赛段；超长距离耐力训练。 |
-| **> 450** | **很高 (Epic)** | 可能需要数天恢复，并影响后续训练质量 | 大铁比赛 (Ironman)；极限耐力挑战。 |
+| **`HEART_RATE`** *（默认第 1）* | **内部负荷** | **`TRIMP100`**：归一化 Banister 指数 TRIMP（`100 = 1 小时 @ LTHR`；未设 LTHR 时运行时用 `0.88 × MAX_HR`）。详见 [TRIMP 与 TRIMP100](/zh/docs/metrics/training-load/training-impulse)。 | `MAX_HR`、`RESTING_HR`、`LTHR`（可选）、性别 |
+| **`POWER`** *（默认第 2）* | **外部负荷** | **Coggan `Power TSS`**：`100 × (t / 3600) × (NP / FTP)²`，仅在存在实测功率计信号时启用。 | 对应项目的 `FTP` + 实测功率计 |
+| **`PACE`** *（默认第 3）* | **外部负荷** | **跑步（有体重）**：Skiba **`GOVSS`**（结合 120s 速度与坡度算跑步机械功率与 30s 归一化 LNP）；<br />**跑步（无体重）**：**`RUNNING_PACE_ESTIMATE`**（基于 30s 归一化速度与 `TP/CS`，坡度覆盖 ≥ 80% 时启用坡度等效速度）；<br />**游泳**：Skiba **`SwimScore`**（速度覆盖 ≥ 80%）；<br />**骑行**：Skiba **`BikeScore`**（`xPower` vs `CP`，受实测功率门控）。 | 跑步：`CS`/`TP`（GOVSS 需体重）<br />游泳：`CSS` + 体重<br />骑行：`CP` + 实测功率 |
+| **`SESSIONRPE`** *（默认第 4）* | **主观内部负荷** | **归一化 Foster sRPE**：`时长(分) × RPE(1–10) ÷ 6`（100 = 1 小时 @ RPE 10）。 | `sessionRpe`（1–10）+ 时长 |
 
-## 建议
+## 外部负荷 vs 内部负荷差异
 
-### Trainingload.ai 如何使用 TSS
+- **外部负荷（`POWER` / `PACE`）**反映你对外输出了多少机械功或速度表现。
+- **内部负荷（`HEART_RATE` / `SESSIONRPE`）**反映心血管与机体内部承受了多大应激。
 
-Trainingload.ai 会把 TSS 作为一个输入，而不是把它当成最终结论。高 TSS 的训练可能意味着后续需要降低强度或增加恢复，但具体是否调整，还要同时看运动类型、近期 ATL、当前 CTL、主观反馈，以及这次训练是否符合原计划。
+如果在热天、高湿、脱水或疲劳状态下跑步/骑行，心率漂移会导致相同配速或功率下的 **`HEART_RATE`（`TRIMP100`）** 显著高于 **`PACE`（`GOVSS`）** 或 **`POWER`（`Power TSS`）**。这种差异代表真实的生理恢复成本上升，而不是算法算错。
 
-在训练计划里，TSS 最有价值的用法是和计划关联起来：
+## 单次训练负荷典型参考范围
 
--   比较 **计划 TSS 与实际完成 TSS**。
--   在增加训练量或强度之前，观察周负荷是否上升过快。
--   把 TSS 与 [ATL](/zh/docs/metrics/pmc/acute-training-load)、[CTL](/zh/docs/metrics/pmc/chronic-training-load)、[TSB](/zh/docs/metrics/pmc/training-stress-balance) 一起看，而不是孤立解读单次训练分数。
+| 负荷范围 | 疲劳影响 | 恢复参考 | 典型训练示例 |
+| :--- | :--- | :--- | :--- |
+| **< 150** | **轻度** | 次日通常基本恢复 | 1–2 小时有氧耐力骑行；45–60 分钟轻松跑 |
+| **150 – 300** | **中度** | 次日可能仍有残留疲劳 | 3–4 小时拉练；高强度间歇或节奏阈值课 |
+| **300 – 450** | **高度** | 可能需要 2 天以上恢复 | 半大铁比赛；长距离爬坡赛段或全马 |
+| **> 450** | **极高** | 需要多日系统恢复 | 大铁比赛（Ironman）；超长距离耐力赛 |
 
-### 1. 警惕“虚高”的 TSS
-如果你经常看到单次训练 TSS 超过 200 甚至 300，首先应检查你的 **FTP/阈值设置是否过低**。
--   对于大多数业余爱好者，单次 300 TSS 是极其罕见的生理挑战。
--   如果你的 FTP 设置偏低，IF 就会虚高，导致 TSS 指数级虚高。
+## 使用建议与局限
 
-### 2. 没有数据？手动估算
-如果设备没电了，或者进行了力量训练，可以使用 **RPE (自觉体感强度)** 手动估算，以保持 [PMC 图表](/zh/docs/metrics/pmc/chronic-training-load) 的连续性：
-
-$$
-TSS \approx \frac{\text{时长(分)} \times \text{RPE}(1-10)}{60} \times 10
-$$
-
-*注：这是一个粗略的经验公式，RPE 10 对应 TSS 100/小时。*
-
-## 局限性
-
-1.  **跨项目比较的陷阱**：虽然 TSS 试图标准化，但 **100 TSS 的跑步** 对身体造成的机械损伤（骨骼肌肉冲击）通常远大于 **100 TSS 的骑行**。不要简单地认为它们是可以完全等价交换的。
-2.  **忽略非生理压力**：TSS 不包含环境压力（高温、高海拔）或生活压力（睡眠不足、工作焦虑），这些都会增加实际的恢复成本。
+1. **警惕阈值偏低导致的负荷虚高**：如果日常训练单次负荷动辄超过 200–300，优先检查 `FTP`（功率）、`CS/TP`（跑步配速）或 `MAX_HR` / `RESTING_HR` / `LTHR`（心率）是否设置偏低。
+2. **无传感器训练用 sRPE 补齐**：力量训练或设备没电时录入主观 RPE（1–10），系统按 `时长(分) × RPE ÷ 6` 计算负荷，保证 [CTL](/zh/docs/metrics/pmc/chronic-training-load) 与 [ATL](/zh/docs/metrics/pmc/acute-training-load) 曲线连续。
+3. **跨项目比较需结合机械冲击**：虽然都在 `100 = 1 小时阈值` 标尺上，但 100 负荷的跑步对骨骼肌肉的冲击通常高于 100 负荷的骑行或游泳。
 
 ## 常见问题
 
-### TSS 越高越好吗？
+### 功率 TSS 怎么计算？
 
-不是。TSS 越高代表模型估算的训练压力越高，不代表训练一定更有效。一次训练是否有价值，取决于训练目标、所处周期，以及你能否在下一次关键训练前完成恢复。
+`Power TSS = 100 × (秒数 / 3600) × (NP / FTP)²`，即 `小时数 × IF² × 100`。Trainingload.ai 仅在具备实测功率计数据与 FTP 时计算功率 TSS。
 
-### TSS 可以直接比较跑步和骑行吗？
+### 心率课和跑步配速课也会用 TSS 算吗？
 
-只能谨慎比较。TSS 有助于统一负荷尺度，但相同 TSS 下，跑步通常会带来更高的肌肉骨骼冲击。
+不会。心率轨道使用归一化 Banister **`TRIMP100`**；跑步配速轨道有体重用 Skiba **`GOVSS`**、无体重用 **`RUNNING_PACE_ESTIMATE`**；游泳用 **`SwimScore`**；骑行配速轨道用 **`BikeScore`**；主观负荷用 **`SESSIONRPE`**（`时长(分) × RPE ÷ 6`）。它们统一输出到 `Training Load` 标尺上。
 
-### 为什么 FTP 设置不准会影响 TSS？
+### 为什么实际负荷和计划预估负荷不一致？
 
-TSS 依赖相对阈值强度。如果 FTP 设置过低，IF 会被高估，TSS 也会被放大；如果 FTP 设置过高，训练压力则可能被低估。
+除了实际时长或配速与计划不同外，还可能是跨轨道对比所致：计划常按外部配速/功率预估，实际活动默认按内部心率 `TRIMP100` 计算。高温、脱水或疲劳引起的心率漂移会让内部负荷高于外部预估，属于正常的生理提示。
 
-### TSS 怎么计算？
+### 为什么 FTP 设错会明显影响功率 TSS？
 
-骑行：TSS =（秒 × NP × IF）/（FTP × 3600）× 100，也就是小时数 × IF² × 100。跑步常用 NGP 和阈值配速算 rTSS；心率课可用 [TRIMP](/zh/docs/metrics/training-load/training-impulse) 得到 hrTSS。
-
-### 一次课多少 TSS 算正常？
-
-低于 150 通常恢复较快；150–300 隔天可能还有疲劳；对多数业余选手，单次 300+ 已经很重——先检查 FTP 再相信异常高分。
+因为公式包含 $IF^2 = (NP / FTP)^2$，FTP 偏低会按平方级放大 Power TSS，FTP 偏高则会低估训练压力。
 
 ## 下一步
 
-- [用时长、NP 和 FTP 计算 TSS](/zh/tss-calculator)
-- [用每日 TSS 推演 CTL、ATL、TSB](/zh/training-load-calculator)
+- [用时长、NP 和 FTP 计算功率 TSS](/zh/tss-calculator)
+- [用每日训练负荷推演 CTL、ATL、TSB](/zh/training-load-calculator)
 - [在计划里管理 CTL、ATL、TSB 训练负荷](/zh/training-load)
-- 阅读[强度系数（IF）](/zh/docs/metrics/training-load/intensity-factor)，看 IF 如何以平方进入 TSS
+- 阅读[强度系数（IF）](/zh/docs/metrics/training-load/intensity-factor)与[TRIMP 与 TRIMP100](/zh/docs/metrics/training-load/training-impulse)
 - [从活动文件估算 FTP](/zh/ftp-calculator)
 - [用智能教练在负荷变化时调整训练计划](/zh/ai-training-plan)
 
 ## 参考资料
 
--   [TrainingPeaks: Training Stress Scores (TSS) Explained](https://help.trainingpeaks.com/hc/en-us/articles/204071944-Training-Stress-Scores-TSS-Explained)
--   [Joe Friel: The Triathlete's Training Bible](https://joefrieltraining.com/)
+- [TrainingPeaks: Training Stress Scores (TSS) Explained](https://help.trainingpeaks.com/hc/en-us/articles/204071944-Training-Stress-Scores-TSS-Explained)
+- Skiba, P. F. (2006). *Calculation of Power Output and Quantification of Training Stress in Distance Runners: The Development of the GOVSS Algorithm*.
+- [Joe Friel: The Triathlete's Training Bible](https://joefrieltraining.com/)
 
 > Normalized Power (NP), Intensity Factor (IF) 以及 Training Stress Score (TSS) 皆为 [Peaksware, LLC](https://trainingpeaks.com/) 所拥有的注册商标。

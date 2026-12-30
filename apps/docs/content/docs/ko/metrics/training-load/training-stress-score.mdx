@@ -1,141 +1,75 @@
 ---
-title: "훈련 스트레스 점수 (TSS, Training Stress Score)"
-description: "훈련 스트레스 점수(TSS)는 운동 시간과 강도를 하나의 세션 부하로 합산합니다. TSS 공식, rTSS, hrTSS, 일반 범위, FTP 설정 실수를 알아보세요."
+title: "파워 TSS (Training Stress Score) & 훈련 부하 트랙"
+description: "Coggan 파워 TSS 공식(100 × 시간 × IF²)과 Trainingload.ai가 TRIMP100, Power TSS, GOVSS, SwimScore, BikeScore, sRPE를 통합 Training Load로 계산하는 방식을 알아보세요."
 keywords:
   [
     "Training Stress Score",
-    "TSS",
+    "Power TSS",
     "TSS 계산 방법",
-    "rTSS",
-    "hrTSS",
-    "훈련 부하 점수",
+    "GOVSS",
+    "TRIMP100",
+    "SwimScore",
   ]
 ---
 
-# 훈련 스트레스 점수 (TSS)
+# 파워 TSS (Training Stress Score) & 훈련 부하 트랙
 
-**훈련 스트레스 점수(TSS, Training Stress Score)**는 **운동 시간**과 **상대 강도**를 결합해 한 번의 운동이 주는 훈련 스트레스를 추정합니다. 사이클링의 기본 기준은 “FTP 강도로 1시간 = 100 TSS”입니다. 이 단일 숫자 덕분에 긴 가벼운 라이딩과 짧은 인터벌 세션을 객관적으로 비교할 수 있습니다.
+**파워 TSS(Power TSS)**는 Coggan 체계의 **실측 파워 기반 외적 부하 지표**입니다. Trainingload.ai에서는 **`POWER`** 트랙 전용으로 사용되며, 4개 트랙 전체는 **100 = 역치 강도 1시간** 기준의 통합 **`Training Load`**로 수렴합니다.
 
-핵심 질문에 답하는 지표입니다: **“오늘 운동이 내 몸에 얼마나 큰 자극을 주었는가?”**
+## Coggan 파워 TSS 공식 (`POWER` 트랙)
 
-## 핵심 개념
-
-TSS는 한 가지 기준점에서 출발합니다.
-
-> **기능적 역치 파워(FTP) 강도로 1시간 전력 지속 = 100 TSS.**
-
-이를 풀어 보면 다음과 같습니다.
-- **100 TSS** = FTP 강도로 1시간(전력 지속)
-- **50 TSS** = 가볍게 1시간(약 70% FTP) 또는 FTP 강도로 30분
-- **150 TSS** = 매우 힘든 세션(보통 2~3시간 이상 라이딩)
-
-TSS를 쓰면 “2시간 가벼운 러닝”과 “30분 인터벌 러닝”의 부담을 같은 단위로 비교할 수 있습니다.
-
-## 계산 공식
-
-표준 TSS 공식(사이클링 기준)은 다음과 같습니다.
+**실측 파워미터** 데이터와 유효한 **FTP**가 있을 때 계산됩니다(추정/가상 파워는 필터링됨):
 
 $$
-TSS = \frac{t \times NP \times IF}{FTP \times 3600} \times 100
+\text{Power TSS} = 100 \times \frac{t}{3600} \times \left(\frac{NP}{FTP}\right)^2 = 100 \times \frac{t}{3600} \times IF^2
 $$
 
-여기서:
-- $t$ = 운동 시간(초)
-- $NP$ = [정규화 파워 (NP)](/ko/docs/metrics/power/normalized-power)
-- $IF$ = [강도 지수 (IF)](/ko/docs/metrics/training-load/intensity-factor)
-- $FTP$ = [기능적 역치 파워 (FTP)](/ko/docs/metrics/power/functional-threshold-power)
-- $3600$ = 1시간의 초 수
+- $t$ = 유효 파워 구간 시간(초)
+- $NP$ = [정규화 파워(NP)](/ko/docs/metrics/power/normalized-power)
+- $IF$ = [강도 지수(IF)](/ko/docs/metrics/training-load/intensity-factor) = $NP / FTP$
+- $FTP$ = [기능적 역치 파워(FTP)](/ko/docs/metrics/power/functional-threshold-power)
 
-본질적으로는 **운동 시간(시간) $\times$ 강도 지수의 제곱($IF^2$) $\times$ 100**입니다. 강도가 높아질수록 스트레스는 단순 비례가 아니라 훨씬 빠르게 증가합니다.
+## Trainingload.ai의 4개 실제 부하 트랙
 
-## TSS 변형과 우선순위
+설정된 우선순위(기본값: **`HEART_RATE` > `POWER` > `PACE` > `SESSIONRPE`**)에 따라 첫 유효 트랙으로 통합 **`Training Load`**와 **`actualLoadSource`**를 결정합니다:
 
-종목마다 사용하는 센서(파워미터, GPS, 심박계)가 달라 여러 TSS 변형이 있습니다. Trainingload.ai는 **환경설정에 지정한 우선순위**(기본값: **심박수 › 파워 › 페이스 › RPE**)에 따라 계산 방식을 선택합니다.
-
-| 변형 | 정식 명칭 | 종목 | 정확도 | 계산 핵심 | 참고 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **TSS** | **파워 TSS** | 사이클링/로잉 | ⭐⭐⭐⭐⭐ | **파워** | 파워 데이터와 FTP가 정확할 때 가장 직접적입니다(NP와 FTP 기반). |
-| **hrTSS** | **심박수 TSS** | 전 종목 | ⭐⭐ | **심박수 (TRIMP)** | 심박 존 체류 시간([TRIMP](/ko/docs/metrics/training-load/training-impulse)) 기반입니다. **심박 지연** 때문에 짧은 인터벌 부하가 과소평가됩니다. |
-| **rTSS** | **러닝 TSS** | 러닝 | ⭐⭐⭐⭐ | **페이스** | [NGP](/ko/docs/metrics/pace/normalized-graded-pace)와 역치 페이스(rFTPa) 기반입니다. 경사가 보정되며 역치 페이스와 코스 데이터가 정확할 때 유용합니다. |
-| **sTSS** | **수영 TSS** | 수영 | ⭐⭐⭐ | **속도** | CSS(임계 수영 속도)와 거리·시간 기반입니다. |
-| **tTSS** | **시간 TSS** | 대체 수단 | ⭐ | **평균 심박수** | 평균 심박수만 있을 때 쓰는 대략적 추정치로 오차가 큽니다. |
-
-## 일반 참고 범위
-
-TSS 구간을 알면 운동 충격과 회복 필요 기간을 가늠하기 쉽습니다.
-
-| TSS 범위 | 피로 수준 | 회복 참고 | 대표 예시 |
+| 트랙 (`actualLoadSource`) | 구분 | Trainingload.ai 알고리즘 | 필요 입력 |
 | :--- | :--- | :--- | :--- |
-| **< 150** | **낮음** | 보통 다음 날 충분히 회복됩니다 | 1~2시간 유산소 라이딩, 45분 이지 런. |
-| **150 - 300** | **중간** | 다음 날 잔여 피로가 남을 수 있습니다 | 3~4시간 장거리 라이딩, 고강도 인터벌 운동. |
-| **300 - 450** | **높음** | 이틀 뒤에도 피로가 남아 있을 수 있습니다 | 하프 트라이애슬론, 그랜드 투어급 스테이지, 초장거리 지구력 운동. |
-| **> 450** | **매우 높음** | 며칠의 회복이 필요하며 면역력에도 영향을 줄 수 있습니다 | 아이언맨, 극한 지구력 챌린지. |
+| **`HEART_RATE`** *(기본 #1)* | **내적 부하** | **`TRIMP100`**: 정규화 Banister 지수 TRIMP (`100 = 1시간 @ LTHR`, LTHR 없으면 `0.88 × MAX_HR`). [TRIMP & TRIMP100](/ko/docs/metrics/training-load/training-impulse) 참고. | `MAX_HR`, `RESTING_HR`, `LTHR`(선택), 성별 |
+| **`POWER`** *(기본 #2)* | **외적 부하** | **Coggan `Power TSS`**: `100 × (t / 3600) × (NP / FTP)²` (실측 파워미터 필수). | `FTP` + 파워미터 |
+| **`PACE`** *(기본 #3)* | **외적 부하** | **러닝(체중 있음)**: Skiba **`GOVSS`**.<br />**러닝(체중 없음)**: **`RUNNING_PACE_ESTIMATE`** (`CS/TP`, 경사 커버리지 ≥ 80% 시 GAP 적용).<br />**수영**: Skiba **`SwimScore`**.<br />**사이클링**: Skiba **`BikeScore`** (`xPower` vs `CP`). | 러닝: `CS`/`TP` (+ 체중)<br />수영: `CSS` + 체중<br />사이클링: `CP` + 파워미터 |
+| **`SESSIONRPE`** *(기본 #4)* | **주관적 내적 부하** | **정규화 Foster sRPE**: `시간(분) × RPE(1–10) ÷ 6` (`100 = 1시간 @ RPE 10`). | `sessionRpe`(1–10) + 시간 |
 
-## 권장 활용법
+## 외적 부하 vs 내적 부하 차이
 
-### Trainingload.ai에서 TSS 활용 방식
+더위·탈수·피로로 심박 드리프트가 생기면 같은 페이스나 파워에서도 내적 **`TRIMP100`**이 외적 **`GOVSS`**나 **`Power TSS`**보다 높아집니다. 이는 오류가 아니라 회복이 필요하다는 정상적인 생리 신호입니다.
 
-Trainingload.ai는 TSS를 단정적 판정이 아니라 하나의 입력으로 다룹니다. 높은 TSS는 이어지는 세션을 가볍게 조정할 이유가 될 수 있지만, 종목 특성·최근 ATL·현재 CTL·주관적 피드백·계획 일치 여부도 함께 고려해야 합니다.
+## 단일 세션 부하 참고 범위
 
-실전에서는 계획과 연결해 볼 때 가장 유용합니다.
-
-- 운동마다 **계획 TSS와 완료 TSS**를 비교하세요.
-- 볼륨이나 강도를 올리기 전에 주간 부하 상승 속도를 확인하세요.
-- 단일 점수만 따로 보지 말고 [ATL](/ko/docs/metrics/pmc/acute-training-load), [CTL](/ko/docs/metrics/pmc/chronic-training-load), [TSB](/ko/docs/metrics/pmc/training-stress-balance)와 함께 읽으세요.
-
-### 1. “부풀려진” TSS 주의하기
-단일 세션 TSS가 200이나 300을 자주 넘는다면 먼저 **FTP나 역치가 너무 낮게 설정**되어 있지 않은지 점검하세요.
-- 대부분 아마추어에게 한 세션 300 TSS는 드문 수준의 생리적 부담입니다.
-- FTP가 낮게 설정되면 IF가 과대 계산되고, $IF^2$ 효과로 TSS가 크게 부풀려집니다.
-
-### 2. 센서 데이터가 없을 때 수동 추정
-기기가 방전되었거나 근력 운동을 했다면 **RPE(주관적 운동 강도)**로 부하를 추정해 [PMC 차트](/ko/docs/metrics/pmc/chronic-training-load)의 연속성을 유지할 수 있습니다.
-
-$$
-TSS \approx \frac{\text{운동 시간 (분)} \times \text{RPE}(1\text{–}10)}{60} \times 10
-$$
-
-*참고: 대략적인 경험식입니다. RPE 10은 시간당 약 100 TSS에 해당합니다.*
-
-## 한계점
-
-1. **종목 간 함정:** TSS가 표준화를 지향하더라도 **러닝 100 TSS**는 **사이클링 100 TSS**보다 근골격계 충격(기계적 손상)이 훨씬 큽니다. 두 수치를 완전히 동등하게 취급하지 마세요.
-2. **비생리적 스트레스 누락:** 더위·고도 같은 환경 스트레스나 수면 부족·업무 스트레스 같은 일상 부담은 TSS에 반영되지 않지만 실제 회복 비용을 높입니다.
+| Load 범위 | 피로도 | 회복 참고 | 대표 예시 |
+| :--- | :--- | :--- | :--- |
+| **< 150** | **낮음** | 대체로 다음 날 회복 | 1–2시간 유산소 라이딩, 45–60분 이지 런 |
+| **150 – 300** | **보통** | 다음 날 잔여 피로 가능 | 3–4시간 장거리, 고강도 인터벌/역치 훈련 |
+| **300 – 450** | **높음** | 2일 이상 회복 필요 가능 | 하프 철인3종, 마라톤 |
+| **> 450** | **매우 높음** | 수일간 회복 필요 | 풀 아이언맨, 울트라 지구력 경기 |
 
 ## 자주 묻는 질문
 
-### TSS가 높을수록 무조건 좋은 훈련인가요?
+### 심박수나 페이스 운동도 Power TSS로 계산되나요?
 
-아니요. 높은 TSS는 모델링된 스트레스가 크다는 뜻일 뿐 자동으로 더 좋은 훈련을 의미하지 않습니다. 효과적인 훈련은 세션 목표, 계획 단계, 다음 핵심 세션 전 회복 가능성에 달려 있습니다.
+아니요. 심박은 **`TRIMP100`**, 러닝 페이스는 **`GOVSS`**(체중 없을 시 **`RUNNING_PACE_ESTIMATE`**), 수영은 **`SwimScore`**, 사이클링 페이스 트랙은 **`BikeScore`**, 주관 입력은 **`SESSIONRPE`**(`분 × RPE ÷ 6`)를 사용하여 통합 **Training Load**를 산출합니다.
 
-### 러닝 TSS와 사이클링 TSS를 직접 비교해도 되나요?
+### FTP가 잘못 설정되면 Power TSS가 왜곡되는 이유는?
 
-조심해서 비교해야 합니다. TSS가 작업량을 정규화해 주기는 하지만 같은 점수에서도 러닝은 사이클링보다 근골격계 부담이 훨씬 큽니다.
-
-### 잘못된 FTP가 왜 TSS를 왜곡하나요?
-
-TSS는 역치 대비 상대 강도에 의존합니다. FTP가 너무 낮으면 IF가 커져 TSS가 과대 계산되고, FTP가 너무 높으면 실제보다 부하가 작게 표시됩니다.
-
-### TSS는 어떻게 계산하나요?
-
-사이클링은 `(초 × NP × IF) / (FTP × 3600) × 100`, 즉 `시간 × IF² × 100`입니다. 러닝은 NGP와 역치 페이스 기반 rTSS를, 심박수 세션은 [TRIMP](/ko/docs/metrics/training-load/training-impulse) 기반 hrTSS를 사용할 수 있습니다.
-
-### 한 번의 운동에서 일반적인 TSS는 어느 정도인가요?
-
-150 미만은 보통 피로가 낮은 편이고, 150~300은 다음 날 잔여 피로가 남을 수 있습니다. 대부분 아마추어에게 300 이상은 매우 큰 지구력 세션이므로 큰 숫자를 믿기 전에 FTP 설정부터 확인하세요.
+공식에 $IF^2 = (NP / FTP)^2$가 제곱으로 들어가므로 FTP가 너무 낮으면 Power TSS가 과도하게 부풀려집니다.
 
 ## 다음 단계
 
-- [시간, NP, FTP로 TSS 계산하기](/ko/tss-calculator)
-- [일일 TSS로 CTL, ATL, TSB 예측하기](/ko/training-load-calculator)
-- [계획에서 CTL, ATL, TSB로 훈련 부하 관리하기](/ko/training-load)
-- [강도 지수 (IF)](/ko/docs/metrics/training-load/intensity-factor)에서 IF 제곱이 TSS에 미치는 영향 확인하기
-- [활동 파일로 FTP 추정하기](/ko/ftp-calculator)
-- [AI 코치 리뷰로 훈련 부하 안전하게 조정하기](/ko/ai-training-plan)
-
-## 참고 문헌
-
-- [TrainingPeaks: Training Stress Scores (TSS) Explained](https://help.trainingpeaks.com/hc/en-us/articles/204071944-Training-Stress-Scores-TSS-Explained)
-- [Joe Friel: The Triathlete's Training Bible](https://joefrieltraining.com/)
+- [파워 TSS 계산기](/ko/tss-calculator)
+- [CTL, ATL, TSB 시뮬레이터](/ko/training-load-calculator)
+- [계획에서 훈련 부하 관리](/ko/training-load)
+- [강도 지수 (IF)](/ko/docs/metrics/training-load/intensity-factor) & [TRIMP & TRIMP100](/ko/docs/metrics/training-load/training-impulse)
+- [활동 파일로 FTP 추정](/ko/ftp-calculator)
+- [AI 코치로 훈련 계획 조정](/ko/ai-training-plan)
 
 > Normalized Power (NP), Intensity Factor (IF), and Training Stress Score (TSS) are registered trademarks of [Peaksware, LLC](https://trainingpeaks.com/).
