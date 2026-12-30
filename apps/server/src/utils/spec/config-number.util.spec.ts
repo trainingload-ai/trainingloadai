@@ -288,9 +288,20 @@ describe('config number util', () => {
       expect(
         isSelfHostModeEnabled({
           DEPLOYMENT_MODE: 'cloud',
-          SELF_HOST_MODE: 'core-local',
+          SELF_HOST_MODE: '0',
         }),
       ).toBe(false);
+      expect(
+        isSelfHostModeEnabled({
+          DEPLOYMENT_MODE: 'cloud',
+        }),
+      ).toBe(false);
+      expect(
+        isSelfHostModeEnabled({
+          DEPLOYMENT_MODE: 'cloud',
+          SELF_HOST_MODE: 'core-local',
+        }),
+      ).toBe(true);
     });
   });
 });
