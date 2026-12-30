@@ -8,6 +8,10 @@ import {
 } from '../core/web-evidence.gateway';
 import { getCoachUpstreamProvider } from '../core/coach-upstream.adapter';
 import { parsePublicWebUrl } from '../core/web-evidence-url';
+import {
+  isSelfHostModeEnabled,
+  parsePositiveIntEnv,
+} from '@/utils/config-number.util';
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
@@ -23,10 +27,10 @@ function finiteNumber(value: unknown, fallback: number): number {
 }
 
 function timeoutMs(): number {
-  const configured = Number(process.env.DEEPSEEK_WEB_TOOL_TIMEOUT_MS);
-  return Number.isFinite(configured) && configured > 0
-    ? Math.floor(configured)
-    : DEFAULT_TIMEOUT_MS;
+  return parsePositiveIntEnv(
+    process.env.DEEPSEEK_WEB_TOOL_TIMEOUT_MS,
+    DEFAULT_TIMEOUT_MS,
+  );
 }
 
 function failureForStatus(status: number): WebEvidenceFailure {
@@ -128,7 +132,7 @@ export class DeepSeekWebEvidenceAdapter implements WebEvidenceGateway {
 
   isAvailable(): boolean {
     const selfHostSearchEnabled =
-      !process.env.SELF_HOST_MODE?.trim() ||
+      !isSelfHostModeEnabled() ||
       ['1', 'true', 'yes', 'on'].includes(
         String(process.env.AI_WEB_SEARCH_ENABLED ?? '')
           .trim()

@@ -1,3 +1,4 @@
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 import { currentDecisionConfirmation } from './core/coach-workout-change';
 import {
   CALENDAR_MOVE_EXPIRED_ERROR_CODE,
@@ -553,10 +554,14 @@ export class CoachTurnOrchestrator {
         message: 'operationId is required',
       });
     }
-    const maxPromptChars = Number(
-      process.env.AI_COACH_MAX_PROMPT_CHARS || 2000,
+    const maxPromptChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_PROMPT_CHARS,
+      2000,
     );
-    const maxSidChars = Number(process.env.AI_COACH_MAX_SID_CHARS || 64);
+    const maxSidChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_SID_CHARS,
+      64,
+    );
     if (!isMetaOnlyToolResult && prompt.length > maxPromptChars) {
       this.logger.warn(
         `[AI][教练][${reqId}] 提问内容过长 用户ID=${userId} 提示字符数=${prompt.length} 最大值=${maxPromptChars}`,

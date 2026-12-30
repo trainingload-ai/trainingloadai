@@ -1,3 +1,4 @@
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
 import {
   createCipheriv,
   createDecipheriv,
@@ -10,7 +11,7 @@ const FORMAT_VERSION = 'v1';
 const SELF_HOST_KEY_PURPOSE = 'trainingload:self-host:account-deletion:v1';
 
 function selfHostDeletionSecret() {
-  if (!process.env.SELF_HOST_MODE?.trim()) return null;
+  if (!isSelfHostModeEnabled()) return null;
   const instanceSecret =
     process.env.SELF_HOST_AUTH_SECRET?.trim() ||
     process.env.BETTER_AUTH_SECRET?.trim() ||

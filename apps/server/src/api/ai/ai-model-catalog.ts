@@ -1,4 +1,5 @@
 import type { AiModelPurpose } from '@shared/ai-model';
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
 
 export type AiProvider =
   | 'openai'
@@ -45,12 +46,7 @@ function firstNonEmpty(...values: Array<string | undefined>): string {
 }
 
 function isSelfHostEnv(env: NodeJS.ProcessEnv = process.env): boolean {
-  return (
-    Boolean(env.SELF_HOST_MODE?.trim()) ||
-    String(env.DEPLOYMENT_MODE ?? '')
-      .trim()
-      .toLowerCase() === 'self-host'
-  );
+  return isSelfHostModeEnabled(env);
 }
 
 function providerFromEnv(
@@ -73,7 +69,7 @@ function providerFromEnv(
   if (configured === 'custom-openai-compatible') {
     return 'custom-openai-compatible';
   }
-  if (env.SELF_HOST_MODE?.trim()) return null;
+  if (isSelfHostModeEnabled(env)) return null;
   if (env.OPENAI_API_KEY?.trim()) return 'openai';
   if (env.DEEPSEEK_API_KEY?.trim()) return 'deepseek';
   if (env.OPENROUTER_API_KEY?.trim()) return 'openrouter';

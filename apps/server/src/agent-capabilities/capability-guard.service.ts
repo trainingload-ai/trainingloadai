@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 import {
   InMemoryCapabilityAdmissionStore,
   PostgresCapabilityAdmissionStore,
@@ -100,9 +101,6 @@ export class CapabilityGuardService {
   }
 
   private numberEnv(name: string, fallback: number) {
-    const parsed = Number(process.env[name]);
-    return Number.isFinite(parsed) && parsed > 0
-      ? Math.floor(parsed)
-      : fallback;
+    return parsePositiveIntEnv(process.env[name], fallback);
   }
 }

@@ -1,3 +1,4 @@
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 import {
   readCurrentCourseChanges,
   currentCourseChangesPrompt,
@@ -2128,9 +2129,9 @@ export async function* streamCoachAnswer(args: {
     provider,
     getCoachUpstreamBaseUrl(provider),
   );
-  const configuredMaxSteps = Math.max(
-    1,
-    Number(process.env.AI_COACH_MAX_AGENT_STEPS ?? 16),
+  const configuredMaxSteps = parsePositiveIntEnv(
+    process.env.AI_COACH_MAX_AGENT_STEPS,
+    16,
   );
   const maxSteps = Math.min(
     configuredMaxSteps,
@@ -2324,7 +2325,7 @@ export async function* streamCoachAnswer(args: {
         const resolveEffectiveMaxSteps = () => {
           const extraSteps =
             args.maxSteps == null &&
-            process.env.AI_COACH_MAX_AGENT_STEPS == null
+            parsePositiveIntEnv(process.env.AI_COACH_MAX_AGENT_STEPS, 0) === 0
               ? (planPhaseProgress(ctx)?.completedWindows ?? 0)
               : 0;
           return agentMaxSteps + extraSteps;

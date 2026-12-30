@@ -8,6 +8,7 @@ import { RuntimeCapabilityModule } from '@/runtime-capabilities/runtime-capabili
 import { SelfHostBootstrapService } from './self-host-bootstrap.service';
 import { SelfHostBootstrapError } from './self-host-bootstrap.types';
 import { readBootstrapTokenFile } from './self-host-token-file';
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
 
 const MAX_STDIN_BYTES = 1024;
 
@@ -45,7 +46,7 @@ async function readPasswordFromStdin(): Promise<string> {
 async function run(): Promise<void> {
   dotenv.config({ path: resolve(process.cwd(), '../../.env'), quiet: true });
   dotenv.config({ path: resolve(process.cwd(), '.env'), quiet: true });
-  if (!process.env.SELF_HOST_MODE?.trim()) {
+  if (!isSelfHostModeEnabled()) {
     throw new Error('SELF_HOST_ONLY');
   }
   const argv = process.argv.slice(2);

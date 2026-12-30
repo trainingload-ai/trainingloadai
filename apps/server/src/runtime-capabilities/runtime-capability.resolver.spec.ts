@@ -1,5 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
-import { resolveRuntimeCapabilities } from './runtime-capability.resolver';
+import {
+  isSelfHostEnvironment,
+  isSelfHostRuntimeEnabled,
+  resolveRuntimeCapabilities,
+} from './runtime-capability.resolver';
 
 function coreLocal(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   return {
@@ -507,5 +511,21 @@ describe('runtime capability resolver', () => {
     });
     expect(cloud.deployment).toBe('managed');
     expect(cloud.aiDataConsentRequired).toBe(true);
+  });
+
+  it('treats explicit falsy SELF_HOST_MODE values as managed rather than self-host', () => {
+    for (const falsyValue of ['false', 'FALSE', '0', ' 0 ', 'off', 'no']) {
+      const env: NodeJS.ProcessEnv = {
+        SELF_HOST_MODE: falsyValue,
+        DATABASE_URL: 'postgresql://postgres:secret@postgres/app',
+        BETTER_AUTH_SECRET: 'a'.repeat(32),
+      };
+      const snapshot = resolveRuntimeCapabilities(env);
+      expect(snapshot.deployment).toBe('managed');
+      expect(snapshot.mode).toBe('managed');
+      expect(snapshot.aiDataConsentRequired).toBe(true);
+      expect(isSelfHostEnvironment(env)).toBe(false);
+      expect(isSelfHostRuntimeEnabled(env)).toBe(false);
+    }
   });
 });

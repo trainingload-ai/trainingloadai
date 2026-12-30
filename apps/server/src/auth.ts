@@ -13,6 +13,7 @@ import { assertEmailAuthAccountNotBeingDeleted } from './auth/account-deletion-a
 import { resolveRegistrationAttribution } from './auth/registration-attribution';
 import { findAccountDeletionStateById } from './api/user/persistence/user-auth.repository';
 import { resolveAuthCookiePolicy } from './auth/auth-cookie-policy';
+import { isSelfHostModeEnabled } from './utils/config-number.util';
 import {
   PASSWORD_POLICY_MESSAGE,
   passwordMeetsPolicy,
@@ -82,11 +83,6 @@ const AUTH_PASSWORD_WRITE_PATHS = new Set([
   '/set-password',
   '/email-otp/reset-password',
 ]);
-
-const readTrimmedEnv = (key: string) => {
-  const value = process.env[key]?.trim();
-  return value ? value : null;
-};
 
 const AUTH_ERROR_MESSAGES: Record<
   string,
@@ -317,7 +313,7 @@ export const getAuthConfig = (): AuthInstance => {
   const oauthResourceUrls = getOAuthResourceUrls(baseUrl);
   const isProduction = process.env.NODE_ENV === 'production';
   const domainBase = process.env.DOMAIN_BASE || 'trainingload';
-  const selfHost = Boolean(readTrimmedEnv('SELF_HOST_MODE'));
+  const selfHost = isSelfHostModeEnabled();
   const authCookiePolicy = resolveAuthCookiePolicy({
     production: isProduction,
     selfHost,

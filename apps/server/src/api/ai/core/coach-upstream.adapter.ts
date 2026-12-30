@@ -8,6 +8,7 @@ import {
   getSelfHostAiProviderPreset,
   type SelfHostAiProvider,
 } from '@shared/self-host-ai-catalog';
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
 
 function getSiteUrl() {
   const raw =
@@ -110,7 +111,7 @@ export function getCoachUpstreamProvider(): CoachUpstreamProvider | null {
   if (explicit) return explicit;
 
   // Self-host never guesses a provider from stale cloud credentials.
-  if (process.env.SELF_HOST_MODE?.trim()) return null;
+  if (isSelfHostModeEnabled()) return null;
 
   if (process.env.OPENAI_API_KEY?.trim()) return 'openai';
   if (process.env.OPENROUTER_API_KEY?.trim()) return 'openrouter';

@@ -11,6 +11,7 @@ import { UserQueryService } from '@/api/user/user-query.service';
 import { UserQueryModule } from '@/api/user/user-query.module';
 import { PrismaModule } from '@/prisma/prisma.module';
 import { PrismaService } from '@/prisma/prisma.service';
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
 
 @Module({ imports: [PrismaModule, UserQueryModule] })
 class OwnerRecoveryCommandModule {}
@@ -44,7 +45,7 @@ async function readPasswordFromStdin(): Promise<string> {
 async function run(): Promise<void> {
   dotenv.config({ path: resolve(process.cwd(), '../../.env'), quiet: true });
   dotenv.config({ path: resolve(process.cwd(), '.env'), quiet: true });
-  if (!process.env.SELF_HOST_MODE?.trim()) {
+  if (!isSelfHostModeEnabled()) {
     throw new Error('SELF_HOST_ONLY');
   }
   const email = readEmail(process.argv.slice(2));

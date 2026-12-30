@@ -4,6 +4,7 @@ import type { RuntimeCapabilitySnapshot } from "@/api/runtime-capabilities-share
 import { normalizeCoachSid } from "@/app/[locale]/(main)/ai-coach/coach-sid-model";
 import { buildBffServiceHeaders } from "@/lib/bff-upstream-headers";
 import { getServerApiBaseUrl } from "@/lib/server-api-base-url";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import { isPublicDemoRequestHeaders } from "@/public-demo/public-demo-runtime";
 import {
   invalidateCoalescedPublicDemoSession,
@@ -129,7 +130,9 @@ async function executeFetchAiCoachPageServerData(
     sawUnauthorized = true;
   };
 
-  const isSelfHost = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim());
+  const isSelfHost = isSelfHostModeEnabled(
+    process.env.NEXT_PUBLIC_SELF_HOST_MODE,
+  );
   const [runtimeCapabilities, aiDataConsent, sessions, messages] =
     await Promise.all([
       fetchJsonWithTimeout<RuntimeCapabilitySnapshot>(
@@ -168,7 +171,7 @@ async function executeFetchAiCoachPageServerData(
     sawUnauthorized &&
     allowDemoSessionRenewal &&
     requestHeaders &&
-    !process.env.NEXT_PUBLIC_SELF_HOST_MODE &&
+    !isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE) &&
     isPublicDemoRequestHeaders(requestHeaders)
   ) {
     const renewal = await mintPublicDemoSessionServer(requestHeaders, {

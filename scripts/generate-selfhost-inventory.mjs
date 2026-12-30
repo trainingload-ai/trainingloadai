@@ -135,6 +135,9 @@ function isSensitiveName(name) {
   if (
     /(?:^|_)TOKEN_(?:TTL|LIFETIME|EXPIRY|EXPIRES|TIMEOUT|MAX_AGE|LENGTH)(?:_|$)/.test(
       name,
+    ) ||
+    /(?:^|_)(?:CONTEXT|CONTEXT_WINDOW|OUTPUT|COMPLETION|INPUT|PROMPT|BUDGET|MAX)_TOKENS$/.test(
+      name,
     )
   ) {
     return false;

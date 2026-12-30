@@ -16,6 +16,7 @@ import {
   stableJson,
 } from './core/ai-common.util';
 import type { SupportedAppLocale } from '@/utils/locale.util';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 import {
   FEATURE_ACCESS_POLICY,
   type FeatureAccessPolicy,
@@ -220,16 +221,20 @@ export class AiPlanExecutionAdviceService {
     }
 
     const abort = new AbortController();
-    const timeoutMsRaw = Number(
-      process.env.AI_PLAN_EXECUTION_ADVICE_TIMEOUT_MS ||
-        process.env.AI_TODAY_SUGGESTION_TIMEOUT_MS ||
-        35_000,
+    const explicitAdviceTimeoutMs = parsePositiveIntEnv(
+      process.env.AI_PLAN_EXECUTION_ADVICE_TIMEOUT_MS,
+      0,
     );
     const timeoutMs =
-      Number.isFinite(timeoutMsRaw) && timeoutMsRaw > 0 ? timeoutMsRaw : 35_000;
+      explicitAdviceTimeoutMs > 0
+        ? explicitAdviceTimeoutMs
+        : parsePositiveIntEnv(
+            process.env.AI_TODAY_SUGGESTION_TIMEOUT_MS,
+            35_000,
+          );
     const timer = setTimeout(
       () => abort.abort('plan_execution_advice_timeout'),
-      Math.max(1, timeoutMs),
+      timeoutMs,
     );
 
     try {

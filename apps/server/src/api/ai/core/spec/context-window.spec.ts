@@ -176,4 +176,35 @@ describe('context-window', () => {
     );
     expect(result.compactedMessages).toBeGreaterThanOrEqual(3);
   });
+
+  it('ignores blank, zero, or non-numeric context window env overrides instead of collapsing or propagating NaN', () => {
+    for (const invalid of ['', '   ', '128k', 'NaN', 'Infinity', '0', '-10']) {
+      const snapshot = withContextEnv(
+        {
+          AI_COACH_CONTEXT_WINDOW_TOKENS: invalid,
+          AI_COACH_RESERVED_OUTPUT_TOKENS: invalid,
+          AI_COACH_COMPRESSION_THRESHOLD_RATIO: invalid,
+          AI_COACH_COMPACTION_KEEP_TAIL_GROUPS: invalid,
+        },
+        () =>
+          buildContextWindowSnapshot({
+            model: 'claude-sonnet-4',
+            messages: [
+              { role: 'system', content: 'You are a coach.' },
+              { role: 'user', content: 'Hello coach' },
+            ],
+            tools: [],
+          }),
+      );
+
+      expect(snapshot.maxContextTokens).toBe(200_000);
+      expect(snapshot.reservedOutputTokens).toBe(8_000);
+      expect(snapshot.inputBudgetTokens).toBe(192_000);
+      expect(snapshot.compressionThresholdTokens).toBe(
+        Math.floor(192_000 * 0.82),
+      );
+      expect(Number.isFinite(snapshot.usageRatio)).toBe(true);
+      expect(snapshot.shouldCompress).toBe(false);
+    }
+  });
 });

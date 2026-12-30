@@ -1,6 +1,9 @@
 import {
+  isSelfHostModeEnabled,
+  MAX_SAFE_TIMEOUT_MS,
   parseLocalStartHour,
-  parsePositiveInt,
+  parseNonNegativeIntEnv,
+  parsePositiveIntEnv,
   parsePositiveMinutes,
 } from '@/utils/config-number.util';
 import { DEFAULT_LOCAL_STORAGE_PATH } from '@/storage/storage-path';
@@ -24,8 +27,10 @@ function enabledByDefault(value?: string) {
   return value.trim().toLowerCase() === 'true';
 }
 
+const MAX_SAFE_JITTER_MINUTES = Math.floor(MAX_SAFE_TIMEOUT_MS / 60_000);
+
 const config = () => ({
-  port: parseInt(process.env.PORT, 10) || 3000,
+  port: parsePositiveIntEnv(process.env.PORT, 3000, { min: 1, max: 65_535 }),
   athleteState: {
     evidenceEnabled: enabledByDefault(
       process.env.ATHLETE_STATE_EVIDENCE_ENABLED ??
@@ -55,7 +60,10 @@ const config = () => ({
   database: {
     type: process.env.DATABASE_TYPE,
     host: process.env.DATABASE_HOST,
-    port: parseInt(process.env.DATABASE_PORT, 10) || 3306,
+    port: parsePositiveIntEnv(process.env.DATABASE_PORT, 3306, {
+      min: 1,
+      max: 65_535,
+    }),
     user: process.env.DATABASE_USER,
     password: process.env.DATABASE_PASSWORD,
     database: process.env.DATABASE_DATABASE,
@@ -63,41 +71,34 @@ const config = () => ({
   },
   aiTodayWeather: {
     enabled: process.env.AI_TODAY_WEATHER_ENABLED === 'true',
-    rolloutPercent: Math.max(
-      0,
-      Math.min(
-        100,
-        Number.parseInt(
-          process.env.AI_TODAY_WEATHER_ROLLOUT_PERCENT || '5',
-          10,
-        ) || 0,
-      ),
+    rolloutPercent: parseNonNegativeIntEnv(
+      process.env.AI_TODAY_WEATHER_ROLLOUT_PERCENT,
+      5,
+      { min: 0, max: 100, outOfRange: 'clamp' },
     ),
   },
   activityWeather: {
     enabled: process.env.ACTIVITY_WEATHER_ENABLED === 'true',
-    pollMs: parsePositiveInt(
+    pollMs: parsePositiveIntEnv(
       process.env.ACTIVITY_WEATHER_WORKER_POLL_MS,
       1_000,
     ),
-    batchSize: parsePositiveInt(
+    batchSize: parsePositiveIntEnv(
       process.env.ACTIVITY_WEATHER_WORKER_BATCH_SIZE,
       5,
     ),
-    concurrency: parsePositiveInt(
+    concurrency: parsePositiveIntEnv(
       process.env.ACTIVITY_WEATHER_WORKER_CONCURRENCY,
       1,
     ),
-    maxAttempts: parsePositiveInt(
+    maxAttempts: parsePositiveIntEnv(
       process.env.ACTIVITY_WEATHER_WORKER_MAX_ATTEMPTS,
       3,
     ),
-    leaseMs: Math.max(
-      60_000,
-      parsePositiveInt(
-        process.env.ACTIVITY_WEATHER_WORKER_LEASE_MS,
-        5 * 60_000,
-      ),
+    leaseMs: parsePositiveIntEnv(
+      process.env.ACTIVITY_WEATHER_WORKER_LEASE_MS,
+      5 * 60_000,
+      { min: 60_000, outOfRange: 'clamp' },
     ),
   },
   JWT: {
@@ -120,7 +121,10 @@ const config = () => ({
   elevation: {
     provider: process.env.ELEVATION_PROVIDER || undefined,
     dataPath: process.env.ELEVATION_DATA_PATH || '/data/elevation',
-    tileZoom: parseInt(process.env.ELEVATION_TILE_ZOOM, 10) || 13,
+    tileZoom: parsePositiveIntEnv(process.env.ELEVATION_TILE_ZOOM, 13, {
+      min: 1,
+      max: 24,
+    }),
   },
 
   thirdPartyScheduler: {
@@ -129,11 +133,11 @@ const config = () => ({
       process.env.THIRD_PARTY_SCHEDULER_START_HOUR_LOCAL,
       2,
     ),
-    windowStartMinuteLocal: parsePositiveInt(
+    windowStartMinuteLocal: parsePositiveIntEnv(
       process.env.THIRD_PARTY_SCHEDULER_WINDOW_START_MINUTE_LOCAL,
       60,
     ),
-    windowSpanMinutes: parsePositiveInt(
+    windowSpanMinutes: parsePositiveIntEnv(
       process.env.THIRD_PARTY_SCHEDULER_WINDOW_SPAN_MINUTES,
       180,
     ),
@@ -141,25 +145,25 @@ const config = () => ({
       process.env.THIRD_PARTY_SCHEDULER_STALE_STARTED_MINUTES,
       60,
     ),
-    batchSize: parsePositiveInt(
+    batchSize: parsePositiveIntEnv(
       process.env.THIRD_PARTY_SCHEDULER_BATCH_SIZE,
       50,
     ),
   },
   thirdPartyWebhookWorker: {
-    pollMs: parsePositiveInt(
+    pollMs: parsePositiveIntEnv(
       process.env.THIRD_PARTY_WEBHOOK_WORKER_POLL_MS,
       1000,
     ),
-    batchSize: parsePositiveInt(
+    batchSize: parsePositiveIntEnv(
       process.env.THIRD_PARTY_WEBHOOK_WORKER_BATCH_SIZE,
       10,
     ),
-    maxAttempts: parsePositiveInt(
+    maxAttempts: parsePositiveIntEnv(
       process.env.THIRD_PARTY_WEBHOOK_WORKER_MAX_ATTEMPTS,
       8,
     ),
-    staleAfterMs: parsePositiveInt(
+    staleAfterMs: parsePositiveIntEnv(
       process.env.THIRD_PARTY_WEBHOOK_WORKER_STALE_AFTER_MS,
       5 * 60_000,
     ),
@@ -194,198 +198,199 @@ const config = () => ({
 
   importItemWorker: {
     enabled: (process.env.IMPORT_ITEM_WORKER_ENABLED ?? 'true') === 'true',
-    pollMs:
-      Number(process.env.IMPORT_ITEM_WORKER_POLL_MS) > 0
-        ? Number(process.env.IMPORT_ITEM_WORKER_POLL_MS)
-        : 1000,
-    batchSize:
-      Number(process.env.IMPORT_ITEM_WORKER_BATCH_SIZE) > 0
-        ? Number(process.env.IMPORT_ITEM_WORKER_BATCH_SIZE)
-        : 10,
-    concurrency:
-      Number(process.env.IMPORT_ITEM_WORKER_CONCURRENCY) > 0
-        ? Number(process.env.IMPORT_ITEM_WORKER_CONCURRENCY)
-        : 3,
-    maxAttempts:
-      Number(process.env.IMPORT_ITEM_WORKER_MAX_ATTEMPTS) > 0
-        ? Number(process.env.IMPORT_ITEM_WORKER_MAX_ATTEMPTS)
-        : 6,
-    leaseMs:
-      Number(process.env.IMPORT_ITEM_WORKER_LEASE_MS) >= 60_000
-        ? Number(process.env.IMPORT_ITEM_WORKER_LEASE_MS)
-        : 15 * 60_000,
+    pollMs: parsePositiveIntEnv(process.env.IMPORT_ITEM_WORKER_POLL_MS, 1000),
+    batchSize: parsePositiveIntEnv(
+      process.env.IMPORT_ITEM_WORKER_BATCH_SIZE,
+      10,
+    ),
+    concurrency: parsePositiveIntEnv(
+      process.env.IMPORT_ITEM_WORKER_CONCURRENCY,
+      3,
+    ),
+    maxAttempts: parsePositiveIntEnv(
+      process.env.IMPORT_ITEM_WORKER_MAX_ATTEMPTS,
+      6,
+    ),
+    leaseMs: parsePositiveIntEnv(
+      process.env.IMPORT_ITEM_WORKER_LEASE_MS,
+      15 * 60_000,
+      { min: 60_000 },
+    ),
   },
 
   userPostProcessWorker: {
-    coalesceQuietMs: process.env.USER_POST_PROCESS_COALESCE_QUIET_MS?.trim()
-      ? Number(process.env.USER_POST_PROCESS_COALESCE_QUIET_MS)
-      : 3_000,
-    coalesceMaxWaitMs:
-      process.env.USER_POST_PROCESS_COALESCE_MAX_WAIT_MS?.trim()
-        ? Number(process.env.USER_POST_PROCESS_COALESCE_MAX_WAIT_MS)
-        : 15_000,
+    coalesceQuietMs: parseNonNegativeIntEnv(
+      process.env.USER_POST_PROCESS_COALESCE_QUIET_MS,
+      3_000,
+    ),
+    coalesceMaxWaitMs: parseNonNegativeIntEnv(
+      process.env.USER_POST_PROCESS_COALESCE_MAX_WAIT_MS,
+      15_000,
+    ),
     enabled:
       (process.env.USER_POST_PROCESS_WORKER_ENABLED ?? 'true') === 'true',
-    pollMs:
-      Number(process.env.USER_POST_PROCESS_WORKER_POLL_MS) > 0
-        ? Number(process.env.USER_POST_PROCESS_WORKER_POLL_MS)
-        : 1000,
-    batchSize:
-      Number(process.env.USER_POST_PROCESS_WORKER_BATCH_SIZE) > 0
-        ? Number(process.env.USER_POST_PROCESS_WORKER_BATCH_SIZE)
-        : 5,
-    concurrency:
-      Number(process.env.USER_POST_PROCESS_WORKER_CONCURRENCY) > 0
-        ? Number(process.env.USER_POST_PROCESS_WORKER_CONCURRENCY)
-        : 1,
-    maxAttempts:
-      Number(process.env.USER_POST_PROCESS_WORKER_MAX_ATTEMPTS) > 0
-        ? Number(process.env.USER_POST_PROCESS_WORKER_MAX_ATTEMPTS)
-        : 6,
-    leaseMs:
-      Number(process.env.USER_POST_PROCESS_WORKER_LEASE_MS) >= 60_000
-        ? Number(process.env.USER_POST_PROCESS_WORKER_LEASE_MS)
-        : 15 * 60_000,
+    pollMs: parsePositiveIntEnv(
+      process.env.USER_POST_PROCESS_WORKER_POLL_MS,
+      1000,
+    ),
+    batchSize: parsePositiveIntEnv(
+      process.env.USER_POST_PROCESS_WORKER_BATCH_SIZE,
+      5,
+    ),
+    concurrency: parsePositiveIntEnv(
+      process.env.USER_POST_PROCESS_WORKER_CONCURRENCY,
+      1,
+    ),
+    maxAttempts: parsePositiveIntEnv(
+      process.env.USER_POST_PROCESS_WORKER_MAX_ATTEMPTS,
+      6,
+    ),
+    leaseMs: parsePositiveIntEnv(
+      process.env.USER_POST_PROCESS_WORKER_LEASE_MS,
+      15 * 60_000,
+      { min: 60_000 },
+    ),
   },
 
   /**
    * 分析服务：用户调整 FTP/LTHR 等基准指标后，增量复算回溯的活动天数（环境变量 ANALYZE_RECOMPUTE_WINDOW_DAYS，默认 7）
    */
   analyze: {
-    recomputeWindowDays:
-      parseInt(process.env.ANALYZE_RECOMPUTE_WINDOW_DAYS ?? '', 10) >= 1
-        ? parseInt(process.env.ANALYZE_RECOMPUTE_WINDOW_DAYS ?? '', 10)
-        : 7,
+    recomputeWindowDays: parsePositiveIntEnv(
+      process.env.ANALYZE_RECOMPUTE_WINDOW_DAYS,
+      7,
+    ),
   },
 
   activityRecomputeWorker: {
     enabled:
       (process.env.ACTIVITY_RECOMPUTE_WORKER_ENABLED ?? 'true') === 'true',
-    pollMs:
-      Number(process.env.ACTIVITY_RECOMPUTE_WORKER_POLL_MS) > 0
-        ? Number(process.env.ACTIVITY_RECOMPUTE_WORKER_POLL_MS)
-        : 1000,
-    batchSize:
-      Number(process.env.ACTIVITY_RECOMPUTE_WORKER_BATCH_SIZE) > 0
-        ? Number(process.env.ACTIVITY_RECOMPUTE_WORKER_BATCH_SIZE)
-        : 5,
-    concurrency:
-      Number(process.env.ACTIVITY_RECOMPUTE_WORKER_CONCURRENCY) > 0
-        ? Number(process.env.ACTIVITY_RECOMPUTE_WORKER_CONCURRENCY)
-        : 1,
-    maxAttempts:
-      Number(process.env.ACTIVITY_RECOMPUTE_WORKER_MAX_ATTEMPTS) > 0
-        ? Number(process.env.ACTIVITY_RECOMPUTE_WORKER_MAX_ATTEMPTS)
-        : 3,
+    pollMs: parsePositiveIntEnv(
+      process.env.ACTIVITY_RECOMPUTE_WORKER_POLL_MS,
+      1000,
+    ),
+    batchSize: parsePositiveIntEnv(
+      process.env.ACTIVITY_RECOMPUTE_WORKER_BATCH_SIZE,
+      5,
+    ),
+    concurrency: parsePositiveIntEnv(
+      process.env.ACTIVITY_RECOMPUTE_WORKER_CONCURRENCY,
+      1,
+    ),
+    maxAttempts: parsePositiveIntEnv(
+      process.env.ACTIVITY_RECOMPUTE_WORKER_MAX_ATTEMPTS,
+      3,
+    ),
   },
 
   activityReplay: {
-    globalConcurrency: parsePositiveInt(
+    globalConcurrency: parsePositiveIntEnv(
       process.env.ACTIVITY_REPLAY_GLOBAL_CONCURRENCY,
       2,
     ),
-    dataRepairConcurrency: parsePositiveInt(
+    dataRepairConcurrency: parsePositiveIntEnv(
       process.env.ACTIVITY_REPLAY_DATA_REPAIR_CONCURRENCY,
       1,
     ),
-    leaseSeconds: Math.max(
-      120,
-      parsePositiveInt(process.env.ACTIVITY_REPLAY_LEASE_SECONDS, 5 * 60),
+    leaseSeconds: parsePositiveIntEnv(
+      process.env.ACTIVITY_REPLAY_LEASE_SECONDS,
+      5 * 60,
+      { min: 120, outOfRange: 'clamp' },
     ),
   },
 
   activityAiReview: {
     // Retain the old timeout knob for recovery of interrupted manual requests.
-    lockTimeoutMs:
-      Number(process.env.ACTIVITY_AI_REVIEW_WORKER_LOCK_TIMEOUT_MS) > 0
-        ? Number(process.env.ACTIVITY_AI_REVIEW_WORKER_LOCK_TIMEOUT_MS)
-        : 15 * 60_000,
+    lockTimeoutMs: parsePositiveIntEnv(
+      process.env.ACTIVITY_AI_REVIEW_WORKER_LOCK_TIMEOUT_MS,
+      15 * 60_000,
+    ),
   },
 
   activityMapThumbWorker: {
     provider:
       process.env.ACTIVITY_MAP_THUMB_PROVIDER ||
-      (process.env.SELF_HOST_MODE ? 'local' : 'mapbox'),
+      (isSelfHostModeEnabled() ? 'local' : 'mapbox'),
     enabled:
       (process.env.ACTIVITY_MAP_THUMB_WORKER_ENABLED ?? 'true') === 'true',
-    pollMs:
-      Number(process.env.ACTIVITY_MAP_THUMB_WORKER_POLL_MS) > 0
-        ? Number(process.env.ACTIVITY_MAP_THUMB_WORKER_POLL_MS)
-        : 1000,
-    batchSize:
-      Number(process.env.ACTIVITY_MAP_THUMB_WORKER_BATCH_SIZE) > 0
-        ? Number(process.env.ACTIVITY_MAP_THUMB_WORKER_BATCH_SIZE)
-        : 5,
-    concurrency:
-      Number(process.env.ACTIVITY_MAP_THUMB_WORKER_CONCURRENCY) > 0
-        ? Number(process.env.ACTIVITY_MAP_THUMB_WORKER_CONCURRENCY)
-        : 1,
-    leaseMs:
-      Number(process.env.ACTIVITY_MAP_THUMB_WORKER_LEASE_MS) > 0
-        ? Number(process.env.ACTIVITY_MAP_THUMB_WORKER_LEASE_MS)
-        : 60_000,
+    pollMs: parsePositiveIntEnv(
+      process.env.ACTIVITY_MAP_THUMB_WORKER_POLL_MS,
+      1000,
+    ),
+    batchSize: parsePositiveIntEnv(
+      process.env.ACTIVITY_MAP_THUMB_WORKER_BATCH_SIZE,
+      5,
+    ),
+    concurrency: parsePositiveIntEnv(
+      process.env.ACTIVITY_MAP_THUMB_WORKER_CONCURRENCY,
+      1,
+    ),
+    leaseMs: parsePositiveIntEnv(
+      process.env.ACTIVITY_MAP_THUMB_WORKER_LEASE_MS,
+      60_000,
+    ),
   },
 
   accountDeletionWorker: {
     enabled: (process.env.ACCOUNT_DELETION_WORKER_ENABLED ?? 'true') === 'true',
-    pollMs:
-      Number(process.env.ACCOUNT_DELETION_WORKER_POLL_MS) > 0
-        ? Number(process.env.ACCOUNT_DELETION_WORKER_POLL_MS)
-        : 1000,
-    batchSize:
-      Number(process.env.ACCOUNT_DELETION_WORKER_BATCH_SIZE) > 0
-        ? Number(process.env.ACCOUNT_DELETION_WORKER_BATCH_SIZE)
-        : 1,
-    leaseMs:
-      Number(process.env.ACCOUNT_DELETION_WORKER_LEASE_MS) > 0
-        ? Number(process.env.ACCOUNT_DELETION_WORKER_LEASE_MS)
-        : 5 * 60_000,
+    pollMs: parsePositiveIntEnv(
+      process.env.ACCOUNT_DELETION_WORKER_POLL_MS,
+      1000,
+    ),
+    batchSize: parsePositiveIntEnv(
+      process.env.ACCOUNT_DELETION_WORKER_BATCH_SIZE,
+      1,
+    ),
+    leaseMs: parsePositiveIntEnv(
+      process.env.ACCOUNT_DELETION_WORKER_LEASE_MS,
+      5 * 60_000,
+    ),
   },
 
   userDataExportWorker: {
     enabled: (process.env.USER_DATA_EXPORT_WORKER_ENABLED ?? 'true') === 'true',
-    pollMs:
-      Number(process.env.USER_DATA_EXPORT_WORKER_POLL_MS) > 0
-        ? Number(process.env.USER_DATA_EXPORT_WORKER_POLL_MS)
-        : 1000,
-    batchSize:
-      Number(process.env.USER_DATA_EXPORT_WORKER_BATCH_SIZE) > 0
-        ? Number(process.env.USER_DATA_EXPORT_WORKER_BATCH_SIZE)
-        : 1,
-    leaseMs:
-      Number(process.env.USER_DATA_EXPORT_WORKER_LEASE_MS) > 0
-        ? Number(process.env.USER_DATA_EXPORT_WORKER_LEASE_MS)
-        : 5 * 60_000,
-    retentionDays:
-      Number(process.env.USER_DATA_EXPORT_RETENTION_DAYS) > 0
-        ? Number(process.env.USER_DATA_EXPORT_RETENTION_DAYS)
-        : 7,
+    pollMs: parsePositiveIntEnv(
+      process.env.USER_DATA_EXPORT_WORKER_POLL_MS,
+      1000,
+    ),
+    batchSize: parsePositiveIntEnv(
+      process.env.USER_DATA_EXPORT_WORKER_BATCH_SIZE,
+      1,
+    ),
+    leaseMs: parsePositiveIntEnv(
+      process.env.USER_DATA_EXPORT_WORKER_LEASE_MS,
+      5 * 60_000,
+    ),
+    retentionDays: parsePositiveIntEnv(
+      process.env.USER_DATA_EXPORT_RETENTION_DAYS,
+      7,
+    ),
   },
 
   activityRecomputePolicy: {
-    freeLookbackDays:
-      Number(process.env.ACTIVITY_RECOMPUTE_FREE_LOOKBACK_DAYS) > 0
-        ? Number(process.env.ACTIVITY_RECOMPUTE_FREE_LOOKBACK_DAYS)
-        : 7,
-    vipLookbackDays:
-      Number(process.env.ACTIVITY_RECOMPUTE_VIP_LOOKBACK_DAYS) > 0
-        ? Number(process.env.ACTIVITY_RECOMPUTE_VIP_LOOKBACK_DAYS)
-        : 30,
+    freeLookbackDays: parsePositiveIntEnv(
+      process.env.ACTIVITY_RECOMPUTE_FREE_LOOKBACK_DAYS,
+      7,
+    ),
+    vipLookbackDays: parsePositiveIntEnv(
+      process.env.ACTIVITY_RECOMPUTE_VIP_LOOKBACK_DAYS,
+      30,
+    ),
     vipUserIds: (process.env.ACTIVITY_RECOMPUTE_VIP_USER_IDS ?? '')
       .split(',')
       .map((v) => v.trim())
       .filter(Boolean),
     defaultTimezone:
       process.env.ACTIVITY_RECOMPUTE_DEFAULT_TIMEZONE,
-    nightlyStartHour:
-      Number(process.env.ACTIVITY_RECOMPUTE_NIGHTLY_START_HOUR) >= 0 &&
-      Number(process.env.ACTIVITY_RECOMPUTE_NIGHTLY_START_HOUR) <= 23
-        ? Number(process.env.ACTIVITY_RECOMPUTE_NIGHTLY_START_HOUR)
-        : 2,
-    nightlyJitterMinutes:
-      Number(process.env.ACTIVITY_RECOMPUTE_NIGHTLY_JITTER_MINUTES) >= 0
-        ? Number(process.env.ACTIVITY_RECOMPUTE_NIGHTLY_JITTER_MINUTES)
-        : 60,
+    nightlyStartHour: parseLocalStartHour(
+      process.env.ACTIVITY_RECOMPUTE_NIGHTLY_START_HOUR,
+      2,
+    ),
+    nightlyJitterMinutes: parseNonNegativeIntEnv(
+      process.env.ACTIVITY_RECOMPUTE_NIGHTLY_JITTER_MINUTES,
+      60,
+      { min: 0, max: MAX_SAFE_JITTER_MINUTES },
+    ),
   },
 });
 

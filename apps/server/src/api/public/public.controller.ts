@@ -20,6 +20,7 @@ import { EstimateCpFromFilesDto } from '../activity/dto/estimate-cp.dto';
 import { ConvertFilesDto } from '../activity/dto/convert.dto';
 import { FileNameEncodePipe } from '@/pipe';
 import { createContentDisposition } from '@/utils/filename.util';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 import {
   PUBLIC_TRACK_FILE_MAX_FILES,
   PUBLIC_TRACK_MULTI_FILE_OPTIONS,
@@ -30,10 +31,7 @@ import { TRACK_FILE_CONVERSION_REPORT_HEADER } from '@shared/track-file-contract
 import { PublicUploadFailureCaptureService } from './public-upload-failure-capture.service';
 
 function readNumberEnv(key: string, fallback: number): number {
-  const raw = process.env[key];
-  if (!raw) return fallback;
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : fallback;
+  return parsePositiveIntEnv(process.env[key], fallback);
 }
 
 const PUBLIC_DEFAULT_TTL_MS = readNumberEnv(

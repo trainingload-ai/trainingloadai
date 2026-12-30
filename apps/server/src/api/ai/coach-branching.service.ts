@@ -1,3 +1,4 @@
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 import { pendingCalendarCoursePreviews } from './pending-calendar-course-previews';
 import { I18nContext } from 'nestjs-i18n';
 import { PlanCalendarDraftService } from '../plan/application/plan-calendar-draft.service';
@@ -2234,12 +2235,10 @@ export class CoachBranchingService {
           role: { not: 'system' },
         },
         orderBy: { msgSeq: 'desc' },
-        take: Math.max(
-          1,
-          Math.min(
-            Number(process.env.AI_COACH_REBASE_COPY_MESSAGES || 80),
-            200,
-          ),
+        take: parsePositiveIntEnv(
+          process.env.AI_COACH_REBASE_COPY_MESSAGES,
+          80,
+          { min: 1, max: 200, outOfRange: 'clamp' },
         ),
       });
       sourceMessages.reverse();

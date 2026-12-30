@@ -5,6 +5,7 @@ import {
   getDesktopRuntime,
   resolveRuntimeEnvironment,
 } from "@/lib/runtime-environment";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 
 const subscribe = () => () => {};
 const getServerRuntime = () => null;
@@ -17,7 +18,9 @@ export function useRuntimeEnvironment() {
   );
   return {
     ...resolveRuntimeEnvironment(
-      process.env.NEXT_PUBLIC_SELF_HOST_MODE ? "self-host" : "cloud",
+      isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE)
+        ? "self-host"
+        : "cloud",
       desktop ? "desktop" : "web",
     ),
     desktop,

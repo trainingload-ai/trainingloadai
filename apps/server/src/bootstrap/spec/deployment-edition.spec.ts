@@ -12,4 +12,15 @@ describe('build edition startup assertion', () => {
     expect(() => assertDeploymentEdition('cloud', { DEPLOYMENT_MODE: 'self-host' })).toThrow();
     expect(() => assertDeploymentEdition('cloud', { DEPLOYMENT_MODE: 'cloud', SELF_HOST_MODE: 'core-local' })).toThrow();
   });
+
+  it('allows explicit falsy SELF_HOST_MODE values in cloud deployments', () => {
+    for (const falsy of ['false', 'FALSE', '0', 'off', 'no', '']) {
+      expect(() =>
+        assertDeploymentEdition('cloud', {
+          DEPLOYMENT_MODE: 'cloud',
+          SELF_HOST_MODE: falsy,
+        }),
+      ).not.toThrow();
+    }
+  });
 });

@@ -18,6 +18,7 @@ import {
   type WebSearchSuccess,
 } from '../core/web-evidence.gateway';
 import { parsePublicWebUrl } from '../core/web-evidence-url';
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
 import { DeepSeekWebEvidenceAdapter } from './deepseek-web-evidence.adapter';
 
 const SEARCH_PROVIDERS = new Set<CoachUpstreamProvider>([
@@ -48,7 +49,7 @@ function compact(value: unknown, maxChars: number): string {
 }
 
 function webSearchEnabled(): boolean {
-  if (!process.env.SELF_HOST_MODE?.trim()) return true;
+  if (!isSelfHostModeEnabled()) return true;
   return ['1', 'true', 'yes', 'on'].includes(
     String(process.env.AI_WEB_SEARCH_ENABLED ?? '')
       .trim()

@@ -13,6 +13,7 @@ import {
   replacePublicDemoCookieHeader,
 } from "@/server/public-demo-session-server";
 import { getServerApiBaseUrl } from "./server-api-base-url";
+import { isSelfHostModeEnabled } from "./self-host-env";
 import {
   buildBffProxyHeaders,
   buildBffProxyResponseHeaders,
@@ -268,7 +269,7 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
       }
     }
     const canRetryAfterDemoRenewal =
-      !process.env.NEXT_PUBLIC_SELF_HOST_MODE &&
+      !isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE) &&
       segments[0] !== "demo" &&
       segments[0] !== "auth" &&
       (method === "GET" || method === "HEAD") &&

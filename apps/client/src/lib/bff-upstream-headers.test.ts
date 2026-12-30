@@ -200,4 +200,35 @@ describe("BFF upstream header policy", () => {
       "valid-internal-0005",
     );
   });
+
+  it("treats NEXT_PUBLIC_SELF_HOST_MODE=false or 0 as cloud and preserves trusted ingress client IP", () => {
+    const previousSelfHost = process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+    try {
+      for (const falsy of ["false", "0", "off", "no", ""]) {
+        process.env.NEXT_PUBLIC_SELF_HOST_MODE = falsy;
+        const upstream = buildBffProxyHeaders(
+          new Headers({
+            [BFF_INGRESS_CLIENT_IP_HEADER]: "203.0.113.9",
+          }),
+        );
+        expect(upstream.get(BACKEND_CLIENT_IP_HEADER)).toBe("203.0.113.9");
+      }
+
+      process.env.NEXT_PUBLIC_SELF_HOST_MODE = "core-local";
+      const selfHostUpstream = buildBffProxyHeaders(
+        new Headers({
+          [BFF_INGRESS_CLIENT_IP_HEADER]: "203.0.113.9",
+          "x-forwarded-for": "198.51.100.1",
+        }),
+      );
+      expect(selfHostUpstream.has(BACKEND_CLIENT_IP_HEADER)).toBe(false);
+      expect(selfHostUpstream.has("x-forwarded-for")).toBe(false);
+    } finally {
+      if (previousSelfHost === undefined) {
+        delete process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+      } else {
+        process.env.NEXT_PUBLIC_SELF_HOST_MODE = previousSelfHost;
+      }
+    }
+  });
 });

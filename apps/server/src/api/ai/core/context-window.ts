@@ -4,6 +4,10 @@ import {
   getSelfHostAiModelPreset,
   isSelfHostAiProvider,
 } from '@shared/self-host-ai-catalog';
+import {
+  parseBoundedFloatEnv,
+  parsePositiveIntEnv,
+} from '@/utils/config-number.util';
 
 type CoachChatMessage = ChatCompletionMessageParam & {
   reasoning_content?: unknown;
@@ -34,10 +38,6 @@ export type ContextCompactionResult = {
   compressed: boolean;
   compactedMessages: number;
 };
-
-function clamp(n: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, n));
-}
 
 function compactText(text: string, maxChars: number): string {
   const normalized = String(text ?? '')
@@ -244,26 +244,28 @@ export function buildContextWindowSnapshot(args: {
   messages: ChatCompletionMessageParam[];
   tools: AiToolDef[];
 }): ContextWindowSnapshot {
-  const maxContextTokens = Math.max(
-    16_000,
-    Number(
-      process.env.AI_COACH_CONTEXT_WINDOW_TOKENS ??
-        inferContextWindowTokens(args.model),
-    ),
+  const maxContextTokens = parsePositiveIntEnv(
+    process.env.AI_COACH_CONTEXT_WINDOW_TOKENS,
+    inferContextWindowTokens(args.model),
+    { min: 16_000, outOfRange: 'clamp' },
   );
-  const reservedOutputTokens = clamp(
-    Number(process.env.AI_COACH_RESERVED_OUTPUT_TOKENS ?? 8_000),
+  const maxReservedOutputTokens = Math.max(
     1_000,
-    Math.max(1_000, Math.floor(maxContextTokens * 0.5)),
+    Math.floor(maxContextTokens * 0.5),
+  );
+  const reservedOutputTokens = parsePositiveIntEnv(
+    process.env.AI_COACH_RESERVED_OUTPUT_TOKENS,
+    Math.min(8_000, maxReservedOutputTokens),
+    { min: 1_000, max: maxReservedOutputTokens, outOfRange: 'clamp' },
   );
   const inputBudgetTokens = Math.max(
     1_000,
     maxContextTokens - reservedOutputTokens,
   );
-  const compressionThresholdRatio = clamp(
-    Number(process.env.AI_COACH_COMPRESSION_THRESHOLD_RATIO ?? 0.82),
-    0.5,
-    0.97,
+  const compressionThresholdRatio = parseBoundedFloatEnv(
+    process.env.AI_COACH_COMPRESSION_THRESHOLD_RATIO,
+    0.82,
+    { min: 0.5, max: 0.97 },
   );
   const usedInputTokens =
     args.messages.reduce(
@@ -331,9 +333,10 @@ function dropOldestHistoryGroups(args: {
 }): ContextCompactionResult {
   let messages = args.messages;
   let droppedMessages = 0;
-  const minTailGroups = Math.max(
-    1,
-    Number(process.env.AI_COACH_COMPACTION_KEEP_TAIL_GROUPS ?? 4),
+  const minTailGroups = parsePositiveIntEnv(
+    process.env.AI_COACH_COMPACTION_KEEP_TAIL_GROUPS,
+    4,
+    { min: 1, outOfRange: 'clamp' },
   );
 
   // Recompute groups after each drop because indices shift.

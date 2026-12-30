@@ -96,7 +96,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 16
+          "line": 17
         },
         {
           "file": "apps/server/src/api/ai/core/docs-index.ts",
@@ -104,7 +104,7 @@
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 55
+          "line": 56
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -208,19 +208,19 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 145
+          "line": 146
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 215
+          "line": 216
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 402
+          "line": 403
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 225
+          "line": 229
         }
       ],
       "capability": "ai",
@@ -253,19 +253,19 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 136
+          "line": 137
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 160
+          "line": 161
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 184
+          "line": 185
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 343
+          "line": 344
         }
       ],
       "capability": "ai",
@@ -298,7 +298,7 @@
         },
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 12
+          "line": 14
         },
         {
           "file": "apps/docs/security-headers.mjs",
@@ -812,15 +812,15 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 141
+          "line": 142
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 208
+          "line": 209
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 354
+          "line": 355
         }
       ],
       "capability": "ai",
@@ -1165,7 +1165,7 @@
       "references": [
         {
           "file": "apps/server/src/auth.ts",
-          "line": 44
+          "line": 45
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1588,7 +1588,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 179
+          "line": 183
         },
         {
           "file": "apps/server/src/integrations/intervals-icu/intervals-icu.client.ts",
@@ -1606,7 +1606,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 169
+          "line": 173
         },
         {
           "file": "apps/server/src/integrations/intervals-icu/intervals-icu.client.ts",
@@ -1656,7 +1656,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 176
+          "line": 180
         }
       ],
       "capability": "third-party-sync",
@@ -1830,15 +1830,15 @@
       "references": [
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 21
+          "line": 23
         },
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 33
+          "line": 35
         },
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 116
+          "line": 120
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
@@ -1856,7 +1856,7 @@
       "references": [
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 13
+          "line": 15
         },
         {
           "file": "apps/docs/src/lib/docs-server-api-base-url.ts",
@@ -2076,19 +2076,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 132
+          "line": 133
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 157
+          "line": 158
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 190
+          "line": 191
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 330
+          "line": 331
         }
       ],
       "capability": "ai",
@@ -2982,7 +2982,7 @@
       "references": [
         {
           "file": "apps/server/src/runtime-capabilities/runtime-capability.resolver.ts",
-          "line": 16
+          "line": 20
         }
       ],
       "capability": "maps-and-elevation",
@@ -2996,7 +2996,7 @@
       "references": [
         {
           "file": "apps/server/src/runtime-capabilities/runtime-capability.resolver.ts",
-          "line": 18
+          "line": 22
         }
       ],
       "capability": "maps-and-elevation",
@@ -3763,7 +3763,7 @@
       "references": [
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 11
+          "line": 13
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/10k-training-plan/page.tsx",

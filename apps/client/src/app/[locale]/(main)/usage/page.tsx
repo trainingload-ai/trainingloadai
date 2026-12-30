@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import { DeploymentUsagePage } from "@deployment/managed-ui";
 
 const AI_PROVIDER_TRANSLATIONS = {
@@ -143,7 +144,7 @@ export default function UsagePage() {
   const isSelfHost =
     runtimeCapabilities.data?.deployment === "self-host" ||
     (!runtimeCapabilities.data &&
-      Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE));
+      isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE));
 
   if (isSelfHost) {
     return (

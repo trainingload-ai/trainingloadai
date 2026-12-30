@@ -21,17 +21,26 @@ import {
 import { getPublicReviewFailureWeightedTokens } from './public-review-result';
 import { resolveRequestClientIp } from '@/guard/request-client-ip';
 import { RequiresRuntimeCapability } from '@/runtime-capabilities/requires-runtime-capability.decorator';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 
-const FILE_MAX_BYTES =
-  Number(process.env.PUBLIC_AI_REVIEW_FILE_MAX_BYTES) || 26_214_400;
+const DEFAULT_FILE_MAX_BYTES = 26_214_400;
 const DEFAULT_UPSTREAM_TIMEOUT_MS = 180_000;
 
+export function readPublicReviewFileMaxBytes() {
+  return parsePositiveIntEnv(
+    process.env.PUBLIC_AI_REVIEW_FILE_MAX_BYTES,
+    DEFAULT_FILE_MAX_BYTES,
+  );
+}
+
+const FILE_MAX_BYTES = readPublicReviewFileMaxBytes();
+
 export function readPublicReviewUpstreamTimeoutMs() {
-  const configured = Number(process.env.PUBLIC_AI_REVIEW_UPSTREAM_TIMEOUT_MS);
-  if (!Number.isFinite(configured) || configured <= 0) {
-    return DEFAULT_UPSTREAM_TIMEOUT_MS;
-  }
-  return Math.max(10_000, Math.min(300_000, Math.floor(configured)));
+  return parsePositiveIntEnv(
+    process.env.PUBLIC_AI_REVIEW_UPSTREAM_TIMEOUT_MS,
+    DEFAULT_UPSTREAM_TIMEOUT_MS,
+    { min: 10_000, max: 300_000, outOfRange: 'clamp' },
+  );
 }
 
 function safeGenerationErrorCode(error: unknown) {

@@ -1,3 +1,4 @@
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import type {
   ActivePlanResponse,
   ScheduledWorkoutsResponse,
@@ -201,7 +202,7 @@ export async function fetchV2HomeDirect(
   const sourceHeaders = normalizeHeaders(requestHeaders);
   const canRenewPublicDemo =
     options?.allowDemoSessionRenewal !== false &&
-    !process.env.NEXT_PUBLIC_SELF_HOST_MODE &&
+    !isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE) &&
     hasPublicDemoCookie(sourceHeaders) &&
     isPublicDemoRequestHeaders(sourceHeaders);
 
@@ -357,7 +358,9 @@ async function executeFetchV2HomeDirect(
       );
     },
   );
-  const isSelfHost = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim());
+  const isSelfHost = isSelfHostModeEnabled(
+    process.env.NEXT_PUBLIC_SELF_HOST_MODE,
+  );
   const aiDataConsentPromise = isSelfHost
     ? Promise.resolve<FetchResult<AiDataConsentStatus>>({
         ok: true,
