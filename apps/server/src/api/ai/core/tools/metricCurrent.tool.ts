@@ -1,3 +1,4 @@
+import type { RunPaceBenchmarkConflict } from '@/api/user/composed-user-profile';
 import {
   buildAiTool,
   hasSignedInUser,
@@ -38,6 +39,7 @@ type Output = {
     autoUpdateEnabled?: boolean | null;
     estimatedOnly?: boolean;
   }>;
+  benchmarkConflict?: RunPaceBenchmarkConflict;
 };
 
 export const metricCurrentTool: AiToolDef<Input, Output> = buildAiTool({
@@ -71,6 +73,9 @@ export const metricCurrentTool: AiToolDef<Input, Output> = buildAiTool({
     asOf: output.asOf,
     selectionPolicy: output.selectionPolicy,
     items: output.items,
+    ...(output.benchmarkConflict
+      ? { benchmarkConflict: output.benchmarkConflict }
+      : {}),
   }),
   execute: async (ctx, input) => ctx.coachTools.metricCurrent(ctx, input),
 });

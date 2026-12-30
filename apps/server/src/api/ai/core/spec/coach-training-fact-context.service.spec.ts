@@ -83,3 +83,37 @@ it('keeps coaching facts stable when identical analysis only refreshes readiness
     (await service.build('user', '2026-11-18', 'UTC')).activityRevision,
   ).not.toBe(before.activityRevision);
 });
+
+it('includes resolved user loadSources priority in training facts when UserQueryService is available (I-26 A)', async () => {
+  const coverage = new TrainingDataCoverageQueryService(
+    { findMany: async () => [] } as never,
+    {} as never,
+    {} as never,
+  );
+  const service = new CoachTrainingFactContextService(
+    {
+      buildContext: async () => ({
+        plan: null,
+        day: {},
+        tomorrow: {},
+        nextWorkouts: [],
+        recentLoad: { atl: 20 },
+      }),
+    } as never,
+    coverage,
+    { findMany: async () => [] } as never,
+    {
+      profiles: () => ({
+        findUnique: async () => ({ loadSources: null }),
+      }),
+    } as never,
+  );
+
+  const result = await service.build('u_633debbed630', '2026-12-30', 'UTC');
+  expect((result.facts as { loadSources?: string[] }).loadSources).toEqual([
+    'HEART_RATE',
+    'POWER',
+    'PACE',
+    'SESSIONRPE',
+  ]);
+});

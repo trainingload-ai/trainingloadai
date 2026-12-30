@@ -1,7 +1,9 @@
 import { sha256Hex, stableJson } from './ai-common.util';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PlanExecutionContextService } from '@/api/plan/plan-execution-context.service';
 import { PlanWorkoutRepository } from '@/api/plan/persistence/plan-workout.repository';
+import { UserQueryService } from '@/api/user/user-query.service';
+import { parseLoadSourcesCsv } from '@/api/user/composed-user-profile';
 import { TrainingDataCoverageQueryService } from './training-data-coverage-query.service';
 import { coachingSemanticValue } from './coach-fact-semantic';
 
@@ -12,11 +14,12 @@ export class CoachTrainingFactContextService {
     private readonly execution: PlanExecutionContextService,
     private readonly coverage: TrainingDataCoverageQueryService,
     private readonly workouts: PlanWorkoutRepository,
+    @Optional() private readonly users?: UserQueryService,
   ) {}
 
   async build(userId: string, date: string, timezone: string) {
     const start = new Date(`${date}T00:00:00Z`);
-    const [execution, activities, independent] = await Promise.all([
+    const [execution, activities, independent, profileRow] = await Promise.all([
       this.execution.buildContext({
         userId,
         surface: 'COACH_CHAT',
@@ -49,7 +52,20 @@ export class CoachTrainingFactContextService {
           plannedDurationSeconds: true,
         },
       }),
+      typeof this.users?.profiles === 'function'
+        ? this.users
+            .profiles()
+            .findUnique({
+              where: { userId },
+              select: { loadSources: true },
+            })
+            .catch(() => null)
+        : Promise.resolve(null),
     ]);
+    const loadSources =
+      typeof this.users?.profiles === 'function'
+        ? parseLoadSourcesCsv(profileRow?.loadSources)
+        : undefined;
     return {
       truncated: independent.length > 100 || activities.length > 1_000,
       activityRevision: sha256Hex(
@@ -61,9 +77,16 @@ export class CoachTrainingFactContextService {
         tomorrow: execution.tomorrow,
         nextWorkouts: execution.nextWorkouts,
         load: execution.recentLoad,
-        ...(execution.pmcSnapshot ? { pmcSnapshot: execution.pmcSnapshot } : {}),
-        ...(execution.currentMonth ? { currentMonth: execution.currentMonth } : {}),
-        ...(execution.currentWeek ? { currentWeek: execution.currentWeek } : {}),
+        ...(loadSources ? { loadSources } : {}),
+        ...(execution.pmcSnapshot
+          ? { pmcSnapshot: execution.pmcSnapshot }
+          : {}),
+        ...(execution.currentMonth
+          ? { currentMonth: execution.currentMonth }
+          : {}),
+        ...(execution.currentWeek
+          ? { currentWeek: execution.currentWeek }
+          : {}),
         ...(execution.weeklyLoadsLast4w
           ? { weeklyLoadsLast4w: execution.weeklyLoadsLast4w }
           : {}),

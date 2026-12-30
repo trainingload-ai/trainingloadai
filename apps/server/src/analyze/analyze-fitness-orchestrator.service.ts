@@ -54,6 +54,53 @@ export type UserFitnessRefreshFailure = {
 };
 
 const CS_MIN_POINTS = 3;
+const TP_EFFORT_MIN_MAX_HR_RATIO = 0.82;
+const TP_EFFORT_MIN_LTHR_RATIO = 0.88;
+const TP_EFFORT_HIGH_RPE_THRESHOLD = 7;
+
+/**
+ * Determine whether a 5K peak run was clearly a low-effort easy jog that
+ * should not overwrite or pollute AUTO threshold pace (TP).
+ * Runs without HR data or with high subjective RPE (>= 7) are allowed.
+ */
+export function isLowEffortRunForAutoTp(args: {
+  avgHeartRate?: number | null;
+  sessionRpe?: number | null;
+  maxHr?: number | null;
+  lthr?: number | null;
+}): boolean {
+  const avgHr =
+    typeof args.avgHeartRate === 'number' &&
+    Number.isFinite(args.avgHeartRate) &&
+    args.avgHeartRate > 0
+      ? args.avgHeartRate
+      : null;
+  if (avgHr === null) return false;
+
+  const rpe =
+    typeof args.sessionRpe === 'number' && Number.isFinite(args.sessionRpe)
+      ? args.sessionRpe
+      : null;
+  if (rpe !== null && rpe >= TP_EFFORT_HIGH_RPE_THRESHOLD) return false;
+
+  const maxHr =
+    typeof args.maxHr === 'number' &&
+    Number.isFinite(args.maxHr) &&
+    args.maxHr > 0
+      ? args.maxHr
+      : null;
+  const lthr =
+    typeof args.lthr === 'number' && Number.isFinite(args.lthr) && args.lthr > 0
+      ? args.lthr
+      : null;
+  if (maxHr === null && lthr === null) return false;
+
+  const belowMaxHr =
+    maxHr !== null ? avgHr < maxHr * TP_EFFORT_MIN_MAX_HR_RATIO : true;
+  const belowLthr =
+    lthr !== null ? avgHr < lthr * TP_EFFORT_MIN_LTHR_RATIO : true;
+  return belowMaxHr && belowLthr;
+}
 
 function maxEvidenceDate(
   dates: Iterable<Date | null | undefined>,
@@ -206,37 +253,97 @@ export class AnalyzeFitnessOrchestratorService {
         .startOf('day')
         .toDate();
 
-      const best = await this.prisma.activityPeakMetric.findFirst({
-        where: {
-          sport: PrismaSportType.RUN,
-          scaleType: ScaleType.DISTANCE,
-          type: PeakType.pace,
-          scaleValue: distanceM,
-          // 5K 峰值存的是速度。TP 的固有上限也是 12m/s；超出该范围的历史
-          // 峰值不具备进入阈值估算的语义资格，但仍保留在活动侧供数据修复审计。
-          value: { gt: 0, lte: 12 },
-          activity: readyOrScopedActivityWhere(
-            {
-              userId,
-              startTime: { gte: since, lte: normalEndDate },
-            },
-            scope.includeActivityIds,
-          ),
-        },
-        orderBy: { value: 'desc' },
-        select: {
-          activityId: true,
-          value: true,
-          activity: {
-            select: {
-              startTime: true,
-              endTime: true,
-              timerTime: true,
-              elapsedTime: true,
-            },
+      const tpWhere = {
+        sport: PrismaSportType.RUN,
+        scaleType: ScaleType.DISTANCE,
+        type: PeakType.pace,
+        scaleValue: distanceM,
+        // 5K peaks store speed in m/s; exclude speeds above TP's physical ceiling (12 m/s).
+        value: { gt: 0, lte: 12 },
+        activity: readyOrScopedActivityWhere(
+          {
+            userId,
+            startTime: { gte: since, lte: normalEndDate },
+          },
+          scope.includeActivityIds,
+        ),
+      };
+      const tpSelect = {
+        activityId: true,
+        value: true,
+        activity: {
+          select: {
+            startTime: true,
+            endTime: true,
+            timerTime: true,
+            elapsedTime: true,
+            avgHeartRate: true,
+            sessionRpe: true,
           },
         },
+      } as const;
+
+      let best = await this.prisma.activityPeakMetric.findFirst({
+        where: tpWhere,
+        orderBy: { value: 'desc' },
+        select: tpSelect,
       });
+
+      if (
+        best &&
+        typeof this.userService?.getEffectiveUserFitnessMetric === 'function'
+      ) {
+        const [maxHrMetric, lthrMetric] = await Promise.all([
+          this.userService
+            .getEffectiveUserFitnessMetric(
+              userId,
+              UserFitnessMetricType.MAX_HR,
+              normalEndDate,
+              PrismaSportType.UNKNOWN,
+            )
+            .catch(() => null),
+          this.userService
+            .getEffectiveUserFitnessMetric(
+              userId,
+              UserFitnessMetricType.LTHR,
+              normalEndDate,
+              PrismaSportType.RUN,
+            )
+            .catch(() => null),
+        ]);
+        const hrAnchors = {
+          maxHr: maxHrMetric?.value ?? null,
+          lthr: lthrMetric?.value ?? null,
+        };
+        const isQualified = (candidate: typeof best) =>
+          Boolean(candidate) &&
+          !isLowEffortRunForAutoTp({
+            avgHeartRate: candidate!.activity?.avgHeartRate ?? null,
+            sessionRpe: candidate!.activity?.sessionRpe ?? null,
+            ...hrAnchors,
+          });
+
+        if (!isQualified(best)) {
+          if (typeof this.prisma.activityPeakMetric.findMany === 'function') {
+            const candidates = await this.prisma.activityPeakMetric.findMany({
+              where: tpWhere,
+              orderBy: { value: 'desc' },
+              take: 20,
+              select: tpSelect,
+            });
+            best =
+              candidates.find((candidate) => isQualified(candidate)) ?? null;
+          } else {
+            best = null;
+          }
+          if (!best) {
+            this.logger.debug(
+              `[TP] Skipped AUTO TP update for user=${userId}: fastest 5K peak(s) were below effort gate (avgHR < 82% MAX_HR and < 88% LTHR)`,
+            );
+            return;
+          }
+        }
+      }
 
       const bestSpeedMps = best?.value;
       if (!bestSpeedMps || !Number.isFinite(bestSpeedMps) || bestSpeedMps <= 0)

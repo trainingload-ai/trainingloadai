@@ -25,7 +25,109 @@ import { vVo2MaxFromVDOT } from '@/algorithm/vo2max';
 export const AUTO_VO2_MAX_MAX_AGE_DAYS =
   FITNESS_TIMELINE_WINDOWS_DAYS.VO2_MAX_TRUNCATION;
 export const AUTO_VO2_MAX_ANCHOR_DRIFT_RATIO = 0.25;
+export const RUN_PACE_BENCHMARK_CONFLICT_DRIFT_RATIO = 0.2;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export type RunPaceBenchmarkConflict = {
+  code: 'RUN_PACE_BENCHMARK_CONFLICT';
+  driftPct: number;
+  tp: {
+    speedMps: number;
+    paceSecPerKm: number;
+    displayPace: string;
+    source: string | null;
+  };
+  vo2maxDanielsTPace: {
+    vo2max: number;
+    speedMps: number;
+    paceSecPerKm: number;
+    displayPace: string;
+    source: string | null;
+  };
+  downstreamImpact: {
+    paceZonesAndDynamicWorkouts: 'VO2_MAX_DANIELS' | 'TP' | 'CS';
+    runningPaceLoadAndFixedPaceEstimate: 'TP_OR_CS';
+  };
+};
+
+function formatSecPerKm(secPerKm: number): string {
+  const totalSec = Math.round(secPerKm);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}/km`;
+}
+
+/**
+ * Symmetrically detect a >20% running pace benchmark divergence between
+ * effective Threshold Pace (TP) and Daniels T-pace derived from effective
+ * VO2_MAX, regardless of MANUAL/AUTO source or recordedAt ordering.
+ */
+export function detectRunPaceBenchmarkConflict(args: {
+  tpSpeedMps?: number | null;
+  tpSource?: string | null;
+  vo2max?: number | null;
+  vo2maxSource?: string | null;
+  activePaceZoneBenchmark?: string | null;
+  driftThreshold?: number;
+}): RunPaceBenchmarkConflict | null {
+  const tpSpeedMps =
+    typeof args.tpSpeedMps === 'number' &&
+    Number.isFinite(args.tpSpeedMps) &&
+    args.tpSpeedMps > 0
+      ? args.tpSpeedMps
+      : null;
+  const vo2max =
+    typeof args.vo2max === 'number' &&
+    Number.isFinite(args.vo2max) &&
+    args.vo2max > 0
+      ? args.vo2max
+      : null;
+  if (tpSpeedMps === null || vo2max === null) return null;
+
+  const danielsTSpeedMps = (vVo2MaxFromVDOT(vo2max) / 60) * 0.9;
+  if (!Number.isFinite(danielsTSpeedMps) || danielsTSpeedMps <= 0) return null;
+
+  const tpPaceSecPerKm = 1000 / tpSpeedMps;
+  const danielsTPaceSecPerKm = 1000 / danielsTSpeedMps;
+  const driftRatio =
+    Math.abs(tpPaceSecPerKm - danielsTPaceSecPerKm) /
+    Math.min(tpPaceSecPerKm, danielsTPaceSecPerKm);
+  const threshold =
+    args.driftThreshold ?? RUN_PACE_BENCHMARK_CONFLICT_DRIFT_RATIO;
+  if (!Number.isFinite(driftRatio) || driftRatio <= threshold) return null;
+
+  const activeBenchmark = String(args.activePaceZoneBenchmark ?? '')
+    .trim()
+    .toUpperCase();
+  const paceZonesAndDynamicWorkouts: 'VO2_MAX_DANIELS' | 'TP' | 'CS' =
+    activeBenchmark === 'TP'
+      ? 'TP'
+      : activeBenchmark === 'CS'
+        ? 'CS'
+        : 'VO2_MAX_DANIELS';
+
+  return {
+    code: 'RUN_PACE_BENCHMARK_CONFLICT',
+    driftPct: Math.round(driftRatio * 1000) / 10,
+    tp: {
+      speedMps: Math.round(tpSpeedMps * 1000) / 1000,
+      paceSecPerKm: Math.round(tpPaceSecPerKm),
+      displayPace: formatSecPerKm(tpPaceSecPerKm),
+      source: args.tpSource ?? null,
+    },
+    vo2maxDanielsTPace: {
+      vo2max: Math.round(vo2max * 10) / 10,
+      speedMps: Math.round(danielsTSpeedMps * 1000) / 1000,
+      paceSecPerKm: Math.round(danielsTPaceSecPerKm),
+      displayPace: formatSecPerKm(danielsTPaceSecPerKm),
+      source: args.vo2maxSource ?? null,
+    },
+    downstreamImpact: {
+      paceZonesAndDynamicWorkouts,
+      runningPaceLoadAndFixedPaceEstimate: 'TP_OR_CS',
+    },
+  };
+}
 
 export const COMPOSED_PROFILE_SPORTS = [
   SportType.RUN,
@@ -396,13 +498,13 @@ function readPaceSnapshot(
         : null;
     const anchorIsNewer = Boolean(
       anchorMetric &&
-        anchorMetric.recordedAt.getTime() > vo2maxMetric.recordedAt.getTime(),
+      anchorMetric.recordedAt.getTime() > vo2maxMetric.recordedAt.getTime(),
     );
     const isStale = ageDays > AUTO_VO2_MAX_MAX_AGE_DAYS;
     const isContradictory = Boolean(
       anchorIsNewer &&
-        driftRatio != null &&
-        driftRatio > AUTO_VO2_MAX_ANCHOR_DRIFT_RATIO,
+      driftRatio != null &&
+      driftRatio > AUTO_VO2_MAX_ANCHOR_DRIFT_RATIO,
     );
     if (isStale || isContradictory) {
       const excludedVo2max = vo2maxValue;

@@ -44,7 +44,7 @@ function buildAvailableSkillsBlock(
       ``,
       `# Available skills`,
       `One skill is active at a time; skill.activate loads its guidance and tools on the next step. Route by outcome:`,
-      `- Stable concept -> answer directly; single lookup/card -> direct tool; multi-step judgment/plan/review -> activate that skill first, then continue the same request in this turn.`,
+      `- Stable concept -> answer directly; product load/metric methodology, personal accuracy, or test advice -> verify \`profile.current\`/\`metric.current\`/\`plan.schedule_view\` first (never blind-answer; use \`docs.search\` only if policy detail is missing); single lookup/card -> direct tool; multi-step judgment/plan/review -> activate that skill first, then continue the same request in this turn.`,
       `- ${NEW_PLAN_ENTRY_RULE}`,
       SKILLS_ARE_INTERNAL,
       `Catalog:`,

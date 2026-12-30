@@ -1,4 +1,5 @@
 import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
+import type { RunPaceBenchmarkConflict } from '@/api/user/composed-user-profile';
 import {
   buildAiTool,
   hasSignedInUser,
@@ -40,6 +41,7 @@ type Output = {
     basis?: CoachZoneBasis;
     configured: boolean;
     benchmark?: string | null;
+    benchmarkConflict?: RunPaceBenchmarkConflict;
     paceSemantics?: typeof PACE_ZONE_SEMANTICS;
     preferredUnitSystem?: PaceUnitSystem;
     conversionRule?: typeof PACE_ZONE_CONVERSION_RULE;

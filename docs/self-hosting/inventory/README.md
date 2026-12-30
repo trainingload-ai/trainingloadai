@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 288 |
+| Environment variables | 290 |
 | External URL literals | 244 |
 | Filesystem write sites | 231 |
-| Runtime variables missing from configuration docs | 222 |
+| Runtime variables missing from configuration docs | 224 |
 
 ## Undocumented runtime variables
 
@@ -58,12 +58,14 @@
 - `AI_COACH_DEBUG_TOOLS` — apps
 - `AI_COACH_MAX_AGENT_STEPS` — apps
 - `AI_COACH_MAX_CHARS` — apps
+- `AI_COACH_MAX_OUTPUT_TOKENS` — apps
 - `AI_COACH_MAX_PROMPT_CHARS` — apps
 - `AI_COACH_MAX_SID_CHARS` — apps
 - `AI_COACH_PROVIDER` — apps
 - `AI_COACH_READ_THROTTLE_LIMIT` — apps
 - `AI_COACH_READ_THROTTLE_TTL_MS` — apps
 - `AI_COACH_REASONING_EFFORT` — apps
+- `AI_COACH_REASONING_MAX_OUTPUT_TOKENS` — apps
 - `AI_COACH_REBASE_COPY_MESSAGES` — apps
 - `AI_COACH_RECENT_TURNS` — apps
 - `AI_COACH_RESERVED_OUTPUT_TOKENS` — apps

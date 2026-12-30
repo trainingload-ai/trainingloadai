@@ -75,7 +75,11 @@ import { ActivityQueryService } from '@/api/activity/activity-query.service';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
 import { resolveActivityCalendarDayStr } from '@/api/plan/plan-link-calendar.util';
 import { UserQueryService } from '@/api/user/user-query.service';
-import { DEFAULT_ZONE_MODELS } from '@/api/user/composed-user-profile';
+import {
+  DEFAULT_ZONE_MODELS,
+  detectRunPaceBenchmarkConflict,
+  type RunPaceBenchmarkConflict,
+} from '@/api/user/composed-user-profile';
 import type { UserProfileResponse } from '@/api/user/user.interface';
 import { validateFitnessMetricCandidate } from '@/api/user/fitness-metric-validator';
 import type { UserZoneSetting } from '@/utils/zones';
@@ -1641,6 +1645,42 @@ export class CoachToolsService {
       })
       .filter(Boolean);
 
+    const rawEffectiveTp = pairs.effective?.[UserFitnessMetricType.TP] ?? null;
+    const validEffectiveTp =
+      typeof rawEffectiveTp === 'number' &&
+      Number.isFinite(rawEffectiveTp) &&
+      validateFitnessMetricCandidate({
+        type: UserFitnessMetricType.TP,
+        value: rawEffectiveTp,
+        sport: sportType,
+      }).valid
+        ? rawEffectiveTp
+        : null;
+    const rawEffectiveVo2max =
+      pairs.effective?.[UserFitnessMetricType.VO2_MAX] ?? null;
+    const validEffectiveVo2max =
+      typeof rawEffectiveVo2max === 'number' &&
+      Number.isFinite(rawEffectiveVo2max) &&
+      rawEffectiveVo2max > 0
+        ? rawEffectiveVo2max
+        : null;
+    const benchmarkConflict =
+      sportType === SportType.RUN
+        ? detectRunPaceBenchmarkConflict({
+            tpSpeedMps: validEffectiveTp,
+            tpSource:
+              pairs.effectiveDetails?.[UserFitnessMetricType.TP]?.source ??
+              null,
+            vo2max: validEffectiveVo2max,
+            vo2maxSource:
+              pairs.effectiveDetails?.[UserFitnessMetricType.VO2_MAX]?.source ??
+              null,
+            activePaceZoneBenchmark:
+              profile?.paceZoneBenchmarkFallback?.fallbackBenchmark ??
+              (profile?.paceZoneModel === 'FRIEL' ? 'TP' : 'VO2MAX'),
+          })
+        : null;
+
     return {
       sportType,
       timezone: profile?.timezone ?? null,
@@ -1653,6 +1693,7 @@ export class CoachToolsService {
           'ESTIMATED is advisory; when auto-update is enabled it is also written to AUTO, which can become effective.',
       },
       items,
+      ...(benchmarkConflict ? { benchmarkConflict } : {}),
     };
   }
 
@@ -1974,6 +2015,7 @@ export class CoachToolsService {
       basis?: CoachZoneBasis;
       configured: boolean;
       benchmark?: string | null;
+      benchmarkConflict?: RunPaceBenchmarkConflict;
       paceSemantics: typeof PACE_ZONE_SEMANTICS;
       preferredUnitSystem: PaceUnitSystem;
       conversionRule: typeof PACE_ZONE_CONVERSION_RULE;
@@ -2097,9 +2139,40 @@ export class CoachToolsService {
     };
 
     const normalizedPaceBase = normalize(pace);
+    const tpSnapshotItem = metricSnapshot.items.find(
+      (item) => item?.metric === 'tp',
+    );
+    const vo2maxSnapshotItem = metricSnapshot.items.find(
+      (item) => item?.metric === 'vo2Max',
+    );
+    const paceBenchmarkConflict =
+      sportType === SportType.RUN
+        ? detectRunPaceBenchmarkConflict({
+            tpSpeedMps:
+              tpSnapshotItem && 'effectiveCurrent' in tpSnapshotItem
+                ? tpSnapshotItem.effectiveCurrent
+                : null,
+            tpSource:
+              tpSnapshotItem && 'effectiveSource' in tpSnapshotItem
+                ? tpSnapshotItem.effectiveSource
+                : null,
+            vo2max:
+              vo2maxSnapshotItem && 'effectiveCurrent' in vo2maxSnapshotItem
+                ? vo2maxSnapshotItem.effectiveCurrent
+                : null,
+            vo2maxSource:
+              vo2maxSnapshotItem && 'effectiveSource' in vo2maxSnapshotItem
+                ? vo2maxSnapshotItem.effectiveSource
+                : null,
+            activePaceZoneBenchmark: normalizedPaceBase.benchmark ?? null,
+          })
+        : null;
     const normalized = {
       pace: {
         ...normalizedPaceBase,
+        ...(paceBenchmarkConflict
+          ? { benchmarkConflict: paceBenchmarkConflict }
+          : {}),
         ...(profile?.paceZoneBenchmarkFallback
           ? {
               staleReferenceOnly: true as const,

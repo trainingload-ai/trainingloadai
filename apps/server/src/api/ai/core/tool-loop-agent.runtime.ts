@@ -52,6 +52,7 @@ import {
   getCoachModel,
   getCoachUpstreamBaseUrl,
   getCoachUpstreamProvider,
+  resolveCoachMaxOutputTokens,
   type CoachClientOptions,
 } from './coach-upstream.adapter';
 import { isSelfHostRuntimeEnabled } from '@/runtime-capabilities/runtime-capability.resolver';
@@ -2348,6 +2349,7 @@ export async function* streamCoachAnswer(args: {
         },
         toolChoice: ctx.backgroundTask ? 'required' : 'auto',
         temperature: 0.35,
+        maxOutputTokens: resolveCoachMaxOutputTokens({ thinking }),
         stopWhen: [
           ({ steps }) => {
             const effectiveMax = resolveEffectiveMaxSteps();

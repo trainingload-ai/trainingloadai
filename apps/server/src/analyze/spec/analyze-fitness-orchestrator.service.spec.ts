@@ -1066,4 +1066,96 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
       expect.any(Object),
     );
   });
+
+  it('skips low-HR easy jog 5K peaks in recalculateUserTP so easy runs do not pollute AUTO TP (I-26 B)', async () => {
+    const findFirst = jest.fn().mockResolvedValue({
+      activityId: 901,
+      value: 1000 / 461, // 7:41/km easy jog -> would produce 8:01/km TP
+      activity: {
+        startTime: new Date('2026-12-20T08:00:00.000Z'),
+        endTime: new Date('2026-12-20T08:40:00.000Z'),
+        avgHeartRate: 138, // < 0.82 * 185 (151.7) and < 0.88 * 168 (147.8)
+        sessionRpe: 4,
+      },
+    });
+    const findMany = jest.fn().mockResolvedValue([
+      {
+        activityId: 901,
+        value: 1000 / 461,
+        activity: {
+          startTime: new Date('2026-12-20T08:00:00.000Z'),
+          endTime: new Date('2026-12-20T08:40:00.000Z'),
+          avgHeartRate: 138,
+          sessionRpe: 4,
+        },
+      },
+    ]);
+    const upsertFitnessMetric = jest.fn();
+    const getEffectiveUserFitnessMetric = jest.fn(
+      async (_u: string, type: string) =>
+        type === 'MAX_HR'
+          ? { value: 185, source: MetricSource.MANUAL }
+          : type === 'LTHR'
+            ? { value: 168, source: MetricSource.MANUAL }
+            : null,
+    );
+
+    const service = new AnalyzeFitnessOrchestratorService(
+      { activityPeakMetric: { findFirst, findMany } } as never,
+      { upsertFitnessMetric, getEffectiveUserFitnessMetric } as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.recalculateUserTP(
+      'u-easy-jog',
+      new Date('2026-12-30T00:00:00.000Z'),
+    );
+
+    expect(upsertFitnessMetric).not.toHaveBeenCalled();
+  });
+
+  it('allows hard-effort 5K runs (high HR or high RPE or no HR) to update TP in recalculateUserTP (I-26 B)', async () => {
+    const findFirst = jest.fn().mockResolvedValue({
+      activityId: 902,
+      value: 1000 / 345, // 5:45/km hard 5K -> 6:05/km TP
+      activity: {
+        startTime: new Date('2026-12-22T08:00:00.000Z'),
+        endTime: new Date('2026-12-22T08:30:00.000Z'),
+        avgHeartRate: 162, // >= 0.82 * 185 (151.7)
+        sessionRpe: 8,
+      },
+    });
+    const upsertFitnessMetric = jest.fn();
+    const getEffectiveUserFitnessMetric = jest.fn(
+      async (_u: string, type: string) =>
+        type === 'MAX_HR'
+          ? { value: 185, source: MetricSource.MANUAL }
+          : type === 'LTHR'
+            ? { value: 168, source: MetricSource.MANUAL }
+            : null,
+    );
+
+    const service = new AnalyzeFitnessOrchestratorService(
+      { activityPeakMetric: { findFirst } } as never,
+      { upsertFitnessMetric, getEffectiveUserFitnessMetric } as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.recalculateUserTP(
+      'u-hard-5k',
+      new Date('2026-12-30T00:00:00.000Z'),
+    );
+
+    expect(upsertFitnessMetric).toHaveBeenCalledWith(
+      'u-hard-5k',
+      'TP',
+      expect.closeTo(1000 / 365, 5),
+      SportType.RUN,
+      expect.closeTo(365, 5),
+      MetricSource.AUTO,
+      new Date('2026-12-30T00:00:00.000Z'),
+    );
+  });
 });

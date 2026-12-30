@@ -234,12 +234,47 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
   throw new Error('SELF_HOST_AI_NOT_CONFIGURED');
 }
 
-function getReasoningEffort(): 'low' | 'medium' | 'high' | undefined {
+function getReasoningEffort():
+  | 'minimal'
+  | 'low'
+  | 'medium'
+  | 'high'
+  | undefined {
   const raw = String(process.env.AI_COACH_REASONING_EFFORT ?? '')
     .trim()
     .toLowerCase();
-  if (raw === 'low' || raw === 'medium' || raw === 'high') return raw;
+  if (raw === 'minimal' || raw === 'low' || raw === 'medium' || raw === 'high')
+    return raw;
   return undefined;
+}
+
+const DEFAULT_COACH_MAX_OUTPUT_TOKENS = 4_096;
+const DEFAULT_COACH_REASONING_MAX_OUTPUT_TOKENS = 6_144;
+const MIN_COACH_MAX_OUTPUT_TOKENS = 256;
+const MAX_COACH_MAX_OUTPUT_TOKENS = 65_536;
+
+/**
+ * Resolve the per-step output token cap for AI Coach calls.
+ * Supports AI_COACH_MAX_OUTPUT_TOKENS (default 4096) and
+ * AI_COACH_REASONING_MAX_OUTPUT_TOKENS (default 6144).
+ */
+export function resolveCoachMaxOutputTokens(options?: {
+  thinking?: boolean;
+}): number {
+  const thinking = options?.thinking === true;
+  const raw = thinking
+    ? process.env.AI_COACH_REASONING_MAX_OUTPUT_TOKENS
+    : process.env.AI_COACH_MAX_OUTPUT_TOKENS;
+  const parsed = Number(raw);
+  if (Number.isFinite(parsed) && parsed > 0) {
+    return Math.min(
+      MAX_COACH_MAX_OUTPUT_TOKENS,
+      Math.max(MIN_COACH_MAX_OUTPUT_TOKENS, Math.trunc(parsed)),
+    );
+  }
+  return thinking
+    ? DEFAULT_COACH_REASONING_MAX_OUTPUT_TOKENS
+    : DEFAULT_COACH_MAX_OUTPUT_TOKENS;
 }
 
 export function buildThinkingRequestExtras(args: {
@@ -258,9 +293,12 @@ export function buildThinkingRequestExtras(args: {
     return {};
   }
   if (catalog?.reasoningControl === 'deepseek-thinking') {
+    // DeepSeek v4 reasoning models at 'medium'/'high' spend 4.6k-6k+ reasoning
+    // tokens per step (~120-135s and risking content starvation under 6144 cap);
+    // default to 'low' while preserving AI_COACH_REASONING_EFFORT override.
     return {
       thinking: { type: 'enabled' },
-      reasoning_effort: getReasoningEffort() ?? 'high',
+      reasoning_effort: getReasoningEffort() ?? 'low',
     };
   }
   if (catalog?.reasoningControl === 'reasoning-effort') {
