@@ -56,6 +56,7 @@ export const DESKTOP_SERVER_TIMEOUT_ENV_RULES = {
   AI_DOCS_FETCH_TIMEOUT_MS: { kind: "int", min: 1_000, max: 30_000 },
   DEEPSEEK_WEB_TOOL_TIMEOUT_MS: { kind: "int", min: 1_000, max: 120_000 },
   AI_WEB_TOOL_TIMEOUT_MS: { kind: "int", min: 1_000, max: 120_000 },
+  MEMORY_EXTRACTION_LEASE_MS: { kind: "int", min: 30_000, max: 300_000 },
 } as const satisfies Record<string, IntRule>;
 
 export const DESKTOP_SERVER_TUNING_ENV_RULES = {

@@ -17,7 +17,7 @@ import {
   resolveDesktopServerEnv,
 } from "./server-env.js";
 
-test("forwards all 17 whitelisted server env keys from parentEnv with trimming and canonical formatting", () => {
+test("forwards all 18 whitelisted server env keys from parentEnv with trimming and canonical formatting", () => {
   const dir = mkdtempSync(join(tmpdir(), "tl-desktop-env-parent-"));
   try {
     const result = resolveDesktopServerEnv({
@@ -36,6 +36,7 @@ test("forwards all 17 whitelisted server env keys from parentEnv with trimming a
         AI_DOCS_FETCH_TIMEOUT_MS: "30000",
         DEEPSEEK_WEB_TOOL_TIMEOUT_MS: "120000",
         AI_WEB_TOOL_TIMEOUT_MS: "45000",
+        MEMORY_EXTRACTION_LEASE_MS: "240000",
         AI_COACH_MAX_AGENT_STEPS: "024",
         AI_COACH_REASONING_EFFORT: " HIGH ",
         LOG_FORMAT: " JSON ",
@@ -69,6 +70,7 @@ test("forwards all 17 whitelisted server env keys from parentEnv with trimming a
       AI_DOCS_FETCH_TIMEOUT_MS: "30000",
       DEEPSEEK_WEB_TOOL_TIMEOUT_MS: "120000",
       AI_WEB_TOOL_TIMEOUT_MS: "45000",
+      MEMORY_EXTRACTION_LEASE_MS: "240000",
       AI_COACH_MAX_AGENT_STEPS: "24",
       AI_COACH_REASONING_EFFORT: "high",
       LOG_FORMAT: "json",
@@ -117,6 +119,7 @@ test("parses userData/.env with UTF-8 BOM, CRLF, comments, export prefix, quotes
       "AI_DOCS_FETCH_TIMEOUT_MS=15000",
       "DEEPSEEK_WEB_TOOL_TIMEOUT_MS=60000",
       "AI_WEB_TOOL_TIMEOUT_MS=30000",
+      "MEMORY_EXTRACTION_LEASE_MS=210000",
       "AI_COACH_MAX_AGENT_STEPS=16",
       "AI_COACH_REASONING_EFFORT=Medium",
       "LOG_FORMAT=Pretty",
@@ -145,6 +148,7 @@ test("parses userData/.env with UTF-8 BOM, CRLF, comments, export prefix, quotes
       AI_DOCS_FETCH_TIMEOUT_MS: "15000",
       DEEPSEEK_WEB_TOOL_TIMEOUT_MS: "60000",
       AI_WEB_TOOL_TIMEOUT_MS: "30000",
+      MEMORY_EXTRACTION_LEASE_MS: "210000",
       AI_COACH_MAX_AGENT_STEPS: "16",
       AI_COACH_REASONING_EFFORT: "medium",
       LOG_FORMAT: "pretty",
@@ -193,6 +197,8 @@ test("enforces per-key bounds, enums, and strict IANA TZ validation", () => {
       ["AI_DOCS_FETCH_TIMEOUT_MS", "60000"],
       ["DEEPSEEK_WEB_TOOL_TIMEOUT_MS", "120001"],
       ["AI_WEB_TOOL_TIMEOUT_MS", "120001"],
+      ["MEMORY_EXTRACTION_LEASE_MS", "29999"],
+      ["MEMORY_EXTRACTION_LEASE_MS", "300001"],
       ["AI_COACH_MAX_AGENT_STEPS", "0"],
       ["AI_COACH_MAX_AGENT_STEPS", "64"],
       ["AI_COACH_REASONING_EFFORT", "ultra"],

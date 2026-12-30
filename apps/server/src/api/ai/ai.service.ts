@@ -206,13 +206,15 @@ export function resolveCoachRecentTurns(
 }
 
 export function resolveCoachCompressTimeoutMs(
-  raw = process.env.AI_COACH_COMPRESS_TIMEOUT_MS,
+  raw?: string,
   env: NodeJS.ProcessEnv = process.env,
 ): number {
+  const effectiveRaw =
+    raw === undefined ? env.AI_COACH_COMPRESS_TIMEOUT_MS : raw;
   const defaultTimeoutMs = isLocalCoachModel(undefined, undefined, env)
     ? DEFAULT_LOCAL_AI_COACH_COMPRESS_TIMEOUT_MS
     : DEFAULT_AI_COACH_COMPRESS_TIMEOUT_MS;
-  return parsePositiveIntEnv(raw, defaultTimeoutMs, {
+  return parsePositiveIntEnv(effectiveRaw, defaultTimeoutMs, {
     min: MIN_AI_COACH_COMPRESS_TIMEOUT_MS,
     max: MAX_AI_COACH_COMPRESS_TIMEOUT_MS,
   });

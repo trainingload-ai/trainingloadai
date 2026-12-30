@@ -12,14 +12,26 @@ import {
   type MemoryDocumentUpdate,
 } from '@/athlete-memory/domain/memory-document';
 import { MemoryValidationError } from '@/athlete-memory/domain/memory-time';
+import { isLocalCoachModel } from '../core/local-model-timeout.util';
 import { parsePositiveIntEnv } from '@/utils/config-number.util';
 
+const DEFAULT_MEMORY_EXTRACTION_LEASE_MS = 120_000;
+const DEFAULT_LOCAL_MEMORY_EXTRACTION_LEASE_MS = 210_000;
+export const MIN_MEMORY_EXTRACTION_LEASE_MS = 30_000;
+export const MAX_MEMORY_EXTRACTION_LEASE_MS = 300_000;
+
 export function resolveMemoryExtractionLeaseMs(
-  raw = process.env.MEMORY_EXTRACTION_LEASE_MS,
+  raw?: string,
+  env: NodeJS.ProcessEnv = process.env,
 ): number {
-  return parsePositiveIntEnv(raw, 120_000, {
-    min: 30_000,
-    max: 300_000,
+  const effectiveRaw =
+    raw === undefined ? env.MEMORY_EXTRACTION_LEASE_MS : raw;
+  const defaultLeaseMs = isLocalCoachModel(undefined, undefined, env)
+    ? DEFAULT_LOCAL_MEMORY_EXTRACTION_LEASE_MS
+    : DEFAULT_MEMORY_EXTRACTION_LEASE_MS;
+  return parsePositiveIntEnv(effectiveRaw, defaultLeaseMs, {
+    min: MIN_MEMORY_EXTRACTION_LEASE_MS,
+    max: MAX_MEMORY_EXTRACTION_LEASE_MS,
     outOfRange: 'clamp',
   });
 }
@@ -27,9 +39,7 @@ export function resolveMemoryExtractionLeaseMs(
 export function resolveMemoryJudgeTimeoutMs(
   env: NodeJS.ProcessEnv = process.env,
 ): number {
-  const leaseMs = resolveMemoryExtractionLeaseMs(
-    env.MEMORY_EXTRACTION_LEASE_MS,
-  );
+  const leaseMs = resolveMemoryExtractionLeaseMs(undefined, env);
   return Math.max(10_000, leaseMs - 10_000);
 }
 

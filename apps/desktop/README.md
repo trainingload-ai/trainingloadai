@@ -114,7 +114,7 @@ Apple submissions are recorded before waiting for a result, so failed or timed-o
 
 ## Local AI and timeout overrides
 
-Local Ollama models (`AI_PROVIDER=ollama`) and Self-host local/LAN endpoints (loopback, `host.docker.internal`, RFC1918 private IPv4, private/link-local IPv6, and mDNS `.local` hosts) automatically use local-friendly defaults—including a `180000` ms AI Coach stream idle timeout, `300000` ms background review timeout, `180000` ms today suggestion / plan advice / explainer / competition-impact timeouts, and `60000` ms context compression timeout—so consumer hardware works out of the box without relaxing remote cloud provider defaults.
+Local Ollama models (`AI_PROVIDER=ollama`) and Self-host local/LAN endpoints (loopback, `host.docker.internal`, RFC1918 private IPv4, private/link-local IPv6, and mDNS `.local` hosts) automatically use local-friendly defaults—including a `180000` ms AI Coach stream idle timeout, `300000` ms background review timeout, `180000` ms today suggestion / plan advice / explainer / competition-impact timeouts, `210000` ms memory extraction lease (`200000` ms judge timeout), and `60000` ms context compression timeout—so consumer hardware works out of the box without relaxing remote cloud provider defaults.
 
 To override AI timeout or runtime tuning settings without modifying files inside the signed application bundle, create a plain `.env` file in the Desktop `userData` directory (next to `desktop-preferences.json`):
 
@@ -129,9 +129,9 @@ Desktop isolates the bundled server from ancestor `.env` files on disk and resol
 2. `userData/.env`
 3. Backend built-in defaults
 
-Only these 17 whitelisted variables are accepted from either `process.env` or `userData/.env`, each validated against exact backend bounds:
+Only these 18 whitelisted variables are accepted from either `process.env` or `userData/.env`, each validated against exact backend bounds:
 
-- Timeout overrides (plain positive integer milliseconds):
+- Timeout and lease overrides (plain positive integer milliseconds):
   - `AI_COACH_STREAM_IDLE_TIMEOUT_MS` (`1000`–`3600000`)
   - `AI_COACH_STEP_TIMEOUT_MS` (`1000`–`3600000`)
   - `AI_COACH_TOTAL_TIMEOUT_MS` (`1000`–`3600000`)
@@ -145,6 +145,7 @@ Only these 17 whitelisted variables are accepted from either `process.env` or `u
   - `AI_DOCS_FETCH_TIMEOUT_MS` (`1000`–`30000`)
   - `DEEPSEEK_WEB_TOOL_TIMEOUT_MS` (`1000`–`120000`)
   - `AI_WEB_TOOL_TIMEOUT_MS` (`1000`–`120000`)
+  - `MEMORY_EXTRACTION_LEASE_MS` (`30000`–`300000`)
 - Runtime tuning overrides:
   - `AI_COACH_MAX_AGENT_STEPS` (integer `1`–`32`)
   - `AI_COACH_REASONING_EFFORT` (`minimal` | `low` | `medium` | `high`)

@@ -2,7 +2,10 @@ import { describe, expect, it } from '@jest/globals';
 import { resolvePlanExecutionAdviceTimeoutMs } from '../ai-plan-execution-advice.service';
 import { resolveCoachExplainerTimeoutMs } from '../agents/coach-explainer-agent';
 import { resolveCompetitionImpactTimeoutMs } from '@/api/competition/competition-impact.evaluator';
-import { resolveMemoryJudgeTimeoutMs } from '../memory/memory-judge.service';
+import {
+  resolveMemoryExtractionLeaseMs,
+  resolveMemoryJudgeTimeoutMs,
+} from '../memory/memory-judge.service';
 import {
   resolveTodaySuggestionLeaseMs,
   resolveTodaySuggestionTimeoutMs,
@@ -127,22 +130,55 @@ describe('local LLM timeout defaults and overrides across AI paths', () => {
     ).toBe(30_000);
   });
 
-  it('derives memory judge call timeout strictly below MEMORY_EXTRACTION_LEASE_MS', () => {
-    expect(resolveMemoryJudgeTimeoutMs({})).toBe(110_000);
-    expect(
-      resolveMemoryJudgeTimeoutMs({ MEMORY_EXTRACTION_LEASE_MS: '30000' }),
-    ).toBe(20_000);
-    expect(
-      resolveMemoryJudgeTimeoutMs({ MEMORY_EXTRACTION_LEASE_MS: '1000' }),
-    ).toBe(20_000);
-    expect(
-      resolveMemoryJudgeTimeoutMs({ MEMORY_EXTRACTION_LEASE_MS: '300000' }),
-    ).toBe(290_000);
-    expect(
-      resolveMemoryJudgeTimeoutMs({ MEMORY_EXTRACTION_LEASE_MS: '999999' }),
-    ).toBe(290_000);
-    expect(
-      resolveMemoryJudgeTimeoutMs({ MEMORY_EXTRACTION_LEASE_MS: 'invalid' }),
-    ).toBe(110_000);
+  it('derives memory extraction lease and judge call timeout with local defaults and strict env isolation', () => {
+    const previousLease = process.env.MEMORY_EXTRACTION_LEASE_MS;
+    process.env.MEMORY_EXTRACTION_LEASE_MS = '60000';
+    try {
+      // Custom env must never leak global process.env.MEMORY_EXTRACTION_LEASE_MS
+      expect(resolveMemoryExtractionLeaseMs(undefined, {})).toBe(120_000);
+      expect(resolveMemoryJudgeTimeoutMs({})).toBe(110_000);
+
+      // Local models default to 210_000ms lease / 200_000ms judge timeout
+      expect(resolveMemoryExtractionLeaseMs(undefined, localOllamaEnv)).toBe(
+        210_000,
+      );
+      expect(resolveMemoryJudgeTimeoutMs(localOllamaEnv)).toBe(200_000);
+      expect(resolveMemoryExtractionLeaseMs(undefined, localLanEnv)).toBe(
+        210_000,
+      );
+      expect(resolveMemoryJudgeTimeoutMs(localLanEnv)).toBe(200_000);
+
+      // Cloud keeps 120_000ms lease / 110_000ms judge timeout
+      expect(resolveMemoryExtractionLeaseMs(undefined, cloudEnv)).toBe(120_000);
+      expect(resolveMemoryJudgeTimeoutMs(cloudEnv)).toBe(110_000);
+
+      expect(
+        resolveMemoryJudgeTimeoutMs({ MEMORY_EXTRACTION_LEASE_MS: '30000' }),
+      ).toBe(20_000);
+      expect(
+        resolveMemoryJudgeTimeoutMs({ MEMORY_EXTRACTION_LEASE_MS: '1000' }),
+      ).toBe(20_000);
+      expect(
+        resolveMemoryJudgeTimeoutMs({ MEMORY_EXTRACTION_LEASE_MS: '300000' }),
+      ).toBe(290_000);
+      expect(
+        resolveMemoryJudgeTimeoutMs({ MEMORY_EXTRACTION_LEASE_MS: '999999' }),
+      ).toBe(290_000);
+      expect(
+        resolveMemoryJudgeTimeoutMs({ MEMORY_EXTRACTION_LEASE_MS: 'invalid' }),
+      ).toBe(110_000);
+      expect(
+        resolveMemoryJudgeTimeoutMs({
+          ...localOllamaEnv,
+          MEMORY_EXTRACTION_LEASE_MS: 'invalid',
+        }),
+      ).toBe(200_000);
+    } finally {
+      if (previousLease === undefined) {
+        delete process.env.MEMORY_EXTRACTION_LEASE_MS;
+      } else {
+        process.env.MEMORY_EXTRACTION_LEASE_MS = previousLease;
+      }
+    }
   });
 });
