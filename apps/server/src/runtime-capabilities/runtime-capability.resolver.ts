@@ -342,6 +342,14 @@ function modeFromEnvironment(env: NodeJS.ProcessEnv): {
   return { deployment: 'self-host', mode: 'invalid' };
 }
 
+export function isSelfHostRuntimeEnabled(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (value(env, 'DEPLOYMENT_MODE').toLowerCase() === 'cloud') return false;
+  const { deployment, mode } = modeFromEnvironment(env);
+  return deployment === 'self-host' && mode !== 'invalid';
+}
+
 export function resolveRuntimeCapabilities(
   env: NodeJS.ProcessEnv,
 ): RuntimeCapabilitySnapshot {

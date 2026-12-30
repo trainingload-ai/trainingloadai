@@ -184,6 +184,25 @@ import {
 dayjs.extend(utc);
 dayjs.extend(timezone);
 import * as crypto from 'crypto';
+const DEFAULT_AI_COACH_COMPRESS_TIMEOUT_MS = 6_000;
+const MAX_SAFE_COMPRESS_TIMER_TIMEOUT_MS = 2_147_483_647;
+
+export function resolveCoachCompressTimeoutMs(
+  raw = process.env.AI_COACH_COMPRESS_TIMEOUT_MS,
+): number {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return DEFAULT_AI_COACH_COMPRESS_TIMEOUT_MS;
+  const parsed = Number(trimmed);
+  if (
+    !Number.isFinite(parsed) ||
+    parsed <= 0 ||
+    parsed > MAX_SAFE_COMPRESS_TIMER_TIMEOUT_MS
+  ) {
+    return DEFAULT_AI_COACH_COMPRESS_TIMEOUT_MS;
+  }
+  return parsed;
+}
+
 function buildUserMessageBody(content: string): CoachUserMessageBody {
   return { content: [{ type: 'text', text: content }] };
 }
@@ -1148,7 +1167,9 @@ export class AiService {
 
     // best-effort compression (non-blocking failure)
     const abort = new AbortController();
-    const timeoutMs = Number(process.env.AI_COACH_COMPRESS_TIMEOUT_MS || 6000);
+    const timeoutMs = resolveCoachCompressTimeoutMs(
+      process.env.AI_COACH_COMPRESS_TIMEOUT_MS,
+    );
     const timer = setTimeout(() => abort.abort('compress_timeout'), timeoutMs);
     try {
       await this.maybeCompressCoachFromDb({

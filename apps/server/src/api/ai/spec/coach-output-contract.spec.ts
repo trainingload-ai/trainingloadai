@@ -9,7 +9,10 @@ import {
   COACH_QUESTION_STALE_ERROR_CODE,
 } from '@shared/coach-turn-error';
 import { AiController } from '../ai.controller';
-import { CoachTurnOrchestrator } from '../coach-turn-orchestrator.service';
+import {
+  CoachTurnOrchestrator,
+  resolveCoachTotalTimeoutMs,
+} from '../coach-turn-orchestrator.service';
 import type { AiService } from '../ai.service';
 import type { CoachActivityEvent, CoachRunStatus } from '@shared/ai-coach-run-contract';
 import type { CoachUiStreamYield } from '../core/coach-ui-message-stream';
@@ -1813,6 +1816,52 @@ describe('turn total timeout enforcement', () => {
     try {
       const input = await opened.promise;
       await jest.advanceTimersByTimeAsync(749);
+      expect(input.signal.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(input.signal.aborted).toBe(true);
+      expect(input.signal.reason).toBe('total_timeout');
+    } finally {
+      release.resolve();
+      await completed;
+      if (previous === undefined) delete process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+      else process.env.AI_COACH_TOTAL_TIMEOUT_MS = previous;
+      jest.useRealTimers();
+    }
+  });
+
+  it('falls back to 360000ms instead of aborting immediately when AI_COACH_TOTAL_TIMEOUT_MS is invalid', async () => {
+    expect(resolveCoachTotalTimeoutMs('invalid')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('-1')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('0')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('NaN')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('Infinity')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('   ')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('9999999999999')).toBe(360_000);
+    expect(resolveCoachTotalTimeoutMs('600000')).toBe(600_000);
+
+    jest.useFakeTimers();
+    const previous = process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+    process.env.AI_COACH_TOTAL_TIMEOUT_MS = 'invalid';
+    const f = setup([]);
+    const opened = deferred<Parameters<AiService['coachStream']>[0]>();
+    const release = deferred<void>();
+    f.aiService.coachStream.mockImplementationOnce(async (input) =>
+      (async function* () {
+        opened.resolve(input);
+        await release.promise;
+        yield success;
+      })(),
+    );
+    const completed = f.run({
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'total-deadline-invalid' },
+    });
+    try {
+      const input = await opened.promise;
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(input.signal.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(358_999);
       expect(input.signal.aborted).toBe(false);
       await jest.advanceTimersByTimeAsync(1);
       expect(input.signal.aborted).toBe(true);
