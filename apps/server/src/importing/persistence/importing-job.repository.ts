@@ -29,6 +29,53 @@ export type RejectFutureActivitiesResult = {
   softDeletedActivityCount: number;
 };
 
+const SOURCE_OBJECT_REVISION_SELECT =
+  Prisma.validator<Prisma.ImportSourceObjectSelect>()({
+    id: true,
+    sourceUid: true,
+    importRevision: true,
+    importRevokedAt: true,
+    completedImportRevision: true,
+    importRequest: true,
+    provider: true,
+    accountRef: true,
+  });
+
+const SOURCE_OBJECT_PUBLICATION_SELECT =
+  Prisma.validator<Prisma.ImportSourceObjectSelect>()({
+    id: true,
+    userId: true,
+    sourceKind: true,
+    provider: true,
+    accountRef: true,
+    externalId: true,
+    sourceUid: true,
+    objectType: true,
+    fileName: true,
+    fileKey: true,
+    rawStorageKey: true,
+    rawChecksum: true,
+    metadata: true,
+    timelineTitle: true,
+    timelineStartTime: true,
+    importRevision: true,
+    completedImportRevision: true,
+    importRevokedAt: true,
+    importRequest: true,
+    discoveredAt: true,
+    sourceUpdatedAt: true,
+    createdAt: true,
+    updatedAt: true,
+    originSyncRequestId: true,
+    resolvedAt: true,
+    resolutionStatus: true,
+    resolutionReason: true,
+    resolvedActivityId: true,
+    lastSeenAt: true,
+    originProvider: true,
+    suggestedProvider: true,
+  });
+
 const ACTIVE_REVISION_STATUSES = [
   'QUEUED',
   'NORMALIZING',
@@ -141,7 +188,9 @@ export class ImportingJobRepository {
       async (tx) => {
         const item = await tx.importItemJob.findFirst({
           where: { id: args.id, lockToken: args.lockToken },
-          include: { sourceObject: true },
+          include: {
+            sourceObject: { select: SOURCE_OBJECT_REVISION_SELECT },
+          },
         });
         if (!item) throw new Error('IMPORT_ITEM_LEASE_LOST');
         const source = item.sourceObject;
@@ -253,7 +302,11 @@ export class ImportingJobRepository {
     const db = transaction ?? this.prisma;
     const identity = await db.importItemJob.findUnique({
       where: { id: args.itemJobId },
-      include: { sourceObject: true },
+      select: {
+        userId: true,
+        sourceKind: true,
+        sourceObject: { select: { sourceUid: true } },
+      },
     });
     if (!identity || identity.userId !== args.userId)
       throw new Error('IMPORT_ITEM_LEASE_LOST');
@@ -272,7 +325,9 @@ export class ImportingJobRepository {
             leaseExpiresAt: { gt: new Date() },
             status: { in: [...ACTIVE_REVISION_STATUSES] },
           },
-          include: { sourceObject: true },
+          include: {
+            sourceObject: { select: SOURCE_OBJECT_PUBLICATION_SELECT },
+          },
         });
         if (!item) throw new Error('IMPORT_ITEM_LEASE_LOST');
         if (item.sourceObject.importRevokedAt)

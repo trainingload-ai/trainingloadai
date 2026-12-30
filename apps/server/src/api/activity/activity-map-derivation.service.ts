@@ -142,9 +142,11 @@ export class ActivityMapDerivationService {
       },
       select: { id: true, userId: true, hashId: true },
     });
-    for (const activity of activities) {
-      await this.scheduleAfterSensorImport(activity);
-    }
+    if (activities.length === 0) return;
+
+    // Batch-resolve polylines (cached segments + legacy + single batched DuckDB
+    // read for misses) and enqueue thumbnails instead of per-activity N+1 reads.
+    await this.getActivitiesLayersBatch(activities, { readOnly: false });
   }
 
   async scheduleAfterCanonicalCommit(

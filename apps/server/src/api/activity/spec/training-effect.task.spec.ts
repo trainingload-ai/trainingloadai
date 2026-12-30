@@ -43,7 +43,8 @@ describe('TrainingEffectTask missing inputs', () => {
     const task = new TrainingEffectTask({} as never, {} as never, {} as never);
     const result = await task.exec(context(150));
     expect(result.outputs.trainingEffect?.epoc).toBeGreaterThan(0);
-    expect(result.outputs.trainingEffect?.curve).toHaveLength(61);
+    expect(result.outputs.trainingEffect?.trainingEffect).toBeGreaterThan(0);
+    expect(result.outputs.trainingEffect?.curve).toEqual([]);
   });
 
   it('preserves a calculated zero for genuinely low intensity', async () => {

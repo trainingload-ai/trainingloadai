@@ -1297,6 +1297,7 @@ export class UserPostProcessWorkerService
     let effectiveFrom = args.effectiveFrom;
     const activityIds = new Set(args.activityIds);
     const covered: ReadySiblingPostProcessJob[] = [];
+    const eligibleSiblings: ReadySiblingPostProcessJob[] = [];
     for (const sibling of siblings) {
       const siblingFrom = sibling.recomputeFrom;
       // Future timestamps are classified and replayed by the sibling's own job,
@@ -1306,14 +1307,32 @@ export class UserPostProcessWorkerService
       if (siblingFrom.getTime() < effectiveFrom.getTime()) {
         effectiveFrom = siblingFrom;
       }
-      const siblingActivityIds = await this.getBatchAnalysisActivityIds({
-        batchJobId: sibling.batchJobId,
-        userId: args.userId,
-        startedBy: args.now,
-      });
-      for (const activityId of siblingActivityIds) activityIds.add(activityId);
-      covered.push(sibling);
+      eligibleSiblings.push(sibling);
     }
+
+    if (eligibleSiblings.length > 0) {
+      const batchIds = [
+        ...new Set(eligibleSiblings.map((sibling) => sibling.batchJobId)),
+      ];
+      const siblingDoneItems = await this.importJobs.itemJobs().findMany({
+        where: {
+          batchJobId: batchIds.length === 1 ? batchIds[0] : { in: batchIds },
+          userId: args.userId,
+          status: 'DONE',
+          activityId: { not: null },
+          analysisRequired: true,
+          activity: { startTime: { lte: args.now } },
+        },
+        select: { activityId: true },
+      });
+      for (const item of siblingDoneItems) {
+        if (typeof item.activityId === 'number') {
+          activityIds.add(item.activityId);
+        }
+      }
+      covered.push(...eligibleSiblings);
+    }
+
     return {
       effectiveFrom,
       activityIds: Array.from(activityIds),
@@ -1384,6 +1403,10 @@ export class UserPostProcessWorkerService
   }) {
     const satisfiedFrom = args.effectiveFrom.toISOString();
     const satisfiedThrough = args.satisfiedThrough.toISOString();
+    const groupsByCheckpointKey = new Map<
+      string,
+      { checkpoint: Prisma.InputJsonValue; ids: string[] }
+    >();
     for (const sibling of args.siblings) {
       const siblingFrom = sibling.recomputeFrom;
       const siblingTo = sibling.recomputeTo ?? siblingFrom;
@@ -1395,19 +1418,32 @@ export class UserPostProcessWorkerService
       ) {
         continue;
       }
+      const mergedCheckpoint = {
+        ...jsonRecord(sibling.replayCheckpoint),
+        replaySatisfiedFrom: satisfiedFrom,
+        replaySatisfiedThrough: satisfiedThrough,
+        replaySatisfiedBy: args.sourceJobId,
+      };
+      const key = JSON.stringify(mergedCheckpoint);
+      const group = groupsByCheckpointKey.get(key);
+      if (group) {
+        group.ids.push(sibling.id);
+      } else {
+        groupsByCheckpointKey.set(key, {
+          checkpoint: mergedCheckpoint as Prisma.InputJsonValue,
+          ids: [sibling.id],
+        });
+      }
+    }
+    for (const group of groupsByCheckpointKey.values()) {
       await this.importJobs.postProcessJobs().updateMany({
         where: {
-          id: sibling.id,
+          id: group.ids.length === 1 ? group.ids[0] : { in: group.ids },
           userId: args.userId,
           status: { in: ['PENDING', 'FAILED'] },
         },
         data: {
-          replayCheckpoint: {
-            ...jsonRecord(sibling.replayCheckpoint),
-            replaySatisfiedFrom: satisfiedFrom,
-            replaySatisfiedThrough: satisfiedThrough,
-            replaySatisfiedBy: args.sourceJobId,
-          } as Prisma.InputJsonValue,
+          replayCheckpoint: group.checkpoint,
         },
       });
     }

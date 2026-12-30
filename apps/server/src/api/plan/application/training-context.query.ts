@@ -1,6 +1,7 @@
 import { accountZone } from '@/timezone/training-period';
 import type { Prisma, SportType } from '@prisma/client';
 import { addCalendarDays } from '@shared/plan-calendar';
+import type { LoadReadoutService } from '@/api/activity/load-readout.service';
 import {
   workoutDates,
   readTrainingReview,
@@ -14,6 +15,7 @@ export async function readTrainingDay(
   db: Db,
   userId: string,
   options: Omit<ReviewRequest, 'period' | 'compare'> & { date?: string },
+  loadReadout?: Pick<LoadReadoutService, 'batchGetActualLoad'>,
 ) {
   const { asOf, sport, training, plan } = options;
   const date =
@@ -22,23 +24,33 @@ export async function readTrainingDay(
       .tz(await accountZone(db, userId, asOf))
       .format('YYYY-MM-DD');
   const period = { from: date, through: date };
-  const review = await readTrainingReview(db, userId, {
-    asOf,
-    sport,
-    training,
-    plan,
-    period,
-  });
-  const previous = await readTrainingReview(db, userId, {
-    asOf,
-    sport,
-    training,
-    plan: false,
-    period: {
-      from: addCalendarDays(date, -7),
-      through: addCalendarDays(date, -1),
+  const review = await readTrainingReview(
+    db,
+    userId,
+    {
+      asOf,
+      sport,
+      training,
+      plan,
+      period,
     },
-  });
+    loadReadout,
+  );
+  const previous = await readTrainingReview(
+    db,
+    userId,
+    {
+      asOf,
+      sport,
+      training,
+      plan: false,
+      period: {
+        from: addCalendarDays(date, -7),
+        through: addCalendarDays(date, -1),
+      },
+    },
+    loadReadout,
+  );
   const schedule = plan
     ? await readCalendar(db, userId, {
         range: period,

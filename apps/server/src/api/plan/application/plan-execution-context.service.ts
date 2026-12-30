@@ -376,7 +376,26 @@ type ActivityLoadInput = {
   trimp?: { trimp100: number | null } | null;
 };
 
-const EXECUTION_ACTIVITY_INCLUDE = {
+const MAX_EXECUTION_WINDOW_ACTIVITIES = 500;
+
+const EXECUTION_ACTIVITY_SELECT = {
+  id: true,
+  hashId: true,
+  activityName: true,
+  sportType: true,
+  sportDefinitionCode: true,
+  subSport: true,
+  startTime: true,
+  timezone: true,
+  startLat: true,
+  startLng: true,
+  timerTime: true,
+  elapsedTime: true,
+  distance: true,
+  avgHeartRate: true,
+  avgPower: true,
+  sessionRpe: true,
+  updatedAt: true,
   coggan: { select: { bikeStress: true } },
   bikeScore: { select: { bikeScore: true } },
   govss: { select: { govss: true } },
@@ -385,16 +404,19 @@ const EXECUTION_ACTIVITY_INCLUDE = {
   activitySources: ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT.activitySources,
   planWorkoutLinks: {
     where: { unlinkedAt: null },
-    include: {
+    select: {
+      role: true,
+      source: true,
+      unlinkedAt: true,
       planWorkout: {
         select: { id: true, planId: true },
       },
     },
   },
-} satisfies Prisma.ActivityInclude;
+} satisfies Prisma.ActivitySelect;
 
 type ExecutionActivityRow = Prisma.ActivityGetPayload<{
-  include: typeof EXECUTION_ACTIVITY_INCLUDE;
+  select: typeof EXECUTION_ACTIVITY_SELECT;
 }>;
 
 const EXECUTION_WORKOUT_INCLUDE = {
@@ -402,7 +424,7 @@ const EXECUTION_WORKOUT_INCLUDE = {
     where: { unlinkedAt: null },
     include: {
       activity: {
-        include: EXECUTION_ACTIVITY_INCLUDE,
+        select: EXECUTION_ACTIVITY_SELECT,
       },
     },
   },
@@ -1331,7 +1353,7 @@ export class PlanExecutionContextService {
           ? { id: numeric }
           : { hashId: raw }),
       }),
-      include: EXECUTION_ACTIVITY_INCLUDE,
+      select: EXECUTION_ACTIVITY_SELECT,
     });
   }
 
@@ -1362,7 +1384,8 @@ export class PlanExecutionContextService {
         startTime: { gte: from, lt: to },
       }),
       orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
-      include: EXECUTION_ACTIVITY_INCLUDE,
+      select: EXECUTION_ACTIVITY_SELECT,
+      take: MAX_EXECUTION_WINDOW_ACTIVITIES,
     });
     return rows.filter((row) => {
       const activityTimezone = resolveActivityEffectiveTimezoneFromRow(

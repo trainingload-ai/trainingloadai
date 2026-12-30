@@ -5,7 +5,9 @@ import { I18nService } from 'nestjs-i18n';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
 import {
+  FROZEN_LOAD_SELECT,
   LoadReadoutService,
+  resolveActivityLoads,
   type LoadSourceKey,
 } from '@/api/activity/load-readout.service';
 import { ReviewDigestRepository } from './persistence/review-digest.repository';
@@ -281,12 +283,11 @@ export class ReviewDigestService {
           activityName: true,
           titleSource: true,
           coggan: { select: { bikeStress: true } },
+          fitnessMetricsSnapshot: { select: FROZEN_LOAD_SELECT },
         },
       });
       if (!rows.length) break;
-      const loads = await this.loadReadout.batchGetActualLoad(
-        rows.map(({ id }) => id),
-      );
+      const loads = await resolveActivityLoads(rows, this.loadReadout);
       for (const row of rows) {
         const load = loads.get(row.id);
         const displayTitle = resolveLocalizedActivityTitleOrNull(

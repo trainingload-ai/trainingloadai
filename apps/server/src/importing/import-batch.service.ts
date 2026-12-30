@@ -1050,15 +1050,92 @@ export class ImportBatchService {
         let runningBatch: typeof batch = null;
         let queuedCount = 0;
         const totalDiscovered = args.totalDiscovered ?? args.candidates.length;
+        const sourceObjectsRepo = this.importJobs.sourceObjects(tx);
+        const itemJobsRepo = this.importJobs.itemJobs(tx);
+
+        // Batch pre-read existing source objects and their active item jobs
+        // instead of issuing 3-5 serial queries per candidate inside the tx loop.
+        const uniqueSourceUids = [
+          ...new Set(args.candidates.map((candidate) => candidate.sourceUid)),
+        ];
+        const previousBySourceUid = new Map<
+          string,
+          {
+            id: string;
+            sourceUid: string;
+            importRevision: string | null;
+            completedImportRevision: string | null;
+            importRevokedAt: Date | null;
+          }
+        >();
+        const canBatchPreloadSources =
+          uniqueSourceUids.length > 0 &&
+          typeof sourceObjectsRepo.findMany === 'function';
+        if (canBatchPreloadSources) {
+          const existingSources = await sourceObjectsRepo.findMany({
+            where: {
+              userId: args.userId,
+              sourceKind: args.sourceKind,
+              sourceUid: { in: uniqueSourceUids },
+            },
+            select: {
+              id: true,
+              sourceUid: true,
+              importRevision: true,
+              completedImportRevision: true,
+              importRevokedAt: true,
+            },
+          });
+          for (const row of existingSources) {
+            previousBySourceUid.set(row.sourceUid, row);
+          }
+        }
+
+        const existingSourceIds = [
+          ...new Set(
+            Array.from(previousBySourceUid.values()).map((row) => row.id),
+          ),
+        ];
+        type RunningItemWithBatch = Awaited<
+          ReturnType<typeof itemJobsRepo.findFirst>
+        > & { batchJob?: ImportBatchJob | null };
+        const runningBySourceObjectId = new Map<string, RunningItemWithBatch>();
+        const canBatchPreloadItems =
+          canBatchPreloadSources && typeof itemJobsRepo.findMany === 'function';
+        if (canBatchPreloadItems && existingSourceIds.length > 0) {
+          const activeItems = await itemJobsRepo.findMany({
+            where: {
+              userId: args.userId,
+              sourceObjectId: { in: existingSourceIds },
+              status: {
+                in: [...ACTIVE_IMPORT_ITEM_STATUSES, 'DEDUPING', 'FAILED'],
+              },
+            },
+            include: { batchJob: true },
+            orderBy: { createdAt: 'desc' },
+          });
+          for (const item of activeItems) {
+            if (!runningBySourceObjectId.has(item.sourceObjectId)) {
+              runningBySourceObjectId.set(
+                item.sourceObjectId,
+                item as RunningItemWithBatch,
+              );
+            }
+          }
+        }
+
+        const pendingNewItems: Prisma.ImportItemJobCreateManyInput[] = [];
         for (const candidate of args.candidates) {
           const identity = {
             userId: args.userId,
             sourceKind: args.sourceKind,
             sourceUid: candidate.sourceUid,
           };
-          const previous = await this.importJobs.sourceObjects(tx).findUnique({
-            where: { import_source_object_identity_unique: identity },
-          });
+          const previous = canBatchPreloadSources
+            ? (previousBySourceUid.get(candidate.sourceUid) ?? null)
+            : await sourceObjectsRepo.findUnique({
+                where: { import_source_object_identity_unique: identity },
+              });
           const revision =
             candidate.inputRevision ||
             webhookContentChecksum({
@@ -1110,22 +1187,31 @@ export class ImportBatchService {
             discoveredAt: new Date(),
             sourceUpdatedAt: new Date(),
           };
-          const source = await this.importJobs.sourceObjects(tx).upsert({
+          const source = await sourceObjectsRepo.upsert({
             where: { import_source_object_identity_unique: identity },
             create: { ...identity, ...values },
             update: values,
           });
-          const running = await this.importJobs.itemJobs(tx).findFirst({
-            where: {
-              userId: args.userId,
-              sourceObjectId: source.id,
-              status: {
-                in: [...ACTIVE_IMPORT_ITEM_STATUSES, 'DEDUPING', 'FAILED'],
-              },
-            },
-            include: { batchJob: true },
-            orderBy: { createdAt: 'desc' },
+          previousBySourceUid.set(candidate.sourceUid, {
+            id: source.id,
+            sourceUid: source.sourceUid,
+            importRevision: source.importRevision ?? revision,
+            completedImportRevision: source.completedImportRevision ?? null,
+            importRevokedAt: source.importRevokedAt ?? null,
           });
+          const running = canBatchPreloadItems
+            ? (runningBySourceObjectId.get(source.id) ?? null)
+            : await itemJobsRepo.findFirst({
+                where: {
+                  userId: args.userId,
+                  sourceObjectId: source.id,
+                  status: {
+                    in: [...ACTIVE_IMPORT_ITEM_STATUSES, 'DEDUPING', 'FAILED'],
+                  },
+                },
+                include: { batchJob: true },
+                orderBy: { createdAt: 'desc' },
+              });
           let retired = false;
           if (
             running?.sourceRevision &&
@@ -1134,7 +1220,7 @@ export class ImportBatchService {
             running.sourceUid === source.sourceUid &&
             ['QUEUED', 'FAILED'].includes(running.status)
           ) {
-            const result = await this.importJobs.itemJobs(tx).updateMany({
+            const result = await itemJobsRepo.updateMany({
               where: {
                 id: running.id,
                 status: { in: ['QUEUED', 'FAILED'] },
@@ -1147,20 +1233,22 @@ export class ImportBatchService {
               },
             });
             retired = result.count === 1;
-            if (retired)
+            if (retired) {
+              runningBySourceObjectId.delete(source.id);
               await this.importJobs.refreshBatchProgress(
                 running.batchJobId,
                 tx,
               );
+            }
           }
           if (running && !retired) {
-            runningBatch ??= running.batchJob;
+            runningBatch ??= running.batchJob ?? null;
             if (
               previous?.importRevision !== revision &&
               running.sourceUid === source.sourceUid &&
               ['QUEUED', 'FAILED'].includes(running.status)
             ) {
-              await this.importJobs.itemJobs(tx).updateMany({
+              await itemJobsRepo.updateMany({
                 where: {
                   id: running.id,
                   status: { in: ['QUEUED', 'FAILED'] },
@@ -1198,17 +1286,33 @@ export class ImportBatchService {
               ) as Prisma.InputJsonValue,
             },
           });
-          await this.importJobs.itemJobs(tx).create({
-            data: {
-              ...identity,
-              batchJobId: batch.id,
-              sourceObjectId: source.id,
-              sourceRevision: revision,
-              position: queuedCount++,
-              status: 'QUEUED',
-              sourceRef,
-            },
+          pendingNewItems.push({
+            ...identity,
+            batchJobId: batch.id,
+            sourceObjectId: source.id,
+            sourceRevision: revision,
+            position: queuedCount++,
+            status: 'QUEUED',
+            sourceRef,
           });
+          runningBySourceObjectId.set(source.id, {
+            id: `queued:${source.id}`,
+            batchJobId: batch.id,
+            sourceUid: source.sourceUid,
+            sourceRevision: revision,
+            status: 'QUEUED',
+            startedAt: null,
+            batchJob: batch,
+          } as unknown as RunningItemWithBatch);
+        }
+        if (pendingNewItems.length > 0) {
+          if (typeof itemJobsRepo.createMany === 'function') {
+            await itemJobsRepo.createMany({ data: pendingNewItems });
+          } else {
+            for (const data of pendingNewItems) {
+              await itemJobsRepo.create({ data });
+            }
+          }
         }
         if (batch && queuedCount !== args.candidates.length) {
           batch = await this.importJobs.batchJobs(tx).update({

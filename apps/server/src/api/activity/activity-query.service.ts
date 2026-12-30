@@ -84,6 +84,9 @@ function isThirdPartyProvider(
 }
 
 export const MAX_AI_LOAD_SORT_CANDIDATES = 2_000;
+export const MAX_UNPAGINATED_ACTIVITY_LIST_ROWS = 2_000;
+export const MAX_AI_SEARCH_SCAN_BATCHES = 50;
+export const MAX_AI_ZONE_SUMMARY_ACTIVITIES = 2_000;
 
 export class ActivityLoadSortLimitError extends BadRequestException {
   constructor() {
@@ -959,7 +962,10 @@ export class ActivityQueryService {
         paginated && !filterByActivityLocalDay
           ? (page - 1) * perPage
           : undefined;
-      const take = paginated && !filterByActivityLocalDay ? perPage : undefined;
+      const take =
+        paginated && !filterByActivityLocalDay
+          ? perPage
+          : MAX_UNPAGINATED_ACTIVITY_LIST_ROWS;
       const where = this.buildActivityWhere(userId, filters);
 
       const { orderBy = 'startTime', orderDirection = 'desc' } = orderOptions;
@@ -1170,6 +1176,9 @@ export class ActivityQueryService {
           paHr: true,
           pwHr: true,
           maxHrDrop: true,
+          fitnessMetricsSnapshot: {
+            select: { maxHrValue: true, restHrValue: true },
+          },
           epoc: { select: { epoc: true } },
           trimp: { select: { trimp: true } },
         },
@@ -1761,12 +1770,20 @@ export class ActivityQueryService {
           ? ({ timerTime: direction } as const)
           : ({ startTime: direction } as const);
     const loadSort = sortBy === 'load';
-    const queryBatch = (batchOffset: number, batchLimit: number) =>
+    const queryBatch = (args: {
+      batchOffset?: number;
+      cursorId?: number;
+      batchLimit: number;
+    }) =>
       this.prisma.activity.findMany({
         where,
         orderBy: [orderBy, { id: direction }],
-        ...(batchOffset ? { skip: batchOffset } : {}),
-        take: batchLimit,
+        ...(args.cursorId != null
+          ? { cursor: { id: args.cursorId }, skip: 1 }
+          : args.batchOffset
+            ? { skip: args.batchOffset }
+            : {}),
+        take: args.batchLimit,
         select: {
           ...ACTIVITY_AI_SUMMARY_SELECT,
           description: true,
@@ -1777,21 +1794,24 @@ export class ActivityQueryService {
     if (needsPostFilter && !loadSort) {
       rows = [];
       const batchSize = 100;
+      let cursorId: number | undefined;
       for (
-        let batchOffset = 0;
-        rows.length < skip + take;
-        batchOffset += batchSize
+        let batchCount = 0;
+        batchCount < MAX_AI_SEARCH_SCAN_BATCHES && rows.length < skip + take;
+        batchCount += 1
       ) {
-        const batch = await queryBatch(batchOffset, batchSize);
+        const batch = await queryBatch({ cursorId, batchLimit: batchSize });
         rows.push(...batch.filter(matchesRowPostFilters));
         if (batch.length < batchSize) break;
+        cursorId = batch[batch.length - 1]?.id;
+        if (cursorId == null) break;
       }
       rows = rows.slice(skip, skip + take);
     } else {
-      rows = await queryBatch(
-        loadSort ? 0 : skip,
-        loadSort ? MAX_AI_LOAD_SORT_CANDIDATES + 1 : take,
-      );
+      rows = await queryBatch({
+        batchOffset: loadSort ? 0 : skip,
+        batchLimit: loadSort ? MAX_AI_LOAD_SORT_CANDIDATES + 1 : take,
+      });
       if (loadSort && rows.length > MAX_AI_LOAD_SORT_CANDIDATES) {
         throw new ActivityLoadSortLimitError();
       }
@@ -1832,7 +1852,18 @@ export class ActivityQueryService {
         userId,
         startTime: { gte: from, lte: to },
       }),
-      include: { activityZones: true },
+      orderBy: [{ startTime: 'desc' }, { id: 'desc' }],
+      take: MAX_AI_ZONE_SUMMARY_ACTIVITIES,
+      select: {
+        id: true,
+        activityZones: {
+          select: {
+            zoneType: true,
+            name: true,
+            duration: true,
+          },
+        },
+      },
     });
   }
 

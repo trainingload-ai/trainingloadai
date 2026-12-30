@@ -1,0 +1,1405 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import {
+  BodyMetricType,
+  PeakType,
+  PowerZoneModel,
+  ScaleType,
+  SportType,
+  UserFitnessMetricType,
+} from '@prisma/client';
+import {
+  isEligibleAutoTpCandidate,
+  isPlausibleMaxHrPeak,
+  loadMeasuredPowerAllowedByActivity,
+  MAX_HR_CORROBORATING_WINDOW_SECONDS,
+} from '../fitness-observation-policy';
+import { FitnessTimelineObservationService } from '../fitness-timeline-observation.service';
+import { AnalyzeFitnessOrchestratorService } from '../analyze-fitness-orchestrator.service';
+import { ActivityFitnessContextResolverService } from '../activity-fitness-context-resolver.service';
+import { ActivityDependencyFingerprintService } from '../activity-dependency-fingerprint.service';
+import { ActivityInputFingerprintService } from '../activity-input-fingerprint.service';
+import { ChronologicalActivityReplayService } from '../chronological-activity-replay.service';
+import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
+import { FitnessTimelineProjector } from '@/algorithm/fitness-timeline';
+import { CompetitionImpactContextService } from '@/api/competition/competition-impact-context.service';
+import { readTrainingReview } from '@/api/plan/application/training-review.query';
+import { ReviewDigestService } from '@/review/review-digest.service';
+import { ActivityAiReviewService } from '@/api/activity/activity-ai-review.service';
+import { buildUnifiedActivityAnalysisInput } from '@/api/ai/activity-coach-unified-input';
+import { ActivityService } from '@/api/activity/activity.service';
+import { PMCService } from '@/training-load/pmc.service';
+
+describe('Wave A SSOT & Replay N+1 Hardening', () => {
+  describe('Module 1: zero-JSONB measured power & shared MAX_HR / Auto-TP policies', () => {
+    it('evaluates measured power via $queryRaw boolean aggregation equivalently to batched findMany fallback', async () => {
+      const ids = [101, 102, 103, 104];
+      const rawQuery = jest.fn(async () => [
+        { activityId: 101, allowed: true },
+        { activityId: 102, allowed: false },
+        { activityId: 103, allowed: true },
+      ]);
+      const findManyRaw = jest.fn();
+      const rawResult = await loadMeasuredPowerAllowedByActivity(
+        {
+          $queryRaw: rawQuery as never,
+          activitySource: { findMany: findManyRaw as never },
+        },
+        ids,
+      );
+
+      expect(rawQuery).toHaveBeenCalledTimes(1);
+      expect(findManyRaw).not.toHaveBeenCalled();
+
+      const fallbackFindMany = jest.fn(async () => [
+        {
+          activityId: 101,
+          metadata: { datasetQuality: { powerCoverage: 0.85 } },
+        },
+        {
+          activityId: 102,
+          metadata: { datasetQuality: { powerCoverage: 0.2 } },
+        },
+        {
+          activityId: 103,
+          metadata: { datasetQuality: { powerCoverage: 0.1 } },
+        },
+        {
+          activityId: 103,
+          metadata: { datasetQuality: { powerCoverage: 0.65 } },
+        },
+      ]);
+      const fallbackResult = await loadMeasuredPowerAllowedByActivity(
+        {
+          activitySource: { findMany: fallbackFindMany as never },
+        },
+        ids,
+      );
+
+      expect(fallbackFindMany).toHaveBeenCalledTimes(1);
+      for (const id of ids) {
+        expect(rawResult.get(id)).toBe(fallbackResult.get(id));
+      }
+      expect(rawResult.get(101)).toBe(true);
+      expect(rawResult.get(102)).toBe(false);
+      expect(rawResult.get(103)).toBe(true);
+      expect(rawResult.get(104)).toBe(false);
+    });
+
+    it('uses only real STANDARD_PEAK_DURATIONS buckets (20s/30s, never dead 15s) and rejects uncorroborated optical HR spikes', () => {
+      expect(MAX_HR_CORROBORATING_WINDOW_SECONDS).not.toContain(15);
+      expect(MAX_HR_CORROBORATING_WINDOW_SECONDS).toEqual([20, 30]);
+      expect(isPlausibleMaxHrPeak(205, 160, 180)).toBe(false);
+      expect(isPlausibleMaxHrPeak(192, 168, 183)).toBe(true);
+    });
+
+    it('applies unified AUTO TP eligibility (excluding WALKING/HIKING and low-effort runs) across both observation and orchestrator paths', async () => {
+      expect(
+        isEligibleAutoTpCandidate({
+          sportDefinitionCode: 'WALKING',
+          avgHeartRate: 170,
+          maxHr: 190,
+        }),
+      ).toBe(false);
+      expect(
+        isEligibleAutoTpCandidate({
+          sportDefinitionCode: 'HIKING',
+          avgHeartRate: 170,
+          maxHr: 190,
+        }),
+      ).toBe(false);
+      expect(
+        isEligibleAutoTpCandidate({
+          sportDefinitionCode: 'RUNNING',
+          avgHeartRate: 135,
+          sessionRpe: 4,
+          maxHr: 185,
+          lthr: 168,
+        }),
+      ).toBe(false);
+      expect(
+        isEligibleAutoTpCandidate({
+          sportDefinitionCode: 'RUNNING',
+          avgHeartRate: 165,
+          sessionRpe: 8,
+          maxHr: 185,
+          lthr: 168,
+        }),
+      ).toBe(true);
+
+      // Verify FitnessTimelineObservationService skips low-effort 5k runs for TP
+      const prisma = {
+        activityPeakMetric: {
+          findMany: jest.fn(async () => [
+            {
+              activityId: 501,
+              sport: SportType.RUN,
+              type: PeakType.pace,
+              scaleType: ScaleType.DISTANCE,
+              scaleValue: 5000,
+              value: 1000 / 330,
+              activity: {
+                sportType: SportType.RUN,
+                sportDefinitionCode: 'RUNNING',
+                startTime: new Date('2026-04-01T08:00:00Z'),
+                endTime: new Date('2026-04-01T08:30:00Z'),
+                timerTime: 1800,
+                elapsedTime: 1800,
+                avgHeartRate: 132,
+                sessionRpe: 3,
+              },
+            },
+          ]),
+        },
+        activityLthrObservation: { findMany: jest.fn(async () => []) },
+        activitySource: { findMany: jest.fn(async () => []) },
+        activity: { findMany: jest.fn(async () => []) },
+      };
+      const analysisConfigs = {
+        listVersions: jest.fn(async () => []),
+        resolveFromVersionsOrDefault: jest.fn(() => ({
+          defaultVdotSource: 'FACTOR',
+          vo2maxCorrectionFactor: 1,
+        })),
+      };
+      const obsService = new FitnessTimelineObservationService(
+        prisma as never,
+        analysisConfigs as never,
+      );
+      const prepared = await obsService.prepare('u-tp', [501]);
+      const observations = await obsService.calculate({
+        userId: 'u-tp',
+        effectiveAt: new Date('2026-04-01T09:00:00Z'),
+        eligibleActivityIds: [501],
+        profile: { lthr: 168 },
+        currentMaxHr: 185,
+        currentRestingHr: 55,
+        prepared,
+      });
+      expect(observations.filter((o) => o.metric === 'TP')).toEqual([]);
+    });
+
+    it('caches CS, LTHR, and VO2Max rolling window fits across unchanged signatures', async () => {
+      const startTime = new Date('2026-05-01T08:00:00Z');
+      const prisma = {
+        activityPeakMetric: {
+          findMany: jest.fn(async () => [
+            {
+              activityId: 1,
+              sport: SportType.RUN,
+              type: PeakType.pace,
+              scaleType: ScaleType.DISTANCE,
+              scaleValue: 800,
+              value: 4.0,
+              activity: {
+                sportType: SportType.RUN,
+                sportDefinitionCode: 'RUNNING',
+                startTime,
+                endTime: new Date('2026-05-01T08:30:00Z'),
+                timerTime: 1800,
+                elapsedTime: 1800,
+                avgHeartRate: 168,
+                sessionRpe: 8,
+              },
+            },
+            {
+              activityId: 2,
+              sport: SportType.RUN,
+              type: PeakType.pace,
+              scaleType: ScaleType.DISTANCE,
+              scaleValue: 1500,
+              value: 3.75,
+              activity: {
+                sportType: SportType.RUN,
+                sportDefinitionCode: 'RUNNING',
+                startTime: new Date('2026-05-02T08:00:00Z'),
+                endTime: new Date('2026-05-02T08:30:00Z'),
+                timerTime: 1800,
+                elapsedTime: 1800,
+                avgHeartRate: 168,
+                sessionRpe: 8,
+              },
+            },
+            {
+              activityId: 3,
+              sport: SportType.RUN,
+              type: PeakType.pace,
+              scaleType: ScaleType.DISTANCE,
+              scaleValue: 3000,
+              value: 3.5,
+              activity: {
+                sportType: SportType.RUN,
+                sportDefinitionCode: 'RUNNING',
+                startTime: new Date('2026-05-03T08:00:00Z'),
+                endTime: new Date('2026-05-03T08:30:00Z'),
+                timerTime: 1800,
+                elapsedTime: 1800,
+                avgHeartRate: 168,
+                sessionRpe: 8,
+              },
+            },
+          ]),
+        },
+        activityLthrObservation: {
+          findMany: jest.fn(async () => [
+            {
+              id: 'l-1',
+              activityId: 1,
+              sport: SportType.RUN,
+              candidateBpm: 174,
+              observedAt: startTime,
+              protocol: 'OBSERVED',
+              algorithmVersion: 1,
+            },
+            {
+              id: 'l-2',
+              activityId: 2,
+              sport: SportType.RUN,
+              candidateBpm: 175,
+              observedAt: new Date('2026-05-02T08:00:00Z'),
+              protocol: 'OBSERVED',
+              algorithmVersion: 1,
+            },
+          ]),
+        },
+        activitySource: { findMany: jest.fn(async () => []) },
+        activity: {
+          findMany: jest.fn(async () => [
+            {
+              id: 1,
+              startTime,
+              endTime: new Date('2026-05-01T08:30:00Z'),
+              timerTime: 1800,
+              elapsedTime: 1800,
+              sportType: SportType.RUN,
+              vo2max: {},
+              fitnessMetricsSnapshot: {
+                resolutionVersion: 4,
+                resolvedVo2maxValue: 54,
+              },
+            },
+          ]),
+        },
+      };
+      const analysisConfigs = {
+        listVersions: jest.fn(async () => []),
+        resolveFromVersionsOrDefault: jest.fn(() => ({
+          defaultVdotSource: 'FACTOR',
+          vo2maxCorrectionFactor: 1,
+        })),
+      };
+      const obsService = new FitnessTimelineObservationService(
+        prisma as never,
+        analysisConfigs as never,
+      );
+      const prepared = await obsService.prepare('u-cache', [1, 2, 3]);
+
+      const first = await obsService.calculate({
+        userId: 'u-cache',
+        effectiveAt: new Date('2026-05-04T08:00:00Z'),
+        eligibleActivityIds: [1, 2, 3],
+        profile: {},
+        currentMaxHr: 195,
+        currentRestingHr: 55,
+        prepared,
+      });
+      const csCacheSizeAfterFirst = prepared.csFitCache.size;
+      const lthrCacheSizeAfterFirst = prepared.lthrFitCache.size;
+      const vo2CacheSizeAfterFirst = prepared.vo2MaxFitCache.size;
+
+      expect(csCacheSizeAfterFirst).toBe(1);
+      expect(lthrCacheSizeAfterFirst).toBe(2);
+      expect(vo2CacheSizeAfterFirst).toBe(1);
+
+      const second = await obsService.calculate({
+        userId: 'u-cache',
+        effectiveAt: new Date('2026-05-05T08:00:00Z'),
+        eligibleActivityIds: [1, 2, 3],
+        profile: {},
+        currentMaxHr: 195,
+        currentRestingHr: 55,
+        prepared,
+      });
+
+      // Cache entries are reused without growing on unchanged rolling window inputs
+      expect(prepared.csFitCache.size).toBe(csCacheSizeAfterFirst);
+      expect(prepared.lthrFitCache.size).toBe(lthrCacheSizeAfterFirst);
+      expect(prepared.vo2MaxFitCache.size).toBe(vo2CacheSizeAfterFirst);
+      expect(second.find((o) => o.metric === 'CS')?.value).toBe(
+        first.find((o) => o.metric === 'CS')?.value,
+      );
+      expect(second.find((o) => o.metric === 'LTHR')?.value).toBe(
+        first.find((o) => o.metric === 'LTHR')?.value,
+      );
+      expect(second.find((o) => o.metric === 'VO2_MAX')?.value).toBe(
+        first.find((o) => o.metric === 'VO2_MAX')?.value,
+      );
+    });
+
+    it('guards ActivityService.computeAndSaveEstimatedPowerMetricsWithSimpleActivity with permitsMeasuredPowerFitness', async () => {
+      const activityUpdate = jest.fn(async () => ({}));
+      const peakFindMany = jest.fn(async () => []);
+      const service = Object.create(
+        ActivityService.prototype,
+      ) as ActivityService;
+      Object.assign(service, {
+        prisma: {
+          $queryRaw: jest.fn(async () => [{ activityId: 99, allowed: false }]),
+          activityPeakMetric: { findMany: peakFindMany },
+          activity: { update: activityUpdate },
+        },
+        logger: { log: jest.fn(), error: jest.fn(), warn: jest.fn() },
+      });
+
+      await service.computeAndSaveEstimatedPowerMetricsWithSimpleActivity({
+        id: 99,
+        sportType: SportType.CYCLING,
+      } as never);
+
+      expect(peakFindMany).not.toHaveBeenCalled();
+      expect(activityUpdate).not.toHaveBeenCalled();
+    });
+
+    it('rejects uncorroborated optical HR spikes during ActivityFitnessContextResolverService.bootstrap', async () => {
+      const prisma = {
+        activityPeakMetric: {
+          findMany: jest.fn(async () => [
+            { activityId: 55, scaleValue: 5, value: 206 },
+            { activityId: 55, scaleValue: 20, value: 175 },
+          ]),
+        },
+        activitySource: { findMany: jest.fn(async () => []) },
+        userBodyMetric: { findMany: jest.fn(async () => []) },
+        userZoneSettingVersion: { findMany: jest.fn(async () => []) },
+      };
+      const service = new ActivityFitnessContextResolverService(
+        prisma as never,
+        {
+          getComposedUserProfile: jest.fn(async () => ({})),
+          listBodyMetricEvidenceAt: jest.fn(async () => []),
+        } as never,
+        new ActivityDependencyFingerprintService(),
+        {
+          resolveAt: jest.fn(async () => ({
+            versionId: 'c1',
+            version: 1,
+            effectiveAt: new Date('1970-01-01T00:00:00Z'),
+            fingerprint: 'cfg',
+            loadSources: ['HEART_RATE'],
+            altitudeOptimizationModel: 'THRESHOLDMETHOD',
+            altitudeThreshold: null,
+            defaultVdotSource: 'FACTOR',
+            vo2maxCorrectionFactor: 1,
+            heartRateZoneModel: 'MHR',
+            paceZoneModel: 'DANIELS',
+            powerZoneModel: 'FRIEL',
+          })),
+        } as never,
+        {
+          resolve: jest.fn(async () => ({ overall: 'in', dimensions: {} })),
+        } as never,
+      );
+
+      const resolved = await service.resolve({
+        activity: {
+          id: 55,
+          userId: 'u1',
+          sportType: SportType.RUN,
+          startTime: new Date('2026-09-17T06:00:00Z'),
+          endTime: new Date('2026-09-17T07:00:00Z'),
+          timerTime: 3600,
+          elapsedTime: 3600,
+          avgHeartRate: 158,
+          eftp: null,
+          ecp: null,
+          ewPrime: null,
+          epmax: null,
+        },
+        projector: new FitnessTimelineProjector(),
+      });
+
+      expect(resolved.metrics[UserFitnessMetricType.MAX_HR]).toMatchObject({
+        value: null,
+        source: 'UNAVAILABLE',
+      });
+    });
+  });
+
+  describe('Module 2: ChronologicalActivityReplayService 50-activity SQL count (< 15) & equivalence', () => {
+    it('replays a 50-activity page with strictly < 15 total Prisma read queries, exact fingerprint equivalence, and cooperative setImmediate yields', async () => {
+      const userId = 'u-replay-50';
+      const baseMs = Date.parse('2026-06-01T06:00:00.000Z');
+      const activities = Array.from({ length: 50 }, (_, idx) => {
+        const id = 1000 + idx;
+        const startTime = new Date(baseMs + idx * 86_400_000);
+        const endTime = new Date(startTime.getTime() + 3600_000);
+        return {
+          id,
+          userId,
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'RUNNING',
+          subSport: 0,
+          startTime,
+          endTime,
+          timestamp: startTime,
+          timezone: 'Asia/Shanghai',
+          sampleSec: 1,
+          timerTime: 3600,
+          elapsedTime: 3600,
+          distance: 10_000,
+          effectiveDistance: 10_000,
+          ascent: 50,
+          descent: 50,
+          poolLength: null,
+          poolLengthUnit: null,
+          numLaps: 1,
+          numLengths: null,
+          numActiveLengths: null,
+          maxSpeed: 3.5,
+          avgSpeed: 2.78,
+          minPower: null,
+          maxPower: null,
+          avgPower: null,
+          avgCadence: 174,
+          maxCadence: 184,
+          avgHeartRate: 152,
+          maxHeartRate: 172,
+          minHeartRate: 120,
+          cycles: null,
+          strokes: null,
+          work: null,
+          sessionRpe: 6,
+          eftp: null,
+          ecp: null,
+          ewPrime: null,
+          epmax: null,
+          state: 1,
+          processingStatus: 'READY',
+          mergedIntoActivityId: null,
+        };
+      });
+
+      const analysisConfigRow = {
+        id: 'cfg-1',
+        userId,
+        version: 1,
+        effectiveAt: new Date('2026-01-01T00:00:00Z'),
+        loadSources: 'HEART_RATE,POWER,PACE,SESSIONRPE',
+        altitudeOptimizationModel: 'THRESHOLDMETHOD',
+        altitudeThreshold: null,
+        defaultVdotSource: 'FACTOR',
+        vo2maxCorrectionFactor: 1,
+        heartRateZoneModel: 'MHR',
+        paceZoneModel: 'DANIELS',
+        powerZoneModel: 'FRIEL',
+        source: 'SYSTEM',
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+      };
+      const bodyMetricRow = {
+        id: 'bm-1',
+        userId,
+        type: BodyMetricType.WEIGHT,
+        value: '68',
+        effectiveDate: new Date('2026-01-01T00:00:00Z'),
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        changeSource: 'USER_MANUAL',
+        originProvider: null,
+      };
+      const zoneVersionRow = {
+        id: 'zv-1',
+        userId,
+        sportType: SportType.RUN,
+        zoneType: 'HEART_RATE',
+        benchmark: 'MHR',
+        zones: [
+          { order: 1, name: 'Z1', min: 100, max: 140 },
+          { order: 2, name: 'Z2', min: 140, max: 160 },
+        ],
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        changeSource: 'USER_MANUAL',
+        originProvider: null,
+        originExternalId: null,
+      };
+      const parquetRows = activities.map((a) => ({
+        activityId: a.id,
+        id: `pq-${a.id}`,
+        type: 'record',
+        checksum: `chk-${a.id}`,
+        pointCount: 3600,
+        fileSize: 12000,
+        storageStrategy: 'LOCAL',
+        parquetPath: `records/${a.id}.parquet`,
+      }));
+      const lapRows = activities.map((a) => ({
+        activityId: a.id,
+        id: a.id * 10,
+        index: 0,
+        sportType: SportType.RUN,
+        startTime: a.startTime,
+        endTime: a.endTime,
+        timerTime: 3600,
+        elapsedTime: 3600,
+        distance: 10_000,
+        ascent: 50,
+        descent: 50,
+        cycles: null,
+        work: null,
+        strokes: null,
+        maxSpeed: 3.5,
+        avgSpeed: 2.78,
+        avgPower: null,
+        maxPower: null,
+        normalizedPower: null,
+        avgCadence: 174,
+        maxCadence: 184,
+        avgHeartRate: 152,
+        maxHeartRate: 172,
+        calories: 650,
+      }));
+      const sourceRows = activities.map((a) => ({
+        activityId: a.id,
+        id: `src-${a.id}`,
+        sourceKind: 'FILE',
+        provider: null,
+        sourceUid: `uid-${a.id}`,
+        sourceChecksum: `srcchk-${a.id}`,
+        metadata: {},
+      }));
+      const peakRows = activities.map((a) => ({
+        activityId: a.id,
+        sport: SportType.RUN,
+        type: PeakType.hr,
+        scaleType: ScaleType.TIME,
+        scaleValue: 5,
+        value: 184,
+        activity: {
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'RUNNING',
+          startTime: a.startTime,
+          endTime: a.endTime,
+          timerTime: a.timerTime,
+          elapsedTime: a.elapsedTime,
+          avgHeartRate: a.avgHeartRate,
+          sessionRpe: a.sessionRpe,
+        },
+      }));
+
+      // Build standalone reference context for activity #1000 to verify 100% equivalence
+      const standalonePrisma = {
+        activity: {
+          findUniqueOrThrow: jest.fn(
+            async ({ where: { id } }: { where: { id: number } }) => {
+              const act = activities.find((a) => a.id === id)!;
+              return {
+                ...act,
+                parquetFiles: parquetRows
+                  .filter((p) => p.activityId === id)
+                  .map(({ activityId: _a, ...rest }) => rest),
+                laps: lapRows
+                  .filter((l) => l.activityId === id)
+                  .map(({ activityId: _a, ...rest }) => rest),
+                activitySources: sourceRows
+                  .filter((s) => s.activityId === id)
+                  .map(({ activityId: _a, ...rest }) => rest),
+              };
+            },
+          ),
+        },
+        activityPeakMetric: {
+          findMany: jest.fn(async () => [
+            { activityId: 1000, scaleValue: 5, value: 184 },
+          ]),
+        },
+        activitySource: { findMany: jest.fn(async () => []) },
+        userZoneSettingVersion: {
+          findMany: jest.fn(async () => [zoneVersionRow]),
+        },
+        userAnalysisConfigVersion: {
+          findFirst: jest.fn(async () => analysisConfigRow),
+        },
+      };
+      const standaloneUsers = {
+        getComposedUserProfile: jest.fn(async () => ({
+          type: SportType.RUN,
+          preferredSports: [],
+          weight: 68,
+          height: undefined,
+          birthDate: undefined,
+          age: undefined,
+          gender: undefined,
+          timezone: undefined,
+          equipmentWeight: undefined,
+          bikeWeight: undefined,
+          loadSources: ['HEART_RATE', 'POWER', 'PACE', 'SESSIONRPE'],
+          altitudeOptimizationModel: 'THRESHOLDMETHOD',
+          altitudeThreshold: undefined,
+          defaultVdotSource: 'FACTOR',
+          vo2maxCorrectionFactor: 1,
+          heartRateZoneModel: 'MHR',
+          paceZoneModel: 'DANIELS',
+          powerZoneModel: 'FRIEL',
+        })),
+        listBodyMetricEvidenceAt: jest.fn(async () => [bodyMetricRow]),
+      };
+      const standaloneConfigSvc = new UserAnalysisConfigService(
+        standalonePrisma as never,
+        {} as never,
+      );
+      const standaloneResolver = new ActivityFitnessContextResolverService(
+        standalonePrisma as never,
+        standaloneUsers as never,
+        new ActivityDependencyFingerprintService(),
+        standaloneConfigSvc,
+        new ActivityInputFingerprintService(standalonePrisma as never),
+      );
+      const referenceFirstResolved = await standaloneResolver.resolve({
+        activity: activities[0],
+        projector: new FitnessTimelineProjector(),
+      });
+      // Compute expected snapshot fingerprints for all 50 activities along the
+      // same timeline (MAX_HR=184 published after activity 1000 ends) so the
+      // 50-activity replay exercises the steady-state fingerprint-hit path.
+      const seedProjector = new FitnessTimelineProjector();
+      const expectedSnapshots = new Map<
+        number,
+        {
+          calculationFingerprint: string;
+          provenanceFingerprint: string;
+          inputDimensionFingerprints: Record<string, string>;
+          analysisConfigFingerprint: string;
+          resolvedLoadSources: string[];
+        }
+      >();
+      for (const act of activities) {
+        const res = await standaloneResolver.resolve({
+          activity: act,
+          projector: seedProjector,
+        });
+        expectedSnapshots.set(act.id, {
+          calculationFingerprint: res.calculationFingerprint,
+          provenanceFingerprint: res.provenanceFingerprint,
+          inputDimensionFingerprints: res.inputFingerprints.dimensions,
+          analysisConfigFingerprint: res.analysisConfig.fingerprint,
+          resolvedLoadSources: res.analysisConfig.loadSources,
+        });
+        if (act.id === 1000) {
+          seedProjector.applyObservationGroup({
+            effectiveAt: act.endTime!,
+            observations: [
+              {
+                metric: 'MAX_HR',
+                sport: 'UNKNOWN',
+                value: 184,
+                value2: null,
+                effectiveAt: act.endTime!,
+                latestEvidenceAt: act.endTime!,
+                sourceActivityIds: [1000],
+                evidenceFingerprint:
+                  res.metrics[UserFitnessMetricType.MAX_HR]
+                    ?.evidenceFingerprint ?? '',
+              },
+            ],
+            autoUpdateEnabled: true,
+          });
+        }
+      }
+
+      // Now run full 50-activity replay with SQL call counter
+      const queryLog: string[] = [];
+      const countQuery = <T extends (...args: never[]) => unknown>(
+        label: string,
+        fn: T,
+      ) =>
+        jest.fn((...args: Parameters<T>) => {
+          queryLog.push(label);
+          return fn(...args);
+        });
+
+      const zoneSelectCalls: unknown[] = [];
+      const sourceJob = {
+        findUnique: jest.fn(async () => ({ replayCheckpoint: null })),
+        findFirst: jest.fn(async () => ({ id: 'job-50' })),
+        update: jest.fn(async () => ({})),
+        updateMany: jest.fn(async () => ({ count: 1 })),
+      };
+      const tx = {
+        $executeRaw: jest.fn(async () => 0),
+        fitnessEvidenceRevision: {
+          upsert: jest.fn(async () => ({ revision: 1 })),
+          findUnique: jest.fn(async () => ({ revision: 1 })),
+          findUniqueOrThrow: jest.fn(async () => ({ revision: 1 })),
+          update: jest.fn(async () => ({ revision: 2 })),
+        },
+        activity: {
+          update: jest.fn(async () => ({})),
+          findUnique: jest.fn(async () => ({
+            id: 1000,
+            coggan: null,
+            trimp: null,
+            bikeScore: null,
+            govss: null,
+            swimScore: null,
+            activitySources: [],
+          })),
+        },
+        activityFitnessMetricsSnapshot: {
+          update: jest.fn(async () => ({})),
+          findUniqueOrThrow: jest.fn(async () => ({
+            pmcLocalDate: '2026-06-01',
+            sport: SportType.RUN,
+          })),
+        },
+        activityRecomputeJob: sourceJob,
+        userPostProcessJob: sourceJob,
+      };
+      const prisma = {
+        fitnessEvidenceRevision: {
+          upsert: jest.fn(async () => ({ revision: 1 })),
+        },
+        activity: {
+          findMany: countQuery(
+            'activity.findMany',
+            async (q: { take?: number; where?: { vo2max?: unknown } }) => {
+              if (q.where?.vo2max) return [];
+              return q.take != null ? activities : [];
+            },
+          ),
+          findUniqueOrThrow: countQuery(
+            'activity.findUniqueOrThrow',
+            async () => {
+              throw new Error(
+                'Must not issue per-activity findUniqueOrThrow during preloaded replay',
+              );
+            },
+          ),
+        },
+        activityPeakMetric: {
+          findMany: countQuery(
+            'activityPeakMetric.findMany',
+            async () => peakRows,
+          ),
+        },
+        activityLthrObservation: {
+          findMany: countQuery(
+            'activityLthrObservation.findMany',
+            async () => [],
+          ),
+        },
+        activityFitnessMetricsSnapshot: {
+          findMany: countQuery(
+            'activityFitnessMetricsSnapshot.findMany',
+            async () =>
+              activities.map((a) => {
+                const exp = expectedSnapshots.get(a.id)!;
+                return {
+                  activityId: a.id,
+                  calculationFingerprint: exp.calculationFingerprint,
+                  provenanceFingerprint: exp.provenanceFingerprint,
+                  provenance: {},
+                  inputDimensionFingerprints: exp.inputDimensionFingerprints,
+                  analysisConfigFingerprint: exp.analysisConfigFingerprint,
+                  resolvedLoadSources: exp.resolvedLoadSources,
+                  actualLoad: 60,
+                  actualLoadSource: 'HEART_RATE',
+                  pmcLocalDate: '2026-06-01',
+                  sport: SportType.RUN,
+                  ftpValue: null,
+                  cpValue: null,
+                  cpValue2: null,
+                  maxHrValue: 184,
+                  lthrValue: null,
+                  restHrValue: 60,
+                  csValue: null,
+                  csValue2: null,
+                };
+              }),
+          ),
+          findUnique: countQuery(
+            'activityFitnessMetricsSnapshot.findUnique',
+            async () => {
+              throw new Error(
+                'Must not issue per-activity snapshot findUnique',
+              );
+            },
+          ),
+        },
+        activityParquetFile: {
+          findMany: countQuery(
+            'activityParquetFile.findMany',
+            async () => parquetRows,
+          ),
+        },
+        activityLap: {
+          findMany: countQuery('activityLap.findMany', async () => lapRows),
+        },
+        activitySource: {
+          findMany: countQuery(
+            'activitySource.findMany',
+            async () => sourceRows,
+          ),
+        },
+        userZoneSettingVersion: {
+          findMany: countQuery(
+            'userZoneSettingVersion.findMany',
+            async (q: { select?: Record<string, unknown> }) => {
+              zoneSelectCalls.push(q.select);
+              return [zoneVersionRow];
+            },
+          ),
+        },
+        userAnalysisConfigVersion: {
+          findMany: countQuery(
+            'userAnalysisConfigVersion.findMany',
+            async () => [analysisConfigRow],
+          ),
+          findFirst: countQuery(
+            'userAnalysisConfigVersion.findFirst',
+            async () => {
+              throw new Error(
+                'Must not issue per-activity analysisConfig findFirst',
+              );
+            },
+          ),
+        },
+        userAutoUpdateConfigVersion: {
+          findMany: countQuery(
+            'userAutoUpdateConfigVersion.findMany',
+            async () => [],
+          ),
+        },
+        userProfile: {
+          findUnique: countQuery('userProfile.findUnique', async () => null),
+        },
+        activityRecomputeJob: sourceJob,
+        userPostProcessJob: sourceJob,
+        $transaction: jest.fn(async (cb: (client: typeof tx) => unknown) =>
+          cb(tx),
+        ),
+      };
+
+      const analysisConfigs = new UserAnalysisConfigService(
+        prisma as never,
+        {} as never,
+      );
+      const users = {
+        listTimelineFitnessMetrics: countQuery(
+          'userFitnessMetric.findMany',
+          async () => [],
+        ),
+        listBodyMetricEvidenceAt: countQuery(
+          'userBodyMetric.findMany',
+          async () => [bodyMetricRow],
+        ),
+        getComposedUserProfile: countQuery(
+          'users.getComposedUserProfile',
+          async () => {
+            throw new Error(
+              'Must not call getComposedUserProfile inside replay loop',
+            );
+          },
+        ),
+        applyTimelineProjectionBatch: jest.fn(async () => ({})),
+        saveTimelineEstimatesBatch: jest.fn(async () => ({})),
+      };
+      const observations = new FitnessTimelineObservationService(
+        prisma as never,
+        analysisConfigs,
+      );
+      const contextResolver = new ActivityFitnessContextResolverService(
+        prisma as never,
+        users as never,
+        new ActivityDependencyFingerprintService(),
+        analysisConfigs,
+        new ActivityInputFingerprintService(prisma as never),
+      );
+      const resolvedByActivity = new Map<
+        number,
+        Awaited<ReturnType<ActivityFitnessContextResolverService['resolve']>>
+      >();
+      const resolveSpy = jest.spyOn(contextResolver, 'resolve');
+      resolveSpy.mockImplementation(async (callArgs) => {
+        const out =
+          await ActivityFitnessContextResolverService.prototype.resolve.call(
+            contextResolver,
+            callArgs,
+          );
+        resolvedByActivity.set(callArgs.activity.id, out);
+        return out;
+      });
+
+      const metrics = {
+        computeHeavy: jest.fn(async ({ activity }: { activity: unknown }) => ({
+          context: { inputs: { activity } },
+          tasks: [],
+        })),
+        commitComputedHeavy: jest.fn(async () => ({})),
+        commitResolvedSnapshot: jest.fn(async () => ({})),
+      };
+      const lease = {
+        userId,
+        sourceJobType: 'ACTIVITY_RECOMPUTE' as const,
+        sourceJobId: 'job-50',
+        priority: 100,
+        dataRepair: false,
+        ownerToken: 'owner-50',
+        leaseExpiresAt: new Date(Date.now() + 60_000),
+      };
+      const replayService = new ChronologicalActivityReplayService(
+        prisma as never,
+        users as never,
+        metrics as never,
+        observations,
+        contextResolver,
+        {
+          acquire: jest.fn(async () => lease),
+          heartbeat: jest.fn(async () => true),
+          assertOwned: jest.fn(async () => undefined),
+          release: jest.fn(async () => undefined),
+        } as never,
+        {
+          dimensionsForContextChange: jest.fn(() => ['FULL']),
+          shouldRecomputePmc: jest.fn(() => false),
+        } as never,
+        {
+          getUserLoadSources: jest.fn(async () => []),
+          loadReadoutForActivity: jest.fn(() => ({
+            actualLoad: 60,
+            actualLoadSource: 'HEART_RATE',
+          })),
+        } as never,
+        analysisConfigs,
+        { postProcessJobs: jest.fn(() => sourceJob) } as never,
+        { emitAsync: jest.fn(async () => []) } as never,
+      );
+
+      const setImmediateSpy = jest.spyOn(global, 'setImmediate');
+      try {
+        const result = await replayService.replay({
+          userId,
+          sourceJobType: 'ACTIVITY_RECOMPUTE',
+          sourceJobId: 'job-50',
+          effectiveFrom: new Date(baseMs - 1000),
+          effectiveTo: new Date(baseMs + 55 * 86_400_000),
+          maxActivities: 50,
+        });
+
+        expect(result.processedActivities).toBe(50);
+        // Core assertion: total Prisma read queries for 50 activities strictly < 15 (not O(N) 500+)
+        expect(queryLog.length).toBeLessThan(15);
+        // userZoneSettingVersion must explicitly select columns and exclude rawPayload
+        expect(zoneSelectCalls).toHaveLength(1);
+        expect(
+          (zoneSelectCalls[0] as Record<string, unknown>).rawPayload,
+        ).toBeUndefined();
+        // Exact equivalence with standalone non-preloaded resolver
+        const replayedFirst = resolvedByActivity.get(1000)!;
+        expect(replayedFirst.calculationFingerprint).toBe(
+          referenceFirstResolved.calculationFingerprint,
+        );
+        expect(replayedFirst.inputFingerprints).toEqual(
+          referenceFirstResolved.inputFingerprints,
+        );
+        expect(replayedFirst.zones).toEqual(referenceFirstResolved.zones);
+        expect(replayedFirst.bodyMetrics).toEqual(
+          referenceFirstResolved.bodyMetrics,
+        );
+        expect(replayedFirst.analysisConfig).toEqual(
+          referenceFirstResolved.analysisConfig,
+        );
+        // Verify exact query count is O(1) per page (< 15), not O(N) 500+
+        expect(queryLog.length).toBe(14);
+        // Cooperative event-loop yielding occurred during 50-activity replay
+        expect(setImmediateSpy).toHaveBeenCalled();
+      } finally {
+        setImmediateSpy.mockRestore();
+      }
+    });
+  });
+
+  describe('Module 3: Upper-layer (A) Direct Use SSOT consolidation', () => {
+    it('CompetitionImpactContextService resolves RUN/SWIM/STRENGTH loads via FROZEN_LOAD_SELECT + resolveActivityLoads', async () => {
+      const batchGetActualLoad = jest.fn(async (ids: number[]) => {
+        const map = new Map<
+          number,
+          { actualLoad: number | null; actualLoadSource: 'PACE' | 'SESSIONRPE' }
+        >();
+        for (const id of ids) {
+          if (id === 2)
+            map.set(id, { actualLoad: 48, actualLoadSource: 'PACE' });
+          if (id === 3)
+            map.set(id, { actualLoad: 32, actualLoadSource: 'SESSIONRPE' });
+        }
+        return map;
+      });
+      const service = new CompetitionImpactContextService(
+        {} as never,
+        { listFitnessWindow: jest.fn(async () => []) } as never,
+        { findEvents: jest.fn(async () => []) } as never,
+        {
+          findMany: jest.fn(async () => [
+            {
+              id: 1,
+              startTime: new Date('2026-08-01T08:00:00Z'),
+              sportType: SportType.RUN,
+              timerTime: 3600,
+              elapsedTime: 3600,
+              distance: 10000,
+              fitnessMetricsSnapshot: {
+                resolutionVersion: 4,
+                actualLoad: 72,
+                actualLoadSource: 'PACE',
+              },
+            },
+            {
+              id: 2,
+              startTime: new Date('2026-08-02T08:00:00Z'),
+              sportType: SportType.SWIM,
+              timerTime: 2400,
+              elapsedTime: 2400,
+              distance: 2000,
+              fitnessMetricsSnapshot: null,
+            },
+            {
+              id: 3,
+              startTime: new Date('2026-08-03T08:00:00Z'),
+              sportType: SportType.UNKNOWN,
+              timerTime: 2700,
+              elapsedTime: 2700,
+              distance: null,
+              fitnessMetricsSnapshot: null,
+            },
+          ]),
+        } as never,
+        { batchGetActualLoad } as never,
+      );
+
+      const input = await service.buildInput({
+        userId: 'u-comp',
+        anchorDate: '2026-08-10',
+        scopeType: 'WEEK',
+        scopeStartDate: '2026-08-10',
+        scopeEndDate: '2026-08-16',
+        locale: 'en',
+      });
+
+      // Only unfrozen activities 2 & 3 hit batchGetActualLoad; frozen activity 1 is direct-read
+      expect(batchGetActualLoad).toHaveBeenCalledWith([2, 3]);
+      // Total load = 72 + 48 + 32 = 152 across 8 weeks -> averageWeek.totalLoad = 19.0
+      expect(input.athlete.averageWeek.totalLoad).toBe(19);
+    });
+
+    it('readTrainingReview uses FROZEN_LOAD_SELECT + resolveActivityLoads for unfrozen GOVSS/SwimScore/sessionRpe', async () => {
+      const batchGetActualLoad = jest.fn(
+        async () =>
+          new Map([
+            [22, { actualLoad: 55, actualLoadSource: 'PACE' as const }],
+          ]),
+      );
+      const db = {
+        userSetting: { findUnique: async () => null },
+        userBodyMetric: { findFirst: async () => ({ value: 'UTC' }) },
+        activity: {
+          findMany: async () => [
+            {
+              id: 21,
+              hashId: 'h21',
+              startTime: new Date('2026-12-08T09:00:00Z'),
+              timerTime: 1800,
+              elapsedTime: 1800,
+              fitnessMetricsSnapshot: {
+                resolutionVersion: 4,
+                actualLoad: 45,
+                actualLoadSource: 'HEART_RATE',
+              },
+            },
+            {
+              id: 22,
+              hashId: 'h22',
+              startTime: new Date('2026-12-09T09:00:00Z'),
+              timerTime: 1800,
+              elapsedTime: 1800,
+              fitnessMetricsSnapshot: null,
+            },
+          ],
+        },
+      };
+
+      const review = await readTrainingReview(
+        db as never,
+        'u-rev',
+        {
+          period: { weekOf: '2026-12-09' },
+          asOf: new Date('2026-12-12T12:00:00Z'),
+          training: true,
+          plan: false,
+        },
+        { batchGetActualLoad } as never,
+      );
+
+      expect(batchGetActualLoad).toHaveBeenCalledWith([22], db);
+      expect(review.load).toEqual({
+        total: 100,
+        unit: 'training_load',
+        coveredActivities: 2,
+        totalActivities: 2,
+      });
+    });
+
+    it('ReviewDigestService and ActivityAiReviewService use zero-query frozen snapshot fast path', async () => {
+      const batchGetActualLoad = jest.fn(async () => new Map());
+      const digestService = Object.create(
+        ReviewDigestService.prototype,
+      ) as ReviewDigestService;
+      Object.assign(digestService, {
+        activities: {
+          findMany: jest.fn(async () => [
+            {
+              id: 1,
+              hashId: 'h1',
+              sportType: SportType.RUN,
+              sportDefinitionCode: 'RUNNING',
+              startTime: new Date('2026-10-01T08:00:00Z'),
+              timezone: 'UTC',
+              timerTime: 1800,
+              elapsedTime: 1800,
+              distance: 5000,
+              activityName: 'Run',
+              titleSource: 'DEFAULT',
+              coggan: null,
+              fitnessMetricsSnapshot: {
+                resolutionVersion: 4,
+                actualLoad: 64,
+                actualLoadSource: 'HEART_RATE',
+              },
+            },
+          ]),
+        },
+        loadReadout: { batchGetActualLoad },
+      });
+
+      const agg = await digestService.aggregateWindow({
+        userId: 'u-d',
+        periodStart: new Date('2026-10-01T00:00:00Z'),
+        periodEnd: new Date('2026-10-08T00:00:00Z'),
+        timezone: 'UTC',
+        lang: 'en',
+      });
+      expect(batchGetActualLoad).not.toHaveBeenCalled();
+      expect(agg.activities[0].actualLoad).toBe(64);
+
+      const getActualLoadForActivity = jest.fn();
+      const aiReviewService = Object.create(
+        ActivityAiReviewService.prototype,
+      ) as ActivityAiReviewService;
+      Object.assign(aiReviewService, {
+        prisma: {
+          activity: {
+            findFirst: jest.fn(async () => ({
+              id: 1,
+              fitnessMetricsSnapshot: {
+                resolutionVersion: 4,
+                actualLoad: 77,
+                actualLoadSource: 'POWER',
+              },
+            })),
+          },
+        },
+        loadReadout: { getActualLoadForActivity },
+      });
+      const loaded = await aiReviewService.loadActivityForCoachAnalysis(
+        1,
+        'u1',
+      );
+      expect(getActualLoadForActivity).not.toHaveBeenCalled();
+      expect(loaded.actualLoad).toBe(77);
+      expect(loaded.actualLoadSource).toBe('POWER');
+    });
+
+    it('activity-coach-unified-input uses avgSpeed fallback and shared generatePowerZonesFromProfile on FTP drift', async () => {
+      const runInput = await buildUnifiedActivityAnalysisInput({
+        sportType: SportType.RUN,
+        startTime: new Date('2026-08-01T08:00:00Z'),
+        timerTime: null,
+        elapsedTime: null,
+        distance: null,
+        avgSpeed: 4, // 250 s/km direct fallback via resolveCanonicalAverageSpeed
+      } as never);
+      expect(runInput.pace?.average_sec_per_km).toBe(250);
+
+      const bikeInput = await buildUnifiedActivityAnalysisInput(
+        {
+          sportType: SportType.CYCLING,
+          startTime: new Date('2026-08-01T08:00:00Z'),
+          timerTime: 3600,
+          distance: 36000,
+          avgPower: 220,
+          coggan: { isopower: 230 },
+          fitnessMetricsSnapshot: { ftpValue: 200 },
+        } as never,
+        undefined,
+        {
+          ftp: 260,
+          powerZoneModel: PowerZoneModel.FRIEL,
+        } as never,
+      );
+
+      // 230W at 260W FTP (FRIEL): Z3 Tempo (76%-91% = 198W..237W)
+      expect(bikeInput.user_baseline?.baseline_mismatch_note).toContain(
+        'Z3 tempo',
+      );
+    });
+
+    it('ActivityService reads frozen HR/Power snapshots directly without unnecessary profile/threshold lookups', async () => {
+      const getUserHeartRateThreshold = jest.fn();
+      const getComposedUserProfile = jest.fn();
+      const service = Object.create(
+        ActivityService.prototype,
+      ) as ActivityService;
+      Object.assign(service, {
+        activityQuery: {
+          getActivityHeartRateContext: jest.fn(async () => ({
+            id: 10,
+            sportType: SportType.RUN,
+            startTime: new Date('2026-08-01T08:00:00Z'),
+            avgHeartRate: 150,
+            maxHeartRate: 175,
+            minHeartRate: 110,
+            fitnessMetricsSnapshot: { maxHrValue: 190, restHrValue: 50 },
+            epoc: null,
+            trimp: null,
+          })),
+          getActivityPowerContext: jest.fn(async () => ({
+            id: 10,
+            sportType: SportType.CYCLING,
+            startTime: new Date('2026-08-01T08:00:00Z'),
+            avgPower: null,
+            maxPower: null,
+            avgHeartRate: 150,
+            aePower: 1.45,
+            re: null,
+            ei: null,
+            eftp: 255,
+            ecp: 260,
+            fitnessMetricsSnapshot: { ftpValue: 250, cpValue: 265 },
+            coggan: null,
+            bikeScore: null,
+          })),
+        },
+        userService: {
+          getUserHeartRateThreshold,
+          getComposedUserProfile,
+        },
+      });
+
+      const hrBase = await service.getHeartRateBaseByActivityHashId(
+        'h10',
+        'u1',
+      );
+      expect(getUserHeartRateThreshold).not.toHaveBeenCalled();
+      expect(hrBase.userMaxHR).toBe(190);
+      expect(hrBase.reserve).toBe(140);
+
+      const powerBase = await service.getActivityPowerBaseByHashId('h10', 'u1');
+      expect(getComposedUserProfile).not.toHaveBeenCalled();
+      expect(powerBase?.ftp).toBe(250);
+      expect(powerBase?.cp).toBe(265);
+      expect(powerBase?.aePower).toBe(1.45);
+    });
+
+    it('Orchestrator.updateGlobalMetrics prefers frozen v4 resolvedVo2maxValue and PMCService.buildBanisterSeries filters to measured power', async () => {
+      const upsertFitnessMetric = jest.fn(async () => undefined);
+      const orchestrator = new AnalyzeFitnessOrchestratorService(
+        {
+          activity: {
+            findMany: jest.fn(async () => [
+              {
+                startTime: new Date(),
+                vo2max: {
+                  vo2maxVdotByFactor: 40,
+                  vo2maxVdotByHr: 40,
+                  vo2maxVdotByRace: 40,
+                },
+                fitnessMetricsSnapshot: {
+                  resolutionVersion: 4,
+                  resolvedVo2maxValue: 56,
+                },
+              },
+            ]),
+          },
+        } as never,
+        { upsertFitnessMetric } as never,
+        {} as never,
+        {
+          profiles: () => ({
+            findUnique: jest.fn(async () => ({
+              defaultVdotSource: 'FACTOR',
+              vo2maxCorrectionFactor: 1,
+            })),
+          }),
+        } as never,
+      );
+
+      await orchestrator.updateGlobalMetrics('u-vo2');
+      expect(upsertFitnessMetric).toHaveBeenCalledWith(
+        'u-vo2',
+        'VO2_MAX',
+        56,
+        SportType.UNKNOWN,
+        undefined,
+        'AUTO',
+        expect.any(Date),
+      );
+
+      const pmcService = Object.create(PMCService.prototype) as PMCService;
+      const peakFindMany = jest.fn(async () => [
+        {
+          activityId: 1,
+          scaleValue: 1200,
+          value: 450, // estimated power activity -> must be excluded
+          activity: { startTime: new Date('2026-08-02T08:00:00Z') },
+        },
+        {
+          activityId: 2,
+          scaleValue: 1200,
+          value: 260, // reliable measured power -> included
+          activity: { startTime: new Date('2026-08-03T08:00:00Z') },
+        },
+      ]);
+      Object.assign(pmcService, {
+        prisma: {
+          activityPeakMetric: { findMany: peakFindMany },
+          $queryRaw: jest.fn(async () => [
+            { activityId: 1, allowed: false },
+            { activityId: 2, allowed: true },
+          ]),
+        },
+      });
+      const series = await (
+        pmcService as unknown as {
+          buildBanisterSeries: (
+            userId: string,
+            startDate: Date,
+            endDate: Date,
+            dailyValues: Array<{ date: Date; value: number }>,
+            sport?: SportType,
+          ) => Promise<Map<string, { performance: number }>>;
+        }
+      ).buildBanisterSeries(
+        'u-banister',
+        new Date('2026-08-01T00:00:00Z'),
+        new Date('2026-08-05T00:00:00Z'),
+        [
+          { date: new Date('2026-08-02T00:00:00Z'), value: 80 },
+          { date: new Date('2026-08-03T00:00:00Z'), value: 90 },
+        ],
+        SportType.CYCLING,
+      );
+      expect(peakFindMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 50_000 }),
+      );
+      // Performance should reflect 260W (not the excluded 450W estimated spike)
+      const perfAug3 = series.get('2026-08-03')?.performance ?? 0;
+      expect(perfAug3).toBeGreaterThan(0);
+      expect(perfAug3).toBeLessThan(350);
+    });
+  });
+});

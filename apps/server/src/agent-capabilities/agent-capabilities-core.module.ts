@@ -18,6 +18,7 @@ import { ExternalProviderIntegrationModule } from '@/integrations/external-provi
 import { OAuthModule } from '@/oauth/oauth.module';
 import { PrismaModule } from '@/prisma/prisma.module';
 import { PrismaService } from '@/prisma/prisma.service';
+import { SensorDataModule } from '@/sensor/sensor-data.module';
 import { SportCatalogModule } from '@/sports/sport-catalog.module';
 import { StorageModule } from '@/storage/storage.module';
 import { TrainingInsightModule } from '@/training-insights/training-insight.module';
@@ -110,6 +111,7 @@ const CORE_IMPORTS: NonNullable<ModuleMetadata['imports']> = [
   CompetitionModule,
   ExternalProviderIntegrationModule,
   SportCatalogModule,
+  SensorDataModule,
   StorageModule,
   IntervalsIcuModule,
 ];

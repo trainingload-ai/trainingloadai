@@ -763,26 +763,46 @@ describe('ImportBatchService', () => {
     const unchangedActivity = { id: 'done-activity', name: 'Done' };
     const runningActivity = { id: 'running-activity', name: 'Running' };
     const newActivity = { id: 'new-activity', name: 'New' };
-    prisma.importSourceObject.findMany.mockResolvedValueOnce([
-      {
-        id: 'source-object-done',
-        sourceUid: 'intervals_icu:user-1:done-activity',
-        rawChecksum: null,
-        metadata: {
-          listChecksum: stableChecksum(unchangedActivity),
+    prisma.importSourceObject.findMany
+      .mockResolvedValueOnce([
+        {
+          id: 'source-object-done',
+          sourceUid: 'intervals_icu:user-1:done-activity',
+          rawChecksum: null,
+          metadata: {
+            listChecksum: stableChecksum(unchangedActivity),
+          },
         },
-      },
-    ]);
-    prisma.importItemJob.findMany.mockResolvedValueOnce([
-      {
-        sourceUid: 'intervals_icu:user-1:done-activity',
-        status: 'DONE',
-      },
-      {
-        sourceUid: 'intervals_icu:user-1:running-activity',
-        status: 'NORMALIZING',
-      },
-    ]);
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: 'source-intervals_icu:user-1:running-activity',
+          sourceUid: 'intervals_icu:user-1:running-activity',
+          importRevision: 'rev-running',
+          completedImportRevision: null,
+          importRevokedAt: null,
+        },
+      ]);
+    prisma.importItemJob.findMany
+      .mockResolvedValueOnce([
+        {
+          sourceUid: 'intervals_icu:user-1:done-activity',
+          status: 'DONE',
+        },
+        {
+          sourceUid: 'intervals_icu:user-1:running-activity',
+          status: 'NORMALIZING',
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: 'running-item',
+          sourceObjectId: 'source-intervals_icu:user-1:running-activity',
+          sourceUid: 'intervals_icu:user-1:running-activity',
+          status: 'NORMALIZING',
+          batchJob: { id: 'running-batch' },
+        },
+      ]);
     prisma.activitySource.findMany.mockResolvedValueOnce([
       { sourceUid: 'intervals_icu:user-1:done-activity' },
     ]);

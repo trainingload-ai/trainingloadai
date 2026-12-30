@@ -6,10 +6,12 @@ import {
   PaceZoneModel,
   PeakType,
   PowerZoneModel,
+  Prisma,
   ScaleType,
   SportType,
   UserFitnessMetricType,
   ZoneType,
+  type UserAnalysisConfigVersion,
 } from '@prisma/client';
 import {
   FITNESS_CONTEXT_RESOLUTION_VERSION,
@@ -18,9 +20,7 @@ import {
   type ResolvedZoneVersion,
 } from './resolved-fitness-context';
 import { ActivityDependencyFingerprintService } from './activity-dependency-fingerprint.service';
-import {
-  AUTO_MAX_HR_CEILING,
-} from '@/api/user/fitness-metric-validator';
+import { AUTO_MAX_HR_CEILING } from '@/api/user/fitness-metric-validator';
 import { PrismaService } from '@/prisma/prisma.service';
 import { UserService } from '@/api/user/user.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
@@ -28,7 +28,13 @@ import {
   validateFitnessMetricCandidate,
   type FitnessMetricValidationContext,
 } from '@/api/user/fitness-metric-validator';
-import { ActivityInputFingerprintService } from './activity-input-fingerprint.service';
+import {
+  ActivityInputFingerprintService,
+  type ActivityInputLapRow,
+  type ActivityInputParquetRow,
+  type ActivityInputSourceRow,
+  type PreloadedActivityInputRow,
+} from './activity-input-fingerprint.service';
 import {
   FITNESS_TIMELINE_PROJECTION_VERSION,
   FitnessTimelineProjector,
@@ -51,6 +57,71 @@ import {
   permitsMeasuredPowerFitness,
   resolveMeasuredPowerEvidence,
 } from '@/training-load/measured-power-evidence';
+import {
+  composeUserProfile,
+  resolveComposedProfileSport,
+  type ComposedProfileBase,
+} from '@/api/user/composed-user-profile';
+import type { EffectiveFitnessMetricCandidate } from '@/api/user/fitness-metric-selection';
+import {
+  computeCorroboratingHrPeakByActivity,
+  isEnduranceSportForMaxHr,
+  isPlausibleMaxHrPeak,
+  loadMeasuredPowerAllowedByActivity,
+  MAX_HR_CORROBORATING_WINDOW_SECONDS,
+  MAX_HR_MIN_BPM,
+  MAX_HR_REQUIRED_SECONDS,
+} from './fitness-observation-policy';
+
+export const REPLAY_ZONE_SETTING_VERSION_SELECT =
+  Prisma.validator<Prisma.UserZoneSettingVersionSelect>()({
+    id: true,
+    sportType: true,
+    zoneType: true,
+    benchmark: true,
+    zones: true,
+    createdAt: true,
+    changeSource: true,
+    originProvider: true,
+    originExternalId: true,
+  });
+
+export type PreloadedZoneSettingVersionRow =
+  Prisma.UserZoneSettingVersionGetPayload<{
+    select: typeof REPLAY_ZONE_SETTING_VERSION_SELECT;
+  }> & { rawPayload?: unknown };
+
+export type PreloadedBodyMetricRow = {
+  id: string;
+  type: BodyMetricType;
+  value: string | null;
+  effectiveDate: Date;
+  createdAt?: Date;
+  changeSource: string | null;
+  originProvider: string | null;
+};
+
+export type PreloadedHrPeakRow = {
+  activityId: number;
+  type?: PeakType | string;
+  scaleType?: ScaleType | string;
+  scaleValue: number;
+  value: number | null;
+};
+
+export type ActivityFitnessContextPreload = {
+  baseProfile?: ComposedProfileBase;
+  analysisConfigVersions?: readonly UserAnalysisConfigVersion[];
+  bodyMetrics?: readonly PreloadedBodyMetricRow[];
+  zoneSettingVersions?: readonly PreloadedZoneSettingVersionRow[];
+  fitnessMetrics?: readonly EffectiveFitnessMetricCandidate[];
+  parquetFilesByActivityId?: ReadonlyMap<number, ActivityInputParquetRow[]>;
+  lapsByActivityId?: ReadonlyMap<number, ActivityInputLapRow[]>;
+  sourcesByActivityId?: ReadonlyMap<number, ActivityInputSourceRow[]>;
+  measuredPowerAllowedByActivity?: ReadonlyMap<number, boolean>;
+  hrPeaksByActivityId?: ReadonlyMap<number, readonly PreloadedHrPeakRow[]>;
+  corroboratingHrPeakByActivity?: ReadonlyMap<number, number>;
+};
 
 const METRICS: readonly UserFitnessMetricType[] = [
   UserFitnessMetricType.FTP,
@@ -127,10 +198,35 @@ export class ActivityFitnessContextResolverService {
       id: number;
       userId: string;
       sportType: SportType | null;
+      sportDefinitionCode?: string | null;
+      subSport?: number | null;
+      timezone?: string | null;
       startTime: Date | null;
       endTime: Date | null;
       timerTime: number | null;
       elapsedTime: number | null;
+      distance?: number | null;
+      ascent?: number | null;
+      descent?: number | null;
+      poolLength?: number | null;
+      poolLengthUnit?: string | null;
+      numLaps?: number | null;
+      numLengths?: number | null;
+      numActiveLengths?: number | null;
+      minPower?: number | null;
+      maxPower?: number | null;
+      avgPower?: number | null;
+      avgCadence?: number | null;
+      maxCadence?: number | null;
+      avgHeartRate?: number | null;
+      maxHeartRate?: number | null;
+      minHeartRate?: number | null;
+      maxSpeed?: number | null;
+      avgSpeed?: number | null;
+      cycles?: number | null;
+      work?: number | null;
+      strokes?: number | null;
+      sessionRpe?: number | null;
       eftp: number | null;
       ecp: number | null;
       ewPrime: number | null;
@@ -139,8 +235,9 @@ export class ActivityFitnessContextResolverService {
     projector: FitnessTimelineProjector;
     activityEstimates?: readonly FitnessTimelineObservation[];
     automaticMetricTypes?: readonly UserFitnessMetricType[];
+    preloaded?: ActivityFitnessContextPreload;
   }) {
-    const { activity, projector } = args;
+    const { activity, projector, preloaded } = args;
     if (!activity.startTime) throw new Error('ACTIVITY_START_TIME_REQUIRED');
     const sport = activity.sportType ?? SportType.UNKNOWN;
     const end =
@@ -149,7 +246,7 @@ export class ActivityFitnessContextResolverService {
         activity.startTime.getTime() +
           Math.max(activity.timerTime ?? 0, activity.elapsedTime ?? 0) * 1000,
       );
-    const bootstraps = await this.bootstrap(activity, end);
+    const bootstraps = await this.bootstrap(activity, end, preloaded);
     const automaticMetricTypes = new Set(args.automaticMetricTypes ?? []);
     const activityEstimates = new Map<
       UserFitnessMetricType,
@@ -231,16 +328,108 @@ export class ActivityFitnessContextResolverService {
       metrics[type] = metricValue(resolved);
     }
 
-    const [composedProfile, analysisConfig, inputFingerprints] =
-      await Promise.all([
-        this.users.getComposedUserProfile(
-          activity.userId,
-          sport,
+    const analysisConfig = preloaded?.analysisConfigVersions
+      ? this.analysisConfigs.resolveFromVersionsOrDefault(
+          preloaded.analysisConfigVersions,
           activity.startTime,
-        ),
-        this.analysisConfigs.resolveAt(activity.userId, activity.startTime),
-        this.inputFingerprints.resolve(activity.id),
-      ]);
+          preloaded.baseProfile?.loadSources ?? null,
+        )
+      : await this.analysisConfigs.resolveAt(
+          activity.userId,
+          activity.startTime,
+        );
+
+    const canComposeProfileFromPreload = Boolean(
+      preloaded?.analysisConfigVersions && preloaded?.bodyMetrics,
+    );
+    const preloadedBodyRowsAtStart = preloaded?.bodyMetrics
+      ? this.filterBodyMetricsAt(preloaded.bodyMetrics, activity.startTime)
+      : null;
+
+    const preloadedInputRow: PreloadedActivityInputRow | undefined =
+      preloaded?.parquetFilesByActivityId &&
+      preloaded?.lapsByActivityId &&
+      preloaded?.sourcesByActivityId &&
+      typeof this.inputFingerprints.resolveFromPreloaded === 'function'
+        ? {
+            id: activity.id,
+            startTime: activity.startTime,
+            endTime: activity.endTime,
+            timezone: activity.timezone ?? null,
+            sportType: activity.sportType,
+            sportDefinitionCode: activity.sportDefinitionCode ?? null,
+            subSport: activity.subSport ?? null,
+            timerTime: activity.timerTime,
+            elapsedTime: activity.elapsedTime,
+            distance: activity.distance ?? null,
+            ascent: activity.ascent ?? null,
+            descent: activity.descent ?? null,
+            poolLength: activity.poolLength ?? null,
+            poolLengthUnit: activity.poolLengthUnit ?? null,
+            numLaps: activity.numLaps ?? null,
+            numLengths: activity.numLengths ?? null,
+            numActiveLengths: activity.numActiveLengths ?? null,
+            minPower: activity.minPower ?? null,
+            maxPower: activity.maxPower ?? null,
+            avgPower: activity.avgPower ?? null,
+            avgCadence: activity.avgCadence ?? null,
+            maxCadence: activity.maxCadence ?? null,
+            avgHeartRate: activity.avgHeartRate ?? null,
+            maxHeartRate: activity.maxHeartRate ?? null,
+            minHeartRate: activity.minHeartRate ?? null,
+            maxSpeed: activity.maxSpeed ?? null,
+            avgSpeed: activity.avgSpeed ?? null,
+            cycles: activity.cycles ?? null,
+            work: activity.work ?? null,
+            strokes: activity.strokes ?? null,
+            sessionRpe: activity.sessionRpe ?? null,
+            eftp: activity.eftp,
+            ecp: activity.ecp,
+            ewPrime: activity.ewPrime,
+            epmax: activity.epmax,
+            parquetFiles:
+              preloaded.parquetFilesByActivityId.get(activity.id) ?? [],
+            laps: preloaded.lapsByActivityId.get(activity.id) ?? [],
+            activitySources:
+              preloaded.sourcesByActivityId.get(activity.id) ?? [],
+          }
+        : undefined;
+
+    const [composedProfile, inputFingerprints] = await Promise.all([
+      canComposeProfileFromPreload
+        ? Promise.resolve(
+            composeUserProfile({
+              sport: resolveComposedProfileSport(sport),
+              base: {
+                ...(preloaded!.baseProfile ?? {}),
+                loadSources: analysisConfig.loadSources.join(','),
+                altitudeOptimizationModel:
+                  analysisConfig.altitudeOptimizationModel,
+                altitudeThreshold: analysisConfig.altitudeThreshold,
+                defaultVdotSource: analysisConfig.defaultVdotSource,
+                vo2maxCorrectionFactor: analysisConfig.vo2maxCorrectionFactor,
+                heartRateZoneModel: analysisConfig.heartRateZoneModel,
+                paceZoneModel: analysisConfig.paceZoneModel,
+                powerZoneModel: analysisConfig.powerZoneModel,
+              },
+              bodyMetrics: preloadedBodyRowsAtStart ?? [],
+              fitnessMetrics: (preloaded!.fitnessMetrics ?? []).filter(
+                (row) => row.recordedAt <= activity.startTime!,
+              ),
+              asOf: activity.startTime,
+            }),
+          )
+        : this.users.getComposedUserProfile(
+            activity.userId,
+            sport,
+            activity.startTime,
+          ),
+      preloadedInputRow
+        ? Promise.resolve(
+            this.inputFingerprints.resolveFromPreloaded(preloadedInputRow),
+          )
+        : this.inputFingerprints.resolve(activity.id),
+    ]);
     const profile = composedProfile ?? {};
     const value = (type: UserFitnessMetricType) =>
       metrics[type]?.value ?? undefined;
@@ -281,20 +470,30 @@ export class ActivityFitnessContextResolverService {
       vo2max: value(UserFitnessMetricType.VO2_MAX),
     });
     const [zones, bodyMetrics] = await Promise.all([
-      this.resolveZones(activity.userId, sport, activity.startTime, {
-        maxHeartRate: profile.maxHeartRate,
-        restingHeartRate: profile.restingHeartRate,
-        lthr: profile.lthr,
-        ftp: profile.ftp,
-        cp: profile.cp,
-        cs: profile.cs,
-        tp: profile.tp,
-        vo2max: profile.vo2max,
-        heartRateZoneModel: analysisConfig.heartRateZoneModel,
-        powerZoneModel: analysisConfig.powerZoneModel,
-        paceZoneModel: analysisConfig.paceZoneModel,
-      }),
-      this.resolveBodyMetrics(activity.userId, activity.startTime),
+      this.resolveZones(
+        activity.userId,
+        sport,
+        activity.startTime,
+        {
+          maxHeartRate: profile.maxHeartRate,
+          restingHeartRate: profile.restingHeartRate,
+          lthr: profile.lthr,
+          ftp: profile.ftp,
+          cp: profile.cp,
+          cs: profile.cs,
+          tp: profile.tp,
+          vo2max: profile.vo2max,
+          heartRateZoneModel: analysisConfig.heartRateZoneModel,
+          powerZoneModel: analysisConfig.powerZoneModel,
+          paceZoneModel: analysisConfig.paceZoneModel,
+        },
+        preloaded?.zoneSettingVersions,
+      ),
+      preloadedBodyRowsAtStart
+        ? Promise.resolve(
+            this.buildResolvedBodyMetrics(preloadedBodyRowsAtStart),
+          )
+        : this.resolveBodyMetrics(activity.userId, activity.startTime),
     ]);
     return this.fingerprints.resolve({
       resolutionVersion: FITNESS_CONTEXT_RESOLUTION_VERSION,
@@ -315,12 +514,14 @@ export class ActivityFitnessContextResolverService {
     activity: {
       id: number;
       sportType: SportType | null;
+      avgHeartRate?: number | null;
       eftp: number | null;
       ecp: number | null;
       ewPrime: number | null;
       epmax: number | null;
     },
     effectiveAt: Date,
+    preloaded?: ActivityFitnessContextPreload,
   ) {
     const result = new Map<UserFitnessMetricType, FitnessTimelineObservation>();
     const sport = timelineSport(activity.sportType ?? SportType.UNKNOWN);
@@ -347,55 +548,145 @@ export class ActivityFitnessContextResolverService {
         }),
       });
     };
-    const sources = await this.prisma.activitySource.findMany({
-      where: { activityId: activity.id, isActive: true, isPrimary: true },
-      select: { metadata: true },
-    });
-    if (permitsMeasuredPowerFitness(resolveMeasuredPowerEvidence(sources))) {
-      add(UserFitnessMetricType.FTP, activity.eftp);
-      add(UserFitnessMetricType.CP, activity.ecp, activity.ewPrime);
-      add(UserFitnessMetricType.W_PRIME, activity.ewPrime);
-      add(UserFitnessMetricType.P_MAX, activity.epmax);
+
+    const hasPowerBootstrap =
+      activity.eftp != null ||
+      activity.ecp != null ||
+      activity.ewPrime != null ||
+      activity.epmax != null;
+    if (hasPowerBootstrap) {
+      let measuredPowerAllowed: boolean;
+      if (preloaded?.measuredPowerAllowedByActivity?.has(activity.id)) {
+        measuredPowerAllowed = Boolean(
+          preloaded.measuredPowerAllowedByActivity.get(activity.id),
+        );
+      } else if (preloaded?.sourcesByActivityId) {
+        measuredPowerAllowed = permitsMeasuredPowerFitness(
+          resolveMeasuredPowerEvidence(
+            preloaded.sourcesByActivityId.get(activity.id),
+          ),
+        );
+      } else {
+        const allowedMap = await loadMeasuredPowerAllowedByActivity(
+          this.prisma,
+          [activity.id],
+        );
+        measuredPowerAllowed = Boolean(allowedMap.get(activity.id));
+      }
+      if (measuredPowerAllowed) {
+        add(UserFitnessMetricType.FTP, activity.eftp);
+        add(UserFitnessMetricType.CP, activity.ecp, activity.ewPrime);
+        add(UserFitnessMetricType.W_PRIME, activity.ewPrime);
+        add(UserFitnessMetricType.P_MAX, activity.epmax);
+      }
     }
-    const maxHr = await this.prisma.activityPeakMetric.findFirst({
-      where: {
-        activityId: activity.id,
-        type: PeakType.hr,
-        scaleType: ScaleType.TIME,
-        scaleValue: 5,
-        value: { gte: 80, lte: AUTO_MAX_HR_CEILING },
-      },
-      orderBy: { value: 'desc' },
-    });
-    const max = maxHr?.value;
-    if (max != null && Number.isFinite(max) && max > 0) {
-      result.set(UserFitnessMetricType.MAX_HR, {
-        metric: 'MAX_HR',
-        sport: 'UNKNOWN',
-        value: Math.round(max),
-        value2: null,
-        effectiveAt,
-        sourceActivityIds: [activity.id],
-        evidenceFingerprint: fitnessTimelineFingerprint({
-          method: 'ACTIVITY_SELF_BOOTSTRAP',
-          activityId: activity.id,
-          type: 'MAX_HR',
-          windowSeconds: 5,
-          value: max,
-        }),
-      });
+
+    if (isEnduranceSportForMaxHr(activity.sportType)) {
+      let max: number | null = null;
+      let corroboratingPeak: number | null = null;
+      if (preloaded?.hrPeaksByActivityId) {
+        const peaks = preloaded.hrPeaksByActivityId.get(activity.id) ?? [];
+        for (const row of peaks) {
+          if (
+            (row.type !== undefined && row.type !== PeakType.hr) ||
+            (row.scaleType !== undefined && row.scaleType !== ScaleType.TIME) ||
+            row.scaleValue !== MAX_HR_REQUIRED_SECONDS ||
+            typeof row.value !== 'number' ||
+            !Number.isFinite(row.value)
+          ) {
+            continue;
+          }
+          if (max === null || row.value > max) {
+            max = row.value;
+          }
+        }
+        corroboratingPeak =
+          preloaded.corroboratingHrPeakByActivity?.get(activity.id) ??
+          computeCorroboratingHrPeakByActivity(peaks).get(activity.id) ??
+          null;
+      } else if (
+        typeof this.prisma.activityPeakMetric?.findMany === 'function'
+      ) {
+        const hrRows = await this.prisma.activityPeakMetric.findMany({
+          where: {
+            activityId: activity.id,
+            type: PeakType.hr,
+            scaleType: ScaleType.TIME,
+            scaleValue: {
+              in: [
+                MAX_HR_REQUIRED_SECONDS,
+                ...MAX_HR_CORROBORATING_WINDOW_SECONDS,
+              ],
+            },
+          },
+          select: {
+            activityId: true,
+            scaleValue: true,
+            value: true,
+          },
+        });
+        for (const row of hrRows) {
+          if (
+            row.scaleValue === MAX_HR_REQUIRED_SECONDS &&
+            typeof row.value === 'number' &&
+            Number.isFinite(row.value) &&
+            (max === null || row.value > max)
+          ) {
+            max = row.value;
+          }
+        }
+        corroboratingPeak =
+          computeCorroboratingHrPeakByActivity(hrRows).get(activity.id) ?? null;
+      } else {
+        const maxHr = await this.prisma.activityPeakMetric.findFirst({
+          where: {
+            activityId: activity.id,
+            type: PeakType.hr,
+            scaleType: ScaleType.TIME,
+            scaleValue: MAX_HR_REQUIRED_SECONDS,
+            value: { gte: MAX_HR_MIN_BPM, lte: AUTO_MAX_HR_CEILING },
+          },
+          orderBy: { value: 'desc' },
+        });
+        max = maxHr?.value ?? null;
+      }
+
+      if (isPlausibleMaxHrPeak(max, activity.avgHeartRate, corroboratingPeak)) {
+        result.set(UserFitnessMetricType.MAX_HR, {
+          metric: 'MAX_HR',
+          sport: 'UNKNOWN',
+          value: Math.round(max!),
+          value2: null,
+          effectiveAt,
+          sourceActivityIds: [activity.id],
+          evidenceFingerprint: fitnessTimelineFingerprint({
+            method: 'ACTIVITY_SELF_BOOTSTRAP',
+            activityId: activity.id,
+            type: 'MAX_HR',
+            windowSeconds: MAX_HR_REQUIRED_SECONDS,
+            value: max!,
+          }),
+        });
+      }
     }
     return result;
   }
 
-  private async resolveBodyMetrics(
-    userId: string,
+  private filterBodyMetricsAt(
+    rows: readonly PreloadedBodyMetricRow[],
     at: Date,
-  ): Promise<ResolvedBodyMetricValue[]> {
-    const rows = await this.users.listBodyMetricEvidenceAt(userId, at);
-    const latest = new Map<BodyMetricType, (typeof rows)[number]>();
-    for (const row of rows)
+  ): PreloadedBodyMetricRow[] {
+    const cutoff = at.getTime();
+    return rows.filter((row) => row.effectiveDate.getTime() <= cutoff);
+  }
+
+  private buildResolvedBodyMetrics(
+    rows: readonly PreloadedBodyMetricRow[],
+  ): ResolvedBodyMetricValue[] {
+    const latest = new Map<BodyMetricType, PreloadedBodyMetricRow>();
+    for (const row of rows) {
       if (!latest.has(row.type)) latest.set(row.type, row);
+    }
     return Object.values(BodyMetricType).map((type) => {
       const row = latest.get(type);
       return {
@@ -416,6 +707,14 @@ export class ActivityFitnessContextResolverService {
     });
   }
 
+  private async resolveBodyMetrics(
+    userId: string,
+    at: Date,
+  ): Promise<ResolvedBodyMetricValue[]> {
+    const rows = await this.users.listBodyMetricEvidenceAt(userId, at);
+    return this.buildResolvedBodyMetrics(rows);
+  }
+
   private async resolveZones(
     userId: string,
     sport: SportType,
@@ -433,23 +732,36 @@ export class ActivityFitnessContextResolverService {
       powerZoneModel?: PowerZoneModel;
       paceZoneModel?: PaceZoneModel;
     },
+    preloadedZoneVersions?: readonly PreloadedZoneSettingVersionRow[],
   ): Promise<ResolvedZoneVersion[]> {
-    const rows = await this.prisma.userZoneSettingVersion.findMany({
-      where: {
-        userId,
-        sportType: { in: [sport, SportType.UNKNOWN] },
-        createdAt: { lte: at },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-    const isLiveSavedZoneVersion = (row?: (typeof rows)[number]) =>
+    const rows: readonly PreloadedZoneSettingVersionRow[] =
+      preloadedZoneVersions
+        ? preloadedZoneVersions.filter(
+            (row) =>
+              (row.sportType === sport ||
+                row.sportType === SportType.UNKNOWN) &&
+              row.createdAt.getTime() <= at.getTime(),
+          )
+        : await this.prisma.userZoneSettingVersion.findMany({
+            where: {
+              userId,
+              sportType: { in: [sport, SportType.UNKNOWN] },
+              createdAt: { lte: at },
+            },
+            orderBy: { createdAt: 'desc' },
+            select: REPLAY_ZONE_SETTING_VERSION_SELECT,
+          });
+    const isLiveSavedZoneVersion = (row?: PreloadedZoneSettingVersionRow) =>
       Boolean(
         row &&
         Array.isArray(row.zones) &&
         row.zones.length > 0 &&
         (row.rawPayload as { action?: unknown } | null)?.action !== 'delete',
       );
-    const selected = new Map<ZoneType, (typeof rows)[number] | undefined>();
+    const selected = new Map<
+      ZoneType,
+      PreloadedZoneSettingVersionRow | undefined
+    >();
     for (const zoneType of Object.values(ZoneType)) {
       const sportRow = rows.find(
         (row) => row.zoneType === zoneType && row.sportType === sport,

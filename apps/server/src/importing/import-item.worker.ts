@@ -899,7 +899,35 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
   }> {
     const job = (await this.importJobs.itemJobs().findUnique({
       where: { id: jobId },
-      include: { sourceObject: true },
+      include: {
+        sourceObject: {
+          select: {
+            id: true,
+            userId: true,
+            sourceKind: true,
+            provider: true,
+            accountRef: true,
+            externalId: true,
+            sourceUid: true,
+            objectType: true,
+            fileName: true,
+            fileKey: true,
+            rawStorageKey: true,
+            rawChecksum: true,
+            metadata: true,
+            timelineTitle: true,
+            timelineStartTime: true,
+            importRevision: true,
+            completedImportRevision: true,
+            importRevokedAt: true,
+            importRequest: true,
+            discoveredAt: true,
+            sourceUpdatedAt: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+      },
     })) as ImportItemJobWithSource | null;
     if (!job) throw new Error(`Import item job not found: ${jobId}`);
 
@@ -921,9 +949,28 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     if (!job.sourceObject) {
       throw new Error(`Source object missing for item job: ${job.id}`);
     }
+    let hydratedSourceObject = job.sourceObject;
+    const needsRawPayload =
+      job.sourceKind !== 'FILE' &&
+      job.sourceKind !== 'GARMIN_PERSONAL_API' &&
+      job.sourceKind !== 'COROS_MCP' &&
+      hydratedSourceObject.rawPayload === undefined &&
+      typeof this.importJobs.sourceObjects?.().findUnique === 'function';
+    if (needsRawPayload) {
+      const payloadRow = await this.importJobs.sourceObjects().findUnique({
+        where: { id: hydratedSourceObject.id },
+        select: { rawPayload: true },
+      });
+      if (payloadRow) {
+        hydratedSourceObject = {
+          ...hydratedSourceObject,
+          rawPayload: payloadRow.rawPayload,
+        };
+      }
+    }
     const jobWithSource: ImportItemJobWithSourceObject = {
       ...job,
-      sourceObject: job.sourceObject,
+      sourceObject: hydratedSourceObject,
     };
 
     if (job.sourceKind === 'FILE') {
@@ -1675,7 +1722,10 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       if (lockToken && this.revisionedItems.has(job.id)) {
         const current = await this.importJobs.itemJobs(tx).findFirst({
           where: { id: job.id, lockToken },
-          include: { sourceObject: true },
+          select: {
+            sourceRevision: true,
+            sourceObject: { select: { importRevision: true } },
+          },
         });
         if (!current) return false;
         if (current.sourceObject.importRevision !== current.sourceRevision) {

@@ -23,6 +23,72 @@ import type {
   TimelineTrackResponse,
 } from '@shared/activity-timeline';
 
+export const PARQUET_CACHE_MAX_BYTES = 512 * 1024 * 1024;
+export const PARQUET_CACHE_MAX_FILES = 256;
+
+export type NonGpsStreamRecord = {
+  elapsedSec: number;
+  paused?: boolean;
+  distanceMeters: number | null;
+  powerWatts: number | null;
+  heartRateBpm: number | null;
+  speedMps: number | null;
+  cadence: number | null;
+};
+
+export async function evictParquetCache(
+  cacheDir: string,
+  options: {
+    maxBytes?: number;
+    maxFiles?: number;
+    protectedPath?: string;
+  } = {},
+): Promise<{ evictedCount: number; remainingBytes: number }> {
+  const maxBytes = Math.max(1, options.maxBytes ?? PARQUET_CACHE_MAX_BYTES);
+  const maxFiles = Math.max(1, options.maxFiles ?? PARQUET_CACHE_MAX_FILES);
+  let entries: string[];
+  try {
+    entries = await fsp.readdir(cacheDir);
+  } catch {
+    return { evictedCount: 0, remainingBytes: 0 };
+  }
+  const files: Array<{ filePath: string; size: number; mtimeMs: number }> = [];
+  let totalBytes = 0;
+  for (const name of entries) {
+    if (name.endsWith('.tmp')) continue;
+    const filePath = path.join(cacheDir, name);
+    try {
+      const stat = await fsp.stat(filePath);
+      if (!stat.isFile()) continue;
+      totalBytes += stat.size;
+      files.push({ filePath, size: stat.size, mtimeMs: stat.mtimeMs });
+    } catch {
+      // Ignore concurrent deletion (ENOENT)
+    }
+  }
+  if (totalBytes <= maxBytes && files.length <= maxFiles) {
+    return { evictedCount: 0, remainingBytes: totalBytes };
+  }
+  files.sort((a, b) => a.mtimeMs - b.mtimeMs);
+  let remainingFiles = files.length;
+  let evictedCount = 0;
+  for (const entry of files) {
+    if (totalBytes <= maxBytes && remainingFiles <= maxFiles) break;
+    if (options.protectedPath && entry.filePath === options.protectedPath) {
+      continue;
+    }
+    try {
+      await fsp.unlink(entry.filePath);
+      totalBytes = Math.max(0, totalBytes - entry.size);
+      remainingFiles -= 1;
+      evictedCount += 1;
+    } catch {
+      // Safely ignore ENOENT from concurrent eviction
+    }
+  }
+  return { evictedCount, remainingBytes: totalBytes };
+}
+
 export interface SensorRecord extends ActivityRecordType {
   activityId: number;
   activityHashId?: string;
@@ -1192,6 +1258,81 @@ export class SensorDataService implements OnModuleDestroy {
     );
   }
 
+  /**
+   * Reads non-GPS physiological stream columns through the shared DuckDB
+   * singleton and bounded local parquet-cache (never selects GPS coordinates).
+   */
+  async getNonGpsStreamRecords(
+    activityId: number,
+    maxRows = 86_400,
+  ): Promise<NonGpsStreamRecord[] | null> {
+    const info = await this.getActivityParquetInfo(activityId, 'record');
+    if (!info?.parquetPath || info.pointCount <= 0) {
+      return null;
+    }
+    const [localPath] = await this.ensureLocalParquetFiles([info.parquetPath]);
+    const available = await this.getParquetColumns(localPath);
+    if (!available.has('timestamp')) {
+      return [];
+    }
+
+    const escaped = localPath.replace(/'/g, "''");
+    const numCol = (name: string) =>
+      available.has(name) ? `try_cast("${name}" AS DOUBLE)` : 'NULL';
+    const speedExpr = available.has('enhancedSpeed')
+      ? available.has('speed')
+        ? 'COALESCE(try_cast("enhancedSpeed" AS DOUBLE), try_cast("speed" AS DOUBLE))'
+        : 'try_cast("enhancedSpeed" AS DOUBLE)'
+      : numCol('speed');
+    const pausedExpr = available.has('paused')
+      ? 'try_cast("paused" AS BOOLEAN)'
+      : available.has('isPaused')
+        ? 'try_cast("isPaused" AS BOOLEAN)'
+        : available.has('timerRunning')
+          ? 'NOT try_cast("timerRunning" AS BOOLEAN)'
+          : 'NULL';
+    const safeLimit = Math.max(1, Math.min(86_400, Math.floor(maxRows)));
+
+    const rows = await this.executeQuery(`
+      SELECT
+        epoch_ms(try_cast("timestamp" AS TIMESTAMP)) / 1000.0 AS epochSec,
+        ${numCol('distance')} AS distanceMeters,
+        ${numCol('power')} AS powerWatts,
+        ${numCol('heartRate')} AS heartRateBpm,
+        ${speedExpr} AS speedMps,
+        ${numCol('cadence')} AS cadence,
+        ${pausedExpr} AS paused
+      FROM read_parquet('${escaped}')
+      WHERE try_cast("timestamp" AS TIMESTAMP) IS NOT NULL
+      ORDER BY try_cast("timestamp" AS TIMESTAMP) ASC
+      LIMIT ${safeLimit}
+    `);
+    if (!rows.length) return [];
+
+    let baseEpoch: number | null = null;
+    const samples: NonGpsStreamRecord[] = [];
+    const toNum = (v: unknown) => {
+      if (v === null || v === undefined) return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    };
+    for (const row of rows) {
+      const epoch = row[0] == null ? null : Number(row[0]);
+      if (epoch === null || !Number.isFinite(epoch)) continue;
+      if (baseEpoch === null) baseEpoch = epoch;
+      samples.push({
+        elapsedSec: Math.max(0, epoch - baseEpoch),
+        paused: typeof row[6] === 'boolean' ? row[6] : undefined,
+        distanceMeters: toNum(row[1]),
+        powerWatts: toNum(row[2]),
+        heartRateBpm: toNum(row[3]),
+        speedMps: toNum(row[4]),
+        cadence: toNum(row[5]),
+      });
+    }
+    return samples;
+  }
+
   getRecordSeriesMulti(
     activityId: number,
     metrics: string[],
@@ -1662,7 +1803,11 @@ export class SensorDataService implements OnModuleDestroy {
       .slice(-160);
     const cachePath = path.join(cacheDir, `${keyHash}-${safeName}`);
 
-    if (await this.isValidParquetFile(cachePath)) return cachePath;
+    if (await this.isValidParquetFile(cachePath)) {
+      const now = new Date();
+      await fsp.utimes(cachePath, now, now).catch(() => undefined);
+      return cachePath;
+    }
 
     const buffer = await this.storageService.getFileWithKey(key);
     const bufferSize = Buffer.isBuffer(buffer) ? buffer.length : 0;
@@ -1683,6 +1828,7 @@ export class SensorDataService implements OnModuleDestroy {
       await fsp.unlink(stagingPath).catch(() => undefined);
     }
 
+    await evictParquetCache(cacheDir, { protectedPath: cachePath });
     return cachePath;
   }
 
@@ -1730,255 +1876,6 @@ export class SensorDataService implements OnModuleDestroy {
     return `records/${year}/${month}/activity_${activityId}.parquet`;
   }
 
-  /**
-   * 标准化记录数据以适配Parquet格式
-   */
-  private normalizeRecordsForParquet(
-    data: SensorRecord[],
-  ): ParquetNormalizedRow[] {
-    // Parquet schema 尽量稳定：未知/缺失字段补 null，避免不同设备字段差异导致 union 查询失败。
-    // 与临时表字段顺序保持一致，避免字段映射误差
-    const tableFields = [
-      // 系统字段
-      'activityId',
-      'hashId',
-
-      // RecordMesgType 核心字段
-      'timestamp',
-      'positionLat',
-      'positionLong',
-      'altitude',
-      'enhancedAltitude',
-      'heartRate',
-      'cadence',
-      'distance',
-      'speed',
-      'enhancedSpeed',
-      'power',
-      'calculatedPower',
-      'compressedSpeedDistance',
-
-      // 环境和传感器数据
-      'grade',
-      'resistance',
-      'timeFromCourse',
-      'cycleLength',
-      'temperature',
-      'speed1s',
-      'cycles',
-      'totalCycles',
-      'compressedAccumulatedPower',
-      'accumulatedPower',
-      'leftRightBalance',
-      'gpsAccuracy',
-      'verticalSpeed',
-      'calories',
-
-      // 跑步动态
-      'verticalOscillation',
-      'stanceTimePercent',
-      'stanceTime',
-
-      // 功率相关
-      'leftTorqueEffectiveness',
-      'rightTorqueEffectiveness',
-      'leftPedalSmoothness',
-      'rightPedalSmoothness',
-      'combinedPedalSmoothness',
-      'leftPco',
-      'rightPco',
-      'leftPowerPhase',
-      'leftPowerPhasePeak',
-      'rightPowerPhase',
-      'rightPowerPhasePeak',
-
-      // 高级传感器
-      'cadence256',
-      'fractionalCadence',
-      'totalHemoglobinConc',
-      'totalHemoglobinConcMin',
-      'totalHemoglobinConcMax',
-      'saturatedHemoglobinPercent',
-      'saturatedHemoglobinPercentMin',
-      'saturatedHemoglobinPercentMax',
-      'respirationRate',
-      'enhancedRespirationRate',
-
-      // 设备和环境
-      'deviceIndex',
-      'batterySoc',
-      'motorPower',
-      'cycleLength16',
-      'absolutePressure',
-      'coreTemperature',
-
-      // 活动类型和状态
-      'sportType',
-      'strokeType',
-      'zone',
-      'ballSpeed',
-      'time128',
-
-      // 电动自行车
-      'ebikeTravelRange',
-      'ebikeBatteryLevel',
-      'ebikeAssistMode',
-      'ebikeAssistLevelPercent',
-
-      // 潜水相关
-      'depth',
-      'nextStopDepth',
-      'nextStopTime',
-      'timeToSurface',
-      'ndlTime',
-      'cnsLoad',
-      'n2Load',
-      'airTimeRemaining',
-      'pressureSac',
-      'volumeSac',
-      'rmv',
-      'ascentRate',
-      'po2',
-
-      // 高级指标
-      'grit',
-      'flow',
-      'currentStress',
-      'verticalRatio',
-      'stanceTimeBalance',
-      // 步幅
-      'stepLength',
-
-      // 计算字段（保持向后兼容）
-      'climb',
-      'descend',
-      'enhancedClimb',
-      'enhancedDescend',
-
-      // 兼容字段
-      'index',
-      'lapIndex',
-      'hdop',
-      'vdop',
-      'pdop',
-      'turn',
-      'description',
-      'pace',
-      'gap',
-      'aePace',
-      'aePower',
-      'vo2',
-    ];
-
-    // 字段类型分组：字符串、整数、其余默认按 double 处理
-    const stringFields = ['hashId', 'sportType', 'strokeType', 'description'];
-    const integerFields = ['activityId'];
-
-    return data.map((row) => {
-      const normalizedRow: ParquetNormalizedRow = {};
-      for (const field of tableFields) {
-        if (field === 'timestamp') {
-          // 保持原值，后续使用 bindTimestamp 统一处理各种时间格式
-          normalizedRow[field] = row[field];
-        } else if (stringFields.includes(field)) {
-          // 字符串字段保留字符串或置为 null
-          normalizedRow[field] =
-            row[field] !== undefined && row[field] !== null ? row[field] : null;
-        } else if (integerFields.includes(field)) {
-          // 整数字段：转换为整数或置为 null
-          if (row[field] === undefined || row[field] === null) {
-            normalizedRow[field] = null;
-          } else {
-            const n = Number(row[field]);
-            normalizedRow[field] = Number.isFinite(n) ? Math.trunc(n) : null;
-          }
-        } else {
-          // 其余全部按 double 处理，进行浮点规范化
-          normalizedRow[field] = this.normalizeFloat(row[field]);
-        }
-      }
-      return normalizedRow;
-    });
-  }
-
-  /**
-   * 标准化 lengthMesg 数据以适配Parquet格式
-   */
-  private normalizeLengthsForParquet(
-    data: SensorLength[],
-  ): ParquetNormalizedRow[] {
-    // 与临时表字段顺序保持一致，避免字段映射误差
-    const tableFields = [
-      // 系统字段
-      'activityId',
-      'hashId',
-
-      // RecordMesgType 核心字段
-      'timestamp',
-      'index',
-      'lapIndex',
-      'timestamp',
-      'messageIndex',
-      'event',
-      'eventType',
-      'startTime',
-      'totalElapsedTime',
-      'totalTimerTime',
-      'totalStrokes',
-      'avgSpeed',
-      'swimStroke',
-      'avgSwimmingCadence',
-      'eventGroup',
-      'totalCalories',
-      'lengthType',
-      'playerScore',
-      'opponentScore',
-      'strokeCount',
-      'zoneCount',
-      'enhancedAvgRespirationRate',
-      'enHancedMaxRespirationRate',
-      'avgRespirationRate',
-      'maxRespirationRate',
-    ];
-
-    // 字段类型分组：字符串、整数、其余默认按 double 处理
-    const stringFields = [
-      'hashId',
-      'event',
-      'eventType',
-      'swimStroke',
-      'lengthType',
-      'eventGroup',
-    ];
-    const integerFields = ['activityId', 'index', 'lapIndex', 'messageIndex'];
-
-    return data.map((row) => {
-      const normalizedRow: ParquetNormalizedRow = {};
-      for (const field of tableFields) {
-        if (field === 'timestamp' || field === 'startTime') {
-          // 保持原值，后续使用 bindTimestamp 统一处理各种时间格式
-          normalizedRow[field] = row[field];
-        } else if (stringFields.includes(field)) {
-          // 字符串字段保留字符串或置为 null
-          normalizedRow[field] =
-            row[field] !== undefined && row[field] !== null ? row[field] : null;
-        } else if (integerFields.includes(field)) {
-          // 整数字段：转换为整数或置为 null
-          if (row[field] === undefined || row[field] === null) {
-            normalizedRow[field] = null;
-          } else {
-            const n = Number(row[field]);
-            normalizedRow[field] = Number.isFinite(n) ? Math.trunc(n) : null;
-          }
-        } else {
-          // 其余全部按 double 处理，进行浮点规范化
-          normalizedRow[field] = this.normalizeFloat(row[field]);
-        }
-      }
-      return normalizedRow;
-    });
-  }
-
   // 处理浮点数精度问题的辅助方法
   private normalizeFloat(value: unknown): number | null {
     if (value == null) return null;
@@ -1995,12 +1892,9 @@ export class SensorDataService implements OnModuleDestroy {
    */
   private async convertRecordToParquet(data: SensorRecord[]): Promise<Buffer> {
     await this.ensureDuckDBInitialized();
-    // normalize records to match parquet schema
-    const normalizedData = this.normalizeRecordsForParquet(data);
-    // use DuckDB to write data to Parquet file
-    // 1) create temp table → 2) batch insert → 3) COPY TO parquet → 4) read Buffer → 5) clean up
-    // await this.ensureDuckDBInitialized();
-    // use independent connection for each write to avoid concurrent conflicts
+    // Stream raw SensorRecord batches directly into DuckDB DataChunks via
+    // appendParquetRows (which normalizes each 2048-row chunk on the fly) so
+    // we never materialize a second 120k x 103-field array on the V8 heap.
     const conn = await this.duckDB.connect();
     const tableName = `tmp_records_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
     const tmpPath = path.join(os.tmpdir(), `${tableName}.parquet`);
@@ -2146,7 +2040,11 @@ export class SensorDataService implements OnModuleDestroy {
     await conn.run(createSql);
 
     try {
-      await this.appendParquetRows(conn, tableName, normalizedData);
+      await this.appendParquetRows(
+        conn,
+        tableName,
+        data as unknown as ParquetNormalizedRow[],
+      );
 
       // export Parquet（ZSTD 压缩）
       const copySql = `COPY ${tableName} TO '${tmpPath}' (FORMAT PARQUET, COMPRESSION ZSTD)`;
@@ -2183,13 +2081,7 @@ export class SensorDataService implements OnModuleDestroy {
    */
   private async convertLengthToParquet(data: SensorLength[]): Promise<Buffer> {
     await this.ensureDuckDBInitialized();
-    // normalize records to match parquet schema
-
-    const normalizedData = this.normalizeLengthsForParquet(data);
-    // use DuckDB to write data to Parquet file
-    // 1) create temp table → 2) batch insert → 3) COPY TO parquet → 4) read Buffer → 5) clean up
-    // await this.ensureDuckDBInitialized();
-    // use independent connection for each write to avoid concurrent conflicts
+    // Stream raw SensorLength rows directly in 2048-row chunks via appendParquetRows.
     const conn = await this.duckDB.connect();
     const tableName = `tmp_lengths_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
     const tmpPath = path.join(os.tmpdir(), `${tableName}.parquet`);
@@ -2230,7 +2122,11 @@ export class SensorDataService implements OnModuleDestroy {
     await conn.run(createSql);
 
     try {
-      await this.appendParquetRows(conn, tableName, normalizedData);
+      await this.appendParquetRows(
+        conn,
+        tableName,
+        data as unknown as ParquetNormalizedRow[],
+      );
 
       // 导出为 Parquet（ZSTD 压缩）
       const copySql = `COPY ${tableName} TO '${tmpPath}' (FORMAT PARQUET, COMPRESSION ZSTD)`;
@@ -2687,12 +2583,15 @@ export class SensorDataService implements OnModuleDestroy {
   async onModuleDestroy() {
     try {
       if (this.connection) {
-        this.connection.disconnectSync();
+        this.connection.disconnectSync?.();
       }
-      this.logger.log('DuckDB 连接已关闭');
+      if (this.duckDB) {
+        this.duckDB.closeSync?.();
+      }
+      this.logger.log('DuckDB connection and instance closed');
     } catch (error) {
       this.logger.error(
-        `关闭 DuckDB 连接失败：${error instanceof Error ? error.message : String(error)}`,
+        `Failed to close DuckDB resources: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }

@@ -48,10 +48,27 @@ export function recoveryHours(epoc: number): number {
  * @param hrMax Max Heart Rate
  * @param hrRest Resting Heart Rate (default 60)
  */
+export type EpocHeartRateRow = {
+  time?: string;
+  tMs?: number;
+  hr?: number;
+  distance?: number;
+};
+
+export type ComputeEpocOptions = {
+  /**
+   * When false, skips allocating per-sample curve objects (used by
+   * TrainingEffectTask which only persists aggregate EPOC/TE/recoveryHours).
+   * Defaults to true for backward compatibility.
+   */
+  includeCurve?: boolean;
+};
+
 export function computeEPOCFromHR(
-  rows: Array<{ time: string; hr?: number; distance?: number }>,
+  rows: Array<EpocHeartRateRow>,
   hrMax: number = 200,
   hrRest: number = 65,
+  options: ComputeEpocOptions = {},
 ): {
   epoc: number;
   peakEpoc: number;
@@ -88,6 +105,7 @@ export function computeEPOCFromHR(
   const IMPULSE_GAIN = 0.043;
   const IMPULSE_K = 7.0;
   const DECAY_K = 0.0025;
+  const includeCurve = options.includeCurve !== false;
 
   let epoc = 0;
   let peakEpoc = 0;
@@ -104,7 +122,14 @@ export function computeEPOCFromHR(
   for (const r of rows) {
     if (!r.hr || r.hr <= 0) continue;
 
-    const ts = Date.parse(r.time);
+    const ts =
+      typeof r.tMs === 'number' && Number.isFinite(r.tMs)
+        ? r.tMs
+        : r.time != null
+          ? Date.parse(r.time)
+          : Number.NaN;
+    if (!Number.isFinite(ts)) continue;
+
     const dt = lastTs != null ? (ts - lastTs) / 1000 : 1;
     if (dt <= 0 || dt > 120) {
       // Allow up to 2 min gaps, else reset jump
@@ -141,12 +166,14 @@ export function computeEPOCFromHR(
 
     peakEpoc = Math.max(peakEpoc, epoc);
 
-    curve.push({
-      time: ts,
-      distance: r.distance ?? 0,
-      epoc,
-      hr,
-    });
+    if (includeCurve) {
+      curve.push({
+        time: ts,
+        distance: r.distance ?? 0,
+        epoc,
+        hr,
+      });
+    }
   }
 
   const te = trainingEffect(peakEpoc);
