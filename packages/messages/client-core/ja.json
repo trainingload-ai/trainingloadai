@@ -8483,5 +8483,17 @@
         "saveFailed": "ローカルポートを保存できませんでした。"
       }
     }
+  },
+  "CompetitionEvents": {
+    "impact": {
+      "title": "Trainingload.ai コーチ評価",
+      "loading": "コーチ評価を準備しています…",
+      "unavailable": "コーチ評価はまだありません。",
+      "fallbackSummary": "まずは有酸素ベースと最長セッションを無理なく伸ばし、レース数週間前から専門的なペース練習とテーパリングへ移行して、レース後はしっかりリカバリーを取りましょう。",
+      "fallbackNotRelevant": "このレースはまだ先なので、今は通常のペースで有酸素ベースを着実に積み上げましょう。",
+      "notRelevant": "このレースはまだ先なので、今は通常のペースで有酸素ベースを着実に積み上げましょう。",
+      "window": "準備・リカバリー期間",
+      "prepRecoveryRange": "準備・リカバリー期間：{start} – {end}"
+    }
   }
 }

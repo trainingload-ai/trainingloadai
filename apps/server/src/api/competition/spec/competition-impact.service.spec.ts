@@ -1,6 +1,9 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { CompetitionAssessmentStatus } from '@prisma/client';
-import { CompetitionImpactService } from '../competition-impact.service';
+import {
+  COMPETITION_IMPACT_PROMPT_VERSION,
+  CompetitionImpactService,
+} from '../competition-impact.service';
 import { CompetitionRepository } from '../persistence/competition.repository';
 
 const input = {
@@ -77,6 +80,97 @@ const fallbackResult = {
     strategySummary: 'Protect the event.',
   },
 } as const;
+
+describe('CompetitionImpactService prompt version & cache invalidation', () => {
+  it('uses competition-impact-v4-coach-assessment and recomputes when older prompt versions exist', async () => {
+    expect(COMPETITION_IMPACT_PROMPT_VERSION).toBe(
+      'competition-impact-v4-coach-assessment',
+    );
+
+    const findUnique = jest.fn(
+      async (args: { where: Record<string, unknown> }) => {
+        const composite = args.where
+          .userId_inputHash_promptVersion_schemaVersion as {
+          promptVersion?: string;
+        };
+        if (composite?.promptVersion === 'competition-impact-v3-coach-voice') {
+          return {
+            id: 'stale-v3-assessment',
+            status: CompetitionAssessmentStatus.SUCCESS,
+            promptVersion: 'competition-impact-v3-coach-voice',
+            result: fallbackResult,
+            createdAt: new Date('2026-07-15T00:00:00.000Z'),
+          };
+        }
+        return null;
+      },
+    );
+    const freshResult = {
+      ...fallbackResult,
+      eventAssessments: [
+        {
+          ...fallbackResult.eventAssessments[0],
+          confidence: 0.82,
+          reasoningSummary:
+            'You are four days out from race day, so staying fresh matters most right now.',
+          riskFlags: [],
+        },
+      ],
+    };
+    const evaluate = jest.fn(async () => freshResult);
+    const upsert = jest.fn(
+      async (args: { create: Record<string, unknown> }) => ({
+        id: 'assessment-v4',
+        ...args.create,
+        createdAt: new Date('2026-07-16T00:00:00.000Z'),
+      }),
+    );
+
+    const service = new CompetitionImpactService(
+      { buildInput: jest.fn(async () => input) } as never,
+      {
+        evaluate,
+        model: () => 'test-model',
+        provider: () => 'test-provider',
+      } as never,
+      { version: 'fallback-v2', build: jest.fn(() => fallbackResult) } as never,
+      { isGranted: jest.fn(async () => true) } as never,
+      new CompetitionRepository({
+        competitionImpactAssessment: {
+          findUnique,
+          upsert,
+        },
+      } as never),
+    );
+
+    const response = await service.resolve({
+      userId: 'user-1',
+      scopeType: 'DAY_DECISION',
+      scopeStartDate: '2026-07-16',
+      scopeEndDate: '2026-07-16',
+      anchorDate: '2026-07-16',
+    });
+
+    expect(findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId_inputHash_promptVersion_schemaVersion: expect.objectContaining(
+            {
+              promptVersion: 'competition-impact-v4-coach-assessment',
+            },
+          ),
+        },
+      }),
+    );
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(response).toMatchObject({
+      assessmentId: 'assessment-v4',
+      cacheHit: false,
+      promptVersion: 'competition-impact-v4-coach-assessment',
+      status: CompetitionAssessmentStatus.SUCCESS,
+    });
+  });
+});
 
 describe('CompetitionImpactService fallback persistence', () => {
   it('persists and returns a safe fallback when AI or validation fails', async () => {
@@ -380,7 +474,11 @@ describe('CompetitionImpactService in-flight deduplication', () => {
   it('cleans up in-flight state after failure so subsequent calls retry cleanly', async () => {
     const evaluate = jest.fn(async () => aiResult);
     const upsert = jest
-      .fn<(args: { create: Record<string, unknown> }) => Promise<Record<string, unknown>>>()
+      .fn<
+        (args: {
+          create: Record<string, unknown>;
+        }) => Promise<Record<string, unknown>>
+      >()
       .mockRejectedValueOnce(new Error('DB transient error'))
       .mockImplementationOnce(
         async (args: { create: Record<string, unknown> }) => ({

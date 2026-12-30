@@ -7761,22 +7761,23 @@
       "allDay": "全天"
     },
     "impact": {
-      "title": "对训练安排的影响",
+      "title": "Trainingload.ai 教练评估",
       "description": "评估赛事是否影响训练、影响多久，以及需要哪些保护约束。",
       "automatic": "个性化评估",
-      "loading": "正在读取最新训练影响…",
-      "unavailable": "暂时还没有训练影响结论。",
+      "loading": "正在生成教练评估…",
+      "unavailable": "暂时还没有教练评估。",
       "evaluate": "开始评估",
       "refresh": "重新评估",
       "confidence": "置信度 {percent}%",
       "fallback": "个性化评估暂不可用，当前显示保守安全评估。",
       "fallbackLabel": "保守规则",
-      "fallbackSummary": "系统暂时无法完成个性化判断。当前先依据赛事重要程度、运动项目、距离和时间，采用保守的训练保护规则。",
-      "fallbackNotRelevant": "按当前赛事时间与训练范围，暂不需要调整训练安排。",
-      "notRelevant": "该赛事当前不需要调整训练。",
+      "fallbackSummary": "现阶段先稳步打好有氧基础、逐步拉长单次耐力，临近赛前几周再加强专项配速并做好赛前减量，赛后留出恢复时间。",
+      "fallbackNotRelevant": "这场比赛距离现在还比较远，眼下按日常节奏稳步打好有氧基础即可。",
+      "notRelevant": "这场比赛距离现在还比较远，眼下按日常节奏稳步打好有氧基础即可。",
       "currentLevel": "当前影响",
-      "window": "影响时间",
-      "confidenceLabel": "判断把握"
+      "window": "备赛与恢复周期",
+      "confidenceLabel": "判断把握",
+      "prepRecoveryRange": "备赛与恢复周期：{start} – {end}"
     },
     "planImpact": {
       "loading": "正在读取赛事影响…",

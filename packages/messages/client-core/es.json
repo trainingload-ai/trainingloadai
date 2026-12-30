@@ -8484,5 +8484,17 @@
         "saveFailed": "No se pudo guardar el puerto local."
       }
     }
+  },
+  "CompetitionEvents": {
+    "impact": {
+      "title": "Evaluación del entrenador Trainingload.ai",
+      "loading": "Preparando la evaluación del entrenador…",
+      "unavailable": "Aún no hay una evaluación del entrenador disponible.",
+      "fallbackSummary": "Construye ahora tu base aeróbica con constancia, añade trabajo específico en las últimas semanas, reduce el volumen antes del día de la carrera y deja espacio para recuperarte después.",
+      "fallbackNotRelevant": "Esta carrera aún queda lo bastante lejos como para seguir entrenando con normalidad por ahora.",
+      "notRelevant": "Esta carrera aún queda lo bastante lejos como para seguir entrenando con normalidad por ahora.",
+      "window": "Período de preparación y recuperación",
+      "prepRecoveryRange": "Período de preparación y recuperación: {start} – {end}"
+    }
   }
 }

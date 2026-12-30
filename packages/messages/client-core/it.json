@@ -8484,5 +8484,17 @@
         "saveFailed": "Impossibile salvare la porta locale."
       }
     }
+  },
+  "CompetitionEvents": {
+    "impact": {
+      "title": "Valutazione del coach Trainingload.ai",
+      "loading": "Preparazione della valutazione del coach…",
+      "unavailable": "Nessuna valutazione del coach ancora disponibile.",
+      "fallbackSummary": "Costruisci ora la tua base aerobica con continuità, passa al lavoro specifico nelle ultime settimane, riduci il volume prima della gara e lascia spazio al recupero dopo.",
+      "fallbackNotRelevant": "Questa gara è ancora abbastanza lontana da permetterti di continuare ad allenarti normalmente per ora.",
+      "notRelevant": "Questa gara è ancora abbastanza lontana da permetterti di continuare ad allenarti normalmente per ora.",
+      "window": "Periodo di preparazione e recupero",
+      "prepRecoveryRange": "Periodo di preparazione e recupero: {start} – {end}"
+    }
   }
 }

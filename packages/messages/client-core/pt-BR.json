@@ -8484,5 +8484,17 @@
         "saveFailed": "Não foi possível salvar a porta local."
       }
     }
+  },
+  "CompetitionEvents": {
+    "impact": {
+      "title": "Avaliação do treinador Trainingload.ai",
+      "loading": "Preparando a avaliação do treinador…",
+      "unavailable": "Ainda não há uma avaliação do treinador disponível.",
+      "fallbackSummary": "Construa sua base aeróbica com consistência agora, avance para treinos específicos nas semanas finais, faça o polimento antes da prova e reserve tempo para recuperar depois.",
+      "fallbackNotRelevant": "Esta prova ainda está distante o suficiente para você seguir treinando normalmente por enquanto.",
+      "notRelevant": "Esta prova ainda está distante o suficiente para você seguir treinando normalmente por enquanto.",
+      "window": "Período de preparação e recuperação",
+      "prepRecoveryRange": "Período de preparação e recuperação: {start} – {end}"
+    }
   }
 }

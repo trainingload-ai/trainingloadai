@@ -8483,5 +8483,17 @@
         "saveFailed": "로컬 포트를 저장하지 못했습니다."
       }
     }
+  },
+  "CompetitionEvents": {
+    "impact": {
+      "title": "Trainingload.ai 코치 평가",
+      "loading": "코치 평가를 준비하고 있습니다…",
+      "unavailable": "아직 코치 평가가 없습니다.",
+      "fallbackSummary": "지금은 유산소 기초와 최장 훈련 시간을 안정적으로 늘리고, 대회 몇 주 전부터 실전 페이스 훈련과 테이퍼링으로 전환한 뒤 경기 후 충분한 회복 기간을 두세요.",
+      "fallbackNotRelevant": "아직 대회까지 여유가 있어 지금은 평소 리듬대로 유산소 기초를 차분히 쌓아가면 됩니다.",
+      "notRelevant": "아직 대회까지 여유가 있어 지금은 평소 리듬대로 유산소 기초를 차분히 쌓아가면 됩니다.",
+      "window": "준비 및 회복 기간",
+      "prepRecoveryRange": "준비 및 회복 기간: {start} – {end}"
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   AiUsageKind,
   CompetitionAssessmentStatus,
@@ -6,7 +6,6 @@ import {
   type CompetitionImpactAssessment,
 } from '@prisma/client';
 import { createHash } from 'crypto';
-import { PrismaService } from '@/prisma/prisma.service';
 import { CompetitionRepository } from './persistence/competition.repository';
 import { parseCompetitionYmd } from './competition-calendar.util';
 import { CompetitionImpactContextService } from './competition-impact-context.service';
@@ -20,7 +19,7 @@ import type {
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
 
 export const COMPETITION_IMPACT_PROMPT_VERSION =
-  'competition-impact-v3-coach-voice';
+  'competition-impact-v4-coach-assessment';
 export const COMPETITION_IMPACT_SCHEMA_VERSION = 1;
 
 function canonicalJson(value: unknown): string {
@@ -300,7 +299,7 @@ export class CompetitionImpactService {
         overallLevel: 'LOW',
         conflicts: [],
         strategySummary:
-          'No candidate competition events were found for this scope.',
+          'No upcoming races are scheduled on your calendar right now.',
       },
     };
   }

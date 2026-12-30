@@ -96,6 +96,16 @@ describe('CompetitionImpactEvaluator repair boundary', () => {
     expect(firstCall.messages[0]?.content).toContain(
       'Every athlete-facing text field',
     );
+    expect(firstCall.messages[0]?.content).toMatch(
+      /3[- ]sentence|three[- ]sentence/i,
+    );
+    expect(firstCall.messages[0]?.content).toMatch(/feasibility/i);
+    expect(firstCall.messages[0]?.content).toMatch(/taper/i);
+    expect(firstCall.messages[0]?.content).toMatch(/calendar range/i);
+    expect(firstCall.messages[0]?.content).toMatch(/priority node/i);
+    expect(firstCall.messages[0]?.content).toMatch(/assessment window/i);
+    expect(firstCall.messages[0]?.content).toMatch(/日历范围/);
+    expect(firstCall.messages[0]?.content).toMatch(/优先级节点/);
     expect(secondCall.messages.at(-1)?.content).toContain('Repair the JSON');
     expect(recordUsageEvent.mock.calls).toEqual([
       [

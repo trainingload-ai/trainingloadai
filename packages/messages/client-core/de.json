@@ -8484,5 +8484,17 @@
         "saveFailed": "Lokaler Port konnte nicht gespeichert werden."
       }
     }
+  },
+  "CompetitionEvents": {
+    "impact": {
+      "title": "Trainingload.ai Trainer-Einschätzung",
+      "loading": "Trainer-Einschätzung wird erstellt…",
+      "unavailable": "Noch keine Trainer-Einschätzung verfügbar.",
+      "fallbackSummary": "Baue jetzt stetig deine aerobe Grundlage aus, steigere in den letzten Wochen gezielt das Renntempo, nimm vor dem Wettkampf das Volumen zurück und plane danach ausreichend Erholung ein.",
+      "fallbackNotRelevant": "Dieses Rennen liegt noch weit genug entfernt, sodass du vorerst ganz normal weitertrainieren kannst.",
+      "notRelevant": "Dieses Rennen liegt noch weit genug entfernt, sodass du vorerst ganz normal weitertrainieren kannst.",
+      "window": "Vorbereitungs- & Erholungszeitraum",
+      "prepRecoveryRange": "Vorbereitungs- & Erholungszeitraum: {start} – {end}"
+    }
   }
 }

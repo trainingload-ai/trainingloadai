@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -47,6 +47,16 @@ function DetailItem({
   );
 }
 
+function supportsLocalizedFallbackSummary(locale: string): boolean {
+  const normalized = locale.trim().toLowerCase().replace("_", "-");
+  return (
+    normalized === "en" ||
+    normalized.startsWith("en-") ||
+    normalized === "zh" ||
+    normalized.startsWith("zh-")
+  );
+}
+
 function CompetitionImpactSummary({
   className,
   eventImpact,
@@ -62,11 +72,8 @@ function CompetitionImpactSummary({
 }) {
   const t = useTranslations("CompetitionEvents");
   const locale = useLocale();
+  const headingId = useId();
   const isFallback = impactResponse?.status === "FALLBACK";
-  const confidence = eventImpact?.confidence ?? impactResponse?.confidence ?? 0;
-  const impactLevel =
-    eventImpact?.currentImpactLevel ??
-    impactResponse?.result.combinedImpact.overallLevel;
   const dateFormatter = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
   });
@@ -74,24 +81,25 @@ function CompetitionImpactSummary({
     const date = parseLocalYmd(value);
     return date ? dateFormatter.format(date) : value;
   };
-  const summary =
-    eventImpact?.relevant === false
-      ? t(isFallback ? "impact.fallbackNotRelevant" : "impact.notRelevant")
-      : isFallback
-        ? t("impact.fallbackSummary")
-        : eventImpact?.reasoningSummary ||
-          impactResponse?.result.combinedImpact.strategySummary;
+  const preferLocalizedFallback =
+    isFallback && !supportsLocalizedFallbackSummary(locale);
+  const summary = preferLocalizedFallback
+    ? t(
+        eventImpact?.relevant === false
+          ? "impact.fallbackNotRelevant"
+          : "impact.fallbackSummary",
+      )
+    : eventImpact?.reasoningSummary ||
+      (eventImpact?.relevant === false
+        ? t(isFallback ? "impact.fallbackNotRelevant" : "impact.notRelevant")
+        : impactResponse?.result.combinedImpact.strategySummary ||
+          t(isFallback ? "impact.fallbackSummary" : "impact.unavailable"));
 
   return (
-    <section className={cn("pt-4", className)}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="text-sm font-semibold">{t("impact.title")}</h3>
-        {impactResponse ? (
-          <span className="text-mobile-caption text-muted-foreground pc:text-xs">
-            {isFallback ? t("impact.fallbackLabel") : t("impact.automatic")}
-          </span>
-        ) : null}
-      </div>
+    <section aria-labelledby={headingId} className={cn("pt-4", className)}>
+      <h3 id={headingId} className="text-sm font-semibold text-foreground">
+        {t("impact.title")}
+      </h3>
 
       {isPending ? (
         <p
@@ -105,47 +113,20 @@ function CompetitionImpactSummary({
           {t("impact.unavailable")}
         </p>
       ) : (
-        <div className="mt-3 rounded-md bg-neutral-100 px-3 py-3 dark:bg-muted/45">
-          <p className="break-words text-sm leading-6">
-            {summary || t("impact.unavailable")}
+        <article className="mt-3 rounded-md bg-neutral-100 px-3 py-3 dark:bg-muted/45">
+          <p className="break-words text-sm leading-6 text-foreground">
+            {summary}
           </p>
 
-          {impactLevel || eventImpact?.influenceWindow || confidence > 0 ? (
-            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 pt-3">
-              {impactLevel ? (
-                <div>
-                  <dt className="text-mobile-caption text-muted-foreground pc:text-xs">
-                    {t("impact.currentLevel")}
-                  </dt>
-                  <dd className="mt-1 text-body font-medium">
-                    {t(`importance.${impactLevel}.label`)}
-                  </dd>
-                </div>
-              ) : null}
-              {eventImpact?.influenceWindow ? (
-                <div>
-                  <dt className="text-mobile-caption text-muted-foreground pc:text-xs">
-                    {t("impact.window")}
-                  </dt>
-                  <dd className="mt-1 text-body font-medium">
-                    {formatYmd(eventImpact.influenceWindow.startDate)} –{" "}
-                    {formatYmd(eventImpact.influenceWindow.endDate)}
-                  </dd>
-                </div>
-              ) : null}
-              {!isFallback && confidence > 0 ? (
-                <div>
-                  <dt className="text-mobile-caption text-muted-foreground pc:text-xs">
-                    {t("impact.confidenceLabel")}
-                  </dt>
-                  <dd className="mt-1 text-body font-medium">
-                    {Math.round(confidence * 100)}%
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
+          {eventImpact?.influenceWindow ? (
+            <p className="mt-3 text-mobile-caption text-muted-foreground pc:text-xs">
+              {t("impact.prepRecoveryRange", {
+                start: formatYmd(eventImpact.influenceWindow.startDate),
+                end: formatYmd(eventImpact.influenceWindow.endDate),
+              })}
+            </p>
           ) : null}
-        </div>
+        </article>
       )}
     </section>
   );
