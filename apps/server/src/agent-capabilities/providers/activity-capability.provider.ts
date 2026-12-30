@@ -684,7 +684,10 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
             ? await this.windowStats.tryReadPersistedWindowStats(
                 activity.id,
                 input.windows,
-                { includeSampledOverview: input.includeSampledOverview },
+                {
+                  includeSampledOverview: input.includeSampledOverview,
+                  includeSingleWindowFadeAndDrift: true,
+                },
               )
             : null;
         if (persistedFastPath) {

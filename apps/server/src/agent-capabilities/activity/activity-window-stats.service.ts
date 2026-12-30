@@ -571,14 +571,26 @@ export class ActivityWindowStatsService {
   }
 
   /**
-   * Fast path for whole-activity or standard-lap window requests without
-   * sampled overview: reads persisted Postgres aggregates (`t_activity`,
-   * `t_activity_coggan`, `t_activity_lap`) directly instead of opening Parquet.
+   * Fast path for whole-activity window requests that do not require sampled
+   * overview or single-window split fade/drift metrics: reads persisted
+   * Postgres aggregates (`t_activity`, `t_activity_coggan`,
+   * `t_activity_parquet_file`) directly instead of opening Parquet.
+   *
+   * Falls back to `null` (shared `SensorDataService` stream computation) when:
+   * - no record stream exists (`pointCount <= 0`, e.g. manual/summary-only);
+   * - the requested window does not cover the full activity span including
+   *   pauses (`Math.max(timerTime, elapsedTime) - 1`);
+   * - single-window fade/drift metrics (`powerFadePercent`, `paceFadePercent`,
+   *   `heartRateDriftPercent`) are required and `pointCount >= 4` (since those
+   *   split metrics are not persisted on `t_activity`).
    */
   async tryReadPersistedWindowStats(
     activityId: number,
     windows: readonly ActivityWindowSpec[],
-    options: { includeSampledOverview?: boolean } = {},
+    options: {
+      includeSampledOverview?: boolean;
+      includeSingleWindowFadeAndDrift?: boolean;
+    } = {},
   ): Promise<{
     totalSamples: number;
     totalDurationSec: number;
@@ -596,6 +608,8 @@ export class ActivityWindowStatsService {
     }
     const spec = windows[0];
     if (spec.startSec > 0) return null;
+    const requireFadeAndDrift =
+      options.includeSingleWindowFadeAndDrift !== false;
     const row = await this.prisma.activity
       ?.findUnique({
         where: { id: activityId },
@@ -607,8 +621,6 @@ export class ActivityWindowStatsService {
           avgHeartRate: true,
           avgSpeed: true,
           avgCadence: true,
-          pwHr: true,
-          paHr: true,
           coggan: { select: { isopower: true } },
           parquetFiles: {
             where: { type: 'record' },
@@ -619,27 +631,44 @@ export class ActivityWindowStatsService {
       })
       .catch(() => null);
     if (!row) return null;
-    const durationSec = Number(row.timerTime ?? row.elapsedTime ?? 0);
-    if (!(durationSec > 0) || spec.endSec < durationSec - 1) {
+
+    // Manual or summary-only activities without a record stream must fall back
+    // so callers return `hasStreamData: false`, `windows: []`, and limitations.
+    const pointCount = Number(row.parquetFiles?.[0]?.pointCount ?? 0);
+    if (!Number.isFinite(pointCount) || pointCount <= 0) {
       return null;
     }
-    const pointCount = row.parquetFiles?.[0]?.pointCount ?? 0;
+
+    // Account for pauses (`elapsedTime > timerTime`): partial windows like
+    // `[0, timerTime]` on a paused activity must not match whole-activity stats.
+    const timerSec = Number(row.timerTime ?? 0);
+    const elapsedSec = Number(row.elapsedTime ?? 0);
+    const fullSpanSec = Math.max(
+      Number.isFinite(timerSec) ? timerSec : 0,
+      Number.isFinite(elapsedSec) ? elapsedSec : 0,
+    );
+    if (!(fullSpanSec > 0) || spec.endSec < fullSpanSec - 1) {
+      return null;
+    }
+
+    // Persisted tables do not store 1st-half vs 2nd-half `powerFadePercent`,
+    // `paceFadePercent`, or `heartRateDriftPercent`. When the caller expects
+    // single-window fade/drift metrics and enough samples exist to compute them
+    // (`pointCount >= 4`), fall back to the shared SensorDataService stream.
+    if (requireFadeAndDrift && pointCount >= 4) {
+      return null;
+    }
+
     const avgSpeed =
       typeof row.avgSpeed === 'number' &&
       Number.isFinite(row.avgSpeed) &&
       row.avgSpeed > 0
         ? row.avgSpeed
         : null;
-    const decoupling =
-      typeof row.pwHr === 'number' && Number.isFinite(row.pwHr)
-        ? round(row.pwHr, 1)
-        : typeof row.paHr === 'number' && Number.isFinite(row.paHr)
-          ? round(row.paHr, 1)
-          : null;
     const label = spec.label ?? `W1 (${spec.startSec}-${spec.endSec}s)`;
     return {
-      totalSamples: pointCount > 0 ? pointCount : Math.round(durationSec),
-      totalDurationSec: round(durationSec, 1),
+      totalSamples: pointCount,
+      totalDurationSec: round(fullSpanSec, 1),
       totalDistanceMeters:
         typeof row.distance === 'number' && Number.isFinite(row.distance)
           ? round(row.distance, 1)
@@ -651,9 +680,9 @@ export class ActivityWindowStatsService {
           mode: 'time',
           start: spec.startSec,
           end: spec.endSec,
-          sampleCount: pointCount > 0 ? pointCount : Math.round(durationSec),
+          sampleCount: pointCount,
           validCoveragePercent: 100,
-          durationSec: round(durationSec, 1),
+          durationSec: round(fullSpanSec, 1),
           distanceMeters:
             typeof row.distance === 'number' && Number.isFinite(row.distance)
               ? round(row.distance, 1)
@@ -684,17 +713,7 @@ export class ActivityWindowStatsService {
               : null,
         },
       ],
-      drift:
-        decoupling != null
-          ? {
-              comparedFromLabel: `${label} (1st half)`,
-              comparedToLabel: `${label} (2nd half)`,
-              powerFadePercent: null,
-              paceFadePercent: null,
-              heartRateDriftPercent: null,
-              aerobicDecouplingPercent: decoupling,
-            }
-          : null,
+      drift: null,
     };
   }
 }

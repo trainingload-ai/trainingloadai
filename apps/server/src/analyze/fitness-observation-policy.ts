@@ -19,6 +19,13 @@ import {
 import { resolveEffectiveActivityVo2Max } from './vo2max/vo2max-source';
 
 export const MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE = 5_000;
+/**
+ * Bounded decimal/scientific numeric regex used in PostgreSQL `$queryRaw`
+ * before casting `datasetQuality.powerCoverage` text to `double precision` so
+ * overflow strings like `"1e999"` never trigger SQLSTATE `22003`.
+ */
+export const MEASURED_POWER_COVERAGE_SQL_REGEX =
+  '^[+-]?([0-9]{1,18}(\\.[0-9]{1,18})?|\\.[0-9]{1,18})([eE][+-]?[0-9]{1,2})?$';
 
 export const MAX_HR_MIN_BPM = 80;
 export const MAX_HR_REQUIRED_SECONDS = 5;
@@ -108,16 +115,16 @@ export async function loadMeasuredPowerAllowedByActivity(
                AND jsonb_typeof(metadata::jsonb -> 'datasetQuality') = 'object'
                AND jsonb_typeof(metadata::jsonb -> 'datasetQuality' -> 'powerCoverage') = 'number'
               THEN (
-                (metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage')::double precision >= ${MIN_RELIABLE_POWER_COVERAGE}
-                AND (metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage')::double precision <= 1
+                (metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage')::numeric >= ${MIN_RELIABLE_POWER_COVERAGE}
+                AND (metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage')::numeric <= 1
               )
               WHEN jsonb_typeof(metadata::jsonb) = 'object'
                AND jsonb_typeof(metadata::jsonb -> 'datasetQuality') = 'object'
                AND jsonb_typeof(metadata::jsonb -> 'datasetQuality' -> 'powerCoverage') = 'string'
-               AND btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage') ~ '^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$'
+               AND btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', E' \\t\\r\\n') ~ '^[+-]?([0-9]{1,18}(\\.[0-9]{1,18})?|\\.[0-9]{1,18})([eE][+-]?[0-9]{1,2})?$'
               THEN (
-                (btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage'))::double precision >= ${MIN_RELIABLE_POWER_COVERAGE}
-                AND (btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage'))::double precision <= 1
+                (btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', E' \\t\\r\\n'))::double precision >= ${MIN_RELIABLE_POWER_COVERAGE}
+                AND (btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', E' \\t\\r\\n'))::double precision <= 1
               )
               ELSE FALSE
             END

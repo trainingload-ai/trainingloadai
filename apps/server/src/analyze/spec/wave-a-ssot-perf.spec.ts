@@ -12,6 +12,7 @@ import {
   isPlausibleMaxHrPeak,
   loadMeasuredPowerAllowedByActivity,
   MAX_HR_CORROBORATING_WINDOW_SECONDS,
+  MEASURED_POWER_COVERAGE_SQL_REGEX,
 } from '../fitness-observation-policy';
 import { FitnessTimelineObservationService } from '../fitness-timeline-observation.service';
 import { AnalyzeFitnessOrchestratorService } from '../analyze-fitness-orchestrator.service';
@@ -1400,6 +1401,423 @@ describe('Wave A SSOT & Replay N+1 Hardening', () => {
       const perfAug3 = series.get('2026-08-03')?.performance ?? 0;
       expect(perfAug3).toBeGreaterThan(0);
       expect(perfAug3).toBeLessThan(350);
+    });
+
+    it('keeps Postgres SQL powerCoverage parsing and JS fallback consistent on "1e999", "\\t0.8\\n", and boolean true', async () => {
+      // 1. Inspect emitted SQL expression for whitespace btrim + bounded exponent regex
+      let capturedSql = '';
+      await loadMeasuredPowerAllowedByActivity(
+        {
+          $queryRaw: jest.fn(async (sql: { strings?: readonly string[] }) => {
+            capturedSql = Array.isArray(sql?.strings)
+              ? sql.strings.join('?')
+              : String(sql);
+            return [];
+          }) as never,
+        },
+        [201],
+      );
+      expect(capturedSql).toContain(
+        "btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', E' \\t\\r\\n')",
+      );
+      expect(capturedSql).toContain(MEASURED_POWER_COVERAGE_SQL_REGEX);
+
+      // 2. Verify SQL regex guards against double-precision overflow ("1e999")
+      //    while accepting trimmed whitespace strings ("\t0.8\n") identically to JS.
+      const sqlRegex = new RegExp(MEASURED_POWER_COVERAGE_SQL_REGEX);
+      const evalSqlPredicate = (raw: unknown): boolean => {
+        if (typeof raw === 'number') {
+          return Number.isFinite(raw) && raw >= 0.5 && raw <= 1;
+        }
+        if (typeof raw === 'string') {
+          const trimmed = raw.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
+          if (!sqlRegex.test(trimmed)) return false;
+          const parsed = Number(trimmed);
+          return Number.isFinite(parsed) && parsed >= 0.5 && parsed <= 1;
+        }
+        return false;
+      };
+
+      const edgeCases: Array<{
+        activityId: number;
+        powerCoverage: unknown;
+        expected: boolean;
+      }> = [
+        { activityId: 301, powerCoverage: '1e999', expected: false },
+        { activityId: 302, powerCoverage: '\t0.8\n', expected: true },
+        { activityId: 303, powerCoverage: true, expected: false },
+        { activityId: 304, powerCoverage: false, expected: false },
+        { activityId: 305, powerCoverage: '1e-999', expected: false },
+        { activityId: 306, powerCoverage: '8e-1', expected: true },
+        { activityId: 307, powerCoverage: '   ', expected: false },
+      ];
+
+      // Check SQL regex model matches expected for every case
+      for (const tc of edgeCases) {
+        expect(evalSqlPredicate(tc.powerCoverage)).toBe(tc.expected);
+      }
+
+      // Check JS fallback path (without $queryRaw) produces identical results
+      const jsFallbackResult = await loadMeasuredPowerAllowedByActivity(
+        {
+          activitySource: {
+            findMany: jest.fn(async () =>
+              edgeCases.map((tc) => ({
+                activityId: tc.activityId,
+                metadata: {
+                  datasetQuality: { powerCoverage: tc.powerCoverage },
+                },
+              })),
+            ),
+          },
+        },
+        edgeCases.map((tc) => tc.activityId),
+      );
+      for (const tc of edgeCases) {
+        expect(jsFallbackResult.get(tc.activityId)).toBe(tc.expected);
+      }
+    });
+
+    it('invalidates observationProfiles cache when same-millisecond ACTIVITY_END updates LTHR before ACTIVITY_START', async () => {
+      const act0Start = new Date('2026-06-05T04:00:00.000Z');
+      const act0End = new Date('2026-06-05T05:00:00.000Z');
+      const act1Start = new Date('2026-06-05T06:00:00.000Z');
+      const boundary = new Date('2026-06-05T07:00:00.000Z');
+      const act2End = new Date('2026-06-05T08:00:00.000Z');
+
+      const baseActivity = {
+        userId: 'u-lthr-cache',
+        sportType: SportType.RUN,
+        sportDefinitionCode: 'RUN',
+        elapsedTime: 3600,
+        timerTime: 3600,
+        state: 1,
+        mergedIntoActivityId: null,
+        processingStatus: 'READY',
+        timezone: 'UTC',
+        vo2max: null,
+        vo2maxSource: null,
+        rpe: null,
+        avgHeartRate: 162,
+        maxHeartRate: 178,
+        avgPower: null,
+        maxPower: null,
+        avgSpeed: 3.5,
+        distance: 12_600,
+        altitude: null,
+        ascent: 0,
+      };
+      const activities = [
+        {
+          ...baseActivity,
+          id: 900,
+          startTime: act0Start,
+          endTime: act0End,
+          fileKey: 'f-900',
+        },
+        {
+          ...baseActivity,
+          id: 901,
+          startTime: act1Start,
+          endTime: boundary,
+          fileKey: 'f-901',
+        },
+        {
+          ...baseActivity,
+          id: 902,
+          startTime: boundary,
+          endTime: act2End,
+          fileKey: 'f-902',
+        },
+      ];
+
+      const analysisConfigRow = {
+        id: 'cfg-lthr',
+        userId: 'u-lthr-cache',
+        version: 1,
+        effectiveAt: new Date('2026-01-01T00:00:00.000Z'),
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        loadSources: 'HEART_RATE,POWER,PACE,SESSIONRPE',
+        altitudeOptimizationModel: 'THRESHOLDMETHOD',
+        altitudeThreshold: null,
+        defaultVdotSource: 'FACTOR',
+        vo2maxCorrectionFactor: 1,
+        heartRateZoneModel: 'MHR',
+        paceZoneModel: 'DANIELS',
+        powerZoneModel: 'FRIEL',
+      };
+      const sourceJob = {
+        findUnique: jest.fn(async () => ({ replayCheckpoint: null })),
+        findFirst: jest.fn(async () => ({ id: 'job-lthr' })),
+        update: jest.fn(async () => ({})),
+        updateMany: jest.fn(async () => ({ count: 1 })),
+      };
+      const tx = {
+        $executeRaw: jest.fn(async () => 0),
+        fitnessEvidenceRevision: {
+          upsert: jest.fn(async () => ({ revision: 1 })),
+          findUnique: jest.fn(async () => ({ revision: 1 })),
+          findUniqueOrThrow: jest.fn(async () => ({ revision: 1 })),
+          update: jest.fn(async () => ({ revision: 2 })),
+        },
+        activity: {
+          update: jest.fn(async () => ({})),
+          findUnique: jest.fn(async () => ({
+            id: 901,
+            coggan: null,
+            trimp: null,
+            bikeScore: null,
+            govss: null,
+            swimScore: null,
+            activitySources: [],
+          })),
+        },
+        activityFitnessMetricsSnapshot: {
+          update: jest.fn(async () => ({})),
+          findUniqueOrThrow: jest.fn(async () => ({
+            pmcLocalDate: '2026-06-05',
+            sport: SportType.RUN,
+          })),
+        },
+        activityRecomputeJob: sourceJob,
+        userPostProcessJob: sourceJob,
+      };
+      const prisma = {
+        fitnessEvidenceRevision: {
+          upsert: jest.fn(async () => ({ revision: 1 })),
+        },
+        activity: {
+          findMany: jest.fn(async (q: { take?: number }) =>
+            q.take != null ? activities : [],
+          ),
+        },
+        activityFitnessMetricsSnapshot: {
+          findMany: jest.fn(async () =>
+            activities.map((a) => ({
+              activityId: a.id,
+              calculationFingerprint: 'calc-fp',
+              provenanceFingerprint: 'prov-fp',
+              provenance: {},
+              inputDimensionFingerprints: {},
+              analysisConfigFingerprint: 'cfg-fp',
+              resolvedLoadSources: ['HEART_RATE'],
+              actualLoad: 60,
+              actualLoadSource: 'HEART_RATE',
+              pmcLocalDate: '2026-06-05',
+              sport: SportType.RUN,
+            })),
+          ),
+          findUnique: jest.fn(async () => null),
+        },
+        activityParquetFile: { findMany: jest.fn(async () => []) },
+        activityLap: { findMany: jest.fn(async () => []) },
+        activitySource: { findMany: jest.fn(async () => []) },
+        userZoneSettingVersion: { findMany: jest.fn(async () => []) },
+        userAnalysisConfigVersion: {
+          findMany: jest.fn(async () => [analysisConfigRow]),
+        },
+        userAutoUpdateConfigVersion: {
+          findMany: jest.fn(async () => [
+            {
+              metricType: UserFitnessMetricType.LTHR,
+              enabled: true,
+              effectiveAt: new Date('2026-01-01T00:00:00.000Z'),
+              createdAt: new Date('2026-01-01T00:00:00.000Z'),
+            },
+          ]),
+        },
+        activityRecomputeJob: sourceJob,
+        userPostProcessJob: sourceJob,
+        $transaction: jest.fn(async (cb: (client: typeof tx) => unknown) =>
+          cb(tx),
+        ),
+      };
+
+      const seenCalls: Array<{
+        effectiveAtMs: number;
+        eligibleActivityIds: number[];
+        profileLthr: number | null;
+      }> = [];
+      const observations = {
+        prepare: jest.fn(async () => ({
+          userId: 'u-lthr-cache',
+          peakRows: [],
+          lthrRows: [],
+          vo2Rows: [],
+          maxHrCandidates: [],
+        })),
+        refreshPreparedVo2Rows: jest.fn(async () => undefined),
+        calculate: jest.fn(
+          async (args: {
+            effectiveAt: Date;
+            eligibleActivityIds: number[];
+            profile: { lthr?: number | null };
+          }) => {
+            seenCalls.push({
+              effectiveAtMs: args.effectiveAt.getTime(),
+              eligibleActivityIds: [...args.eligibleActivityIds],
+              profileLthr: args.profile?.lthr ?? null,
+            });
+            // act0 END at 05:00 establishes LTHR=160.
+            if (
+              args.effectiveAt.getTime() === act0End.getTime() &&
+              args.eligibleActivityIds.length === 1 &&
+              args.eligibleActivityIds[0] === 900
+            ) {
+              return [
+                {
+                  metric: 'LTHR',
+                  sport: 'RUN',
+                  value: 160,
+                  value2: null,
+                  effectiveAt: act0End,
+                  latestEvidenceAt: act0End,
+                  sourceActivityIds: [900],
+                  evidenceFingerprint: 'fp-lthr-160',
+                },
+              ];
+            }
+            // act1 END at `boundary` (07:00) updates LTHR from 160 -> 172.
+            if (
+              args.effectiveAt.getTime() === boundary.getTime() &&
+              args.eligibleActivityIds.length === 2 &&
+              args.eligibleActivityIds.includes(901) &&
+              !args.eligibleActivityIds.includes(902)
+            ) {
+              return [
+                {
+                  metric: 'LTHR',
+                  sport: 'RUN',
+                  value: 172,
+                  value2: null,
+                  effectiveAt: boundary,
+                  latestEvidenceAt: boundary,
+                  sourceActivityIds: [901],
+                  evidenceFingerprint: 'fp-lthr-172',
+                },
+              ];
+            }
+            return [];
+          },
+        ),
+      };
+
+      const analysisConfigs = new UserAnalysisConfigService(
+        prisma as never,
+        {} as never,
+      );
+      const users = {
+        listTimelineFitnessMetrics: jest.fn(async () => []),
+        listBodyMetricEvidenceAt: jest.fn(async () => [
+          {
+            type: BodyMetricType.WEIGHT,
+            value: '68',
+            effectiveDate: new Date('2026-01-01T00:00:00.000Z'),
+            createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          },
+        ]),
+        getComposedUserProfile: jest.fn(async () => ({})),
+        applyTimelineProjectionBatch: jest.fn(async () => ({})),
+        saveTimelineEstimatesBatch: jest.fn(async () => ({})),
+      };
+      const contexts = {
+        resolve: jest.fn(
+          async ({
+            activity,
+          }: {
+            activity: { id: number; startTime: Date; endTime: Date };
+          }) => ({
+            activityId: activity.id,
+            activityStart: activity.startTime,
+            activityEnd: activity.endTime,
+            sport: SportType.RUN,
+            calculationFingerprint: 'calc-fp',
+            provenanceFingerprint: 'prov-fp',
+            provenance: {},
+            inputFingerprints: { dimensions: {} },
+            analysisConfig: {
+              fingerprint: 'cfg-fp',
+              loadSources: ['HEART_RATE'],
+            },
+            metrics: {},
+            zones: {},
+          }),
+        ),
+      };
+      const pipeline = {
+        run: jest.fn(async () => ({
+          outputs: {},
+          highFrequencyRead: false,
+        })),
+      };
+      const leases = {
+        acquire: jest.fn(async () => ({
+          leaseId: 'lease-lthr',
+          fenced: false,
+          assertOwned: jest.fn(async () => undefined),
+          release: jest.fn(async () => undefined),
+        })),
+        heartbeat: jest.fn(async () => true),
+        assertOwned: jest.fn(async () => undefined),
+        renew: jest.fn(async () => true),
+        release: jest.fn(async () => undefined),
+      };
+
+      const replay = new ChronologicalActivityReplayService(
+        prisma as never,
+        users as never,
+        pipeline as never,
+        observations as never,
+        contexts as never,
+        leases as never,
+        { dimensionsForContextChange: jest.fn(() => ['FULL']) } as never,
+        { getActualLoadForActivity: jest.fn(async () => null) } as never,
+        analysisConfigs,
+        { emit: jest.fn() } as never,
+        {
+          postProcessJobs: () => sourceJob,
+          recomputeJobs: () => sourceJob,
+        } as never,
+      );
+
+      Object.assign(replay, {
+        runActivityAndCommit: jest.fn(async () => ({
+          revision: 1,
+          highFrequencyRead: false,
+          pmcRecomputeFrom: null,
+        })),
+        persistTimelineProjection: jest.fn(async () => ({
+          revision: 2,
+          projectionChanged: true,
+          estimatedOnlyChanged: false,
+        })),
+      });
+
+      await replay.replay({
+        userId: 'u-lthr-cache',
+        sourceJobType: 'ACTIVITY_RECOMPUTE',
+        sourceJobId: 'job-lthr',
+        effectiveFrom: new Date('2026-06-05T03:59:59.000Z'),
+        effectiveTo: act2End,
+      });
+
+      // Call at `boundary` for act1 END (eligible [900, 901]) sees LTHR=160 and publishes LTHR=172.
+      // Immediately following call at the EXACT SAME millisecond `boundary` for act2 START
+      // (eligible [900, 901, 902]) MUST receive updated LTHR=172 instead of stale cached 160!
+      const act1EndCall = seenCalls.find(
+        (c) =>
+          c.effectiveAtMs === boundary.getTime() &&
+          c.eligibleActivityIds.includes(901) &&
+          !c.eligibleActivityIds.includes(902),
+      );
+      const act2StartCall = seenCalls.find(
+        (c) =>
+          c.effectiveAtMs === act2End.getTime() &&
+          c.eligibleActivityIds.includes(901) &&
+          c.eligibleActivityIds.includes(902),
+      );
+      expect(act1EndCall?.profileLthr).toBe(160);
+      expect(act2StartCall?.profileLthr).toBe(172);
     });
   });
 });

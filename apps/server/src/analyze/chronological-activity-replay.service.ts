@@ -928,7 +928,12 @@ export class ChronologicalActivityReplayService {
         sport: 'UNKNOWN',
         at,
       });
-      const profileKey = at.toISOString();
+      const lthrRun = projector.resolve({
+        metric: 'LTHR',
+        sport: 'RUN',
+        at,
+      });
+      const profileKey = `${at.toISOString()}:${lthrRun.value ?? ''}`;
       let observationProfile = observationProfiles.get(profileKey);
       if (!observationProfile) {
         if (pagePreload.analysisConfigVersions && pagePreload.bodyMetrics) {
@@ -938,11 +943,6 @@ export class ChronologicalActivityReplayService {
               at,
               pagePreload.baseProfile?.loadSources ?? null,
             );
-          const lthrRun = projector.resolve({
-            metric: 'LTHR',
-            sport: 'RUN',
-            at,
-          });
           observationProfile = {
             ...composeUserProfile({
               sport: null,
@@ -973,6 +973,7 @@ export class ChronologicalActivityReplayService {
               SportType.UNKNOWN,
               at,
             )) ?? {}),
+            ...(lthrRun.value != null ? { lthr: lthrRun.value } : {}),
           };
         }
         observationProfiles.set(profileKey, observationProfile);

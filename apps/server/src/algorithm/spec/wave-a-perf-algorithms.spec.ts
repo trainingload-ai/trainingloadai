@@ -25,6 +25,7 @@ import {
   computeNormalizedPower,
   type ActivityStreamSample,
 } from '@/agent-capabilities/activity/activity-window-stats.service';
+import { ActivityCapabilityProvider } from '@/agent-capabilities/providers/activity-capability.provider';
 import {
   ActivityQueryService,
   MAX_AI_ZONE_SUMMARY_ACTIVITIES,
@@ -583,5 +584,237 @@ describe('Wave A Module 4: Algorithms, Memory/Cache, MCP & Query Hardening', () 
     } as never);
     expect(createMany).toHaveBeenCalledTimes(1);
     expect(createSingle).not.toHaveBeenCalled();
+  });
+
+  it('enforces MCP tryReadPersistedWindowStats contract for manual activities, paused spans, and single-window fade/drift parity', async () => {
+    // 1. Manual / summary-only activity (pointCount === 0): fast path returns null,
+    //    provider falls back to stream -> null -> hasStreamData: false + dataLimitation.
+    const manualPrisma = {
+      activity: {
+        findUnique: jest.fn(async () => ({
+          timerTime: 3600,
+          elapsedTime: 3600,
+          distance: 10_000,
+          avgPower: 220,
+          avgHeartRate: 150,
+          avgSpeed: 2.78,
+          avgCadence: 85,
+          coggan: { isopower: 230 },
+          parquetFiles: [{ pointCount: 0 }],
+        })),
+      },
+    };
+    const manualSensor = {
+      getNonGpsStreamRecords: jest.fn(async () => null),
+    };
+    const manualWindowStats = new ActivityWindowStatsService(
+      manualPrisma as never,
+      manualSensor as never,
+    );
+    await expect(
+      manualWindowStats.tryReadPersistedWindowStats(
+        501,
+        [{ startSec: 0, endSec: 3600 }],
+        { includeSingleWindowFadeAndDrift: false },
+      ),
+    ).resolves.toBeNull();
+
+    const provider = Object.create(
+      ActivityCapabilityProvider.prototype,
+    ) as ActivityCapabilityProvider;
+    Object.assign(provider, {
+      windowStats: manualWindowStats,
+      getAuthorizedActivity: jest.fn(async () => ({
+        id: 501,
+        hashId: 'manual-501',
+        sportType: SportType.RUN,
+        timerTime: 3600,
+        elapsedTime: 3600,
+        distance: 10_000,
+      })),
+      loadActivityDataLimitations: jest.fn(async () => new Map()),
+      round: (value: number, digits = 1) => {
+        const f = 10 ** digits;
+        return Math.round(value * f) / f;
+      },
+    });
+    const windowStatsCap = (
+      provider as unknown as {
+        getActivityWindowStats: () => {
+          execute: (
+            ctx: { userId: string },
+            input: {
+              activityHashId: string;
+              windows: Array<{ startSec: number; endSec: number }>;
+              includeSampledOverview: boolean;
+            },
+          ) => Promise<{
+            hasStreamData: boolean;
+            totalSamples: number;
+            windows: unknown[];
+            drift: unknown;
+            dataLimitation: { code: string } | null;
+          }>;
+        };
+      }
+    ).getActivityWindowStats();
+
+    const manualOutput = await windowStatsCap.execute(
+      { userId: 'u-mcp' },
+      {
+        activityHashId: 'manual-501',
+        windows: [{ startSec: 0, endSec: 3600 }],
+        includeSampledOverview: false,
+      },
+    );
+    expect(manualOutput.hasStreamData).toBe(false);
+    expect(manualOutput.totalSamples).toBe(0);
+    expect(manualOutput.windows).toEqual([]);
+    expect(manualOutput.drift).toBeNull();
+    expect(manualOutput.dataLimitation).not.toBeNull();
+
+    // 2. Paused activity (elapsedTime=4200 > timerTime=3600): partial window [0, 3600]
+    //    must NOT hit persisted whole-activity fast path; [0, 4200] without fade/drift may.
+    const pausedPrisma = {
+      activity: {
+        findUnique: jest.fn(async () => ({
+          timerTime: 3600,
+          elapsedTime: 4200,
+          distance: 10_000,
+          avgPower: 220,
+          avgHeartRate: 150,
+          avgSpeed: 2.78,
+          avgCadence: 85,
+          coggan: { isopower: 230 },
+          parquetFiles: [{ pointCount: 3600 }],
+        })),
+      },
+    };
+    const pausedWindowStats = new ActivityWindowStatsService(
+      pausedPrisma as never,
+      {} as never,
+    );
+    await expect(
+      pausedWindowStats.tryReadPersistedWindowStats(
+        502,
+        [{ startSec: 0, endSec: 3600 }],
+        { includeSingleWindowFadeAndDrift: false },
+      ),
+    ).resolves.toBeNull();
+    const pausedWholeNoDrift =
+      await pausedWindowStats.tryReadPersistedWindowStats(
+        502,
+        [{ startSec: 0, endSec: 4200 }],
+        { includeSingleWindowFadeAndDrift: false },
+      );
+    expect(pausedWholeNoDrift).not.toBeNull();
+    expect(pausedWholeNoDrift?.totalSamples).toBe(3600);
+    expect(pausedWholeNoDrift?.totalDurationSec).toBe(4200);
+
+    // 3. Single-window fade/drift contract parity: when persisted tables lack
+    //    powerFadePercent / paceFadePercent / heartRateDriftPercent, fast path
+    //    falls back to SensorDataService stream so output matches computeActivityWindowStats 100%.
+    const streamSamples: ActivityStreamSample[] = Array.from(
+      { length: 600 },
+      (_, i) => {
+        const secondHalf = i >= 300;
+        return {
+          elapsedSec: i,
+          distanceMeters: i * (secondHalf ? 3.0 : 3.4),
+          powerWatts: secondHalf ? 220 : 260,
+          heartRateBpm: secondHalf ? 164 : 148,
+          speedMps: secondHalf ? 3.0 : 3.4,
+          cadence: 88,
+        };
+      },
+    );
+    const streamPrisma = {
+      activity: {
+        findUnique: jest.fn(async () => ({
+          timerTime: 600,
+          elapsedTime: 600,
+          distance: 1920,
+          avgPower: 240,
+          avgHeartRate: 156,
+          avgSpeed: 3.2,
+          avgCadence: 88,
+          coggan: { isopower: 242 },
+          parquetFiles: [{ pointCount: 600 }],
+        })),
+      },
+    };
+    const streamSensor = {
+      getNonGpsStreamRecords: jest.fn(async () => streamSamples),
+    };
+    const streamWindowStats = new ActivityWindowStatsService(
+      streamPrisma as never,
+      streamSensor as never,
+    );
+    await expect(
+      streamWindowStats.tryReadPersistedWindowStats(503, [
+        { startSec: 0, endSec: 600 },
+      ]),
+    ).resolves.toBeNull();
+
+    const streamProvider = Object.create(
+      ActivityCapabilityProvider.prototype,
+    ) as ActivityCapabilityProvider;
+    Object.assign(streamProvider, {
+      windowStats: streamWindowStats,
+      getAuthorizedActivity: jest.fn(async () => ({
+        id: 503,
+        hashId: 'stream-503',
+        sportType: SportType.CYCLING,
+        timerTime: 600,
+        elapsedTime: 600,
+        distance: 1920,
+      })),
+      loadActivityDataLimitations: jest.fn(async () => new Map()),
+      round: (value: number, digits = 1) => {
+        const f = 10 ** digits;
+        return Math.round(value * f) / f;
+      },
+    });
+    const streamCap = (
+      streamProvider as unknown as {
+        getActivityWindowStats: () => {
+          execute: (
+            ctx: { userId: string },
+            input: {
+              activityHashId: string;
+              windows: Array<{ startSec: number; endSec: number }>;
+              includeSampledOverview: boolean;
+            },
+          ) => Promise<{
+            hasStreamData: boolean;
+            drift: {
+              powerFadePercent: number | null;
+              paceFadePercent: number | null;
+              heartRateDriftPercent: number | null;
+              aerobicDecouplingPercent: number | null;
+            } | null;
+          }>;
+        };
+      }
+    ).getActivityWindowStats();
+
+    const streamOutput = await streamCap.execute(
+      { userId: 'u-mcp' },
+      {
+        activityHashId: 'stream-503',
+        windows: [{ startSec: 0, endSec: 600 }],
+        includeSampledOverview: false,
+      },
+    );
+    const directStreamStats = computeActivityWindowStats(streamSamples, [
+      { startSec: 0, endSec: 600 },
+    ]);
+    expect(streamSensor.getNonGpsStreamRecords).toHaveBeenCalledTimes(1);
+    expect(streamOutput.hasStreamData).toBe(true);
+    expect(streamOutput.drift).toEqual(directStreamStats.drift);
+    expect(streamOutput.drift?.powerFadePercent).not.toBeNull();
+    expect(streamOutput.drift?.paceFadePercent).not.toBeNull();
+    expect(streamOutput.drift?.heartRateDriftPercent).not.toBeNull();
+    expect(streamOutput.drift?.aerobicDecouplingPercent).not.toBeNull();
   });
 });
