@@ -33,6 +33,7 @@ import {
 } from "./ui/dropdown-menu";
 import { Skeleton } from "./ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { clearUserBrowserState } from "@/lib/clear-user-browser-state";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
@@ -125,6 +126,7 @@ function TopBarComponent({
   const onSignOutClick = async () => {
     if (publicDemo.active || signingOut) return;
     setSigningOut(true);
+    clearUserBrowserState();
     await queryClient.cancelQueries();
     queryClient.clear();
     try {

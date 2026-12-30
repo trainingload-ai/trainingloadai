@@ -28,6 +28,7 @@ import {
 import { useTranslations } from "next-intl";
 import { ActivityUploadCard } from "@/components/activities/ActivityUploadCard";
 import { ActivitiesEmptyState } from "@/components/activities/ActivitiesEmptyState";
+import { Button } from "@/components/ui/button";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
 import { ActivityFeedCard } from "./components/ActivityFeedCard";
@@ -181,6 +182,7 @@ export function ActivitiesPageClient({
 }) {
   // Server-seeded timeline with virtualized scroll when the main container is wide enough for 2 columns.
   const t = useTranslations("V2ActivitiesPage");
+  const tError = useTranslations("ErrorBoundary");
   useSetPageTitle(t("feed.title"));
   const publicDemo = usePublicDemo();
   const router = useRouter();
@@ -223,6 +225,7 @@ export function ActivitiesPageClient({
     initialNextCursor,
   );
   const [isFetchingMore, setIsFetchingMore] = React.useState(false);
+  const [loadMoreError, setLoadMoreError] = React.useState(false);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [logStrengthOpen, setLogStrengthOpen] = React.useState(false);
   const [pullDistance, setPullDistance] = React.useState(0);
@@ -334,6 +337,7 @@ export function ActivitiesPageClient({
         if (cancelled || titleRevision !== getActivityTitleRevision()) return;
         setItems(injectDevelopmentTimelineFixture(page.items, publicDemo.active));
         setNextCursor(page.nextCursor);
+        setLoadMoreError(false);
       })
       .catch(() => {
         // Keep the last successful page available for manual refresh.
@@ -343,6 +347,7 @@ export function ActivitiesPageClient({
 
   const refreshFeed = React.useCallback(async () => {
     if (isRefreshing) return;
+    setLoadMoreError(false);
     setIsRefreshing(true);
     try {
       const [res] = await Promise.all([
@@ -381,6 +386,7 @@ export function ActivitiesPageClient({
     if (!nextCursor || isFetchingMore) return;
     if (items.length >= V2_ACTIVITIES_FEED_MAX_ITEMS) return;
 
+    setLoadMoreError(false);
     setIsFetchingMore(true);
     try {
       const res = await getActivityTimeline({
@@ -397,6 +403,8 @@ export function ActivitiesPageClient({
         setNextCursor(res.nextCursor);
         return merged;
       });
+    } catch {
+      setLoadMoreError(true);
     } finally {
       setIsFetchingMore(false);
     }
@@ -438,7 +446,7 @@ export function ActivitiesPageClient({
   };
 
   React.useEffect(() => {
-    if (!nextCursor || isFetchingMore || isRefreshing) return;
+    if (!nextCursor || isFetchingMore || isRefreshing || loadMoreError) return;
     const scrollElement = getFeedScrollElement();
     if (!scrollElement) return;
     const handleFeedScroll = () => {
@@ -488,6 +496,7 @@ export function ActivitiesPageClient({
     isRefreshing,
     items.length,
     loadMore,
+    loadMoreError,
     nextCursor,
   ]);
 
@@ -640,11 +649,26 @@ export function ActivitiesPageClient({
                     </div>
                   )}
                   {isFetchingMore ? (
-                    <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
+                    <div className="flex min-h-[44px] items-center justify-center py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                       {t("feed.loadingMore")}
                     </div>
+                  ) : loadMoreError && nextCursor ? (
+                    <div
+                      role="alert"
+                      className="flex min-h-[44px] items-center justify-center gap-3 py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground"
+                    >
+                      <span>{tError("loadFailed")}</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void loadMore()}
+                      >
+                        {tError("retry")}
+                      </Button>
+                    </div>
                   ) : !nextCursor && items.length > 0 ? (
-                    <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
+                    <div className="flex min-h-[44px] items-center justify-center py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                       {t("feed.noMore")}
                     </div>
                   ) : null}

@@ -235,6 +235,83 @@ describe("ActivitiesPageClient", () => {
     );
   });
 
+  it("stops scroll auto-retry after a failed loadMore and recovers on manual retry click", async () => {
+    const items = makeItems(10);
+    const firstActivity =
+      items[0].kind === "activity" ? items[0].activity : null;
+    expect(firstActivity).not.toBeNull();
+    const page2Items: ActivityTimelineItem[] = [
+      {
+        kind: "activity",
+        activity: {
+          ...firstActivity!,
+          id: 11,
+          hashId: "hash-11",
+          title: "Activity 11",
+        },
+      },
+    ];
+    mocks.getActivityTimeline
+      .mockRejectedValueOnce(new Error("HTTP 502 API server is unavailable"))
+      .mockResolvedValueOnce({
+        items: page2Items,
+        nextCursor: null,
+        totalActivities: 11,
+      });
+
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <ActivitiesPageClient
+          initialItems={items}
+          initialNextCursor="cursor-page-2"
+          initialStatsPreview={{ rows: [] } as any}
+          statsPreviewRange={{ start: "2026-11-01", end: "2026-12-14" }}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    const feedRegion = screen.getByRole("region", {
+      name: zhMessages.V2ActivitiesPage.feed.title,
+    });
+    Object.defineProperty(feedRegion, "scrollHeight", {
+      configurable: true,
+      value: 1600,
+    });
+    Object.defineProperty(feedRegion, "clientHeight", {
+      configurable: true,
+      value: 600,
+    });
+    Object.defineProperty(feedRegion, "scrollTop", {
+      configurable: true,
+      value: 950,
+    });
+
+    fireEvent.scroll(feedRegion);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(zhMessages.ErrorBoundary.loadFailed);
+    expect(mocks.getActivityTimeline).toHaveBeenCalledTimes(1);
+
+    // Repeated scroll events while in error state must NOT trigger retry storms.
+    fireEvent.scroll(feedRegion);
+    fireEvent.scroll(feedRegion);
+    fireEvent.scroll(feedRegion);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(mocks.getActivityTimeline).toHaveBeenCalledTimes(1);
+
+    // Clicking the manual retry button clears the error and loads page 2.
+    const retryButton = screen.getByRole("button", {
+      name: zhMessages.ErrorBoundary.retry,
+    });
+    fireEvent.click(retryButton);
+
+    expect(await screen.findByText("Activity 11")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(mocks.getActivityTimeline).toHaveBeenCalledTimes(2);
+  });
+
   it("configures useVirtualizer with a 12px gap, stable item keys, accurate estimates, and never wipes caches via measure()", () => {
     const items: ActivityTimelineItem[] = [
       {

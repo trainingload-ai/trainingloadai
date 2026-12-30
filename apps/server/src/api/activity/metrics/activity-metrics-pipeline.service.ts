@@ -6,6 +6,7 @@ import { ActivityAnalyzeMode } from './activity-analyze-mode';
 import type {
   AnalyzeUserContext,
   CanonicalActivityRecord,
+  MetricsActivityInput,
   MetricsContext,
   MetricsTaskOutcome,
 } from './context';
@@ -70,7 +71,7 @@ export class ActivityMetricsPipelineService {
   ) {}
 
   private async buildContext(
-    activity: Activity,
+    activity: MetricsActivityInput,
     userId: string,
     resolved?: ResolvedFitnessContext,
     canonicalRecords?: CanonicalActivityRecord[],
@@ -413,7 +414,7 @@ export class ActivityMetricsPipelineService {
   }
 
   async computeHeavy(args: {
-    activity: Activity;
+    activity: MetricsActivityInput;
     userId: string;
     resolvedContext: ResolvedFitnessContext;
     dimensions?: readonly ActivityMetricDimension[];
@@ -477,7 +478,7 @@ export class ActivityMetricsPipelineService {
   }
 
   async commitResolvedSnapshot(args: {
-    activity: Activity;
+    activity: MetricsActivityInput;
     userId: string;
     resolvedContext: ResolvedFitnessContext;
     tx: Prisma.TransactionClient;

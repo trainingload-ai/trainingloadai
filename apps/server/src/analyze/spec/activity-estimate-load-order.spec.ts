@@ -95,7 +95,9 @@ function fixture() {
     },
     projector,
     activityEstimates,
-    automaticMetricTypes: [UserFitnessMetricType.FTP] as UserFitnessMetricType[],
+    automaticMetricTypes: [
+      UserFitnessMetricType.FTP,
+    ] as UserFitnessMetricType[],
   };
   return { service, projector, request };
 }
@@ -126,14 +128,19 @@ describe('current activity estimate before load calculation', () => {
                 sportType: SportType.RUN,
                 sportDefinitionCode: 'RUNNING',
                 startTime: start,
-                activitySources: [
-                  { metadata: { datasetQuality: { powerCoverage: 1 } } },
-                ],
               },
             })),
           ),
         },
         activityLthrObservation: { findMany: jest.fn(async () => []) },
+        activitySource: {
+          findMany: jest.fn(async () => [
+            {
+              activityId: 42,
+              metadata: { datasetQuality: { powerCoverage: 1 } },
+            },
+          ]),
+        },
         activity: { findMany: jest.fn(async () => []) },
       } as never,
       { listVersions: jest.fn(async () => []) } as never,
@@ -220,12 +227,12 @@ describe('current activity estimate before load calculation', () => {
               activity: {
                 sportType: SportType.CYCLING,
                 startTime: start,
-                activitySources: [],
               },
             })),
           ),
         },
         activityLthrObservation: { findMany: jest.fn(async () => []) },
+        activitySource: { findMany: jest.fn(async () => []) },
         activity: { findMany: jest.fn(async () => []) },
       } as never,
       { listVersions: jest.fn(async () => []) } as never,
@@ -326,8 +333,13 @@ describe('current activity estimate before load calculation', () => {
   it('validates a new FTP against the CP that will actually remain effective', async () => {
     const { service, request } = fixture();
     request.projector.applyExternal({
-      metric: 'FTP', sport: 'RUN', value: 90, value2: null,
-      effectiveAt: start, origin: 'AUTO', evidenceFingerprint: 'preserved-ftp',
+      metric: 'FTP',
+      sport: 'RUN',
+      value: 90,
+      value2: null,
+      effectiveAt: start,
+      origin: 'AUTO',
+      evidenceFingerprint: 'preserved-ftp',
     });
     request.projector.applyExternal({
       metric: 'CP',

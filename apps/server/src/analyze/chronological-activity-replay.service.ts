@@ -35,6 +35,10 @@ import {
   withoutSystemCalculatedManualMirrors,
 } from '@/api/user/fitness-metric-adoption';
 import { ActivityMetricsPipelineService } from '@/api/activity/metrics/activity-metrics-pipeline.service';
+import {
+  ACTIVITY_METRICS_SELECT,
+  type MetricsActivityInput,
+} from '@/api/activity/metrics/context';
 import { FitnessTimelineObservationService } from './fitness-timeline-observation.service';
 import { ActivityFitnessContextResolverService } from './activity-fitness-context-resolver.service';
 import {
@@ -152,7 +156,7 @@ function withoutPendingPmc(value: unknown): ReplayCheckpointRecord {
 type ReplayEvent =
   | { kind: 'EXTERNAL_METRIC'; at: Date; metric: FitnessTimelineValue }
   | { kind: 'ACTIVITY_END'; at: Date; activity: ReplayPageActivity }
-  | { kind: 'ACTIVITY_START'; at: Date; activity: Activity };
+  | { kind: 'ACTIVITY_START'; at: Date; activity: MetricsActivityInput };
 
 const EVENT_ORDER: Record<ReplayEvent['kind'], number> = {
   EXTERNAL_METRIC: 0,
@@ -175,6 +179,10 @@ type ReplayPageActivity = Pick<
   'id' | 'startTime' | 'endTime' | 'timerTime' | 'elapsedTime'
 >;
 
+/** Default number of activities per chronological replay page. */
+export const DEFAULT_REPLAY_MAX_ACTIVITIES = 50;
+/** Explicit Prisma select for chronological replay page loads. */
+export const REPLAY_ACTIVITY_PAGE_SELECT = ACTIVITY_METRICS_SELECT;
 /**
  * Maximum single-activity span allowed during causal overlap page expansion
  * (7 days). Prevents malformed multi-month or multi-year activity timestamps
@@ -420,7 +428,8 @@ export class ChronologicalActivityReplayService {
                   ? request.effectiveTo.toISOString()
                   : 'INVALID_DATE',
             includeActivityCount: request.includeActivityIds?.length ?? 0,
-            maxActivities: request.maxActivities ?? 100,
+            maxActivities:
+              request.maxActivities ?? DEFAULT_REPLAY_MAX_ACTIVITIES,
           })}`,
         );
         const lease = await this.leases.acquire({
@@ -1278,7 +1287,10 @@ export class ChronologicalActivityReplayService {
     request: ChronologicalReplayRequest,
     requestedReplayTo: Date,
   ) {
-    const limit = Math.max(1, Math.floor(request.maxActivities ?? 100));
+    const limit = Math.max(
+      1,
+      Math.floor(request.maxActivities ?? DEFAULT_REPLAY_MAX_ACTIVITIES),
+    );
     const fetchAfter = (
       cursor: { startTime: Date; id: number } | null,
       take: number,
@@ -1303,6 +1315,7 @@ export class ChronologicalActivityReplayService {
           },
           request.includeActivityIds,
         ),
+        select: REPLAY_ACTIVITY_PAGE_SELECT,
         orderBy: [{ startTime: 'asc' as const }, { id: 'asc' as const }],
         take,
       });
@@ -1325,7 +1338,7 @@ export class ChronologicalActivityReplayService {
 
     const buildNextCheckpoint = (
       nextStartTime: Date,
-      lastActivity: Activity,
+      lastActivity: MetricsActivityInput,
       cutoff: Date,
     ) => {
       const sameStartAsLast =
@@ -1410,7 +1423,7 @@ export class ChronologicalActivityReplayService {
       // ESTIMATED projections wiped by the expanded replacement window.
       if (causalCutoff > requestedReplayTo) {
         let last = selected.at(-1)!;
-        let tailNext: Activity | undefined;
+        let tailNext: MetricsActivityInput | undefined;
         let tailCapReason:
           | 'maxPageActivities'
           | 'maxExpansionIterations'
@@ -1604,7 +1617,7 @@ export class ChronologicalActivityReplayService {
   }
 
   private async commitSnapshotOnly(args: {
-    activity: Activity;
+    activity: MetricsActivityInput;
     resolved: Awaited<
       ReturnType<ActivityFitnessContextResolverService['resolve']>
     >;

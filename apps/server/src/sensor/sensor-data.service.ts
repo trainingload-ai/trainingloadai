@@ -2270,7 +2270,13 @@ export class SensorDataService implements OnModuleDestroy {
     const { DuckDBDataChunk, DuckDBTypeId } = await loadDuckDBModule();
     // Read the actual table schema so records and swim lengths share the same
     // writer without a second, manually ordered list of 103/25 bindings.
-    const schema = await (await conn.run(`DESCRIBE ${tableName}`)).getRows();
+    const schemaResult = await conn.run(`DESCRIBE ${tableName}`);
+    let schema: DuckDBResultRow[];
+    try {
+      schema = await schemaResult.getRows();
+    } finally {
+      this.releaseDuckDBResult(schemaResult);
+    }
     const fields = schema.map((column) => String(column[0]));
     const appender = await conn.createAppender(tableName);
     const types = fields.map((_field, index) => appender.columnType(index));
@@ -2393,7 +2399,11 @@ export class SensorDataService implements OnModuleDestroy {
           }
 
           const result = await prepared.run();
-          return await result.getRows();
+          try {
+            return await result.getRows();
+          } finally {
+            this.releaseDuckDBResult(result);
+          }
         } finally {
           // 释放 prepared 资源，避免句柄泄漏
           try {
@@ -2403,7 +2413,11 @@ export class SensorDataService implements OnModuleDestroy {
       } else {
         // 没有参数，直接执行
         const result = await this.connection.run(sql);
-        return await result.getRows();
+        try {
+          return await result.getRows();
+        } finally {
+          this.releaseDuckDBResult(result);
+        }
       }
     } catch (error) {
       this.logger.error(
@@ -2412,6 +2426,23 @@ export class SensorDataService implements OnModuleDestroy {
         }`,
       );
       throw error;
+    }
+  }
+
+  private releaseDuckDBResult(result: unknown): void {
+    if (!result || typeof result !== 'object') return;
+    const disposable = result as {
+      closeSync?: () => void;
+      destroySync?: () => void;
+    };
+    try {
+      if (typeof disposable.closeSync === 'function') {
+        disposable.closeSync();
+      } else if (typeof disposable.destroySync === 'function') {
+        disposable.destroySync();
+      }
+    } catch {
+      // Never mask query errors or fail on double-close during result cleanup.
     }
   }
 

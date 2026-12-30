@@ -1,11 +1,61 @@
-import type {
-  Activity,
-  Gender,
-  PeakType,
-  ScaleType,
-  SportType,
-  UserFitnessMetricType,
+import {
+  Prisma,
+  type Gender,
+  type PeakType,
+  type ScaleType,
+  type SportType,
+  type UserFitnessMetricType,
 } from '@prisma/client';
+
+export const ACTIVITY_METRICS_SELECT =
+  Prisma.validator<Prisma.ActivitySelect>()({
+    id: true,
+    userId: true,
+    sportType: true,
+    sportDefinitionCode: true,
+    subSport: true,
+    startTime: true,
+    endTime: true,
+    timestamp: true,
+    timezone: true,
+    sampleSec: true,
+    timerTime: true,
+    elapsedTime: true,
+    distance: true,
+    effectiveDistance: true,
+    ascent: true,
+    descent: true,
+    poolLength: true,
+    poolLengthUnit: true,
+    numLaps: true,
+    numLengths: true,
+    numActiveLengths: true,
+    maxSpeed: true,
+    avgSpeed: true,
+    minPower: true,
+    maxPower: true,
+    avgPower: true,
+    avgCadence: true,
+    maxCadence: true,
+    avgHeartRate: true,
+    maxHeartRate: true,
+    minHeartRate: true,
+    cycles: true,
+    strokes: true,
+    work: true,
+    sessionRpe: true,
+    eftp: true,
+    ecp: true,
+    ewPrime: true,
+    epmax: true,
+    state: true,
+    processingStatus: true,
+    mergedIntoActivityId: true,
+  });
+
+export type MetricsActivityInput = Prisma.ActivityGetPayload<{
+  select: typeof ACTIVITY_METRICS_SELECT;
+}>;
 import type { UserZoneSetting, UserZoneValue } from '@/utils/zones';
 import type { HeartRateAnalysisResult } from '@/analyze/heart-rate/heart-rate.types';
 import type {
@@ -131,7 +181,7 @@ export type PeakMetricKey = `${PeakType}:${ScaleType}:${number}`;
 
 export type MetricsContext = {
   inputs: {
-    activity: Activity;
+    activity: MetricsActivityInput;
     userId?: string;
     sportType: SportType;
     startTime?: Date | null;

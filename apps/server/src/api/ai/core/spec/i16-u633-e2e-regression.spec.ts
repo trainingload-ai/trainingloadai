@@ -105,11 +105,13 @@ describe('P0 I-16 E2E Regression (u_633debbed630 full production scenario)', () 
   describe('Chain 1: Fitness Profile -> Zone Resolution -> Workout Target -> Load Estimation', () => {
     it.each([
       {
-        label: 'new manual baseline using authored-now effectiveDate (2026-12-23)',
+        label:
+          'new manual baseline using authored-now effectiveDate (2026-12-23)',
         manualRecordedAt: new Date('2026-12-23T00:00:00.000Z'),
       },
       {
-        label: 'legacy stored manual baseline using 1970-01-01 with createdAt=2026-12-23',
+        label:
+          'legacy stored manual baseline using 1970-01-01 with createdAt=2026-12-23',
         manualRecordedAt: new Date('1970-01-01T00:00:00.000Z'),
       },
     ])(
@@ -120,24 +122,26 @@ describe('P0 I-16 E2E Regression (u_633debbed630 full production scenario)', () 
         const observationService = new FitnessTimelineObservationService(
           {
             activityPeakMetric: {
-              findMany: jest.fn(async (args?: { where?: { type?: unknown } }) =>
-                args?.where?.type === PeakType.hr
-                  ? [
-                      {
-                        activityId: 7294,
-                        scaleValue: 5,
-                        value: 240,
-                        activity: {
-                          avgHeartRate: 126,
-                          sportType: SportType.RUN,
-                          startTime: new Date('2014-03-01T08:00:00.000Z'),
+              findMany: jest.fn(
+                async (args?: { where?: { type?: unknown } }) =>
+                  args?.where?.type === PeakType.hr
+                    ? [
+                        {
+                          activityId: 7294,
+                          scaleValue: 5,
+                          value: 240,
+                          activity: {
+                            avgHeartRate: 126,
+                            sportType: SportType.RUN,
+                            startTime: new Date('2014-03-01T08:00:00.000Z'),
+                          },
                         },
-                      },
-                    ]
-                  : [],
+                      ]
+                    : [],
               ),
             },
             activityLthrObservation: { findMany: jest.fn(async () => []) },
+            activitySource: { findMany: jest.fn(async () => []) },
             activity: { findMany: jest.fn(async () => []) },
           } as never,
           {
@@ -546,7 +550,8 @@ describe('P0 I-16 E2E Regression (u_633debbed630 full production scenario)', () 
       ];
       let idx = 0;
       mockModel = new MockLanguageModelV3({
-        doStream: async () => responses[idx++] ?? responses[responses.length - 1],
+        doStream: async () =>
+          responses[idx++] ?? responses[responses.length - 1],
       });
 
       const events: CoachQueryYield[] = [];
@@ -563,7 +568,8 @@ describe('P0 I-16 E2E Regression (u_633debbed630 full production scenario)', () 
         messages: [
           {
             role: 'user',
-            content: '删掉现有6节课，建6周基础跑步计划（周日/周三跑、周五可选轻松跑）',
+            content:
+              '删掉现有6节课，建6周基础跑步计划（周日/周三跑、周五可选轻松跑）',
           },
         ],
       })) {

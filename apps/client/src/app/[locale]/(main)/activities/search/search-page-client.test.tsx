@@ -241,4 +241,50 @@ describe("ActivitiesSearchPageClient (Standards:S07 & AD07)", () => {
     expect(screen.queryByText("r21")).not.toBeInTheDocument();
     expect(screen.getByText("20 total")).toBeInTheDocument();
   });
+
+  it("halts loadMore retry loop on page-2 failure and succeeds on manual retry click", async () => {
+    feedMock
+      .mockResolvedValueOnce({
+        items: [makeItem(1, "Run 1"), makeItem(2, "Run 2")],
+        externalActivityMirrors: [],
+        nextPage: 2,
+        summary: { count: 12, totalDistance: 10000, totalLoad: 80 },
+      } satisfies V2ActivitiesFeedResponse)
+      .mockRejectedValueOnce(new Error("HTTP 502 API server is unavailable"))
+      .mockResolvedValueOnce({
+        items: [makeItem(3, "Run 3")],
+        externalActivityMirrors: [],
+        nextPage: null,
+        summary: { count: 12, totalDistance: 15000, totalLoad: 120 },
+      } satisfies V2ActivitiesFeedResponse);
+
+    renderPage();
+    expect(await screen.findByText("Run 1")).toBeInTheDocument();
+
+    // Scroll to the bottom to trigger page 2 load (which fails).
+    Object.defineProperty(document.documentElement, "scrollTop", {
+      configurable: true,
+      value: 1500,
+      writable: true,
+    });
+    fireEvent.scroll(document.documentElement);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(enMessages.ErrorBoundary.loadFailed);
+    expect(feedMock).toHaveBeenCalledTimes(2);
+
+    // Additional scroll events must NOT re-trigger automatic page 2 retries.
+    fireEvent.scroll(document.documentElement);
+    fireEvent.scroll(document.documentElement);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(feedMock).toHaveBeenCalledTimes(2);
+
+    // Manual retry loads page 2 and clears the error banner.
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Run 3")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(feedMock).toHaveBeenCalledTimes(3);
+  });
 });

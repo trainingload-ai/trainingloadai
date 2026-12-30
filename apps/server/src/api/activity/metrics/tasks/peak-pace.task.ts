@@ -1,8 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PeakType, ScaleType } from '@prisma/client';
-import type { Activity } from '@prisma/client';
-import { SportType } from '@prisma/client';
-import type { MetricsContext } from '../context';
+import { PeakType, ScaleType, SportType } from '@prisma/client';
+import type { MetricsActivityInput, MetricsContext } from '../context';
 import type { MetricsTask } from '../task';
 import { SensorDataService } from '@/sensor/sensor-data.service';
 import {
@@ -82,7 +80,7 @@ export class PeakPaceTask implements MetricsTask {
   }
 
   private async computeActivityPace(
-    activity: Activity,
+    activity: Pick<MetricsActivityInput, 'id' | 'sportType'>,
     canonicalRecords?: Array<{ time: string; distance?: number }>,
   ): Promise<{
     [ScaleType.DISTANCE]: Record<string, number>;

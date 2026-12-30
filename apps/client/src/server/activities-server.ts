@@ -16,6 +16,16 @@ import { getServerApiBaseUrl } from "@/lib/server-api-base-url";
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 100;
+export const ACTIVITIES_UPSTREAM_TIMEOUT_MS = 15_000;
+const UPSTREAM_UNAVAILABLE_MESSAGE = "API server is unavailable";
+
+function upstreamUnavailableResult<T>(): DirectServerResult<T> {
+  return {
+    ok: false,
+    status: 502,
+    errorMessage: UPSTREAM_UNAVAILABLE_MESSAGE,
+  };
+}
 
 export type DirectServerResult<T> =
   | { ok: true; status: number; data: T }
@@ -77,14 +87,20 @@ export async function fetchActivitiesFeedDirect(
   }
   if (query?.timeZone) upstreamQuery.set("timeZone", query.timeZone);
 
-  const upstream = await fetch(
-    `${getServerApiBaseUrl()}/activities?${upstreamQuery.toString()}`,
-    {
-      method: "GET",
-      headers: buildUpstreamHeaders(requestHeaders),
-      cache: "no-store",
-    },
-  );
+  let upstream: Response;
+  try {
+    upstream = await fetch(
+      `${getServerApiBaseUrl()}/activities?${upstreamQuery.toString()}`,
+      {
+        method: "GET",
+        headers: buildUpstreamHeaders(requestHeaders),
+        cache: "no-store",
+        signal: AbortSignal.timeout(ACTIVITIES_UPSTREAM_TIMEOUT_MS),
+      },
+    );
+  } catch {
+    return upstreamUnavailableResult();
+  }
 
   if (!upstream.ok) {
     const text = await upstream.text().catch(() => "Upstream error");
@@ -95,7 +111,12 @@ export async function fetchActivitiesFeedDirect(
     };
   }
 
-  const upstreamRaw = await upstream.text().catch(() => "");
+  let upstreamRaw: string;
+  try {
+    upstreamRaw = await upstream.text();
+  } catch {
+    return upstreamUnavailableResult();
+  }
   let payload: Record<string, any> = {};
   if (upstreamRaw.trim()) {
     try {
@@ -202,14 +223,20 @@ export async function fetchActivityTimelineDirect(
     if (value) upstreamQuery.set(serverKey, value);
   }
 
-  const upstream = await fetch(
-    `${getServerApiBaseUrl()}/activities/timeline?${upstreamQuery.toString()}`,
-    {
-      method: "GET",
-      headers: buildUpstreamHeaders(requestHeaders),
-      cache: "no-store",
-    },
-  );
+  let upstream: Response;
+  try {
+    upstream = await fetch(
+      `${getServerApiBaseUrl()}/activities/timeline?${upstreamQuery.toString()}`,
+      {
+        method: "GET",
+        headers: buildUpstreamHeaders(requestHeaders),
+        cache: "no-store",
+        signal: AbortSignal.timeout(ACTIVITIES_UPSTREAM_TIMEOUT_MS),
+      },
+    );
+  } catch {
+    return upstreamUnavailableResult();
+  }
   if (!upstream.ok) {
     const message = await upstream.text().catch(() => "Upstream error");
     return {
@@ -219,7 +246,12 @@ export async function fetchActivityTimelineDirect(
     };
   }
 
-  const raw = await upstream.text().catch(() => "");
+  let raw: string;
+  try {
+    raw = await upstream.text();
+  } catch {
+    return upstreamUnavailableResult();
+  }
   let payload: Record<string, any> = {};
   if (raw.trim()) {
     try {

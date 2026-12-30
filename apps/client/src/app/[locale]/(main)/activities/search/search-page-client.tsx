@@ -181,6 +181,7 @@ export function ActivitiesSearchPageClient() {
   const viewerUserId = viewer?.user?.id ?? null;
   const t = useTranslations("V2ActivitiesSearchPage");
   const tCard = useTranslations("V2ActivitiesPage");
+  const tError = useTranslations("ErrorBoundary");
   const tRetry = useTranslations("CalendarWorkoutSession");
   useSetPageTitle(t("feed.title"));
   const router = useRouter();
@@ -196,6 +197,7 @@ export function ActivitiesSearchPageClient() {
   const [total, setTotal] = React.useState(0);
   const [isInitialLoading, setIsInitialLoading] = React.useState(true);
   const [initialFetchError, setInitialFetchError] = React.useState(false);
+  const [loadMoreError, setLoadMoreError] = React.useState(false);
   const [retryNonce, setRetryNonce] = React.useState(0);
   const [isFetchingMore, setIsFetchingMore] = React.useState(false);
   const [isFilterSwitching, setIsFilterSwitching] = React.useState(false);
@@ -319,6 +321,7 @@ export function ActivitiesSearchPageClient() {
     setNextPage(null);
     setTotal(0);
     setInitialFetchError(false);
+    setLoadMoreError(false);
     setIsInitialLoading(true);
     setIsFetchingMore(false);
 
@@ -391,6 +394,7 @@ export function ActivitiesSearchPageClient() {
     loadMoreAbortRef.current?.abort();
     const controller = new AbortController();
     loadMoreAbortRef.current = controller;
+    setLoadMoreError(false);
     setIsFetchingMore(true);
     try {
       const requestedPage = nextPage;
@@ -415,7 +419,9 @@ export function ActivitiesSearchPageClient() {
       ) {
         return;
       }
-      throw error;
+      if (requestEpochRef.current === epoch) {
+        setLoadMoreError(true);
+      }
     } finally {
       if (loadMoreAbortRef.current === controller) {
         loadMoreAbortRef.current = null;
@@ -434,11 +440,11 @@ export function ActivitiesSearchPageClient() {
 
   const handleListScroll = React.useCallback(() => {
     const container = activityListRef.current;
-    if (!container) return;
+    if (!container || loadMoreError || isFetchingMore || !nextPage) return;
     if (isNearBottom(container)) {
       void loadMore();
     }
-  }, [loadMore]);
+  }, [isFetchingMore, loadMore, loadMoreError, nextPage]);
 
   const updateListHeight = React.useCallback(() => {
     if (isMobile) return;
@@ -478,7 +484,16 @@ export function ActivitiesSearchPageClient() {
   ]);
 
   React.useEffect(() => {
-    if (!isMobile || isInitialLoading || !nextPage || isFetchingMore) return;
+    if (
+      !isMobile ||
+      isInitialLoading ||
+      initialFetchError ||
+      !nextPage ||
+      isFetchingMore ||
+      loadMoreError
+    ) {
+      return;
+    }
     const scrollElement = getPageScrollElement();
     if (!scrollElement) return;
     const handlePageScroll = () => {
@@ -491,7 +506,15 @@ export function ActivitiesSearchPageClient() {
     });
     handlePageScroll();
     return () => scrollElement.removeEventListener("scroll", handlePageScroll);
-  }, [isFetchingMore, isInitialLoading, isMobile, loadMore, nextPage]);
+  }, [
+    initialFetchError,
+    isFetchingMore,
+    isInitialLoading,
+    isMobile,
+    loadMore,
+    loadMoreError,
+    nextPage,
+  ]);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col pb-3">
@@ -627,11 +650,26 @@ export function ActivitiesSearchPageClient() {
               </div>
             )}
             {isFetchingMore ? (
-              <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
+              <div className="flex min-h-[44px] items-center justify-center py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("feed.loadingMore")}
               </div>
+            ) : loadMoreError && nextPage ? (
+              <div
+                role="alert"
+                className="flex min-h-[44px] items-center justify-center gap-3 py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground"
+              >
+                <span>{tError("loadFailed")}</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void loadMore()}
+                >
+                  {tRetry("retry")}
+                </Button>
+              </div>
             ) : !nextPage && items.length > 0 ? (
-              <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
+              <div className="flex min-h-[44px] items-center justify-center py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("feed.noMore")}
               </div>
             ) : null}

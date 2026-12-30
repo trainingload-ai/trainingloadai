@@ -1,4 +1,5 @@
 import { isSupportedLocale } from "@/i18n/locales";
+import { clearUserBrowserState } from "./clear-user-browser-state";
 import { getApiBaseUrl } from "./config";
 import type { ApiFetchError } from "./api-error";
 
@@ -20,6 +21,7 @@ const NEVER_SETTLES = new Promise<never>(() => undefined);
 
 type AuthFailureRuntime = {
   canHandle: () => boolean;
+  clearBrowserState?: () => void;
   markSessionExpired: () => void;
   signOut: () => Promise<void>;
   getLoginPath: () => string;
@@ -39,6 +41,11 @@ export function createAuthFailureCoordinator(runtime: AuthFailureRuntime) {
       if (authFailurePromise) return authFailurePromise;
 
       const pending = (async () => {
+        try {
+          runtime.clearBrowserState?.();
+        } catch {
+          // Browser state cleanup must never block sign-out or redirect.
+        }
         try {
           runtime.markSessionExpired();
         } catch {
@@ -126,6 +133,7 @@ function getLoginPath() {
 
 const authFailureCoordinator = createAuthFailureCoordinator({
   canHandle: () => typeof window !== "undefined" && !isAuthRoute(),
+  clearBrowserState: clearUserBrowserState,
   markSessionExpired,
   signOut: bestEffortSignOutAuthSession,
   getLoginPath,

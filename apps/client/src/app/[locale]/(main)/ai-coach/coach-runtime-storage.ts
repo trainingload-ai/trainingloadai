@@ -1,5 +1,5 @@
-const THINKING_ENABLED_STORAGE_KEY = "ai-coach-v2-thinking-enabled";
-const COACH_SESSION_INTENT_STORAGE_KEY = "ai-coach-v2-session-intent";
+export const THINKING_ENABLED_STORAGE_KEY = "ai-coach-v2-thinking-enabled";
+export const COACH_SESSION_INTENT_STORAGE_KEY = "ai-coach-v2-session-intent";
 
 export function clearStoredSessionIntentForSid(sid: string) {
   const normalized = sid.trim();

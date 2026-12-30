@@ -292,8 +292,31 @@ function isClientAbortError(
   );
 }
 
+function readErrorCode(error: unknown): string | undefined {
+  if (!error || typeof error !== "object") return undefined;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && code.trim() ? code.trim() : undefined;
+}
+
+function readErrorCauseCode(error: unknown): string | undefined {
+  if (!error || typeof error !== "object") return undefined;
+  return readErrorCode((error as { cause?: unknown }).cause);
+}
+
+function isRetryableStaleSocketError(error: unknown): boolean {
+  const code = readErrorCode(error);
+  const causeCode = readErrorCauseCode(error);
+  return (
+    code === "UND_ERR_SOCKET" ||
+    code === "ECONNRESET" ||
+    causeCode === "UND_ERR_SOCKET" ||
+    causeCode === "ECONNRESET"
+  );
+}
+
 /** Stream uploads/SSE and propagate disconnects without buffering request data. */
 export async function proxyUpstream(request: NextRequest, segments: string[]) {
+  const startedAt = Date.now();
   const url = new URL(
     `/${segments.map(encodeURIComponent).join("/")}`,
     getServerApiBaseUrl(),
@@ -311,6 +334,28 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
   };
   let upstream: Response | null = null;
   let readingClientBody = false;
+  let retriedStaleSocket = false;
+
+  const fetchWithSafeStaleSocketRetry = async (
+    targetUrl: URL,
+    fetchOptions: RequestInit & { duplex?: "half" },
+  ): Promise<Response> => {
+    try {
+      return await fetchProxyUpstream(targetUrl, fetchOptions);
+    } catch (error) {
+      const isIdempotentMethod = method === "GET" || method === "HEAD";
+      if (
+        !retriedStaleSocket &&
+        isIdempotentMethod &&
+        !request.signal.aborted &&
+        isRetryableStaleSocketError(error)
+      ) {
+        retriedStaleSocket = true;
+        return await fetchProxyUpstream(targetUrl, fetchOptions);
+      }
+      throw error;
+    }
+  };
 
   try {
     if (method !== "GET" && method !== "HEAD" && request.body) {
@@ -330,7 +375,7 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
       (method === "GET" || method === "HEAD") &&
       isPublicDemoRequestHeaders(request.headers);
 
-    upstream = await fetchProxyUpstream(url, options);
+    upstream = await fetchWithSafeStaleSocketRetry(url, options);
     let renewedDemoSetCookie: string | null = null;
 
     if (upstream.status === 401 && canRetryAfterDemoRenewal) {
@@ -430,6 +475,19 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
       await upstream?.body?.cancel().catch(() => undefined);
       return new Response(null, { status: 499, headers: errorHeaders });
     }
+    console.error(
+      JSON.stringify({
+        event: "proxy_upstream_unavailable",
+        requestId: requestId ?? null,
+        method,
+        pathname: url.pathname,
+        errorName: error instanceof Error ? error.name : typeof error,
+        errorCode: readErrorCode(error) ?? null,
+        causeCode: readErrorCauseCode(error) ?? null,
+        durationMs: Date.now() - startedAt,
+        retried: retriedStaleSocket,
+      }),
+    );
     return NextResponse.json(
       {
         error_code: "UPSTREAM_UNAVAILABLE",

@@ -3,6 +3,7 @@
 import { useGuestAccessText } from "@deployment/managed-ui";
 
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth";
 import { useRouter } from "@/i18n/navigation";
 import { LoadingSpinner } from "@/components/icons/spinner";
@@ -15,6 +16,7 @@ import {
 import { getLoginHrefWithCallback } from "@/lib/auth-callback";
 import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import { setActivityFeedCacheUser } from "@/api/v2-activities";
+import { clearUserBrowserState } from "@/lib/clear-user-browser-state";
 
 export function RequireSignedIn({
   children,
@@ -24,6 +26,7 @@ export function RequireSignedIn({
   initialSession?: InitialViewerSession | null;
 }) {
   const session = authClient.useSession();
+  const queryClient = useQueryClient();
   const router = useRouter();
   const publicDemo = usePublicDemo();
   const demoText = useGuestAccessText();
@@ -42,14 +45,18 @@ export function RequireSignedIn({
     if (session.isPending) return;
     if (!session.data?.user) {
       setActivityFeedCacheUser(null);
+      void queryClient.cancelQueries();
+      queryClient.clear();
+      clearUserBrowserState();
       const target = isSelfHostModeEnabled(
         process.env.NEXT_PUBLIC_SELF_HOST_MODE,
       )
         ? "/setup"
         : getLoginHrefWithCallback();
+      router.refresh?.();
       router.replace(target);
     }
-  }, [publicDemo.active, session.isPending, session.data?.user, router]);
+  }, [publicDemo.active, queryClient, session.isPending, session.data?.user, router]);
 
   if (publicDemo.active && publicDemo.error) {
     return (

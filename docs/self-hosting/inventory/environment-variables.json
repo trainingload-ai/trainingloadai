@@ -2692,7 +2692,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 205
+          "line": 207
         }
       ]
     },
@@ -2909,7 +2909,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 305
+          "line": 307
         }
       ]
     },
@@ -3239,7 +3239,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 289
+          "line": 291
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -3808,7 +3808,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 304
+          "line": 330
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
@@ -4764,7 +4764,7 @@
         },
         {
           "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
-          "line": 46
+          "line": 52
         },
         {
           "file": "apps/client/src/components/mcp/McpHubClient.tsx",
@@ -4796,7 +4796,7 @@
         },
         {
           "file": "apps/client/src/lib/proxy-upstream.ts",
-          "line": 327
+          "line": 372
         },
         {
           "file": "apps/client/src/lib/self-host-env.ts",
@@ -4903,7 +4903,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/ActivitiesPageClient.tsx",
-          "line": 142
+          "line": 143
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/dev-activity-feed-fixture.ts",
@@ -4987,11 +4987,11 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 70
+          "line": 72
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 282
+          "line": 284
         },
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
@@ -5479,7 +5479,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 305
+          "line": 307
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -6752,7 +6752,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 206
+          "line": 208
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
