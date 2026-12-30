@@ -1,10 +1,10 @@
 import {
   isSelfHostModeEnabled,
   MAX_SAFE_TIMEOUT_MS,
+  parseBoundedFloatEnv,
   parseLocalStartHour,
   parseNonNegativeIntEnv,
   parsePositiveIntEnv,
-  parsePositiveMinutes,
 } from '@/utils/config-number.util';
 import { DEFAULT_LOCAL_STORAGE_PATH } from '@/storage/storage-path';
 
@@ -28,6 +28,10 @@ function enabledByDefault(value?: string) {
 }
 
 const MAX_SAFE_JITTER_MINUTES = Math.floor(MAX_SAFE_TIMEOUT_MS / 60_000);
+const MAX_SAFE_LEASE_MS = 3_600_000;
+const MAX_SAFE_LEASE_SECONDS = 86_400;
+const MAX_SAFE_WINDOW_MINUTES = 1_440;
+const MAX_SAFE_CONFIG_DAYS = 3_650;
 
 const config = () => ({
   port: parsePositiveIntEnv(process.env.PORT, 3000, { min: 1, max: 65_535 }),
@@ -98,7 +102,7 @@ const config = () => ({
     leaseMs: parsePositiveIntEnv(
       process.env.ACTIVITY_WEATHER_WORKER_LEASE_MS,
       5 * 60_000,
-      { min: 60_000, outOfRange: 'clamp' },
+      { min: 60_000, max: MAX_SAFE_LEASE_MS },
     ),
   },
   JWT: {
@@ -136,14 +140,17 @@ const config = () => ({
     windowStartMinuteLocal: parsePositiveIntEnv(
       process.env.THIRD_PARTY_SCHEDULER_WINDOW_START_MINUTE_LOCAL,
       60,
+      { min: 1, max: MAX_SAFE_WINDOW_MINUTES },
     ),
     windowSpanMinutes: parsePositiveIntEnv(
       process.env.THIRD_PARTY_SCHEDULER_WINDOW_SPAN_MINUTES,
       180,
+      { min: 1, max: MAX_SAFE_WINDOW_MINUTES },
     ),
-    staleStartedMinutes: parsePositiveMinutes(
+    staleStartedMinutes: parseBoundedFloatEnv(
       process.env.THIRD_PARTY_SCHEDULER_STALE_STARTED_MINUTES,
       60,
+      { min: 0.01, max: MAX_SAFE_JITTER_MINUTES },
     ),
     batchSize: parsePositiveIntEnv(
       process.env.THIRD_PARTY_SCHEDULER_BATCH_SIZE,
@@ -259,6 +266,7 @@ const config = () => ({
     recomputeWindowDays: parsePositiveIntEnv(
       process.env.ANALYZE_RECOMPUTE_WINDOW_DAYS,
       7,
+      { min: 1, max: MAX_SAFE_CONFIG_DAYS },
     ),
   },
 
@@ -295,7 +303,7 @@ const config = () => ({
     leaseSeconds: parsePositiveIntEnv(
       process.env.ACTIVITY_REPLAY_LEASE_SECONDS,
       5 * 60,
-      { min: 120, outOfRange: 'clamp' },
+      { min: 120, max: MAX_SAFE_LEASE_SECONDS },
     ),
   },
 
@@ -364,6 +372,7 @@ const config = () => ({
     retentionDays: parsePositiveIntEnv(
       process.env.USER_DATA_EXPORT_RETENTION_DAYS,
       7,
+      { min: 1, max: MAX_SAFE_CONFIG_DAYS },
     ),
   },
 
@@ -371,17 +380,18 @@ const config = () => ({
     freeLookbackDays: parsePositiveIntEnv(
       process.env.ACTIVITY_RECOMPUTE_FREE_LOOKBACK_DAYS,
       7,
+      { min: 1, max: MAX_SAFE_CONFIG_DAYS },
     ),
     vipLookbackDays: parsePositiveIntEnv(
       process.env.ACTIVITY_RECOMPUTE_VIP_LOOKBACK_DAYS,
       30,
+      { min: 1, max: MAX_SAFE_CONFIG_DAYS },
     ),
     vipUserIds: (process.env.ACTIVITY_RECOMPUTE_VIP_USER_IDS ?? '')
       .split(',')
       .map((v) => v.trim())
       .filter(Boolean),
-    defaultTimezone:
-      process.env.ACTIVITY_RECOMPUTE_DEFAULT_TIMEZONE,
+    defaultTimezone: process.env.ACTIVITY_RECOMPUTE_DEFAULT_TIMEZONE,
     nightlyStartHour: parseLocalStartHour(
       process.env.ACTIVITY_RECOMPUTE_NIGHTLY_START_HOUR,
       2,

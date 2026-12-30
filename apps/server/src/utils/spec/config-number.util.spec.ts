@@ -10,7 +10,6 @@ import {
   parseNonNegativeIntEnv,
   parsePositiveInt,
   parsePositiveIntEnv,
-  parsePositiveMinutes,
   parsePositiveNumber,
 } from '../config-number.util';
 
@@ -34,11 +33,6 @@ describe('config number util', () => {
     expect(parsePositiveInt('20.9', 10)).toBe(20);
     expect(parsePositiveInt('0.9', 10)).toBe(10);
     expect(parsePositiveInt(undefined, 10)).toBe(10);
-  });
-
-  it('keeps minute values as positive numbers', () => {
-    expect(parsePositiveMinutes('2.5', 60)).toBe(2.5);
-    expect(parsePositiveMinutes('', 60)).toBe(60);
   });
 
   it('parses local start hours in the inclusive 0-23 range and rejects blank strings', () => {

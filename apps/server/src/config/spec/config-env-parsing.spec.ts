@@ -122,4 +122,62 @@ describe('config environment variable safe parsing', () => {
     setEnv({ SELF_HOST_MODE: 'core-local' });
     expect(config().activityMapThumbWorker.provider).toBe('local');
   });
+
+  it('enforces unit-aware upper bounds for lease, day, and scheduler window configs', () => {
+    for (const overflow of ['2147483648', '2147483647', '99979500']) {
+      setEnv({
+        ACTIVITY_REPLAY_LEASE_SECONDS: overflow,
+        ACTIVITY_WEATHER_WORKER_LEASE_MS: overflow,
+        USER_DATA_EXPORT_RETENTION_DAYS: overflow,
+        ANALYZE_RECOMPUTE_WINDOW_DAYS: overflow,
+        ACTIVITY_RECOMPUTE_FREE_LOOKBACK_DAYS: overflow,
+        ACTIVITY_RECOMPUTE_VIP_LOOKBACK_DAYS: overflow,
+        THIRD_PARTY_SCHEDULER_WINDOW_START_MINUTE_LOCAL: overflow,
+        THIRD_PARTY_SCHEDULER_WINDOW_SPAN_MINUTES: overflow,
+      });
+      const parsed = config();
+      expect(parsed.activityReplay.leaseSeconds).toBe(5 * 60);
+      expect(parsed.activityWeather.leaseMs).toBe(5 * 60_000);
+      expect(parsed.userDataExportWorker.retentionDays).toBe(7);
+      expect(parsed.analyze.recomputeWindowDays).toBe(7);
+      expect(parsed.activityRecomputePolicy.freeLookbackDays).toBe(7);
+      expect(parsed.activityRecomputePolicy.vipLookbackDays).toBe(30);
+      expect(parsed.thirdPartyScheduler.windowStartMinuteLocal).toBe(60);
+      expect(parsed.thirdPartyScheduler.windowSpanMinutes).toBe(180);
+      expect(
+        Number.isNaN(
+          new Date(
+            Date.now() + parsed.userDataExportWorker.retentionDays * 86_400_000,
+          ).getTime(),
+        ),
+      ).toBe(false);
+    }
+
+    setEnv({
+      ACTIVITY_REPLAY_LEASE_SECONDS: '86400',
+      ACTIVITY_WEATHER_WORKER_LEASE_MS: '3600000',
+      USER_DATA_EXPORT_RETENTION_DAYS: '3650',
+      THIRD_PARTY_SCHEDULER_WINDOW_START_MINUTE_LOCAL: '120',
+      THIRD_PARTY_SCHEDULER_WINDOW_SPAN_MINUTES: '360',
+    });
+    const valid = config();
+    expect(valid.activityReplay.leaseSeconds).toBe(86_400);
+    expect(valid.activityWeather.leaseMs).toBe(3_600_000);
+    expect(valid.userDataExportWorker.retentionDays).toBe(3_650);
+    expect(valid.thirdPartyScheduler.windowStartMinuteLocal).toBe(120);
+    expect(valid.thirdPartyScheduler.windowSpanMinutes).toBe(360);
+  });
+
+  it('bounds THIRD_PARTY_SCHEDULER_STALE_STARTED_MINUTES and rejects scientific notation or extreme values', () => {
+    for (const invalid of ['1e21', '999999999', 'invalid', '0', '-5', '']) {
+      setEnv({ THIRD_PARTY_SCHEDULER_STALE_STARTED_MINUTES: invalid });
+      expect(config().thirdPartyScheduler.staleStartedMinutes).toBe(60);
+    }
+
+    setEnv({ THIRD_PARTY_SCHEDULER_STALE_STARTED_MINUTES: '0.5' });
+    expect(config().thirdPartyScheduler.staleStartedMinutes).toBe(0.5);
+
+    setEnv({ THIRD_PARTY_SCHEDULER_STALE_STARTED_MINUTES: '120' });
+    expect(config().thirdPartyScheduler.staleStartedMinutes).toBe(120);
+  });
 });

@@ -121,7 +121,10 @@ describe('context-window', () => {
       longUser.length,
     );
     expect(String(result.messages[1].content)).toContain('…');
-    expect(result.messages.at(-1)).toEqual({ role: 'user', content: recentUser });
+    expect(result.messages.at(-1)).toEqual({
+      role: 'user',
+      content: recentUser,
+    });
     expect(result.after.usedInputTokens).toBeLessThan(
       result.before.usedInputTokens,
     );
@@ -205,6 +208,49 @@ describe('context-window', () => {
       );
       expect(Number.isFinite(snapshot.usageRatio)).toBe(true);
       expect(snapshot.shouldCompress).toBe(false);
+    }
+  });
+
+  it('keeps 4 tail history groups by default in compactMessagesForBudget when AI_COACH_COMPACTION_KEEP_TAIL_GROUPS is invalid, blank, or zero', () => {
+    const tailMessage4 = {
+      role: 'assistant' as const,
+      content: `tail group 4 ${'z'.repeat(20000)}`,
+    };
+    const messages: ChatCompletionMessageParam[] = [
+      { role: 'system', content: 'system prompt' },
+      { role: 'user', content: 'old group 1' },
+      { role: 'assistant', content: 'old group 2' },
+      { role: 'user', content: 'tail group 1' },
+      { role: 'assistant', content: 'tail group 2' },
+      { role: 'user', content: 'tail group 3' },
+      tailMessage4,
+    ];
+
+    for (const invalid of ['invalid', '', '   ', '0', '-2']) {
+      const result = withContextEnv(
+        {
+          AI_COACH_CONTEXT_WINDOW_TOKENS: '16000',
+          AI_COACH_RESERVED_OUTPUT_TOKENS: '14000',
+          AI_COACH_COMPRESSION_THRESHOLD_RATIO: '0.5',
+          AI_COACH_COMPACTION_KEEP_TAIL_GROUPS: invalid,
+        },
+        () =>
+          compactMessagesForBudget({
+            model: 'gpt-5',
+            messages,
+            tools: [],
+          }),
+      );
+
+      expect(result.compressed).toBe(true);
+      expect(result.compactedMessages).toBe(2);
+      expect(result.messages).toEqual([
+        { role: 'system', content: 'system prompt' },
+        { role: 'user', content: 'tail group 1' },
+        { role: 'assistant', content: 'tail group 2' },
+        { role: 'user', content: 'tail group 3' },
+        tailMessage4,
+      ]);
     }
   });
 

@@ -162,10 +162,6 @@ export function parsePositiveInt(value: unknown, fallback: number) {
   return n > 0 ? n : fallback;
 }
 
-export function parsePositiveMinutes(value: unknown, fallback: number) {
-  return parsePositiveNumber(value, fallback);
-}
-
 export function parseLocalStartHour(value: unknown, fallback: number) {
   return parseNonNegativeIntEnv(value, fallback, {
     min: 0,

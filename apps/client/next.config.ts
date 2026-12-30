@@ -4,6 +4,7 @@ import { loadEnvConfig } from "@next/env";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import packageJson from "./package.json";
+import { isSelfHostModeValue } from "./src/lib/self-host-env";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const workspaceRoot = resolve(__dirname, "../..");
@@ -18,7 +19,9 @@ loadEnvConfig(workspaceRoot, isDev, console, true);
 const isCoachE2e =
   process.env.NODE_ENV === "development" && process.env.COACH_E2E === "1";
 const isMarketingCapture = isCoachE2e && process.env.MARKETING_CAPTURE === "1";
-const isSelfHostBuild = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim());
+const isSelfHostBuild = isSelfHostModeValue(
+  process.env.NEXT_PUBLIC_SELF_HOST_MODE,
+);
 const isDesktopBuild = process.env.TRAININGLOAD_DESKTOP_BUILD === "1";
 if (isDesktopBuild && !isSelfHostBuild)
   throw new Error("Desktop requires the Self-host client build");

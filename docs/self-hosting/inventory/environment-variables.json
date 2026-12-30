@@ -49,7 +49,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 341
+          "line": 349
         }
       ]
     },
@@ -66,7 +66,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 335
+          "line": 343
         }
       ]
     },
@@ -83,7 +83,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 345
+          "line": 353
         }
       ]
     },
@@ -100,7 +100,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 337
+          "line": 345
         }
       ]
     },
@@ -134,7 +134,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 305
+          "line": 313
         }
       ]
     },
@@ -151,7 +151,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 312
+          "line": 320
         },
         {
           "file": "apps/server/src/maps/activity-map-thumbnail-provider.ts",
@@ -172,7 +172,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 95
+          "line": 98
         }
       ]
     },
@@ -189,7 +189,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 321
+          "line": 329
         }
       ]
     },
@@ -206,7 +206,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 325
+          "line": 333
         }
       ]
     },
@@ -223,7 +223,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 315
+          "line": 323
         }
       ]
     },
@@ -240,7 +240,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 329
+          "line": 337
         }
       ]
     },
@@ -257,7 +257,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 317
+          "line": 325
         }
       ]
     },
@@ -274,7 +274,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 384
+          "line": 394
         }
       ]
     },
@@ -291,7 +291,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 372
+          "line": 381
         }
       ]
     },
@@ -308,7 +308,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 390
+          "line": 400
         }
       ]
     },
@@ -325,7 +325,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 386
+          "line": 396
         }
       ]
     },
@@ -342,7 +342,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 376
+          "line": 386
         }
       ]
     },
@@ -359,7 +359,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 379
+          "line": 390
         }
       ]
     },
@@ -376,7 +376,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 273
+          "line": 281
         }
       ]
     },
@@ -393,7 +393,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 277
+          "line": 285
         }
       ]
     },
@@ -410,7 +410,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 267
+          "line": 275
         }
       ]
     },
@@ -427,7 +427,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 281
+          "line": 289
         }
       ]
     },
@@ -444,7 +444,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 269
+          "line": 277
         }
       ]
     },
@@ -461,7 +461,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 292
+          "line": 300
         }
       ]
     },
@@ -478,7 +478,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 288
+          "line": 296
         }
       ]
     },
@@ -495,7 +495,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 296
+          "line": 304
         }
       ]
     },
@@ -512,7 +512,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 81
+          "line": 85
         }
       ]
     },
@@ -529,7 +529,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 87
+          "line": 91
         }
       ]
     },
@@ -546,7 +546,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 91
+          "line": 95
         }
       ]
     },
@@ -563,7 +563,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 99
+          "line": 103
         }
       ]
     },
@@ -580,7 +580,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 95
+          "line": 99
         }
       ]
     },
@@ -597,7 +597,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 83
+          "line": 87
         }
       ]
     },
@@ -1508,11 +1508,11 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 222
+          "line": 225
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 73
+          "line": 77
         }
       ]
     },
@@ -1529,7 +1529,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 75
+          "line": 79
         }
       ]
     },
@@ -1613,7 +1613,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 260
+          "line": 267
         }
       ]
     },
@@ -1647,7 +1647,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 40
+          "line": 44
         }
       ]
     },
@@ -1664,7 +1664,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 36
+          "line": 40
         }
       ]
     },
@@ -1710,11 +1710,11 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 105
+          "line": 109
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 195
+          "line": 202
         }
       ]
     },
@@ -1751,7 +1751,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 194
+          "line": 201
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1859,7 +1859,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 44
+          "line": 48
         }
       ]
     },
@@ -1876,7 +1876,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 56
+          "line": 60
         }
       ]
     },
@@ -1893,7 +1893,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 48
+          "line": 52
         }
       ]
     },
@@ -1910,7 +1910,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 52
+          "line": 56
         }
       ]
     },
@@ -1927,7 +1927,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 19
+          "line": 20
         }
       ]
     },
@@ -2110,7 +2110,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 69
+          "line": 73
         }
       ]
     },
@@ -2127,7 +2127,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 62
+          "line": 66
         }
       ]
     },
@@ -2144,7 +2144,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 70
+          "line": 74
         }
       ]
     },
@@ -2161,7 +2161,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 68
+          "line": 72
         }
       ]
     },
@@ -2178,7 +2178,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 63
+          "line": 67
         }
       ]
     },
@@ -2195,7 +2195,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 61
+          "line": 65
         }
       ]
     },
@@ -2258,7 +2258,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 67
+          "line": 71
         }
       ]
     },
@@ -2606,7 +2606,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 123
+          "line": 127
         }
       ]
     },
@@ -2624,7 +2624,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 122
+          "line": 126
         },
         {
           "file": "compose.yml",
@@ -2646,7 +2646,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 124
+          "line": 128
         },
         {
           "file": "compose.yml",
@@ -2671,7 +2671,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 197
+          "line": 204
         }
       ]
     },
@@ -2806,7 +2806,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 203
+          "line": 210
         }
       ]
     },
@@ -2823,7 +2823,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 207
+          "line": 214
         }
       ]
     },
@@ -2840,7 +2840,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 200
+          "line": 207
         }
       ]
     },
@@ -2857,7 +2857,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 215
+          "line": 222
         }
       ]
     },
@@ -2874,7 +2874,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 211
+          "line": 218
         }
       ]
     },
@@ -2891,7 +2891,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 201
+          "line": 208
         }
       ]
     },
@@ -2912,7 +2912,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 193
+          "line": 200
         }
       ]
     },
@@ -2929,7 +2929,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 173
+          "line": 180
         }
       ]
     },
@@ -2950,7 +2950,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 179
+          "line": 186
         }
       ]
     },
@@ -2975,7 +2975,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 175
+          "line": 182
         }
       ]
     },
@@ -2996,7 +2996,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 176
+          "line": 183
         }
       ]
     },
@@ -3017,7 +3017,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 177
+          "line": 184
         }
       ]
     },
@@ -3034,7 +3034,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 182
+          "line": 189
         }
       ]
     },
@@ -3051,7 +3051,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 187
+          "line": 194
         }
       ]
     },
@@ -3068,7 +3068,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 186
+          "line": 193
         }
       ]
     },
@@ -3085,7 +3085,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 106
+          "line": 110
         }
       ]
     },
@@ -3102,7 +3102,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 119
+          "line": 123
         }
       ]
     },
@@ -3123,7 +3123,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 117
+          "line": 121
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -3246,7 +3246,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 20
+          "line": 21
         }
       ]
     },
@@ -3538,7 +3538,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 10
+          "line": 11
         },
         {
           "file": "apps/docs/next.config.mjs",
@@ -3559,7 +3559,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 102
+          "line": 105
         }
       ]
     },
@@ -4608,7 +4608,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 21
+          "line": 23
         },
         {
           "file": "apps/client/src/api/runtime-capabilities-shared.ts",
@@ -4712,11 +4712,11 @@
         },
         {
           "file": "apps/docs/src/app/api/proxy/[...path]/route.ts",
-          "line": 67
+          "line": 68
         },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 16
+          "line": 40
         }
       ]
     },
@@ -4737,7 +4737,7 @@
         },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 17
+          "line": 41
         }
       ]
     },
@@ -4754,15 +4754,15 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 16
+          "line": 17
         },
         {
           "file": "apps/client/next.config.ts",
-          "line": 19
+          "line": 20
         },
         {
           "file": "apps/client/next.config.ts",
-          "line": 136
+          "line": 139
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/ActivitiesPageClient.tsx",
@@ -5330,7 +5330,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 33
+          "line": 37
         },
         {
           "file": "apps/server/src/oauth/oauth-bearer.service.ts",
@@ -5509,7 +5509,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 112
+          "line": 116
         }
       ]
     },
@@ -5526,7 +5526,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 109
+          "line": 113
         }
       ]
     },
@@ -5543,7 +5543,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 111
+          "line": 115
         }
       ]
     },
@@ -5560,7 +5560,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 110
+          "line": 114
         }
       ]
     },
@@ -5577,7 +5577,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 113
+          "line": 117
         }
       ]
     },
@@ -6347,7 +6347,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 115
+          "line": 119
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -6380,7 +6380,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 149
+          "line": 156
         }
       ]
     },
@@ -6397,7 +6397,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 131
+          "line": 135
         }
       ]
     },
@@ -6414,7 +6414,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 145
+          "line": 151
         }
       ]
     },
@@ -6431,7 +6431,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 133
+          "line": 137
         }
       ]
     },
@@ -6448,7 +6448,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 141
+          "line": 146
         }
       ]
     },
@@ -6465,7 +6465,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 137
+          "line": 141
         }
       ]
     },
@@ -6494,7 +6494,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 159
+          "line": 166
         }
       ]
     },
@@ -6511,7 +6511,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 163
+          "line": 170
         }
       ]
     },
@@ -6528,7 +6528,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 155
+          "line": 162
         }
       ]
     },
@@ -6545,7 +6545,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 167
+          "line": 174
         }
       ]
     },
@@ -6562,7 +6562,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 22
+          "line": 25
         }
       ]
     },
@@ -6654,7 +6654,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 365
+          "line": 373
         }
       ]
     },
@@ -6671,7 +6671,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 357
+          "line": 365
         }
       ]
     },
@@ -6688,7 +6688,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 351
+          "line": 359
         }
       ]
     },
@@ -6705,7 +6705,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 361
+          "line": 369
         }
       ]
     },
@@ -6722,7 +6722,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 353
+          "line": 361
         }
       ]
     },
@@ -6739,7 +6739,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 227
+          "line": 234
         }
       ]
     },
@@ -6756,7 +6756,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 223
+          "line": 230
         }
       ]
     },
@@ -6773,7 +6773,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 237
+          "line": 244
         }
       ]
     },
@@ -6790,7 +6790,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 241
+          "line": 248
         }
       ]
     },
@@ -6807,7 +6807,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 231
+          "line": 238
         }
       ]
     },
@@ -6824,7 +6824,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 249
+          "line": 256
         }
       ]
     },
@@ -6841,7 +6841,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 245
+          "line": 252
         }
       ]
     },
@@ -6858,7 +6858,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 233
+          "line": 240
         }
       ]
     }
