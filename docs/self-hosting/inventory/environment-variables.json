@@ -15,7 +15,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
-          "line": 29
+          "line": 30
         }
       ]
     },
@@ -49,11 +49,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 336
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 337
+          "line": 349
         }
       ]
     },
@@ -70,7 +66,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 330
+          "line": 343
         }
       ]
     },
@@ -87,11 +83,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 340
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 341
+          "line": 353
         }
       ]
     },
@@ -108,11 +100,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 332
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 333
+          "line": 345
         }
       ]
     },
@@ -129,7 +117,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1928
+          "line": 1949
         }
       ]
     },
@@ -146,11 +134,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 300
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 301
+          "line": 313
         }
       ]
     },
@@ -167,11 +151,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 307
+          "line": 320
         },
         {
           "file": "apps/server/src/maps/activity-map-thumbnail-provider.ts",
-          "line": 7
+          "line": 9
         }
       ]
     },
@@ -188,7 +172,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 95
+          "line": 98
         }
       ]
     },
@@ -205,11 +189,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 316
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 317
+          "line": 329
         }
       ]
     },
@@ -226,11 +206,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 320
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 321
+          "line": 333
         }
       ]
     },
@@ -247,7 +223,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 310
+          "line": 323
         }
       ]
     },
@@ -264,11 +240,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 324
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 325
+          "line": 337
         }
       ]
     },
@@ -285,11 +257,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 312
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 313
+          "line": 325
         }
       ]
     },
@@ -306,7 +274,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 379
+          "line": 394
         }
       ]
     },
@@ -323,11 +291,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 367
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 368
+          "line": 381
         }
       ]
     },
@@ -344,11 +308,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 386
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 387
+          "line": 400
         }
       ]
     },
@@ -365,15 +325,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 381
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 382
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 383
+          "line": 396
         }
       ]
     },
@@ -390,11 +342,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 371
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 372
+          "line": 386
         }
       ]
     },
@@ -411,7 +359,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 374
+          "line": 390
         }
       ]
     },
@@ -428,11 +376,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 269
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 270
+          "line": 281
         }
       ]
     },
@@ -449,11 +393,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 273
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 274
+          "line": 285
         }
       ]
     },
@@ -470,7 +410,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 263
+          "line": 275
         }
       ]
     },
@@ -487,11 +427,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 277
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 278
+          "line": 289
         }
       ]
     },
@@ -508,11 +444,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 265
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 266
+          "line": 277
         }
       ]
     },
@@ -529,7 +461,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 288
+          "line": 300
         }
       ]
     },
@@ -546,7 +478,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 284
+          "line": 296
         }
       ]
     },
@@ -563,7 +495,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 293
+          "line": 304
         }
       ]
     },
@@ -580,7 +512,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 78
+          "line": 85
         }
       ]
     },
@@ -597,7 +529,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 84
+          "line": 91
         }
       ]
     },
@@ -614,7 +546,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 88
+          "line": 95
         }
       ]
     },
@@ -631,7 +563,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 98
+          "line": 103
         }
       ]
     },
@@ -648,7 +580,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 92
+          "line": 99
         }
       ]
     },
@@ -665,7 +597,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 80
+          "line": 87
         }
       ]
     },
@@ -699,7 +631,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 1022
+          "line": 1023
         }
       ]
     },
@@ -716,7 +648,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 476
+          "line": 491
         }
       ]
     },
@@ -734,27 +666,27 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 59
+          "line": 60
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 221
+          "line": 222
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 363
+          "line": 364
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
-          "line": 62
+          "line": 63
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 130
+          "line": 131
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 251
+          "line": 252
         },
         {
           "file": "compose.yml",
@@ -776,35 +708,35 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 66
+          "line": 67
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 148
+          "line": 149
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 165
+          "line": 166
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 222
+          "line": 223
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 364
+          "line": 365
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
-          "line": 71
+          "line": 72
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 255
+          "line": 256
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 288
+          "line": 289
         },
         {
           "file": "compose.yml",
@@ -825,7 +757,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 656
+          "line": 672
         }
       ]
     },
@@ -842,7 +774,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 336
+          "line": 345
         }
       ]
     },
@@ -859,11 +791,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 191
+          "line": 206
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1171
+          "line": 1192
         }
       ]
     },
@@ -880,7 +812,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 264
+          "line": 274
         }
       ]
     },
@@ -888,16 +820,16 @@
       "name": "AI_COACH_CONTEXT_WINDOW_TOKENS",
       "capability": "ai",
       "mode": "optional",
-      "sensitive": true,
+      "sensitive": false,
       "documented": false,
-      "exampleDefault": "",
+      "exampleDefault": null,
       "owners": [
         "apps"
       ],
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 250
+          "line": 256
         }
       ]
     },
@@ -918,11 +850,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 258
+          "line": 262
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1762
+          "line": 1763
         }
       ]
     },
@@ -943,7 +875,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 251
+          "line": 255
         }
       ]
     },
@@ -960,7 +892,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 693
+          "line": 689
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
@@ -968,7 +900,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2327
+          "line": 2328
         }
       ]
     },
@@ -985,7 +917,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 961
+          "line": 980
         }
       ]
     },
@@ -1002,11 +934,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2999
+          "line": 3035
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 557
+          "line": 558
         }
       ]
     },
@@ -1023,27 +955,27 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2483
+          "line": 2505
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2543
+          "line": 2568
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2630
+          "line": 2658
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2829
+          "line": 2860
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2983
+          "line": 3017
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 559
+          "line": 562
         }
       ]
     },
@@ -1060,11 +992,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 63
+          "line": 59
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 108
+          "line": 109
         }
       ]
     },
@@ -1081,7 +1013,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 221
+          "line": 222
         }
       ]
     },
@@ -1098,7 +1030,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 220
+          "line": 221
         }
       ]
     },
@@ -1115,11 +1047,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 237
+          "line": 238
         },
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 610
+          "line": 614
         }
       ]
     },
@@ -1136,7 +1068,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-branching.service.ts",
-          "line": 2240
+          "line": 2239
         }
       ]
     },
@@ -1153,11 +1085,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 553
-        },
-        {
-          "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 960
+          "line": 197
         }
       ]
     },
@@ -1165,16 +1093,16 @@
       "name": "AI_COACH_RESERVED_OUTPUT_TOKENS",
       "capability": "ai",
       "mode": "optional",
-      "sensitive": true,
+      "sensitive": false,
       "documented": false,
-      "exampleDefault": "",
+      "exampleDefault": null,
       "owners": [
         "apps"
       ],
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 255
+          "line": 265
         }
       ]
     },
@@ -1191,11 +1119,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 645
+          "line": 649
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 523
+          "line": 524
         }
       ]
     },
@@ -1212,7 +1140,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 548
+          "line": 549
         }
       ]
     },
@@ -1229,11 +1157,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 159
+          "line": 160
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 597
+          "line": 602
         }
       ]
     },
@@ -1272,11 +1200,11 @@
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 137
+          "line": 138
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 269
+          "line": 270
         },
         {
           "file": "compose.yml",
@@ -1288,24 +1216,24 @@
       "name": "AI_DEFAULT_MODEL_CONTEXT_TOKENS",
       "capability": "ai",
       "mode": "optional",
-      "sensitive": true,
+      "sensitive": false,
       "documented": false,
-      "exampleDefault": "",
+      "exampleDefault": null,
       "owners": [
         "apps"
       ],
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 214
+          "line": 215
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 148
+          "line": 149
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 271
+          "line": 272
         }
       ]
     },
@@ -1322,7 +1250,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 116
+          "line": 117
         }
       ]
     },
@@ -1377,7 +1305,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 244
+          "line": 248
         }
       ]
     },
@@ -1394,7 +1322,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 168
+          "line": 164
         }
       ]
     },
@@ -1411,7 +1339,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-plan-execution-advice.service.ts",
-          "line": 224
+          "line": 225
         }
       ]
     },
@@ -1429,11 +1357,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 59
+          "line": 55
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 103
+          "line": 104
         },
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
@@ -1445,15 +1373,15 @@
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 218
+          "line": 219
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 236
+          "line": 237
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 279
+          "line": 280
         },
         {
           "file": "compose.yml",
@@ -1475,15 +1403,15 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 218
+          "line": 222
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 141
+          "line": 142
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 270
+          "line": 271
         },
         {
           "file": "compose.yml",
@@ -1495,24 +1423,24 @@
       "name": "AI_REASONING_MODEL_CONTEXT_TOKENS",
       "capability": "ai",
       "mode": "optional",
-      "sensitive": true,
+      "sensitive": false,
       "documented": false,
-      "exampleDefault": "",
+      "exampleDefault": null,
       "owners": [
         "apps"
       ],
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 220
+          "line": 225
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 156
+          "line": 157
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 272
+          "line": 273
         }
       ]
     },
@@ -1529,7 +1457,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 230
+          "line": 231
         }
       ]
     },
@@ -1546,7 +1474,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 229
+          "line": 230
         }
       ]
     },
@@ -1563,7 +1491,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-plan-execution-advice.service.ts",
-          "line": 225
+          "line": 232
         }
       ]
     },
@@ -1580,11 +1508,11 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 222
+          "line": 225
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 65
+          "line": 77
         }
       ]
     },
@@ -1601,7 +1529,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 71
+          "line": 79
         }
       ]
     },
@@ -1618,19 +1546,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 133
+          "line": 137
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
-          "line": 53
+          "line": 54
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 273
+          "line": 274
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 294
+          "line": 295
         }
       ]
     },
@@ -1647,11 +1575,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 655
+          "line": 657
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 534
+          "line": 535
         }
       ]
     },
@@ -1668,7 +1596,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 576
+          "line": 577
         }
       ]
     },
@@ -1685,11 +1613,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 256
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 257
+          "line": 267
         }
       ]
     },
@@ -1723,7 +1647,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 35
+          "line": 44
         }
       ]
     },
@@ -1740,7 +1664,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 31
+          "line": 40
         }
       ]
     },
@@ -1757,7 +1681,7 @@
       "references": [
         {
           "file": "apps/server/src/athlete-state/updates/athlete-state-update-queue.service.ts",
-          "line": 33
+          "line": 35
         }
       ]
     },
@@ -1778,19 +1702,19 @@
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
-          "line": 17
+          "line": 18
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 104
+          "line": 109
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 191
+          "line": 202
         }
       ]
     },
@@ -1819,7 +1743,7 @@
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
-          "line": 16
+          "line": 17
         },
         {
           "file": "apps/server/src/api/user/oauth-authorizations.service.ts",
@@ -1827,11 +1751,11 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 190
+          "line": 201
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 187
+          "line": 188
         }
       ]
     },
@@ -1848,7 +1772,7 @@
       "references": [
         {
           "file": "apps/server/src/auth.ts",
-          "line": 43
+          "line": 44
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -1869,7 +1793,7 @@
       "references": [
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 56
+          "line": 58
         },
         {
           "file": "apps/client/src/lib/server-api-base-url.ts",
@@ -1890,7 +1814,7 @@
       "references": [
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 18
+          "line": 20
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
@@ -1935,7 +1859,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 39
+          "line": 48
         }
       ]
     },
@@ -1952,7 +1876,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 51
+          "line": 60
         }
       ]
     },
@@ -1969,7 +1893,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 43
+          "line": 52
         }
       ]
     },
@@ -1986,7 +1910,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 47
+          "line": 56
         }
       ]
     },
@@ -2003,7 +1927,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 19
+          "line": 20
         }
       ]
     },
@@ -2037,7 +1961,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 414
+          "line": 415
         }
       ]
     },
@@ -2077,23 +2001,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 80
+          "line": 76
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 497
+          "line": 512
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 117
+          "line": 118
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 205
+          "line": 206
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 351
+          "line": 352
         },
         {
           "file": "compose.yml",
@@ -2115,23 +2039,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 502
+          "line": 517
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 140
+          "line": 141
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 162
+          "line": 163
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 207
+          "line": 208
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 353
+          "line": 354
         },
         {
           "file": "compose.yml",
@@ -2186,7 +2110,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 61
+          "line": 73
         }
       ]
     },
@@ -2203,7 +2127,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 57
+          "line": 66
         }
       ]
     },
@@ -2220,7 +2144,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 62
+          "line": 74
         }
       ]
     },
@@ -2237,7 +2161,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 60
+          "line": 72
         }
       ]
     },
@@ -2254,7 +2178,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 58
+          "line": 67
         }
       ]
     },
@@ -2271,7 +2195,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 56
+          "line": 65
         }
       ]
     },
@@ -2334,7 +2258,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 59
+          "line": 71
         }
       ]
     },
@@ -2352,27 +2276,27 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 78
+          "line": 74
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 118
+          "line": 119
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 214
+          "line": 215
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 401
+          "line": 402
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 140
+          "line": 144
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 236
+          "line": 240
         },
         {
           "file": "compose.yml",
@@ -2394,23 +2318,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 145
+          "line": 146
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 163
+          "line": 164
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 215
+          "line": 216
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 402
+          "line": 403
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 224
+          "line": 228
         },
         {
           "file": "compose.yml",
@@ -2465,11 +2389,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 649
+          "line": 653
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 528
+          "line": 529
         }
       ]
     },
@@ -2486,7 +2410,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 569
+          "line": 570
         }
       ]
     },
@@ -2503,7 +2427,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 223
+          "line": 227
         }
       ]
     },
@@ -2520,7 +2444,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 26
+          "line": 31
         }
       ]
     },
@@ -2544,24 +2468,20 @@
           "line": 93
         },
         {
-          "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 50
-        },
-        {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
           "line": 1069
         },
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 84
+          "line": 82
         },
         {
           "file": "apps/server/src/bootstrap/deployment-edition.ts",
-          "line": 8
+          "line": 10
         },
         {
           "file": "apps/server/src/bootstrap/deployment-edition.ts",
-          "line": 16
+          "line": 18
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -2573,11 +2493,15 @@
         },
         {
           "file": "apps/server/src/runtime-capabilities/runtime-capability.resolver.ts",
-          "line": 542
+          "line": 543
         },
         {
           "file": "apps/server/src/self-host/self-host-owner.guard.ts",
-          "line": 31
+          "line": 32
+        },
+        {
+          "file": "apps/server/src/utils/config-number.util.ts",
+          "line": 148
         }
       ]
     },
@@ -2594,7 +2518,7 @@
       "references": [
         {
           "file": "apps/client/src/lib/bff-upstream-headers.ts",
-          "line": 43
+          "line": 44
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
@@ -2644,7 +2568,7 @@
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 319
+          "line": 315
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
@@ -2682,7 +2606,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 122
+          "line": 127
         }
       ]
     },
@@ -2700,7 +2624,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 121
+          "line": 126
         },
         {
           "file": "compose.yml",
@@ -2722,7 +2646,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 123
+          "line": 128
         },
         {
           "file": "compose.yml",
@@ -2743,11 +2667,11 @@
       "references": [
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
-          "line": 37
+          "line": 38
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 193
+          "line": 204
         }
       ]
     },
@@ -2785,7 +2709,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1347
+          "line": 1368
         },
         {
           "file": "apps/server/src/api/ai/core/tools/fitnessAssessment.tools.ts",
@@ -2882,11 +2806,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 202
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 203
+          "line": 210
         }
       ]
     },
@@ -2903,11 +2823,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 206
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 207
+          "line": 214
         }
       ]
     },
@@ -2924,7 +2840,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 196
+          "line": 207
         }
       ]
     },
@@ -2941,11 +2857,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 214
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 215
+          "line": 222
         }
       ]
     },
@@ -2962,11 +2874,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 210
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 211
+          "line": 218
         }
       ]
     },
@@ -2983,11 +2891,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 198
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 199
+          "line": 208
         }
       ]
     },
@@ -3004,11 +2908,11 @@
       "references": [
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
-          "line": 38
+          "line": 39
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 189
+          "line": 200
         }
       ]
     },
@@ -3025,7 +2929,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 169
+          "line": 180
         }
       ]
     },
@@ -3046,7 +2950,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 175
+          "line": 186
         }
       ]
     },
@@ -3071,7 +2975,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 171
+          "line": 182
         }
       ]
     },
@@ -3092,7 +2996,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 172
+          "line": 183
         }
       ]
     },
@@ -3113,7 +3017,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 173
+          "line": 184
         }
       ]
     },
@@ -3130,7 +3034,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 178
+          "line": 189
         }
       ]
     },
@@ -3147,7 +3051,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 183
+          "line": 194
         }
       ]
     },
@@ -3164,7 +3068,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 182
+          "line": 193
         }
       ]
     },
@@ -3181,7 +3085,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 105
+          "line": 110
         }
       ]
     },
@@ -3198,7 +3102,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 118
+          "line": 123
         }
       ]
     },
@@ -3219,7 +3123,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 116
+          "line": 121
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -3342,7 +3246,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 20
+          "line": 21
         }
       ]
     },
@@ -3481,7 +3385,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 443
+          "line": 463
         }
       ]
     },
@@ -3498,7 +3402,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 44
+          "line": 43
         }
       ]
     },
@@ -3515,7 +3419,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 873
+          "line": 53
         }
       ]
     },
@@ -3532,7 +3436,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 355
+          "line": 373
         }
       ]
     },
@@ -3566,7 +3470,7 @@
       "references": [
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 149
+          "line": 150
         }
       ]
     },
@@ -3583,7 +3487,7 @@
       "references": [
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 140
+          "line": 141
         }
       ]
     },
@@ -3634,7 +3538,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 10
+          "line": 11
         },
         {
           "file": "apps/docs/next.config.mjs",
@@ -3655,7 +3559,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 102
+          "line": 105
         }
       ]
     },
@@ -3727,7 +3631,7 @@
         },
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 58
+          "line": 62
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
@@ -3751,7 +3655,7 @@
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 42
+          "line": 43
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -3832,7 +3736,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 15
+          "line": 16
         },
         {
           "file": "apps/server/src/api/ai/core/docs-index.ts",
@@ -3844,11 +3748,11 @@
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 49
+          "line": 50
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 50
+          "line": 51
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -3919,11 +3823,11 @@
       "references": [
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 107
+          "line": 111
         },
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 116
+          "line": 120
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
@@ -4511,7 +4415,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 14
+          "line": 15
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
@@ -4523,11 +4427,11 @@
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 52
+          "line": 53
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 53
+          "line": 54
         },
         {
           "file": "apps/server/src/integrations/personal/personal-connection.service.ts",
@@ -4607,7 +4511,7 @@
       "references": [
         {
           "file": "apps/client/src/api/runtime-capabilities.ts",
-          "line": 102
+          "line": 103
         }
       ]
     },
@@ -4624,7 +4528,7 @@
       "references": [
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 25
+          "line": 27
         }
       ]
     },
@@ -4704,107 +4608,115 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 21
+          "line": 23
         },
         {
           "file": "apps/client/src/api/runtime-capabilities-shared.ts",
-          "line": 101
+          "line": 102
         },
         {
           "file": "apps/client/src/api/runtime-capabilities-shared.ts",
-          "line": 121
+          "line": 122
         },
         {
           "file": "apps/client/src/api/runtime-capabilities.ts",
-          "line": 55
+          "line": 56
         },
         {
           "file": "apps/client/src/api/self-host-bootstrap.ts",
-          "line": 104
+          "line": 105
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/ai-coach-client-loader.tsx",
-          "line": 134
+          "line": 136
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/layout.tsx",
-          "line": 28
+          "line": 30
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/settings/mcp/loading.tsx",
-          "line": 6
+          "line": 8
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/usage/page.tsx",
-          "line": 146
+          "line": 147
         },
         {
           "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
-          "line": 44
+          "line": 46
         },
         {
           "file": "apps/client/src/components/mcp/McpHubClient.tsx",
-          "line": 84
+          "line": 86
         },
         {
           "file": "apps/client/src/components/mcp/McpSettingsEntryCard.tsx",
-          "line": 28
+          "line": 30
         },
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",
-          "line": 20
+          "line": 21
         },
         {
           "file": "apps/client/src/lib/bff-upstream-headers.ts",
-          "line": 32
+          "line": 33
         },
         {
           "file": "apps/client/src/lib/bff-upstream-headers.ts",
-          "line": 54
+          "line": 56
         },
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 16
+          "line": 18
         },
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 57
+          "line": 59
         },
         {
           "file": "apps/client/src/lib/proxy-upstream.ts",
-          "line": 271
+          "line": 272
+        },
+        {
+          "file": "apps/client/src/lib/self-host-env.ts",
+          "line": 25
+        },
+        {
+          "file": "apps/client/src/lib/self-host-env.ts",
+          "line": 30
         },
         {
           "file": "apps/client/src/middleware.ts",
-          "line": 93
+          "line": 94
         },
         {
           "file": "apps/client/src/server/ai-coach-server.ts",
-          "line": 132
+          "line": 134
         },
         {
           "file": "apps/client/src/server/ai-coach-server.ts",
-          "line": 171
+          "line": 174
         },
         {
           "file": "apps/client/src/server/calendar-server.ts",
-          "line": 278
+          "line": 279
         },
         {
           "file": "apps/client/src/server/v2-home-server.ts",
-          "line": 204
+          "line": 205
         },
         {
           "file": "apps/client/src/server/v2-home-server.ts",
-          "line": 360
+          "line": 362
         },
         {
           "file": "apps/docs/src/app/api/proxy/[...path]/route.ts",
-          "line": 67
+          "line": 68
         },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 16
+          "line": 40
         }
       ]
     },
@@ -4825,7 +4737,7 @@
         },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 17
+          "line": 41
         }
       ]
     },
@@ -4842,15 +4754,15 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 16
+          "line": 17
         },
         {
           "file": "apps/client/next.config.ts",
-          "line": 19
+          "line": 20
         },
         {
           "file": "apps/client/next.config.ts",
-          "line": 136
+          "line": 139
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/ActivitiesPageClient.tsx",
@@ -4874,7 +4786,7 @@
         },
         {
           "file": "apps/client/src/lib/config.ts",
-          "line": 59
+          "line": 63
         },
         {
           "file": "apps/client/src/server/public-demo-session-server.ts",
@@ -4918,7 +4830,7 @@
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
-          "line": 33
+          "line": 34
         },
         {
           "file": "apps/server/src/api/user/oauth-authorizations.service.ts",
@@ -4926,7 +4838,7 @@
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 318
+          "line": 314
         },
         {
           "file": "apps/server/src/auth/auth-security-config.ts",
@@ -4946,11 +4858,11 @@
         },
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
-          "line": 148
+          "line": 151
         },
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 143
+          "line": 144
         },
         {
           "file": "apps/server/src/oauth/oauth-mobile-config.service.ts",
@@ -4970,7 +4882,7 @@
         },
         {
           "file": "apps/server/src/prisma/prisma.service.ts",
-          "line": 25
+          "line": 26
         },
         {
           "file": "apps/server/src/weather/user-location-context.service.ts",
@@ -5058,7 +4970,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 562
+          "line": 563
         }
       ]
     },
@@ -5076,23 +4988,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 77
+          "line": 73
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 497
+          "line": 512
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 115
+          "line": 116
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 183
+          "line": 184
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 342
+          "line": 343
         },
         {
           "file": "compose.yml",
@@ -5114,19 +5026,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 136
+          "line": 137
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 160
+          "line": 161
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 184
+          "line": 185
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 343
+          "line": 344
         },
         {
           "file": "compose.yml",
@@ -5182,19 +5094,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 79
+          "line": 75
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 116
+          "line": 117
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 188
+          "line": 189
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 328
+          "line": 329
         },
         {
           "file": "compose.yml",
@@ -5215,11 +5127,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 192
+          "line": 193
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 325
+          "line": 326
         }
       ]
     },
@@ -5237,19 +5149,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 132
+          "line": 133
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 157
+          "line": 158
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 190
+          "line": 191
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 330
+          "line": 331
         },
         {
           "file": "compose.yml",
@@ -5287,7 +5199,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 125
+          "line": 129
         }
       ]
     },
@@ -5321,7 +5233,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 577
+          "line": 581
         }
       ]
     },
@@ -5338,7 +5250,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
-          "line": 576
+          "line": 580
         }
       ]
     },
@@ -5359,7 +5271,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 539
+          "line": 540
         }
       ]
     },
@@ -5376,7 +5288,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 582
+          "line": 583
         }
       ]
     },
@@ -5410,7 +5322,7 @@
       "references": [
         {
           "file": "apps/server/src/auth.ts",
-          "line": 44
+          "line": 45
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
@@ -5418,7 +5330,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 28
+          "line": 37
         },
         {
           "file": "apps/server/src/oauth/oauth-bearer.service.ts",
@@ -5490,7 +5402,7 @@
       "references": [
         {
           "file": "apps/server/src/api/public/workout-review/public-review.controller.ts",
-          "line": 26
+          "line": 31
         }
       ]
     },
@@ -5498,9 +5410,9 @@
       "name": "PUBLIC_AI_REVIEW_MAX_COMPLETION_TOKENS",
       "capability": "ai",
       "mode": "optional",
-      "sensitive": true,
+      "sensitive": false,
       "documented": false,
-      "exampleDefault": "",
+      "exampleDefault": null,
       "owners": [
         "apps"
       ],
@@ -5541,7 +5453,7 @@
       "references": [
         {
           "file": "apps/server/src/api/public/workout-review/public-review.controller.ts",
-          "line": 30
+          "line": 40
         }
       ]
     },
@@ -5597,7 +5509,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 111
+          "line": 116
         }
       ]
     },
@@ -5614,7 +5526,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 108
+          "line": 113
         }
       ]
     },
@@ -5631,7 +5543,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 110
+          "line": 115
         }
       ]
     },
@@ -5648,7 +5560,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 109
+          "line": 114
         }
       ]
     },
@@ -5665,7 +5577,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 112
+          "line": 117
         }
       ]
     },
@@ -5772,11 +5684,11 @@
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
-          "line": 15
+          "line": 16
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 186
+          "line": 187
         },
         {
           "file": "compose.yml",
@@ -6067,56 +5979,32 @@
       ],
       "references": [
         {
-          "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 49
-        },
-        {
-          "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 76
-        },
-        {
-          "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 488
-        },
-        {
-          "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 113
-        },
-        {
-          "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 131
-        },
-        {
-          "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
-          "line": 51
-        },
-        {
-          "file": "apps/server/src/api/user/account-deletion-crypto.ts",
-          "line": 13
-        },
-        {
-          "file": "apps/server/src/auth/self-host-mail-auth-policy.ts",
-          "line": 12
+          "file": "apps/server/src/bootstrap/deployment-edition.ts",
+          "line": 20
         },
         {
           "file": "apps/server/src/bootstrap/deployment-edition.ts",
-          "line": 17
+          "line": 21
         },
         {
           "file": "apps/server/src/bootstrap/deployment-edition.ts",
-          "line": 18
+          "line": 23
         },
         {
-          "file": "apps/server/src/config/config.ts",
-          "line": 308
+          "file": "apps/server/src/bootstrap/deployment-edition.ts",
+          "line": 26
         },
         {
-          "file": "apps/server/src/guard/request-client-ip.ts",
-          "line": 162
+          "file": "apps/server/src/bootstrap/deployment-edition.ts",
+          "line": 27
         },
         {
-          "file": "apps/server/src/guard/request-client-ip.ts",
-          "line": 199
+          "file": "apps/server/src/bootstrap/self-host-network-security.ts",
+          "line": 91
+        },
+        {
+          "file": "apps/server/src/bootstrap/self-host-network-security.ts",
+          "line": 152
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -6127,28 +6015,16 @@
           "line": 24
         },
         {
-          "file": "apps/server/src/maps/activity-map-thumbnail-provider.ts",
-          "line": 10
-        },
-        {
-          "file": "apps/server/src/prisma/prisma.service.ts",
-          "line": 64
-        },
-        {
-          "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
-          "line": 179
-        },
-        {
-          "file": "apps/server/src/self-host/self-host-owner-bootstrap.command.ts",
-          "line": 48
-        },
-        {
-          "file": "apps/server/src/self-host/self-host-owner-recovery.command.ts",
-          "line": 47
+          "file": "apps/server/src/self-host/self-host-local-access-policy.ts",
+          "line": 80
         },
         {
           "file": "apps/server/src/self-host/self-host-owner.guard.ts",
-          "line": 32
+          "line": 33
+        },
+        {
+          "file": "apps/server/src/utils/config-number.util.ts",
+          "line": 151
         },
         {
           "file": "compose.build.yml",
@@ -6429,15 +6305,15 @@
       "references": [
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 80
+          "line": 78
         },
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 90
+          "line": 88
         },
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 91
+          "line": 89
         }
       ]
     },
@@ -6471,7 +6347,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 114
+          "line": 119
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -6504,7 +6380,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 145
+          "line": 156
         }
       ]
     },
@@ -6521,7 +6397,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 127
+          "line": 135
         }
       ]
     },
@@ -6538,7 +6414,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 141
+          "line": 151
         }
       ]
     },
@@ -6555,7 +6431,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 129
+          "line": 137
         }
       ]
     },
@@ -6572,7 +6448,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 137
+          "line": 146
         }
       ]
     },
@@ -6589,7 +6465,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 133
+          "line": 141
         }
       ]
     },
@@ -6618,7 +6494,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 155
+          "line": 166
         }
       ]
     },
@@ -6635,7 +6511,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 159
+          "line": 170
         }
       ]
     },
@@ -6652,7 +6528,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 151
+          "line": 162
         }
       ]
     },
@@ -6669,7 +6545,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 163
+          "line": 174
         }
       ]
     },
@@ -6686,7 +6562,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 22
+          "line": 25
         }
       ]
     },
@@ -6719,7 +6595,7 @@
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 587
+          "line": 583
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
@@ -6744,7 +6620,7 @@
       "references": [
         {
           "file": "apps/server/src/guard/request-client-ip.ts",
-          "line": 166
+          "line": 167
         }
       ]
     },
@@ -6778,11 +6654,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 360
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 361
+          "line": 373
         }
       ]
     },
@@ -6799,11 +6671,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 352
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 353
+          "line": 365
         }
       ]
     },
@@ -6820,7 +6688,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 346
+          "line": 359
         }
       ]
     },
@@ -6837,11 +6705,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 356
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 357
+          "line": 369
         }
       ]
     },
@@ -6858,11 +6722,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 348
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 349
+          "line": 361
         }
       ]
     },
@@ -6879,11 +6739,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 224
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 225
+          "line": 234
         }
       ]
     },
@@ -6900,11 +6756,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 220
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 221
+          "line": 230
         }
       ]
     },
@@ -6921,11 +6773,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 234
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 235
+          "line": 244
         }
       ]
     },
@@ -6942,11 +6790,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 238
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 239
+          "line": 248
         }
       ]
     },
@@ -6963,7 +6807,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 228
+          "line": 238
         }
       ]
     },
@@ -6980,11 +6824,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 246
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 247
+          "line": 256
         }
       ]
     },
@@ -7001,11 +6841,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 242
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 243
+          "line": 252
         }
       ]
     },
@@ -7022,11 +6858,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 230
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 231
+          "line": 240
         }
       ]
     }

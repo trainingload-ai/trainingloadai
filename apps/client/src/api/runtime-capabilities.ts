@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import * as ReactQuery from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import {
   isAiDataConsentRequired,
   type RuntimeCapabilityName,
@@ -52,7 +53,7 @@ export function useIsAiDataConsentRequired(): boolean {
         : undefined,
     );
   const getServerSnapshot = () =>
-    !Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim());
+    !isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 

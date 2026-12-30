@@ -1,3 +1,5 @@
+import { isSelfHostModeEnabled } from '@/utils/config-number.util';
+
 const SELF_HOST_MAIL_REQUIRED_AUTH_PATHS = new Set([
   '/request-password-reset',
   '/send-verification-email',
@@ -9,6 +11,6 @@ export function isSelfHostMailAuthPathAllowed(
   path: string,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  if (!env.SELF_HOST_MODE?.trim()) return true;
+  if (!isSelfHostModeEnabled(env)) return true;
   return !SELF_HOST_MAIL_REQUIRED_AUTH_PATHS.has(path);
 }

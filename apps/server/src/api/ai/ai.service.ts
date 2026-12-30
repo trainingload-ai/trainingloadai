@@ -1,3 +1,8 @@
+import {
+  isSelfHostModeEnabled,
+  MAX_SAFE_TIMEOUT_MS,
+  parsePositiveIntEnv,
+} from '@/utils/config-number.util';
 import { PlanCalendarDraftService } from '@/api/plan/application/plan-calendar-draft.service';
 import {
   projectStartDecisionCards,
@@ -186,6 +191,16 @@ dayjs.extend(timezone);
 import * as crypto from 'crypto';
 const DEFAULT_AI_COACH_COMPRESS_TIMEOUT_MS = 6_000;
 const MAX_SAFE_COMPRESS_TIMER_TIMEOUT_MS = 2_147_483_647;
+const MAX_COACH_RECENT_TURNS = Math.floor(MAX_SAFE_TIMEOUT_MS / 2);
+
+export function resolveCoachRecentTurns(
+  raw = process.env.AI_COACH_RECENT_TURNS,
+): number {
+  return parsePositiveIntEnv(raw, 8, {
+    min: 1,
+    max: MAX_COACH_RECENT_TURNS,
+  });
+}
 
 export function resolveCoachCompressTimeoutMs(
   raw = process.env.AI_COACH_COMPRESS_TIMEOUT_MS,
@@ -485,7 +500,7 @@ export class AiService {
       };
     }
 
-    if (process.env.SELF_HOST_MODE?.trim()) {
+    if (isSelfHostModeEnabled()) {
       return {
         model: explicitModel,
         provider: 'disabled',
@@ -550,7 +565,7 @@ export class AiService {
     userId: string,
     safeSid: string,
   ): Promise<{ summary: string; rows: StoredCoachMessageRow[]; questionRows: StoredCoachMessageRow[] }> {
-    const maxTurnPairs = Number(process.env.AI_COACH_RECENT_TURNS || 8);
+    const maxTurnPairs = resolveCoachRecentTurns();
     const take = maxTurnPairs * 2;
 
     const sessionRow = await this.prisma.aiCoachSession.findUnique({
@@ -653,7 +668,10 @@ export class AiService {
         this.prisma.coachBranchMessage.findMany({
           where: { branchId },
           orderBy: { msgSeq: 'asc' },
-          take: Number(process.env.AI_COACH_BRANCH_RECENT_MESSAGES || 40),
+          take: parsePositiveIntEnv(
+            process.env.AI_COACH_BRANCH_RECENT_MESSAGES,
+            40,
+          ),
           select: { role: true, content: true },
         }),
         this.prisma.coachBranchMessage.findMany({
@@ -957,8 +975,11 @@ export class AiService {
     sid: string;
     signal: AbortSignal;
   }) {
-    const maxRecent = Number(process.env.AI_COACH_RECENT_TURNS || 8);
-    const maxChars = Number(process.env.AI_COACH_MAX_CHARS || 12000);
+    const maxRecent = resolveCoachRecentTurns();
+    const maxChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_CHARS,
+      12000,
+    );
 
     const sessionRow = await this.prisma.aiCoachSession.findUnique({
       where: { userId_id: { userId: args.userId, id: args.sid } },
@@ -2480,7 +2501,10 @@ export class AiService {
       throw new GoneException('PERIOD_REVIEWS_RETIRED');
     }
     const id = crypto.randomUUID();
-    const maxSidChars = Number(process.env.AI_COACH_MAX_SID_CHARS || 64);
+    const maxSidChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_SID_CHARS,
+      64,
+    );
     if (id.length > maxSidChars) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2540,7 +2564,10 @@ export class AiService {
       });
     }
     const safeSid = String(params.sid ?? '').trim();
-    const maxSidChars = Number(process.env.AI_COACH_MAX_SID_CHARS || 64);
+    const maxSidChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_SID_CHARS,
+      64,
+    );
     if (!safeSid || safeSid.length > maxSidChars) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2627,7 +2654,10 @@ export class AiService {
       });
     }
     const safeSid = String(params.sid ?? '').trim();
-    const maxSidChars = Number(process.env.AI_COACH_MAX_SID_CHARS || 64);
+    const maxSidChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_SID_CHARS,
+      64,
+    );
     if (!safeSid || safeSid.length > maxSidChars) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2826,7 +2856,10 @@ export class AiService {
     if (!userId) return [];
 
     const safeSid = String(params.sid ?? '').trim();
-    const maxSidChars = Number(process.env.AI_COACH_MAX_SID_CHARS || 64);
+    const maxSidChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_SID_CHARS,
+      64,
+    );
     if (!safeSid || safeSid.length > maxSidChars) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2980,7 +3013,10 @@ export class AiService {
       });
     }
     const safeSid = String(params.sid ?? '').trim();
-    const maxSidChars = Number(process.env.AI_COACH_MAX_SID_CHARS || 64);
+    const maxSidChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_SID_CHARS,
+      64,
+    );
     if (!safeSid || safeSid.length > maxSidChars) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2995,8 +3031,9 @@ export class AiService {
       });
     }
     const content = String(params.content ?? '').trim();
-    const maxPromptChars = Number(
-      process.env.AI_COACH_MAX_PROMPT_CHARS || 2000,
+    const maxPromptChars = parsePositiveIntEnv(
+      process.env.AI_COACH_MAX_PROMPT_CHARS,
+      2000,
     );
     if (!content) {
       throw new BusinessException({

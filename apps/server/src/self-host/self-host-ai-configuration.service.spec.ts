@@ -12,6 +12,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { SelfHostAiConfigurationService } from './self-host-ai-configuration.service';
 
 const AI_ENV_KEYS = [
+  'DEPLOYMENT_MODE',
   'SELF_HOST_MODE',
   'BETTER_AUTH_SECRET',
   'AI_PROVIDER',

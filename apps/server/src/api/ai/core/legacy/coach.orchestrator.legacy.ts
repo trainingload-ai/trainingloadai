@@ -1,4 +1,8 @@
 import OpenAI from 'openai';
+import {
+  parseNonNegativeIntEnv,
+  parsePositiveIntEnv,
+} from '@/utils/config-number.util';
 // LEGACY / REFERENCE ONLY:
 // AI Coach 主对话 loop 已切到 `tool-loop-agent.runtime.ts` 的 AI SDK
 // ToolLoopAgent。此文件短期保留用于迁移对照旧的 streaming/tool/UI-card
@@ -573,8 +577,8 @@ function withTimeoutSignal(
  * - 避免 free 模型的临时限流直接把请求打挂
  */
 async function retryOn429<T>(fn: () => Promise<T>, label: string): Promise<T> {
-  const maxRetries = Number(process.env.OPENROUTER_RETRY_MAX || 2);
-  const baseMs = Number(process.env.OPENROUTER_RETRY_BASE_MS || 800);
+  const maxRetries = parseNonNegativeIntEnv(process.env.OPENROUTER_RETRY_MAX, 2);
+  const baseMs = parsePositiveIntEnv(process.env.OPENROUTER_RETRY_BASE_MS, 800);
   let attempt = 0;
   // eslint-disable-next-line no-constant-condition
   while (true) {
@@ -642,24 +646,18 @@ function resolveStepTimeoutMs(
   provider: ReturnType<typeof getCoachUpstreamProvider>,
 ): number {
   // 每一轮 agent 请求都有独立超时，避免工具循环某一步卡死导致整条 SSE 永不结束。
-  const common = Number(process.env.AI_COACH_STEP_TIMEOUT_MS || 0);
-  if (Number.isFinite(common) && common > 0) return common;
+  const common = parsePositiveIntEnv(process.env.AI_COACH_STEP_TIMEOUT_MS, 0);
+  if (common > 0) return common;
 
   if (provider === 'deepseek') {
-    const deepseek = Number(process.env.DEEPSEEK_STEP_TIMEOUT_MS || 60_000);
-    if (Number.isFinite(deepseek) && deepseek > 0) return deepseek;
-    return 60_000;
+    return parsePositiveIntEnv(process.env.DEEPSEEK_STEP_TIMEOUT_MS, 60_000);
   }
 
   if (provider === 'aliyun') {
-    const aliyun = Number(process.env.ALIYUN_STEP_TIMEOUT_MS || 30_000);
-    if (Number.isFinite(aliyun) && aliyun > 0) return aliyun;
-    return 30_000;
+    return parsePositiveIntEnv(process.env.ALIYUN_STEP_TIMEOUT_MS, 30_000);
   }
 
-  const openrouter = Number(process.env.OPENROUTER_STEP_TIMEOUT_MS || 20_000);
-  if (Number.isFinite(openrouter) && openrouter > 0) return openrouter;
-  return 20_000;
+  return parsePositiveIntEnv(process.env.OPENROUTER_STEP_TIMEOUT_MS, 20_000);
 }
 
 /**
@@ -688,10 +686,7 @@ export async function* streamCoachAnswer(args: {
     provider,
   });
   const stepTimeoutMs = resolveStepTimeoutMs(provider);
-  const maxSteps = Math.max(
-    1,
-    Number(process.env.AI_COACH_MAX_AGENT_STEPS ?? 16),
-  );
+  const maxSteps = parsePositiveIntEnv(process.env.AI_COACH_MAX_AGENT_STEPS, 16);
   let currentActiveSkill = activeSkill;
 
   const messages: ChatCompletionMessageParam[] = [

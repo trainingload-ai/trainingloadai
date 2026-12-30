@@ -10,6 +10,7 @@ import { PublicDemoProvider } from "@/public-demo/public-demo-provider";
 import { isPublicDemoRequestHeaders } from "@/public-demo/public-demo-runtime";
 import { MAIN_SHELL_INTL_PATHS } from "@/i18n/route-messages";
 import { routing } from "@/i18n/routing";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import { resolveMainLayoutAuth } from "@/server/main-auth-server";
 
 const MainLayout = async ({
@@ -25,7 +26,9 @@ const MainLayout = async ({
     ? rawLocale
     : routing.defaultLocale;
   const requestHeaders = await headers();
-  const isSelfHost = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim());
+  const isSelfHost = isSelfHostModeEnabled(
+    process.env.NEXT_PUBLIC_SELF_HOST_MODE,
+  );
   const isPublicDemo = !isSelfHost && isPublicDemoRequestHeaders(requestHeaders);
 
   const auth = await resolveMainLayoutAuth({

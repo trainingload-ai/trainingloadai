@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getDocsServerApiBaseUrl } from "@/lib/docs-server-api-base-url";
+import { isSelfHostModeValue } from "@/lib/telemetry-config.mjs";
 
 type RouteContext = {
   params: Promise<{ path?: string[] }>;
@@ -64,7 +65,7 @@ function extractPublicReviewCookie(cookieHeader: string | null): string | null {
 
 function trustedIngressClientIp(source: Headers): string | null {
   // Self-host has no trusted ingress that can overwrite browser headers.
-  if (process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim()) return null;
+  if (isSelfHostModeValue(process.env.NEXT_PUBLIC_SELF_HOST_MODE)) return null;
   const value = source.get(BFF_INGRESS_CLIENT_IP_HEADER)?.trim();
   return value || null;
 }

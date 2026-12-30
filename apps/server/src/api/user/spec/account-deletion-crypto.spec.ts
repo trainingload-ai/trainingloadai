@@ -10,6 +10,7 @@ const ENVIRONMENT_KEYS = [
   'ACCOUNT_DELETION_SECRET',
   'AUTH_SECRET',
   'BETTER_AUTH_SECRET',
+  'DEPLOYMENT_MODE',
   'NODE_ENV',
   'SELF_HOST_AUTH_SECRET',
   'SELF_HOST_MODE',
@@ -29,6 +30,7 @@ afterEach(() => {
 
 describe('account deletion cryptography', () => {
   it('derives a domain-separated deletion key from the self-host instance secret', () => {
+    delete process.env.DEPLOYMENT_MODE;
     process.env.NODE_ENV = 'production';
     process.env.SELF_HOST_MODE = 'core-local';
     process.env.BETTER_AUTH_SECRET = 'self-host-auth-secret'.repeat(3);
@@ -62,6 +64,7 @@ describe('account deletion cryptography', () => {
   });
 
   it('fails explicitly when a self-host instance secret is unavailable', () => {
+    delete process.env.DEPLOYMENT_MODE;
     process.env.NODE_ENV = 'production';
     process.env.SELF_HOST_MODE = 'core-local';
     delete process.env.ACCOUNT_DELETION_SECRET;

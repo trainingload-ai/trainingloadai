@@ -13,6 +13,7 @@ import {
   type InitialViewerSession,
 } from "@/components/auth/ServerSessionProvider";
 import { getLoginHrefWithCallback } from "@/lib/auth-callback";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import { setActivityFeedCacheUser } from "@/api/v2-activities";
 
 export function RequireSignedIn({
@@ -41,7 +42,9 @@ export function RequireSignedIn({
     if (session.isPending) return;
     if (!session.data?.user) {
       setActivityFeedCacheUser(null);
-      const target = process.env.NEXT_PUBLIC_SELF_HOST_MODE
+      const target = isSelfHostModeEnabled(
+        process.env.NEXT_PUBLIC_SELF_HOST_MODE,
+      )
         ? "/setup"
         : getLoginHrefWithCallback();
       router.replace(target);

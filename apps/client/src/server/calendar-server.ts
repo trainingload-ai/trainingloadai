@@ -13,6 +13,7 @@ import type {
 import type { UserProfile } from "@/api/settings";
 import type { CalendarWorkingDraft } from "@shared/plan-calendar-draft";
 import { buildBffServiceHeaders } from "@/lib/bff-upstream-headers";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import { getServerApiBaseUrl } from "@/lib/server-api-base-url";
 import { queryKeys } from "@/lib/query-keys";
 import { isPublicDemoRequestHeaders } from "@/public-demo/public-demo-runtime";
@@ -275,7 +276,7 @@ async function executePrefetchCalendarServerState(
   if (
     sawUnauthorized &&
     allowDemoSessionRenewal &&
-    !process.env.NEXT_PUBLIC_SELF_HOST_MODE &&
+    !isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE) &&
     isPublicDemoRequestHeaders(sourceHeaders)
   ) {
     const renewal = await mintPublicDemoSessionServer(sourceHeaders, {

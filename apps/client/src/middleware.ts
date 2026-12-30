@@ -8,6 +8,7 @@ import {
 } from "@/lib/locale-preference";
 import { REQUEST_PATH_HEADER } from "@/lib/request-path-header";
 import { shouldRewriteUnprefixedPath } from "@/lib/unprefixed-locale-routing";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import { isSensitiveDeploymentPath } from "@deployment/route-policy";
 
 // 创建国际化中间件
@@ -90,7 +91,7 @@ export function middleware(request: NextRequest) {
     `${rawUrl.pathname}${rawUrl.search}`,
   );
 
-  if (process.env.NEXT_PUBLIC_SELF_HOST_MODE) {
+  if (isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE)) {
     const segments = rawUrl.pathname.split("/").filter(Boolean);
     const locale = routing.locales.find((item) => item === segments[0]);
     const route = locale ? segments[1] : segments[0];

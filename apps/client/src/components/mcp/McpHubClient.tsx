@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { trackMcpEvent } from "@/lib/analytics";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight01Icon,
@@ -81,7 +82,9 @@ export function McpHubClient({
   );
   const capabilitiesQuery = useRuntimeCapabilities();
   const capability = capabilitiesQuery.data?.capabilities["agent-api"];
-  const isSelfHostMode = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
+  const isSelfHostMode = isSelfHostModeEnabled(
+    process.env.NEXT_PUBLIC_SELF_HOST_MODE,
+  );
   const capabilitiesPending =
     isSelfHostMode &&
     (!isClientHydrated ||

@@ -1,5 +1,7 @@
 import { isIP } from 'node:net';
 
+import { isSelfHostModeValue } from '@/utils/config-number.util';
+
 export type SelfHostNetworkSecurityResult = {
   errors: string[];
   warnings: string[];
@@ -86,7 +88,8 @@ function isLoopbackBind(bind: string): boolean {
 export function validateSelfHostNetworkSecurity(
   env: NodeJS.ProcessEnv,
 ): SelfHostNetworkSecurityResult {
-  if (!value(env, 'SELF_HOST_MODE')) return { errors: [], warnings: [] };
+  if (!isSelfHostModeValue(env.SELF_HOST_MODE))
+    return { errors: [], warnings: [] };
 
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -146,7 +149,7 @@ export function resolveTrustProxySetting(
   env: NodeJS.ProcessEnv,
 ): false | number | string[] {
   if (env.NODE_ENV !== 'production') return false;
-  if (value(env, 'SELF_HOST_MODE')) {
+  if (isSelfHostModeValue(env.SELF_HOST_MODE)) {
     // Direct single-owner topology does not accept forwarded client identity.
     // Client and database ports remain private to the Compose network.
     return false;

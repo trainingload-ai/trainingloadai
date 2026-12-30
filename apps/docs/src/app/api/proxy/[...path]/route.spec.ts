@@ -475,6 +475,31 @@ describe("docs public API proxy", () => {
     },
   );
 
+  it.each(["false", "FALSE", "0", "off", "no", "invalid"])(
+    "still promotes trusted ingress client IP when NEXT_PUBLIC_SELF_HOST_MODE=%s",
+    async (mode) => {
+      vi.stubEnv("DOCS_INTERNAL_API_URL", "http://server:3001");
+      vi.stubEnv("NEXT_PUBLIC_SELF_HOST_MODE", mode);
+      const fetchMock = vi.fn(async () => new Response("ok", { status: 200 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      await POST(
+        new NextRequest("http://docs.local/api/proxy/public/convert", {
+          method: "POST",
+          body: "payload",
+          headers: {
+            "x-trainingload-ingress-client-ip": "203.0.113.42",
+          },
+        }),
+        { params: Promise.resolve({ path: ["public", "convert"] }) },
+      );
+
+      const [, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+      const headers = new Headers(init.headers);
+      expect(headers.get("x-trainingload-client-ip")).toBe("203.0.113.42");
+    },
+  );
+
   it("preserves no-transform in Cache-Control only when upstream requests it", async () => {
     vi.stubEnv("DOCS_INTERNAL_API_URL", "http://server:3001");
     vi.stubGlobal(

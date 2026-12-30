@@ -121,7 +121,10 @@ describe('context-window', () => {
       longUser.length,
     );
     expect(String(result.messages[1].content)).toContain('…');
-    expect(result.messages.at(-1)).toEqual({ role: 'user', content: recentUser });
+    expect(result.messages.at(-1)).toEqual({
+      role: 'user',
+      content: recentUser,
+    });
     expect(result.after.usedInputTokens).toBeLessThan(
       result.before.usedInputTokens,
     );
@@ -175,5 +178,148 @@ describe('context-window', () => {
       ]),
     );
     expect(result.compactedMessages).toBeGreaterThanOrEqual(3);
+  });
+
+  it('ignores blank, zero, or non-numeric context window env overrides instead of collapsing or propagating NaN', () => {
+    for (const invalid of ['', '   ', '128k', 'NaN', 'Infinity', '0', '-10']) {
+      const snapshot = withContextEnv(
+        {
+          AI_COACH_CONTEXT_WINDOW_TOKENS: invalid,
+          AI_COACH_RESERVED_OUTPUT_TOKENS: invalid,
+          AI_COACH_COMPRESSION_THRESHOLD_RATIO: invalid,
+          AI_COACH_COMPACTION_KEEP_TAIL_GROUPS: invalid,
+        },
+        () =>
+          buildContextWindowSnapshot({
+            model: 'claude-sonnet-4',
+            messages: [
+              { role: 'system', content: 'You are a coach.' },
+              { role: 'user', content: 'Hello coach' },
+            ],
+            tools: [],
+          }),
+      );
+
+      expect(snapshot.maxContextTokens).toBe(200_000);
+      expect(snapshot.reservedOutputTokens).toBe(8_000);
+      expect(snapshot.inputBudgetTokens).toBe(192_000);
+      expect(snapshot.compressionThresholdTokens).toBe(
+        Math.floor(192_000 * 0.82),
+      );
+      expect(Number.isFinite(snapshot.usageRatio)).toBe(true);
+      expect(snapshot.shouldCompress).toBe(false);
+    }
+  });
+
+  it('keeps 4 tail history groups by default in compactMessagesForBudget when AI_COACH_COMPACTION_KEEP_TAIL_GROUPS is invalid, blank, or zero', () => {
+    const tailMessage4 = {
+      role: 'assistant' as const,
+      content: `tail group 4 ${'z'.repeat(20000)}`,
+    };
+    const messages: ChatCompletionMessageParam[] = [
+      { role: 'system', content: 'system prompt' },
+      { role: 'user', content: 'old group 1' },
+      { role: 'assistant', content: 'old group 2' },
+      { role: 'user', content: 'tail group 1' },
+      { role: 'assistant', content: 'tail group 2' },
+      { role: 'user', content: 'tail group 3' },
+      tailMessage4,
+    ];
+
+    for (const invalid of ['invalid', '', '   ', '0', '-2']) {
+      const result = withContextEnv(
+        {
+          AI_COACH_CONTEXT_WINDOW_TOKENS: '16000',
+          AI_COACH_RESERVED_OUTPUT_TOKENS: '14000',
+          AI_COACH_COMPRESSION_THRESHOLD_RATIO: '0.5',
+          AI_COACH_COMPACTION_KEEP_TAIL_GROUPS: invalid,
+        },
+        () =>
+          compactMessagesForBudget({
+            model: 'gpt-5',
+            messages,
+            tools: [],
+          }),
+      );
+
+      expect(result.compressed).toBe(true);
+      expect(result.compactedMessages).toBe(2);
+      expect(result.messages).toEqual([
+        { role: 'system', content: 'system prompt' },
+        { role: 'user', content: 'tail group 1' },
+        { role: 'assistant', content: 'tail group 2' },
+        { role: 'user', content: 'tail group 3' },
+        tailMessage4,
+      ]);
+    }
+  });
+
+  it('rejects scientific notation, hex, negative, or out-of-range model context token overrides', () => {
+    const previous = {
+      AI_DEFAULT_MODEL: process.env.AI_DEFAULT_MODEL,
+      AI_DEFAULT_MODEL_CONTEXT_TOKENS:
+        process.env.AI_DEFAULT_MODEL_CONTEXT_TOKENS,
+      AI_REASONING_MODEL: process.env.AI_REASONING_MODEL,
+      AI_REASONING_MODEL_CONTEXT_TOKENS:
+        process.env.AI_REASONING_MODEL_CONTEXT_TOKENS,
+      AI_COACH_CONTEXT_WINDOW_TOKENS:
+        process.env.AI_COACH_CONTEXT_WINDOW_TOKENS,
+    };
+    try {
+      delete process.env.AI_COACH_CONTEXT_WINDOW_TOKENS;
+      process.env.AI_DEFAULT_MODEL = 'custom-default-model';
+      process.env.AI_REASONING_MODEL = 'custom-reasoning-model';
+
+      for (const invalid of [
+        '',
+        '   ',
+        '1e25',
+        '0x10000',
+        '15999',
+        '-32000',
+        'Infinity',
+        'NaN',
+        '2147483648',
+        '128000tokens',
+      ]) {
+        process.env.AI_DEFAULT_MODEL_CONTEXT_TOKENS = invalid;
+        process.env.AI_REASONING_MODEL_CONTEXT_TOKENS = invalid;
+
+        const defaultSnap = buildContextWindowSnapshot({
+          model: 'custom-default-model',
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        });
+        const reasoningSnap = buildContextWindowSnapshot({
+          model: 'custom-reasoning-model',
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        });
+        expect(defaultSnap.maxContextTokens).toBe(64_000);
+        expect(reasoningSnap.maxContextTokens).toBe(64_000);
+      }
+
+      process.env.AI_DEFAULT_MODEL_CONTEXT_TOKENS = '131072';
+      process.env.AI_REASONING_MODEL_CONTEXT_TOKENS = '262144';
+      expect(
+        buildContextWindowSnapshot({
+          model: 'custom-default-model',
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        }).maxContextTokens,
+      ).toBe(131_072);
+      expect(
+        buildContextWindowSnapshot({
+          model: 'custom-reasoning-model',
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        }).maxContextTokens,
+      ).toBe(262_144);
+    } finally {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
   });
 });

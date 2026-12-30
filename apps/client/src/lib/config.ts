@@ -1,3 +1,5 @@
+import { isSelfHostModeEnabled } from "./self-host-env";
+
 /**
  * Dynamic configuration management
  * Automatically sets API base URL and region information based on the current domain
@@ -13,7 +15,7 @@ const DEFAULT_API_URL = "https://api.trainingload.ai";
 const LOCAL_API_URL = "http://localhost:3001";
 
 function getSelfHostPublicOrigin(): string | null {
-  if (!process.env.NEXT_PUBLIC_SELF_HOST_MODE) return null;
+  if (!isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE)) return null;
   if (typeof window !== "undefined") return window.location.origin;
   return process.env.CLIENT_PUBLIC_URL?.trim().replace(/\/+$/, "") || null;
 }
@@ -54,7 +56,9 @@ export function getAppConfig(): AppConfig {
     return {
       apiBaseUrl:
         process.env.CLIENT_INTERNAL_API_URL ||
-        (process.env.NEXT_PUBLIC_SELF_HOST_MODE ? LOCAL_API_URL : "") ||
+        (isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE)
+          ? LOCAL_API_URL
+          : "") ||
         process.env.NEXT_PUBLIC_API_URL ||
         (process.env.NODE_ENV === "production"
           ? DEFAULT_API_URL

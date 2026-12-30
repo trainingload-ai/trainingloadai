@@ -3,6 +3,7 @@ import {
   REQUEST_ID_HEADER,
   resolveOrGenerateRequestId,
 } from "./request-id";
+import { isSelfHostModeEnabled } from "./self-host-env";
 
 export const BFF_INGRESS_CLIENT_IP_HEADER = "x-trainingload-ingress-client-ip";
 export const BACKEND_CLIENT_IP_HEADER = "x-trainingload-client-ip";
@@ -29,7 +30,7 @@ const RESPONSE_HOP_BY_HOP_HEADERS = new Set([
 
 function trustedIngressClientIp(source: Headers): string | null {
   // Self-host has no trusted ingress that can overwrite browser headers.
-  if (process.env.NEXT_PUBLIC_SELF_HOST_MODE) return null;
+  if (isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE)) return null;
   const value = source.get(BFF_INGRESS_CLIENT_IP_HEADER)?.trim();
   return value || null;
 }
@@ -51,7 +52,17 @@ export function buildBffProxyHeaders(source: Headers): Headers {
   source.forEach((value, key) => {
     const lowerKey = key.toLowerCase();
     if (HOP_BY_HOP_HEADERS.has(lowerKey)) return;
-    if (process.env.NEXT_PUBLIC_SELF_HOST_MODE && ["forwarded", "x-forwarded-for", "x-real-ip", "x-forwarded-host", "x-forwarded-proto"].includes(lowerKey)) return;
+    if (
+      isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE) &&
+      [
+        "forwarded",
+        "x-forwarded-for",
+        "x-real-ip",
+        "x-forwarded-host",
+        "x-forwarded-proto",
+      ].includes(lowerKey)
+    )
+      return;
     // Neither header is accepted from the browser. Caddy overwrites the
     // ingress-only header, and the BFF promotes that value to the backend-only
     // header after removing both public inputs.

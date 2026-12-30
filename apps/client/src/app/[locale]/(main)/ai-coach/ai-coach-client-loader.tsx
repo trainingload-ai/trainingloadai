@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import type { CoachMessageRow } from "@/api/ai-coach";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import { AiCoachPageSkeleton } from "./coach-page-skeleton";
 import { CoachInitialTranscriptPreview } from "./coach-initial-transcript-preview";
 import {
@@ -131,7 +132,8 @@ export function AiCoachClientLoader({
   if (!runtimeCapabilityAvailable(capability)) {
     const selfHosted =
       effectiveRuntimeData?.deployment === "self-host" ||
-      (!runtime.isError && Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE));
+      (!runtime.isError &&
+        isSelfHostModeEnabled(process.env.NEXT_PUBLIC_SELF_HOST_MODE));
     const confirmedDisabled = !runtime.isError && Boolean(capability);
     return (
       <main className="flex h-full min-h-[24rem] items-center justify-center p-6">

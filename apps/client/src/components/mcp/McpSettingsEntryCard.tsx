@@ -10,6 +10,7 @@ import {
   runtimeCapabilityAvailable,
   useRuntimeCapabilities,
 } from "@/api/runtime-capabilities";
+import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import "./settings-layout.css";
 
 const subscribeNoop = () => () => {};
@@ -25,7 +26,9 @@ export function McpSettingsEntryCard() {
   );
   const capabilitiesQuery = useRuntimeCapabilities();
   const capability = capabilitiesQuery.data?.capabilities["agent-api"];
-  const isSelfHostMode = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
+  const isSelfHostMode = isSelfHostModeEnabled(
+    process.env.NEXT_PUBLIC_SELF_HOST_MODE,
+  );
   const capabilitiesPending =
     isSelfHostMode &&
     (!isClientHydrated ||

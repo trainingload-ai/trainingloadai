@@ -2,6 +2,7 @@ import { EventEmitter } from 'events';
 import { describe, expect, it, jest } from '@jest/globals';
 import {
   PublicReviewController,
+  readPublicReviewFileMaxBytes,
   readPublicReviewUpstreamTimeoutMs,
 } from '../public-review.controller';
 import { PublicReviewGenerationError } from '../public-review-result';
@@ -19,9 +20,42 @@ describe('PublicReviewController observability and timeout', () => {
     expect(readPublicReviewUpstreamTimeoutMs()).toBe(10_000);
     process.env.PUBLIC_AI_REVIEW_UPSTREAM_TIMEOUT_MS = '999999';
     expect(readPublicReviewUpstreamTimeoutMs()).toBe(300_000);
+    for (const invalid of ['', '   ', 'Infinity', 'NaN', '-1', '0', '1000ms']) {
+      process.env.PUBLIC_AI_REVIEW_UPSTREAM_TIMEOUT_MS = invalid;
+      expect(readPublicReviewUpstreamTimeoutMs()).toBe(180_000);
+    }
     if (previous === undefined)
       delete process.env.PUBLIC_AI_REVIEW_UPSTREAM_TIMEOUT_MS;
     else process.env.PUBLIC_AI_REVIEW_UPSTREAM_TIMEOUT_MS = previous;
+  });
+
+  it('rejects Infinity, zero, negative, and invalid PUBLIC_AI_REVIEW_FILE_MAX_BYTES values', () => {
+    const previous = process.env.PUBLIC_AI_REVIEW_FILE_MAX_BYTES;
+    try {
+      delete process.env.PUBLIC_AI_REVIEW_FILE_MAX_BYTES;
+      expect(readPublicReviewFileMaxBytes()).toBe(26_214_400);
+
+      for (const invalid of [
+        '',
+        '   ',
+        'Infinity',
+        'NaN',
+        '-1',
+        '0',
+        '10mb',
+        '2147483648',
+      ]) {
+        process.env.PUBLIC_AI_REVIEW_FILE_MAX_BYTES = invalid;
+        expect(readPublicReviewFileMaxBytes()).toBe(26_214_400);
+      }
+
+      process.env.PUBLIC_AI_REVIEW_FILE_MAX_BYTES = '10485760';
+      expect(readPublicReviewFileMaxBytes()).toBe(10_485_760);
+    } finally {
+      if (previous === undefined)
+        delete process.env.PUBLIC_AI_REVIEW_FILE_MAX_BYTES;
+      else process.env.PUBLIC_AI_REVIEW_FILE_MAX_BYTES = previous;
+    }
   });
 
   it('streams a retryable timeout code, settles failure and writes a safe log', async () => {

@@ -12,6 +12,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 import { UserService } from '@/api/user/user.service';
 import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
 import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
@@ -38,11 +39,28 @@ import {
 const json = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value));
 
+export function resolveMemoryExtractionLeaseMs(
+  raw = process.env.MEMORY_EXTRACTION_LEASE_MS,
+): number {
+  return parsePositiveIntEnv(raw, 120_000, {
+    min: 30_000,
+    max: 300_000,
+    outOfRange: 'clamp',
+  });
+}
+
+export function resolveMemoryExtractionMaxAttempts(
+  raw = process.env.MEMORY_EXTRACTION_MAX_ATTEMPTS,
+): number {
+  return parsePositiveIntEnv(raw, 5, {
+    min: 1,
+    max: 10,
+    outOfRange: 'clamp',
+  });
+}
+
 function leaseDurationMs() {
-  return Math.min(
-    300_000,
-    Math.max(30_000, Number(process.env.MEMORY_EXTRACTION_LEASE_MS) || 120_000),
-  );
+  return resolveMemoryExtractionLeaseMs();
 }
 
 function judgeText(value: string, maxChars: number) {
@@ -352,10 +370,11 @@ export class AiCoachMemoryExtractionWorker
   }
 
   private basePollIntervalMs() {
-    const configured = Number(process.env.MEMORY_EXTRACTION_POLL_MS);
-    return Number.isFinite(configured)
-      ? Math.min(30_000, Math.max(500, configured))
-      : 2_000;
+    return parsePositiveIntEnv(process.env.MEMORY_EXTRACTION_POLL_MS, 2_000, {
+      min: 500,
+      max: 30_000,
+      outOfRange: 'clamp',
+    });
   }
 
   private nextPollIntervalMs() {
@@ -440,10 +459,11 @@ export class AiCoachMemoryExtractionWorker
       // Drain a small bounded batch so queued work does not pay one polling
       // interval per job. Jobs are still claimed one at a time, so a slow LLM
       // call never holds leases for jobs that have not started processing.
-      const configured = Number(process.env.MEMORY_EXTRACTION_BATCH_SIZE);
-      const batchSize = Number.isFinite(configured)
-        ? Math.min(20, Math.max(1, Math.floor(configured)))
-        : 5;
+      const batchSize = parsePositiveIntEnv(
+        process.env.MEMORY_EXTRACTION_BATCH_SIZE,
+        5,
+        { min: 1, max: 20, outOfRange: 'clamp' },
+      );
       let processed = 0;
       for (let index = 0; index < batchSize; index += 1) {
         if (!(await this.processAvailableOnce())) break;
@@ -868,10 +888,7 @@ export class AiCoachMemoryExtractionWorker
     job: NonNullable<Awaited<ReturnType<typeof this.claim>>>,
     error: unknown,
   ) {
-    const maxAttempts = Math.min(
-      10,
-      Math.max(1, Number(process.env.MEMORY_EXTRACTION_MAX_ATTEMPTS) || 5),
-    );
+    const maxAttempts = resolveMemoryExtractionMaxAttempts();
     // Tenant/ownership failures cannot heal on retry and must not repeatedly
     // probe another user's identifiers. Model/network/validation failures keep
     // the normal bounded backoff path.
