@@ -1069,7 +1069,7 @@ export class ImportBatchService {
           }
         >();
         const canBatchPreloadSources =
-          uniqueSourceUids.length > 0 &&
+          uniqueSourceUids.length > 1 &&
           typeof sourceObjectsRepo.findMany === 'function';
         if (canBatchPreloadSources) {
           const existingSources = await sourceObjectsRepo.findMany({
