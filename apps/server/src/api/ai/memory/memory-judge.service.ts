@@ -12,6 +12,36 @@ import {
   type MemoryDocumentUpdate,
 } from '@/athlete-memory/domain/memory-document';
 import { MemoryValidationError } from '@/athlete-memory/domain/memory-time';
+import { isLocalCoachModel } from '../core/local-model-timeout.util';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
+
+const DEFAULT_MEMORY_EXTRACTION_LEASE_MS = 120_000;
+const DEFAULT_LOCAL_MEMORY_EXTRACTION_LEASE_MS = 210_000;
+export const MIN_MEMORY_EXTRACTION_LEASE_MS = 30_000;
+export const MAX_MEMORY_EXTRACTION_LEASE_MS = 300_000;
+
+export function resolveMemoryExtractionLeaseMs(
+  raw?: string,
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const effectiveRaw =
+    raw === undefined ? env.MEMORY_EXTRACTION_LEASE_MS : raw;
+  const defaultLeaseMs = isLocalCoachModel(undefined, undefined, env)
+    ? DEFAULT_LOCAL_MEMORY_EXTRACTION_LEASE_MS
+    : DEFAULT_MEMORY_EXTRACTION_LEASE_MS;
+  return parsePositiveIntEnv(effectiveRaw, defaultLeaseMs, {
+    min: MIN_MEMORY_EXTRACTION_LEASE_MS,
+    max: MAX_MEMORY_EXTRACTION_LEASE_MS,
+    outOfRange: 'clamp',
+  });
+}
+
+export function resolveMemoryJudgeTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const leaseMs = resolveMemoryExtractionLeaseMs(undefined, env);
+  return Math.max(10_000, leaseMs - 10_000);
+}
 
 export type MemoryDocumentJudgeInput = {
   document: MemoryDocumentContent;
@@ -47,10 +77,11 @@ export class MemoryJudgeService {
     const model =
       String(process.env.MEMORY_JUDGE_MODEL ?? '').trim() ||
       getCoachModel({ thinking: false });
-    const response = await client.chat.completions.create({
-      model,
-      temperature: 0,
-      messages: [
+    const response = await client.chat.completions.create(
+      {
+        model,
+        temperature: 0,
+        messages: [
         { role: 'system', content: SYSTEM },
         {
           role: 'user',
@@ -156,7 +187,11 @@ export class MemoryJudgeService {
         function: { name: 'submit_memory_document' },
       },
       ...buildThinkingRequestExtras({ provider, thinking: false }),
-    });
+      },
+      {
+        signal: AbortSignal.timeout(resolveMemoryJudgeTimeoutMs()),
+      },
+    );
     const call = response.choices[0]?.message.tool_calls?.[0];
     if (
       !call ||

@@ -192,11 +192,25 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
       delete process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
       expect(resolveStreamIdleTimeoutMs('ollama')).toBe(240_000);
 
-      // Local models must never fall through to OPENROUTER_STREAM_IDLE_TIMEOUT_MS
+      // Local models and non-OpenRouter remote providers must never read OPENROUTER_STREAM_IDLE_TIMEOUT_MS
       resetEnv();
       process.env.OPENROUTER_STREAM_IDLE_TIMEOUT_MS = '15000';
       expect(resolveStreamIdleTimeoutMs('ollama')).toBe(180_000);
       expect(resolveStreamIdleTimeoutMs('openrouter')).toBe(15_000);
+      expect(resolveStreamIdleTimeoutMs('openai')).toBe(20_000);
+      expect(resolveStreamIdleTimeoutMs('gemini')).toBe(20_000);
+      expect(resolveStreamIdleTimeoutMs('xai')).toBe(20_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'https://api.example.com/v1',
+        ),
+      ).toBe(20_000);
+
+      // Cloud mode guardrail keeps remote default even for ollama
+      process.env.DEPLOYMENT_MODE = 'cloud';
+      expect(resolveStreamIdleTimeoutMs('ollama')).toBe(20_000);
+      delete process.env.DEPLOYMENT_MODE;
 
       process.env.SELF_HOST_MODE = 'core-local';
       expect(
@@ -233,6 +247,30 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
         resolveStreamIdleTimeoutMs(
           'custom-openai-compatible',
           'http://HOST.DOCKER.INTERNAL.:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://192.168.1.50:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://mac-studio.local:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://[fd00::1]:11434/v1',
+        ),
+      ).toBe(180_000);
+      expect(
+        resolveStreamIdleTimeoutMs(
+          'custom-openai-compatible',
+          'http://[fe80::1]:11434/v1',
         ),
       ).toBe(180_000);
 
@@ -316,6 +354,16 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
 
       process.env.AI_COACH_STEP_TIMEOUT_MS = '9999999999999';
       expect(resolveStepTimeoutMs('openrouter')).toBe(300_000);
+
+      // OPENROUTER_STEP_TIMEOUT_MS applies only to openrouter, never other providers
+      delete process.env.AI_COACH_STEP_TIMEOUT_MS;
+      process.env.OPENROUTER_STEP_TIMEOUT_MS = '90000';
+      expect(resolveStepTimeoutMs('openrouter')).toBe(90_000);
+      expect(resolveStepTimeoutMs('openai')).toBe(300_000);
+      expect(resolveStepTimeoutMs('gemini')).toBe(300_000);
+      expect(resolveStepTimeoutMs('xai')).toBe(300_000);
+      expect(resolveStepTimeoutMs('ollama')).toBe(300_000);
+      expect(resolveStepTimeoutMs('custom-openai-compatible')).toBe(300_000);
     } finally {
       for (const k of keys) {
         if (saved[k] === undefined) delete process.env[k];
@@ -328,8 +376,10 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
     jest.useFakeTimers();
     const savedGlobal = process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
     const savedOllama = process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS;
+    const savedDeploymentMode = process.env.DEPLOYMENT_MODE;
     delete process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
     delete process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS;
+    delete process.env.DEPLOYMENT_MODE;
     try {
       const ollamaIdleTimeoutMs = resolveStreamIdleTimeoutMs('ollama');
       const onTimeout = jest.fn();
@@ -393,6 +443,11 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
         delete process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS;
       } else {
         process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS = savedOllama;
+      }
+      if (savedDeploymentMode === undefined) {
+        delete process.env.DEPLOYMENT_MODE;
+      } else {
+        process.env.DEPLOYMENT_MODE = savedDeploymentMode;
       }
       jest.useRealTimers();
     }

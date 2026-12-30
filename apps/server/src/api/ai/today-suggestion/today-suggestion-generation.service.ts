@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { isLocalCoachModel } from '../core/local-model-timeout.util';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
 
 export type TodayGenerationScope = {
   userId: string;
@@ -21,7 +23,37 @@ export class TodayGenerationLeaseLost extends Error {
     super('TODAY_GENERATION_LEASE_LOST');
   }
 }
-const LEASE_MS = 150_000;
+const DEFAULT_TODAY_SUGGESTION_TIMEOUT_MS = 60_000;
+const DEFAULT_LOCAL_TODAY_SUGGESTION_TIMEOUT_MS = 180_000;
+const MIN_TODAY_SUGGESTION_TIMEOUT_MS = 1_000;
+const MAX_TODAY_SUGGESTION_TIMEOUT_MS = 3_600_000;
+const MIN_TODAY_SUGGESTION_LEASE_MS = 150_000;
+const TODAY_SUGGESTION_LEASE_HEADROOM_MS = 30_000;
+
+export function resolveTodaySuggestionTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const defaultTimeoutMs = isLocalCoachModel(undefined, undefined, env)
+    ? DEFAULT_LOCAL_TODAY_SUGGESTION_TIMEOUT_MS
+    : DEFAULT_TODAY_SUGGESTION_TIMEOUT_MS;
+  return parsePositiveIntEnv(
+    env.AI_TODAY_SUGGESTION_TIMEOUT_MS,
+    defaultTimeoutMs,
+    {
+      min: MIN_TODAY_SUGGESTION_TIMEOUT_MS,
+      max: MAX_TODAY_SUGGESTION_TIMEOUT_MS,
+    },
+  );
+}
+
+export function resolveTodaySuggestionLeaseMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  return Math.max(
+    MIN_TODAY_SUGGESTION_LEASE_MS,
+    resolveTodaySuggestionTimeoutMs(env) + TODAY_SUGGESTION_LEASE_HEADROOM_MS,
+  );
+}
 
 /** Short database transactions coordinate instances; no upstream call holds a lock. */
 @Injectable()
@@ -74,7 +106,7 @@ export class TodaySuggestionGenerationService {
         locale: scope.locale,
         date: scope.date,
         inputHash: scope.inputHash,
-        leaseExpiresAt: new Date(now.getTime() + LEASE_MS),
+        leaseExpiresAt: new Date(now.getTime() + resolveTodaySuggestionLeaseMs()),
         retryAfter: null,
       };
       const row = await tx.todaySuggestionGeneration.upsert({
@@ -106,7 +138,7 @@ export class TodaySuggestionGenerationService {
           locale: scope.locale,
           date: scope.date,
           inputHash: scope.inputHash,
-          leaseExpiresAt: new Date(Date.now() + LEASE_MS),
+          leaseExpiresAt: new Date(Date.now() + resolveTodaySuggestionLeaseMs()),
         },
       });
       if (result.count !== 1) throw new TodayGenerationLeaseLost();

@@ -13,7 +13,9 @@ import {
   parsePositiveIntEnv,
 } from '@/utils/config-number.util';
 
-const DEFAULT_TIMEOUT_MS = 15_000;
+export const DEFAULT_WEB_TOOL_TIMEOUT_MS = 15_000;
+export const MIN_WEB_TOOL_TIMEOUT_MS = 1_000;
+export const MAX_WEB_TOOL_TIMEOUT_MS = 120_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_FETCH_CONTENT_CHARS = 16_000;
 
@@ -26,11 +28,26 @@ function finiteNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-function timeoutMs(): number {
+export function resolveDeepSeekWebToolTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const explicit = parsePositiveIntEnv(env.DEEPSEEK_WEB_TOOL_TIMEOUT_MS, 0, {
+    min: MIN_WEB_TOOL_TIMEOUT_MS,
+    max: MAX_WEB_TOOL_TIMEOUT_MS,
+  });
+  if (explicit > 0) return explicit;
   return parsePositiveIntEnv(
-    process.env.DEEPSEEK_WEB_TOOL_TIMEOUT_MS,
-    DEFAULT_TIMEOUT_MS,
+    env.AI_WEB_TOOL_TIMEOUT_MS,
+    DEFAULT_WEB_TOOL_TIMEOUT_MS,
+    {
+      min: MIN_WEB_TOOL_TIMEOUT_MS,
+      max: MAX_WEB_TOOL_TIMEOUT_MS,
+    },
   );
+}
+
+function timeoutMs(): number {
+  return resolveDeepSeekWebToolTimeoutMs();
 }
 
 function failureForStatus(status: number): WebEvidenceFailure {

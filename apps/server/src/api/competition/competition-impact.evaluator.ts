@@ -8,6 +8,29 @@ import {
   getCoachUpstreamProvider,
   isCoachUpstreamConfigured,
 } from '@/api/ai/core/coach-upstream.adapter';
+import { isLocalCoachModel } from '@/api/ai/core/local-model-timeout.util';
+import { parsePositiveIntEnv } from '@/utils/config-number.util';
+
+const DEFAULT_COMPETITION_IMPACT_TIMEOUT_MS = 30_000;
+const DEFAULT_LOCAL_COMPETITION_IMPACT_TIMEOUT_MS = 180_000;
+const MIN_COMPETITION_IMPACT_TIMEOUT_MS = 1_000;
+const MAX_COMPETITION_IMPACT_TIMEOUT_MS = 3_600_000;
+
+export function resolveCompetitionImpactTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const defaultTimeoutMs = isLocalCoachModel(undefined, undefined, env)
+    ? DEFAULT_LOCAL_COMPETITION_IMPACT_TIMEOUT_MS
+    : DEFAULT_COMPETITION_IMPACT_TIMEOUT_MS;
+  return parsePositiveIntEnv(
+    env.AI_COMPETITION_IMPACT_TIMEOUT_MS,
+    defaultTimeoutMs,
+    {
+      min: MIN_COMPETITION_IMPACT_TIMEOUT_MS,
+      max: MAX_COMPETITION_IMPACT_TIMEOUT_MS,
+    },
+  );
+}
 import type {
   CompetitionImpactInput,
   CompetitionImpactResult,
@@ -169,7 +192,7 @@ export class CompetitionImpactEvaluator {
         messages,
         ...buildThinkingRequestExtras({ thinking: false, provider }),
       },
-      { timeout: 30_000, maxRetries: 0 },
+      { timeout: resolveCompetitionImpactTimeoutMs(), maxRetries: 0 },
     );
     return {
       callKey: randomUUID(),

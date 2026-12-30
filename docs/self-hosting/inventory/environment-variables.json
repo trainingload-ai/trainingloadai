@@ -117,7 +117,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1949
+          "line": 1951
         }
       ]
     },
@@ -648,7 +648,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 491
+          "line": 493
         }
       ]
     },
@@ -666,19 +666,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 60
+          "line": 61
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 222
+          "line": 223
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 402
+          "line": 403
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
-          "line": 63
+          "line": 88
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -708,27 +708,35 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 67
+          "line": 68
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 149
+          "line": 150
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 166
+          "line": 167
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 223
+          "line": 224
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 403
+          "line": 404
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 91
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 96
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
-          "line": 72
+          "line": 97
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -757,7 +765,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 672
+          "line": 674
         }
       ]
     },
@@ -791,11 +799,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 206
+          "line": 213
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1192
+          "line": 1194
         }
       ]
     },
@@ -854,7 +862,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1764
+          "line": 1739
         }
       ]
     },
@@ -880,6 +888,23 @@
       ]
     },
     {
+      "name": "AI_COACH_EXPLAINER_TIMEOUT_MS",
+      "capability": "ai",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/api/ai/agents/coach-explainer-agent.ts",
+          "line": 25
+        }
+      ]
+    },
+    {
       "name": "AI_COACH_MAX_AGENT_STEPS",
       "capability": "ai",
       "mode": "optional",
@@ -896,11 +921,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2134
+          "line": 2109
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2329
+          "line": 2304
         }
       ]
     },
@@ -917,7 +942,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 980
+          "line": 982
         }
       ]
     },
@@ -934,7 +959,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 267
+          "line": 268
         }
       ]
     },
@@ -951,7 +976,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 3035
+          "line": 3037
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -972,23 +997,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2505
+          "line": 2507
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2568
+          "line": 2570
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2658
+          "line": 2660
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2860
+          "line": 2862
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 3017
+          "line": 3019
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -1013,7 +1038,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 109
+          "line": 110
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 58
         }
       ]
     },
@@ -1064,7 +1093,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 243
+          "line": 244
         },
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
@@ -1085,7 +1114,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 266
+          "line": 267
         }
       ]
     },
@@ -1119,7 +1148,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 197
+          "line": 200
         }
       ]
     },
@@ -1157,7 +1186,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 525
+          "line": 497
         }
       ]
     },
@@ -1174,7 +1203,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 550
+          "line": 526
         }
       ]
     },
@@ -1212,7 +1241,24 @@
       "references": [
         {
           "file": "apps/server/src/api/competition/competition-impact.evaluator.ts",
-          "line": 93
+          "line": 116
+        }
+      ]
+    },
+    {
+      "name": "AI_COMPETITION_IMPACT_TIMEOUT_MS",
+      "capability": "ai",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/api/competition/competition-impact.evaluator.ts",
+          "line": 26
         }
       ]
     },
@@ -1373,7 +1419,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-plan-execution-advice.service.ts",
-          "line": 225
+          "line": 31
         }
       ]
     },
@@ -1395,11 +1441,15 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 104
+          "line": 105
         },
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
           "line": 205
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 54
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -1525,7 +1575,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-plan-execution-advice.service.ts",
-          "line": 232
+          "line": 40
+        },
+        {
+          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-generation.service.ts",
+          "line": 40
         }
       ]
     },
@@ -1580,11 +1634,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 137
+          "line": 154
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
-          "line": 54
+          "line": 79
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1593,6 +1647,27 @@
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
           "line": 295
+        }
+      ]
+    },
+    {
+      "name": "AI_WEB_TOOL_TIMEOUT_MS",
+      "capability": "ai",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
+          "line": 40
+        },
+        {
+          "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
+          "line": 45
         }
       ]
     },
@@ -1613,7 +1688,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 536
+          "line": 508
         }
       ]
     },
@@ -1630,7 +1705,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 578
+          "line": 549
         }
       ]
     },
@@ -1983,23 +2058,6 @@
       ]
     },
     {
-      "name": "COACH_REVIEW_UPSTREAM_TIMEOUT_MS",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 453
-        }
-      ]
-    },
-    {
       "name": "CORE_MIGRATION_DIALECT",
       "capability": "core-runtime",
       "mode": "core-or-feature",
@@ -2039,19 +2097,23 @@
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 512
+          "line": 514
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 118
+          "line": 119
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 206
+          "line": 207
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 390
+          "line": 391
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 65
         },
         {
           "file": "compose.yml",
@@ -2073,23 +2135,27 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 517
+          "line": 519
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 141
+          "line": 142
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 163
+          "line": 164
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 208
+          "line": 209
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 392
+          "line": 393
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 83
         },
         {
           "file": "compose.yml",
@@ -2314,23 +2380,27 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 119
+          "line": 120
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 215
+          "line": 216
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 440
+          "line": 441
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 66
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 144
+          "line": 161
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 240
+          "line": 257
         },
         {
           "file": "compose.yml",
@@ -2352,23 +2422,27 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 146
+          "line": 147
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 164
+          "line": 165
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 216
+          "line": 217
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 441
+          "line": 442
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 88
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 228
+          "line": 245
         },
         {
           "file": "compose.yml",
@@ -2427,7 +2501,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 530
+          "line": 502
         }
       ]
     },
@@ -2444,7 +2518,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 571
+          "line": 542
         }
       ]
     },
@@ -2461,7 +2535,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 227
+          "line": 244
         }
       ]
     },
@@ -2478,7 +2552,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 31
+          "line": 34
+        },
+        {
+          "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
+          "line": 51
         }
       ]
     },
@@ -2502,12 +2580,16 @@
           "line": 93
         },
         {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 237
+        },
+        {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
           "line": 1069
         },
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 82
+          "line": 76
         },
         {
           "file": "apps/server/src/bootstrap/deployment-edition.ts",
@@ -2561,6 +2643,10 @@
         {
           "file": "apps/server/src/bootstrap/desktop-internal-credential.middleware.ts",
           "line": 27
+        },
+        {
+          "file": "apps/server/src/bootstrap/desktop-runtime-env.ts",
+          "line": 14
         }
       ]
     },
@@ -2743,7 +2829,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1368
+          "line": 1370
         },
         {
           "file": "apps/server/src/api/ai/core/tools/fitnessAssessment.tools.ts",
@@ -3419,7 +3505,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 463
+          "line": 458
         }
       ]
     },
@@ -3435,8 +3521,8 @@
       ],
       "references": [
         {
-          "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 43
+          "file": "apps/server/src/api/ai/memory/memory-judge.service.ts",
+          "line": 28
         }
       ]
     },
@@ -3453,7 +3539,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 53
+          "line": 48
         }
       ]
     },
@@ -3470,7 +3556,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 373
+          "line": 368
         }
       ]
     },
@@ -3487,7 +3573,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/memory-judge.service.ts",
-          "line": 48
+          "line": 78
         }
       ]
     },
@@ -3770,7 +3856,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 16
+          "line": 17
         },
         {
           "file": "apps/server/src/api/ai/core/docs-index.ts",
@@ -4449,7 +4535,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 15
+          "line": 16
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
@@ -5004,7 +5090,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 564
+          "line": 535
         }
       ]
     },
@@ -5026,19 +5112,23 @@
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 512
+          "line": 514
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 116
+          "line": 117
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 184
+          "line": 185
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 381
+          "line": 382
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 63
         },
         {
           "file": "compose.yml",
@@ -5060,19 +5150,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 137
+          "line": 138
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 161
+          "line": 162
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 185
+          "line": 186
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 382
+          "line": 383
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 79
         },
         {
           "file": "compose.yml",
@@ -5132,15 +5226,19 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 117
+          "line": 118
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 189
+          "line": 190
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 367
+          "line": 368
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 64
         },
         {
           "file": "compose.yml",
@@ -5161,11 +5259,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 193
+          "line": 194
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 364
+          "line": 365
         }
       ]
     },
@@ -5183,19 +5281,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 133
+          "line": 134
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 158
+          "line": 159
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 191
+          "line": 192
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 369
+          "line": 370
+        },
+        {
+          "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
+          "line": 76
         },
         {
           "file": "compose.yml",
@@ -5305,7 +5407,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 541
+          "line": 514
         }
       ]
     },
@@ -5322,7 +5424,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 584
+          "line": 556
         }
       ]
     },
@@ -5662,7 +5764,7 @@
       "references": [
         {
           "file": "apps/server/src/review/review-model-call-guard.ts",
-          "line": 31
+          "line": 38
         }
       ]
     },
@@ -6339,15 +6441,15 @@
       "references": [
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 78
+          "line": 72
         },
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 88
+          "line": 82
         },
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 89
+          "line": 83
         }
       ]
     },

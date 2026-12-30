@@ -2,6 +2,7 @@ import { Module, NestModule, MiddlewareConsumer, Logger } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import configuration from './config/config';
 import { parsePositiveIntEnv } from './utils/config-number.util';
+import { resolveAppConfigModuleEnvOptions } from './bootstrap/desktop-runtime-env';
 
 import { AppController } from './app.controller';
 import { AuthModule } from '@thallesp/nestjs-better-auth';
@@ -62,13 +63,6 @@ function readNumberEnv(key: string, fallback: number): number {
   return parsePositiveIntEnv(process.env[key], fallback);
 }
 
-const envFilePath = [
-  path.resolve(process.cwd(), '.env'),
-  path.resolve(process.cwd(), '../../.env'),
-  path.join(__dirname, '../../../.env'),
-  path.join(__dirname, '../../../../../../.env'),
-];
-
 @Module({
   imports: [
     I18nModule.forRoot({
@@ -118,7 +112,7 @@ const envFilePath = [
     ConfigModule.forRoot({
       load: [configuration],
       isGlobal: true,
-      envFilePath,
+      ...resolveAppConfigModuleEnvOptions({ moduleDir: __dirname }),
     }),
     RuntimeCapabilityModule,
     FeatureAccessModule,
