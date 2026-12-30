@@ -29,10 +29,19 @@ describe('competition calendar util', () => {
     ).toBe(3);
   });
 
-  it('accepts valid IANA timezones and rejects unknown ones', () => {
+  it('accepts valid IANA timezones and rejects unknown or non-IANA ones', () => {
     expect(() => assertIanaTimezone('Asia/Shanghai')).not.toThrow();
-    expect(() => assertIanaTimezone('Not/A_Timezone')).toThrow(
-      BadRequestException,
-    );
+    expect(() => assertIanaTimezone('UTC')).not.toThrow();
+    expect(() => assertIanaTimezone('Etc/UTC')).not.toThrow();
+    expect(() => assertIanaTimezone('America/New_York')).not.toThrow();
+    for (const invalid of [
+      'Not/A_Timezone',
+      'UTC+8',
+      'CST',
+      'Beijing',
+      `Asia/${'a'.repeat(100)}`,
+    ]) {
+      expect(() => assertIanaTimezone(invalid)).toThrow(BadRequestException);
+    }
   });
 });

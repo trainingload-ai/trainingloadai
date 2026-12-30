@@ -130,9 +130,11 @@ describe('CompetitionEventService', () => {
       $transaction: jest.fn(),
     };
     const service = createService(prisma);
-    const firstAttemptData = await (service as never as { normalizeWriteInput: (...args: unknown[]) => Promise<unknown> }).normalizeWriteInput(
-      createInput(),
-    );
+    const firstAttemptData = await (
+      service as never as {
+        normalizeWriteInput: (...args: unknown[]) => Promise<unknown>;
+      }
+    ).normalizeWriteInput(createInput());
     const canonical = (value: unknown): string => {
       if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
       if (value && typeof value === 'object') {
@@ -242,7 +244,10 @@ describe('CompetitionEventService', () => {
       requestId: 'cancel-request',
     });
 
-    expect(result).toMatchObject({ status: CompetitionStatus.CANCELLED, version: 2 });
+    expect(result).toMatchObject({
+      status: CompetitionStatus.CANCELLED,
+      version: 2,
+    });
     expect(tx.competitionEvent.updateMany).toHaveBeenCalledWith({
       where: { id: 'event-1', userId: 'user-1', version: 1, deletedAt: null },
       data: { status: CompetitionStatus.CANCELLED, version: { increment: 1 } },
@@ -263,13 +268,15 @@ describe('CompetitionEventService', () => {
       },
     });
 
-    await expect(service.cancelOrRestore({
-      userId: 'user-1',
-      eventId: 'event-1',
-      expectedVersion: 1,
-      restore: false,
-      actorType: 'USER',
-    })).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.cancelOrRestore({
+        userId: 'user-1',
+        eventId: 'event-1',
+        expectedVersion: 1,
+        restore: false,
+        actorType: 'USER',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('queries events by date-range intersection rather than containment', async () => {
@@ -428,5 +435,342 @@ describe('CompetitionEventService', () => {
       REGISTERED_ADVISORY_XACT_LOCK_SQL,
       'user-lock-1',
     );
+  });
+
+  it('Scenario 1F: rejects explicit non-null targetTimeSeconds on UPDATE for non-TARGET_TIME goal instead of silently dropping it', async () => {
+    const existingFinish = eventRow({
+      goalType: CompetitionGoalType.FINISH,
+      targetTimeSeconds: null,
+    });
+    const $transaction = jest.fn();
+    const service = createService({
+      competitionEvent: { findFirst: asyncMock(existingFinish) },
+      $transaction,
+    });
+
+    await expect(
+      service.update({
+        userId: 'user-1',
+        eventId: 'event-1',
+        input: { expectedVersion: 1, targetTimeSeconds: 13500 },
+        actorType: 'AI_CONFIRMED',
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_INVALID_TARGET',
+        message:
+          'targetTimeSeconds is required only when goalType is TARGET_TIME',
+      }),
+    });
+
+    // Also rejects explicit non-null targetTimeSeconds when explicitly switching goalType away from TARGET_TIME.
+    const existingTarget = eventRow({
+      goalType: CompetitionGoalType.TARGET_TIME,
+      targetTimeSeconds: 14400,
+    });
+    const service2 = createService({
+      competitionEvent: { findFirst: asyncMock(existingTarget) },
+      $transaction,
+    });
+    await expect(
+      service2.update({
+        userId: 'user-1',
+        eventId: 'event-1',
+        input: {
+          expectedVersion: 1,
+          goalType: CompetitionGoalType.FINISH,
+          targetTimeSeconds: 13500,
+        },
+        actorType: 'USER',
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_INVALID_TARGET',
+      }),
+    });
+    expect($transaction).not.toHaveBeenCalled();
+  });
+
+  it('Scenario 1E: auto-clears targetTimeSeconds when UPDATE switches away from TARGET_TIME with targetTimeSeconds omitted', async () => {
+    const before = eventRow({
+      goalType: CompetitionGoalType.TARGET_TIME,
+      targetTimeSeconds: 14400,
+    });
+    const after = eventRow({
+      goalType: CompetitionGoalType.FINISH,
+      targetTimeSeconds: null,
+      version: 2,
+    });
+    const updateMany = asyncMock({ count: 1 });
+    const tx = {
+      competitionEvent: {
+        updateMany,
+        findUniqueOrThrow: asyncMock(after),
+      },
+      competitionEventRevision: { create: asyncMock({}) },
+    };
+    const service = createService({
+      competitionEvent: { findFirst: asyncMock(before) },
+      $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
+    });
+
+    const result = await service.update({
+      userId: 'user-1',
+      eventId: 'event-1',
+      input: { expectedVersion: 1, goalType: CompetitionGoalType.FINISH },
+      actorType: 'USER',
+    });
+
+    expect(result.goalType).toBe(CompetitionGoalType.FINISH);
+    expect(result.targetTimeSeconds).toBeNull();
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          goalType: CompetitionGoalType.FINISH,
+          targetTimeSeconds: null,
+        }),
+      }),
+    );
+  });
+
+  it('rejects whitespace-only title and unpaired startTimeMinute/timezone combinations on UPDATE', async () => {
+    const before = eventRow({
+      startTimeMinute: 420,
+      timezone: 'Asia/Shanghai',
+    });
+    const $transaction = jest.fn();
+    const service = createService({
+      competitionEvent: { findFirst: asyncMock(before) },
+      $transaction,
+    });
+
+    await expect(
+      service.update({
+        userId: 'user-1',
+        eventId: 'event-1',
+        input: { expectedVersion: 1, title: '   ' },
+        actorType: 'USER',
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_INVALID_TITLE',
+      }),
+    });
+
+    await expect(
+      service.update({
+        userId: 'user-1',
+        eventId: 'event-1',
+        input: { expectedVersion: 1, timezone: null },
+        actorType: 'USER',
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_INVALID_TIMEZONE',
+      }),
+    });
+
+    await expect(
+      service.update({
+        userId: 'user-1',
+        eventId: 'event-1',
+        input: { expectedVersion: 1, startTimeMinute: null },
+        actorType: 'USER',
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_INVALID_TIMEZONE',
+      }),
+    });
+
+    await expect(
+      service.update({
+        userId: 'user-1',
+        eventId: 'event-1',
+        input: { expectedVersion: 1, timezone: 'CST' },
+        actorType: 'USER',
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_INVALID_TIMEZONE',
+      }),
+    });
+
+    expect($transaction).not.toHaveBeenCalled();
+  });
+
+  it('exposes SSOT validateWriteInput and validateProposedMutation dry-run validation across CREATE/UPDATE/CANCEL/RESTORE/DELETE', async () => {
+    const sportFindUnique = jest.fn(async ({ where }: any) => {
+      if (where?.code === 'TRAIL_RUNNING') {
+        return { code: 'TRAIL_RUNNING', family: SportType.RUN, active: true };
+      }
+      if (where?.code === 'ROAD_CYCLING') {
+        return {
+          code: 'ROAD_CYCLING',
+          family: SportType.CYCLING,
+          active: true,
+        };
+      }
+      return null;
+    });
+    const $transaction = jest.fn();
+    const planned = eventRow({
+      status: CompetitionStatus.PLANNED,
+      version: 2,
+      goalType: CompetitionGoalType.FINISH,
+      targetTimeSeconds: null,
+      startTimeMinute: null,
+      timezone: null,
+    });
+    const cancelled = eventRow({
+      status: CompetitionStatus.CANCELLED,
+      version: 3,
+    });
+    const findFirst = jest.fn(async ({ where }: any) => {
+      if (where?.id === 'event-planned' && where?.userId === 'user-1') {
+        return planned;
+      }
+      if (where?.id === 'event-cancelled' && where?.userId === 'user-1') {
+        return cancelled;
+      }
+      return null;
+    });
+    const service = createService({
+      competitionEvent: { findFirst },
+      sportDefinition: { findUnique: sportFindUnique },
+      $transaction,
+    });
+
+    // validateWriteInput accepts valid payload with active matching sportDefinitionCode
+    const normalized = await service.validateWriteInput({
+      ...createInput(),
+      sportDefinitionCode: 'trail_running',
+    });
+    expect(normalized.sportDefinitionCode).toBe('trail_running');
+
+    // validateWriteInput rejects mismatched sport family
+    await expect(
+      service.validateWriteInput({
+        ...createInput(),
+        sportDefinitionCode: 'road_cycling',
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_INVALID_SPORT_DEFINITION',
+      }),
+    });
+
+    // validateProposedMutation: CREATE
+    const createDryRun = await service.validateProposedMutation({
+      userId: 'user-1',
+      action: 'CREATE',
+      input: createInput(),
+    });
+    expect(createDryRun.action).toBe('CREATE');
+    expect(createDryRun.existing).toBeNull();
+
+    // validateProposedMutation: UPDATE ownership, version, Scenario 1F, valid patch
+    await expect(
+      service.validateProposedMutation({
+        userId: 'other-user',
+        action: 'UPDATE',
+        eventId: 'event-planned',
+        input: { expectedVersion: 2, title: 'Renamed' },
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_NOT_FOUND',
+      }),
+    });
+
+    await expect(
+      service.validateProposedMutation({
+        userId: 'user-1',
+        action: 'UPDATE',
+        eventId: 'event-planned',
+        input: { expectedVersion: 1, title: 'Renamed' },
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_VERSION_CONFLICT',
+      }),
+    });
+
+    await expect(
+      service.validateProposedMutation({
+        userId: 'user-1',
+        action: 'UPDATE',
+        eventId: 'event-planned',
+        input: { expectedVersion: 2, targetTimeSeconds: 13500 },
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_INVALID_TARGET',
+      }),
+    });
+
+    const updateDryRun = await service.validateProposedMutation({
+      userId: 'user-1',
+      action: 'UPDATE',
+      eventId: 'event-planned',
+      input: { expectedVersion: 2, title: 'Renamed race' },
+    });
+    expect(updateDryRun.action).toBe('UPDATE');
+    expect(updateDryRun.existing?.id).toBe('event-1');
+    expect(updateDryRun.normalized?.title).toBe('Renamed race');
+
+    // validateProposedMutation: CANCEL / RESTORE state transitions & DELETE
+    await expect(
+      service.validateProposedMutation({
+        userId: 'user-1',
+        action: 'CANCEL',
+        eventId: 'event-cancelled',
+        expectedVersion: 3,
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_STATE_CONFLICT',
+      }),
+    });
+
+    await expect(
+      service.validateProposedMutation({
+        userId: 'user-1',
+        action: 'RESTORE',
+        eventId: 'event-planned',
+        expectedVersion: 2,
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'COMPETITION_EVENT_STATE_CONFLICT',
+      }),
+    });
+
+    const cancelOk = await service.validateProposedMutation({
+      userId: 'user-1',
+      action: 'CANCEL',
+      eventId: 'event-planned',
+      expectedVersion: 2,
+    });
+    expect(cancelOk.action).toBe('CANCEL');
+
+    const restoreOk = await service.validateProposedMutation({
+      userId: 'user-1',
+      action: 'RESTORE',
+      eventId: 'event-cancelled',
+      expectedVersion: 3,
+    });
+    expect(restoreOk.action).toBe('RESTORE');
+
+    const deleteOk = await service.validateProposedMutation({
+      userId: 'user-1',
+      action: 'DELETE',
+      eventId: 'event-cancelled',
+      expectedVersion: 3,
+    });
+    expect(deleteOk.action).toBe('DELETE');
+
+    // Dry-run validation never starts a DB write transaction.
+    expect($transaction).not.toHaveBeenCalled();
   });
 });

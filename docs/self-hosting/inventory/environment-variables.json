@@ -6790,7 +6790,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1354
+          "line": 1508
         }
       ]
     },
