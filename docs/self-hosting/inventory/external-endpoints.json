@@ -96,7 +96,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 18
+          "line": 29
         },
         {
           "file": "apps/server/src/api/ai/core/docs-index.ts",
@@ -208,15 +208,15 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 147
+          "line": 158
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 217
+          "line": 253
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 442
+          "line": 495
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -257,19 +257,19 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 138
+          "line": 149
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 162
+          "line": 173
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 186
+          "line": 219
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 383
+          "line": 430
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -820,15 +820,15 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 143
+          "line": 154
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 210
+          "line": 245
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 394
+          "line": 442
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -2088,19 +2088,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 134
+          "line": 145
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 159
+          "line": 170
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 192
+          "line": 226
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 370
+          "line": 416
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
