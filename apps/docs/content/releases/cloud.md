@@ -7,6 +7,26 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-31
+
+### en
+
+Version 1.4.19.
+
+- **Upgraded Competition Coach Assessment.** Refreshed **Trainingload.ai Coach Assessment** for target races with direct, coach-style guidance covering finish feasibility, phase training priorities, and pre-race pacing focus—including clearer fallback summaries—in a cleaner borderless card layout across all 10 locales.
+- **Overview Reordering Preview & Improved Chart Readability.** Added an intuitive drag-and-drop card reordering preview on the **Overview** dashboard and refined chart visual hierarchy for easier day-to-day reading.
+- **Unified Sensor Signal Cleaning & Faster Fitness Curve Calculation.** Standardized heart-rate and power spike filtering, GPS distance-jump repair, anomalous activity tail trimming, and cadence normalization during import and core analysis so fitness metrics, training load totals, and **AI Coach** insights stay consistent from end to end, while significantly accelerating long-history activity replay and fitness curve recalculation.
+- **Activity Feed, Calendar Editing & Account Switching Fixes.** Improved pagination retry and state recovery in the activity feed, fixed calendar race-edit buttons accidentally triggering a save, and ensured local session state is cleanly reset when switching accounts or signing out.
+
+### zh-Hans
+
+1.4.19 版本更新。
+
+- **赛事「Trainingload.ai 教练评估」全面升级。** 为目标赛事带来全新教练口吻评估与更清晰的兜底文案，直给完赛可行性判断、阶段训练重点与赛前节奏建议，并升级为简洁无边框卡片布局，同步覆盖全部 10 种语言。
+- **概览页卡片排序预览与图表可读性提升。** **概览**页新增直观的拖拽排序预览体验，并优化图表视觉层次与可读性，让日常训练趋势一目了然。
+- **底层运动传感器信号清洗与指标一致性升级。** 在导入与底层分析阶段统一处理心率/功率异常毛刺、GPS 距离跳点、活动尾段异常裁剪与步频规范化，确保体能指标、负荷统计与 **AI 教练**分析全程同源一致；同步大幅提速长历史活动回放与体能曲线计算。
+- **活动流分页、日历编辑与账号切换体验修复。** 修复活动列表分页异常时的重试与状态恢复体验，修复日历编辑赛事按钮误触发保存的问题，并完善多账号切换与登出后的本地会话状态清理。
+
 ## 2026-12-30
 
 ### en
