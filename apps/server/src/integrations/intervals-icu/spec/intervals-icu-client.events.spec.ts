@@ -70,4 +70,36 @@ describe('IntervalsIcuClient event verification', () => {
       ).rejects.toBeInstanceOf(IntervalsIcuApiError);
     },
   );
+
+  it('sends redirect_uri in POST /api/oauth/token form body when provided', async () => {
+    const fetcher = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          access_token: 'tok-1',
+          token_type: 'Bearer',
+          scope: 'ACTIVITY:READ',
+        }),
+      ),
+    );
+
+    const token = await client.exchangeOAuthCode({
+      clientId: '539',
+      clientSecret: 'secret-123',
+      code: 'auth-code-xyz',
+      redirectUri: 'http://localhost:3001/intervals-icu/oauth/callback',
+    });
+
+    expect(token).toMatchObject({ access_token: 'tok-1' });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const [url, init] = fetcher.mock.calls[0];
+    expect(url).toBe('https://intervals.icu/api/oauth/token');
+    expect(init?.method).toBe('POST');
+    const body = init?.body as URLSearchParams;
+    expect(body.get('client_id')).toBe('539');
+    expect(body.get('client_secret')).toBe('secret-123');
+    expect(body.get('code')).toBe('auth-code-xyz');
+    expect(body.get('redirect_uri')).toBe(
+      'http://localhost:3001/intervals-icu/oauth/callback',
+    );
+  });
 });

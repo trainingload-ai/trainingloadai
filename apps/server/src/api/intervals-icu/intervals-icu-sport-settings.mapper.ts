@@ -1,4 +1,8 @@
-import type { SportType, UserFitnessMetricType } from '@prisma/client';
+import {
+  ThirdPartyProvider,
+  type SportType,
+  type UserFitnessMetricType,
+} from '@prisma/client';
 import type {
   IntervalsIcuAthlete,
   IntervalsIcuSportSettings,
@@ -103,4 +107,58 @@ export function mapIntervalsIcuAthleteToSportSettingsMetrics(
   }
 
   return writes;
+}
+
+export type IntervalsIcuSportSettingsMetricWriter = {
+  upsertImportedFitnessMetric: (args: {
+    userId: string;
+    provider: ThirdPartyProvider;
+    type: UserFitnessMetricType;
+    value: number;
+    sportType: SportType;
+    value2?: number;
+    recordedAt: Date;
+    externalId: string;
+    rawPayload: Record<string, unknown>;
+  }) => Promise<unknown>;
+};
+
+/**
+ * 将 `/athlete/0` 的正式运动阈值（FTP/LTHR/MAX_HR/RESTING_HR/TP/CS/P_MAX/W_PRIME）
+ * 统一写入用户正式指标表，从而同步驱动 SSOT 功率/心率/配速区间。
+ * 由首次连接与 SPORT_SETTINGS_UPDATED webhook 共用，保证映射与写入口径唯一。
+ */
+export async function applyIntervalsIcuSportSettingsMetrics(args: {
+  userService: IntervalsIcuSportSettingsMetricWriter;
+  userId: string;
+  athlete: IntervalsIcuAthlete;
+  recordedAt?: Date;
+  rawPayload?: Record<string, unknown>;
+}): Promise<{ totalMapped: number; written: number }> {
+  const writes = mapIntervalsIcuAthleteToSportSettingsMetrics(args.athlete);
+  if (!writes.length) {
+    return { totalMapped: 0, written: 0 };
+  }
+
+  const recordedAt = args.recordedAt ?? new Date();
+  let written = 0;
+  for (const write of writes) {
+    const saved = await args.userService.upsertImportedFitnessMetric({
+      userId: args.userId,
+      provider: ThirdPartyProvider.intervals_icu,
+      type: write.type,
+      value: write.value,
+      sportType: write.sport,
+      value2: write.value2,
+      recordedAt,
+      externalId: `sport-settings:${write.type}:${write.sport}`,
+      rawPayload: {
+        ...(args.rawPayload ?? {}),
+        athlete: args.athlete,
+      },
+    });
+    if (saved) written += 1;
+  }
+
+  return { totalMapped: writes.length, written };
 }

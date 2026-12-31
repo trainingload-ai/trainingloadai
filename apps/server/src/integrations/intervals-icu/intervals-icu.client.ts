@@ -401,11 +401,15 @@ export class IntervalsIcuClient {
     clientId: string;
     clientSecret: string;
     code: string;
+    redirectUri?: string;
   }) {
     const form = new URLSearchParams();
     form.set('client_id', args.clientId);
     form.set('client_secret', args.clientSecret);
     form.set('code', args.code);
+    if (args.redirectUri) {
+      form.set('redirect_uri', args.redirectUri);
+    }
 
     const response = await fetch(this.oauthTokenUrl, {
       method: 'POST',

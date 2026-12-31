@@ -30,7 +30,7 @@ import { intervalsIcuMetadataOf } from '@/integrations/intervals-icu/intervals-i
 import { normalizeIanaTimezone } from '@/timezone/user-timezone-initializer.service';
 import { UserService } from '@/api/user/user.service';
 import { mapIntervalsIcuWellnessRecordsToDailyPatches } from './intervals-icu-health.mapper';
-import { mapIntervalsIcuAthleteToSportSettingsMetrics } from './intervals-icu-sport-settings.mapper';
+import { applyIntervalsIcuSportSettingsMetrics } from './intervals-icu-sport-settings.mapper';
 import { IntervalsIcuPlanSyncService } from './intervals-icu-plan-sync.service';
 import {
   ExternalProviderWebhookInboxService,
@@ -493,33 +493,21 @@ export class IntervalsIcuWebhookService {
       const credential =
         this.intervalsIcuCredentials.resolveConnectionCredential(connection);
       const athlete = await this.intervalsIcuClient.getAthlete(credential);
-      const writes = mapIntervalsIcuAthleteToSportSettingsMetrics(athlete);
-      if (!writes.length) {
+      const { totalMapped, written } =
+        await applyIntervalsIcuSportSettingsMetrics({
+          userService: this.userService,
+          userId: connection.userId,
+          athlete,
+          rawPayload: {
+            ...INTERVALS_ICU_WEBHOOK_ORIGIN,
+            eventType: IntervalsIcuEventType.SPORT_SETTINGS_UPDATED,
+          },
+        });
+      if (!totalMapped) {
         this.logger.log(
           `[intervals_icu sport settings] 远端 athlete 无可同步的运动设置 userId=${connection.userId}`,
         );
         return 'IGNORED' as const;
-      }
-
-      const recordedAt = new Date();
-      let written = 0;
-      for (const write of writes) {
-        const saved = await this.userService.upsertImportedFitnessMetric({
-          userId: connection.userId,
-          provider: ThirdPartyProvider.intervals_icu,
-          type: write.type,
-          value: write.value,
-          sportType: write.sport,
-          value2: write.value2,
-          recordedAt,
-          externalId: `sport-settings:${write.type}:${write.sport}`,
-          rawPayload: {
-            ...INTERVALS_ICU_WEBHOOK_ORIGIN,
-            eventType: IntervalsIcuEventType.SPORT_SETTINGS_UPDATED,
-            athlete,
-          },
-        });
-        if (saved) written += 1;
       }
 
       this.logger.log(

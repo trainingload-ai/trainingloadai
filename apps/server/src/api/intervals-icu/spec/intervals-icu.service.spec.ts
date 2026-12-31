@@ -97,6 +97,11 @@ describe('IntervalsIcuService', () => {
     const userService = {
       getPreferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
       getPreferredLocale: jest.fn(async () => 'en'),
+      upsertImportedFitnessMetric: jest.fn(async () => ({ id: 'metric-1' })),
+      upsertImportedBodyMetrics: jest.fn(async () => ['weight']),
+      getComposedUserProfile: jest.fn(async () => null),
+      getUserFitnessMetric: jest.fn(async () => null),
+      updateUserProfile: jest.fn(async () => undefined),
     };
     const configValues: Record<string, string> = {
       'intervalsIcu.oauth.clientID': '539',
@@ -326,6 +331,7 @@ describe('IntervalsIcuService', () => {
       clientId: '539',
       clientSecret: 'test-client-secret',
       code: 'code-123',
+      redirectUri: 'http://localhost:3001/intervals-icu/oauth/callback',
     });
     expect(intervalsIcuCredentials.encrypt).toHaveBeenCalledWith(
       'oauth-access-token',
@@ -1120,5 +1126,217 @@ describe('IntervalsIcuService', () => {
       inboundPermissionError: null,
       lastInboundError: null,
     }));
+  });
+
+  it('runs initial 30-day wellness and sport-settings sync on OAuth connect when checked, and skips both when unchecked', async () => {
+    const h = createService();
+    (h.prisma as Record<string, unknown>).t_user = {
+      findUnique: jest.fn(async () => ({ isNewUser: true })),
+    };
+    const startEnabled = await h.service.startOAuth('user-1', {
+      syncActivities: false,
+      syncWellness: true,
+      syncSportSettings: true,
+      returnUrl: 'http://localhost:3002/zh/onboarding',
+    });
+    const stateEnabled = new URL(startEnabled.authorizationUrl).searchParams.get('state')!;
+
+    h.intervalsIcuClient.exchangeOAuthCode.mockResolvedValueOnce({
+      access_token: 'oauth-token-1',
+      token_type: 'Bearer',
+      scope: 'ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ',
+      athlete: { id: 'athlete-42', name: 'Victor' },
+    });
+    h.prisma.externalProviderConnection.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    h.prisma.externalProviderConnection.upsert.mockResolvedValueOnce(
+      connection({
+        syncActivities: false,
+        syncWellness: true,
+        syncSportSettings: true,
+        credentialCiphertext: 'cipher:oauth-token-1',
+      }),
+    );
+    h.intervalsIcuClient.getAthlete.mockResolvedValueOnce({
+      id: 'athlete-42',
+      icu_weight: 68.5,
+      icu_resting_hr: 48,
+      timezone: 'Asia/Shanghai',
+      sportSettings: [
+        {
+          types: ['Ride'],
+          ftp: 265,
+          lthr: 172,
+          max_hr: 190,
+        },
+        {
+          types: ['Run'],
+          threshold_pace: 4.1,
+        },
+      ],
+    });
+    h.intervalsIcuClient.listWellness.mockResolvedValueOnce([
+      {
+        id: '2026-12-30',
+        weight: 68.5,
+        restingHR: 48,
+        hrv: 62,
+        sleepSecs: 27000,
+      },
+    ]);
+
+    const redirectEnabled = await h.service.completeOAuthCallback({
+      code: 'code-enabled',
+      state: stateEnabled,
+    });
+    expect(redirectEnabled).toBe(
+      'http://localhost:3002/zh/onboarding?intervals_icu_oauth=connected',
+    );
+    // Single /athlete/0 call reused across sport-settings import and onboarding prefill
+    expect(h.intervalsIcuClient.getAthlete).toHaveBeenCalledTimes(1);
+    expect(h.userService.upsertImportedFitnessMetric).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        type: 'FTP',
+        value: 265,
+        sportType: 'CYCLING',
+        externalId: 'sport-settings:FTP:CYCLING',
+      }),
+    );
+    expect(h.userService.upsertImportedFitnessMetric).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        type: 'TP',
+        value: 4.1,
+        sportType: 'RUN',
+        externalId: 'sport-settings:TP:RUN',
+      }),
+    );
+    expect(h.intervalsIcuClient.listWellness).toHaveBeenCalledTimes(1);
+    const wellnessArgs = h.intervalsIcuClient.listWellness.mock.calls[0]?.[1] as {
+      oldest: string;
+      newest: string;
+    };
+    const windowDays = Math.round(
+      (Date.parse(wellnessArgs.newest) - Date.parse(wellnessArgs.oldest)) /
+        86_400_000,
+    );
+    expect(windowDays).toBe(30);
+    expect(h.healthDataIngest.replaceProviderDailyCandidates).toHaveBeenCalledTimes(1);
+
+    // Unchecked path: existing user with syncWellness=false & syncSportSettings=false
+    h.intervalsIcuClient.getAthlete.mockClear();
+    h.intervalsIcuClient.listWellness.mockClear();
+    h.userService.upsertImportedFitnessMetric.mockClear();
+    (h.prisma as Record<string, unknown>).t_user = {
+      findUnique: jest.fn(async () => ({ isNewUser: false })),
+    };
+
+    const startDisabled = await h.service.startOAuth('user-1', {
+      syncActivities: false,
+      syncWellness: false,
+      syncSportSettings: false,
+      returnUrl: 'http://localhost:3002/zh/account',
+    });
+    const stateDisabled = new URL(startDisabled.authorizationUrl).searchParams.get('state')!;
+    h.intervalsIcuClient.exchangeOAuthCode.mockResolvedValueOnce({
+      access_token: 'oauth-token-2',
+      athlete: { id: 'athlete-42', name: 'Victor' },
+    });
+    h.prisma.externalProviderConnection.findUnique.mockResolvedValueOnce(null);
+    h.prisma.externalProviderConnection.upsert.mockResolvedValueOnce(
+      connection({
+        syncActivities: false,
+        syncWellness: false,
+        syncSportSettings: false,
+      }),
+    );
+
+    await h.service.completeOAuthCallback({
+      code: 'code-disabled',
+      state: stateDisabled,
+    });
+    expect(h.intervalsIcuClient.getAthlete).not.toHaveBeenCalled();
+    expect(h.intervalsIcuClient.listWellness).not.toHaveBeenCalled();
+    expect(h.userService.upsertImportedFitnessMetric).not.toHaveBeenCalled();
+  });
+
+  it('runs initial 30-day wellness and sport-settings sync on API Key connect when checked, and fails open on upstream errors', async () => {
+    const h = createService();
+    (h.prisma as Record<string, unknown>).t_user = {
+      findUnique: jest.fn(async () => ({ isNewUser: false })),
+    };
+    h.prisma.externalProviderConnection.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    h.intervalsIcuClient.getProfile.mockResolvedValueOnce({
+      athlete: { id: 'athlete-99' },
+    });
+    h.prisma.externalProviderConnection.upsert.mockResolvedValueOnce(
+      connection({
+        externalAthleteId: 'athlete-99',
+        syncActivities: false,
+        syncWellness: true,
+        syncSportSettings: true,
+      }),
+    );
+    h.intervalsIcuClient.getAthlete.mockResolvedValueOnce({
+      id: 'athlete-99',
+      sportSettings: [{ types: ['Ride'], ftp: 280 }],
+    });
+    h.intervalsIcuClient.listWellness.mockResolvedValueOnce([
+      { id: '2026-12-30', restingHR: 50, hrv: 70 },
+    ]);
+
+    const connected = await h.service.connect('user-1', {
+      apiKey: 'api-key-valid-9999',
+      syncActivities: false,
+      syncWellness: true,
+      syncSportSettings: true,
+    });
+    expect(connected.connected).toBe(true);
+    expect(h.intervalsIcuClient.getAthlete).toHaveBeenCalledTimes(1);
+    expect(h.userService.upsertImportedFitnessMetric).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'FTP',
+        value: 280,
+        sportType: 'CYCLING',
+      }),
+    );
+    expect(h.intervalsIcuClient.listWellness).toHaveBeenCalledTimes(1);
+
+    // Fail-open when both sport-settings and wellness upstream calls throw
+    h.intervalsIcuClient.getAthlete.mockReset();
+    h.intervalsIcuClient.listWellness.mockReset();
+    h.prisma.externalProviderConnection.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    h.intervalsIcuClient.getProfile.mockResolvedValueOnce({
+      athlete: { id: 'athlete-100' },
+    });
+    h.prisma.externalProviderConnection.upsert.mockResolvedValueOnce(
+      connection({
+        externalAthleteId: 'athlete-100',
+        syncActivities: false,
+        syncWellness: true,
+        syncSportSettings: true,
+      }),
+    );
+    h.intervalsIcuClient.getAthlete.mockRejectedValueOnce(
+      new IntervalsIcuApiError(503, 'upstream unavailable'),
+    );
+    h.intervalsIcuClient.listWellness.mockRejectedValueOnce(
+      new IntervalsIcuApiError(503, 'wellness unavailable'),
+    );
+
+    const failOpenResult = await h.service.connect('user-1', {
+      apiKey: 'api-key-fail-open',
+      syncActivities: false,
+      syncWellness: true,
+      syncSportSettings: true,
+    });
+    expect(failOpenResult.connected).toBe(true);
   });
 });

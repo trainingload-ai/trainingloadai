@@ -27,6 +27,7 @@ import { HealthDataIngestService } from '@/health-data/health-data-ingest.servic
 import { NotificationDomainService } from '@/notification/notification-domain.service';
 import { UserService } from '@/api/user/user.service';
 import { extractIntervalsIcuOnboardingPrefill } from './intervals-icu-onboarding-prefill';
+import { applyIntervalsIcuSportSettingsMetrics } from './intervals-icu-sport-settings.mapper';
 import { normalizeIanaTimezone } from '@/timezone/user-timezone-initializer.service';
 import dayjs = require('dayjs');
 import utc = require('dayjs/plugin/utc');
@@ -34,6 +35,7 @@ import timezone = require('dayjs/plugin/timezone');
 import {
   IntervalsIcuApiError,
   IntervalsIcuClient,
+  type IntervalsIcuAthlete,
   type IntervalsIcuAthleteProfile,
   type IntervalsIcuOAuthTokenResponse,
 } from '@/integrations/intervals-icu/intervals-icu.client';
@@ -604,6 +606,7 @@ export class IntervalsIcuService {
         clientId,
         clientSecret,
         code: query.code,
+        redirectUri: this.oauthRedirectUri(),
       });
       // 拿到 token 后，创建/更新连接
       stage = 'save_connection';
@@ -774,16 +777,34 @@ export class IntervalsIcuService {
       },
     });
 
-    // 新用户首次连接时，利用 /athlete/0 同步水合空缺的基础体征与运动阈值（不覆盖已有值）
-    await this.prefillOnboardingProfileIfEmpty(userId, credential).catch(
-      (error) => {
+    let preloadedAthlete: IntervalsIcuAthlete | undefined;
+    if (syncSportSettings) {
+      const sportSettingsResult = await this.syncSportSettingsForConnection({
+        userId,
+        connection,
+        credential,
+        reason: 'initial',
+      }).catch((error) => {
         this.logger.warn(
-          `[Intervals.icu][OAuth] onboarding 预填失败：${
+          `[Intervals.icu][OAuth] 首次运动设置同步失败：${
             error instanceof Error ? error.message : String(error)
           }`,
         );
-      },
-    );
+        return null;
+      });
+      preloadedAthlete = sportSettingsResult?.athlete;
+    }
+
+    // 新用户首次连接时，利用 /athlete/0 同步水合空缺的基础体征与运动阈值（不覆盖已有值）
+    await this.prefillOnboardingProfileIfEmpty(userId, credential, {
+      preloadedAthlete,
+    }).catch((error) => {
+      this.logger.warn(
+        `[Intervals.icu][OAuth] onboarding 预填失败：${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    });
 
     // 如果需要同步活动，排队首同步
     if (syncActivities) {
@@ -795,6 +816,20 @@ export class IntervalsIcuService {
       }).catch((error) => {
         this.logger.warn(
           `[Intervals.icu][OAuth] 首次活动同步启动失败：${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+    }
+    if (syncWellness && this.healthDataIngest) {
+      await this.syncWellnessForConnection({
+        userId,
+        connection,
+        credential,
+        reason: 'initial',
+      }).catch((error) => {
+        this.logger.warn(
+          `[Intervals.icu][OAuth] 首次健康与恢复数据同步失败：${
             error instanceof Error ? error.message : String(error)
           }`,
         );
@@ -982,13 +1017,34 @@ export class IntervalsIcuService {
       },
     });
 
+    let preloadedAthlete: IntervalsIcuAthlete | undefined;
+    const shouldRunInitialBackfill = !existingConnection || credentialChanged;
+    if (
+      syncSportSettings &&
+      (shouldRunInitialBackfill || dto.syncSportSettings === true)
+    ) {
+      const sportSettingsResult = await this.syncSportSettingsForConnection({
+        userId,
+        connection,
+        apiKey: apiKeyForInitialSync,
+        reason: 'initial',
+      }).catch((error) => {
+        this.logger.warn(
+          `[Intervals.icu] 首次运动设置同步失败：${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+        return null;
+      });
+      preloadedAthlete = sportSettingsResult?.athlete;
+    }
+
     const prefillCredential =
       apiKeyForInitialSync ?? existingConnection?.credentialCiphertext;
     if (apiKeyForInitialSync) {
-      await this.prefillOnboardingProfileIfEmpty(
-        userId,
-        apiKeyForInitialSync,
-      ).catch((error) => {
+      await this.prefillOnboardingProfileIfEmpty(userId, apiKeyForInitialSync, {
+        preloadedAthlete,
+      }).catch((error) => {
         this.logger.warn(
           `[Intervals.icu] onboarding 预填失败：${
             error instanceof Error ? error.message : String(error)
@@ -1002,7 +1058,7 @@ export class IntervalsIcuService {
     let initialSync: Record<string, unknown> | null = null;
     const shouldQueueInitialSync =
       syncActivities &&
-      (!existingConnection || credentialChanged || dto.syncActivities === true);
+      (shouldRunInitialBackfill || dto.syncActivities === true);
     if (shouldQueueInitialSync) {
       try {
         const syncResult = await this.queueLatestActivitiesForConnection({
@@ -1025,6 +1081,25 @@ export class IntervalsIcuService {
           error: message,
         };
       }
+    }
+
+    if (
+      syncWellness &&
+      this.healthDataIngest &&
+      (shouldRunInitialBackfill || dto.syncWellness === true)
+    ) {
+      await this.syncWellnessForConnection({
+        userId,
+        connection,
+        apiKey: apiKeyForInitialSync,
+        reason: 'initial',
+      }).catch((error) => {
+        this.logger.warn(
+          `[Intervals.icu] 连接后首次健康与恢复数据同步失败：${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
     }
 
     let plannedWorkoutSync: Record<string, unknown> | null = null;
@@ -1197,7 +1272,7 @@ export class IntervalsIcuService {
     apiKey?: string;
     credential?: IntervalsIcuApiCredential;
     newest?: string;
-    reason: 'manual' | 'scheduled';
+    reason: 'initial' | 'manual' | 'scheduled';
     timezone?: string;
   }) {
     const connection = args.connection;
@@ -1504,11 +1579,52 @@ export class IntervalsIcuService {
   }
 
   /**
+   * 同步运动员正式运动设置与阈值（FTP/LTHR/MAX_HR/RESTING_HR/TP/CS/P_MAX/W_PRIME），
+   * 复用与 SPORT_SETTINGS_UPDATED webhook 相同的映射与写入口径。
+   */
+  private async syncSportSettingsForConnection(args: {
+    userId: string;
+    connection: IntervalsIcuSyncConnection;
+    apiKey?: string;
+    credential?: IntervalsIcuApiCredential;
+    reason: 'initial' | 'manual';
+  }) {
+    if (
+      !this.userService ||
+      typeof this.userService.upsertImportedFitnessMetric !== 'function'
+    ) {
+      return null;
+    }
+    const credential = this.resolveCredential(
+      args.connection,
+      args.credential ?? args.apiKey,
+    );
+    const athlete = await this.intervalsIcuClient.getAthlete(credential);
+    const { totalMapped, written } =
+      await applyIntervalsIcuSportSettingsMetrics({
+        userService: this.userService,
+        userId: args.userId,
+        athlete,
+        rawPayload: {
+          source: 'intervals_icu_sport_settings_sync',
+          reason: args.reason,
+        },
+      });
+    return {
+      enabled: true,
+      totalMapped,
+      written,
+      athlete,
+    };
+  }
+
+  /**
    * 新用户连接 Intervals.icu 时，仅对空缺字段进行一次性安全预填（绝不覆盖用户已有值）。
    */
   async prefillOnboardingProfileIfEmpty(
     userId: string,
     credential: IntervalsIcuApiCredential,
+    options?: { preloadedAthlete?: IntervalsIcuAthlete },
   ): Promise<boolean> {
     if (!this.userService) return false;
     const userRow = await this.prisma.t_user?.findUnique?.({
@@ -1517,7 +1633,9 @@ export class IntervalsIcuService {
     });
     if (!userRow?.isNewUser) return false;
 
-    const athlete = await this.intervalsIcuClient.getAthlete(credential);
+    const athlete =
+      options?.preloadedAthlete ??
+      (await this.intervalsIcuClient.getAthlete(credential));
     const prefill = extractIntervalsIcuOnboardingPrefill(athlete);
     const profile = await this.userService.getComposedUserProfile?.(userId);
     let wroteAny = false;
