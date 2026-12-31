@@ -269,11 +269,11 @@ describe("oauth-popup", () => {
     });
   });
 
-  it("filters popup completion messages by expectedSource to prevent multi-tab crosstalk", () => {
+  it("filters popup completion messages by string or array expectedSource (accepting onboarding & account-fallback while ignoring account)", () => {
     const received: unknown[] = [];
     const unsubscribe = subscribeOAuthPopupCompletion(
       (msg) => received.push(msg),
-      { expectedSource: "onboarding" },
+      { expectedSource: ["onboarding", "account-fallback"] },
     );
 
     const sender = new FakeBroadcastChannel(OAUTH_POPUP_BROADCAST_CHANNEL);
@@ -291,12 +291,24 @@ describe("oauth-popup", () => {
       source: "onboarding",
       eventId: "evt-onboarding-tab",
     });
+    sender.postMessage({
+      type: OAUTH_POPUP_MESSAGE_TYPE,
+      provider: "suunto",
+      status: "error",
+      reason: "oauth_failed",
+      source: "account-fallback",
+      eventId: "evt-account-fallback",
+    });
     sender.close();
 
-    expect(received).toHaveLength(1);
+    expect(received).toHaveLength(2);
     expect(received[0]).toMatchObject({
       eventId: "evt-onboarding-tab",
       source: "onboarding",
+    });
+    expect(received[1]).toMatchObject({
+      eventId: "evt-account-fallback",
+      source: "account-fallback",
     });
     unsubscribe();
   });

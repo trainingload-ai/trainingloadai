@@ -225,18 +225,22 @@ function isOAuthPopupCompletionMessage(
  */
 export function subscribeOAuthPopupCompletion(
   handler: (message: OAuthPopupCompletionMessage) => void,
-  options?: { expectedSource?: string },
+  options?: { expectedSource?: string | readonly string[] },
 ): () => void {
   if (typeof window === "undefined") return () => {};
 
   const seenEventIds = new Set<string>();
   const deliver = (data: unknown) => {
     if (!isOAuthPopupCompletionMessage(data)) return;
-    if (
-      options?.expectedSource !== undefined &&
-      data.source !== options.expectedSource
-    ) {
-      return;
+    if (options?.expectedSource !== undefined) {
+      const expected = options.expectedSource;
+      const matched =
+        typeof expected === "string"
+          ? data.source === expected
+          : typeof data.source === "string" && expected.includes(data.source);
+      if (!matched) {
+        return;
+      }
     }
     const dedupKey =
       data.eventId ??

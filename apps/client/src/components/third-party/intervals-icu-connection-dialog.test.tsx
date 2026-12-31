@@ -19,6 +19,7 @@ const fixtures = vi.hoisted(() => ({
   status: { connected: true, authType: "oauth" } as Record<string, unknown>,
   connect: vi.fn(),
   disconnect: vi.fn(),
+  startOAuth: vi.fn(),
   syncPlannedWorkouts: vi.fn(),
   openChange: vi.fn(),
 }));
@@ -31,14 +32,22 @@ vi.mock("@/api/intervals-icu", () => ({
   useIntervalsIcuStatus: () => ({ data: fixtures.status }),
   useConnectIntervalsIcu: () => ({ mutateAsync: fixtures.connect }),
   useDisconnectIntervalsIcu: () => ({ mutateAsync: fixtures.disconnect }),
-  useStartIntervalsIcuOAuth: () => ({ mutateAsync: vi.fn() }),
+  useStartIntervalsIcuOAuth: () => ({ mutateAsync: fixtures.startOAuth }),
   useUpdateIntervalsIcuSettings: () => ({ mutateAsync: vi.fn() }),
   useSyncIntervalsIcuPlannedWorkouts: () => ({
     mutateAsync: fixtures.syncPlannedWorkouts,
   }),
 }));
 
-function mount({ keepMounted = false } = {}) {
+function mount({
+  keepMounted = false,
+  oauthPopupMode = false,
+  popupReturnUrl,
+}: {
+  keepMounted?: boolean;
+  oauthPopupMode?: boolean;
+  popupReturnUrl?: string;
+} = {}) {
   const client = new QueryClient();
   let setParentOpen: (open: boolean) => void;
   function ConditionalParent() {
@@ -52,6 +61,8 @@ function mount({ keepMounted = false } = {}) {
           setOpen(next);
         }}
         handleOAuthResult={false}
+        oauthPopupMode={oauthPopupMode}
+        popupReturnUrl={popupReturnUrl}
       />
     ) : null;
   }
@@ -72,6 +83,7 @@ beforeEach(() => {
   fixtures.status = { connected: true, authType: "oauth" };
   fixtures.connect.mockReset().mockResolvedValue({});
   fixtures.disconnect.mockReset().mockResolvedValue({ connected: false });
+  fixtures.startOAuth.mockReset();
   fixtures.openChange.mockReset();
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
@@ -376,4 +388,74 @@ it("shows permission-missing or partial-failure warning instead of success toast
   );
   expect(toast.warning).not.toHaveBeenCalled();
   view.unmount();
+});
+
+it("aborts cleanly without hijacking main tab when user closes blank OAuth popup mid-flight", async () => {
+  fixtures.status = { connected: false, oauthEnabled: true };
+  let resolveOAuth!: (val: { authorizationUrl: string }) => void;
+  fixtures.startOAuth.mockImplementationOnce(
+    () =>
+      new Promise<{ authorizationUrl: string }>((resolve) => {
+        resolveOAuth = resolve;
+      }),
+  );
+
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: 1280,
+  });
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query: string) =>
+      ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }) as unknown as MediaQueryList,
+  );
+  const fakePopup = {
+    closed: false,
+    focus: vi.fn(),
+    close: vi.fn(),
+    location: { href: "about:blank" },
+  };
+  vi.spyOn(window, "open").mockReturnValueOnce(fakePopup as unknown as Window);
+  const assignSpy = vi.fn();
+  const originalLocation = window.location;
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { ...originalLocation, href: "http://localhost:3002/en/onboarding", assign: assignSpy },
+  });
+
+  try {
+    const view = mount({
+      oauthPopupMode: true,
+      popupReturnUrl: "http://localhost:3002/en/oauth/popup-complete?provider=intervals_icu&source=onboarding",
+    });
+    const user = userEvent.setup();
+    const connectBtn = screen.getByRole("button", {
+      name: "Connect Intervals.icu",
+    });
+    await user.click(connectBtn);
+
+    // User manually closes the blank popup before startIntervalsIcuOAuth resolves
+    fakePopup.closed = true;
+    await act(async () => {
+      resolveOAuth({ authorizationUrl: "https://intervals.icu/oauth/authorize?state=abc" });
+    });
+
+    await waitFor(() => expect(connectBtn).not.toBeDisabled());
+    expect(assignSpy).not.toHaveBeenCalled();
+    expect(fakePopup.location.href).toBe("about:blank");
+    view.unmount();
+  } finally {
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: originalLocation,
+    });
+  }
 });

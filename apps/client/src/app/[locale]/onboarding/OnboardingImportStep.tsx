@@ -135,7 +135,7 @@ export function OnboardingImportStep({
           setGarminOpen(false);
         }
       },
-      { expectedSource: "onboarding" },
+      { expectedSource: ["onboarding", "account-fallback"] },
     );
   }, []);
 

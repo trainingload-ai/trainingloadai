@@ -680,17 +680,19 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
               (input.addedLines?.length ?? 0) > 0 ||
               (input.removedLines?.length ?? 0) > 0;
             const rawAfter =
-              !hasLinePatch &&
-              typeof input.afterMarkdown === 'string' &&
-              input.afterMarkdown.trim()
-                ? input.afterMarkdown.trim()
-                : applyMemoryLinePatch({
-                    beforeMarkdown: current.markdown,
-                    section:
-                      input.section ?? 'Preferences and regular constraints',
-                    addedLines: input.addedLines ?? [],
-                    removedLines: input.removedLines ?? [],
-                  });
+              typeof input.transformMarkdown === 'function'
+                ? input.transformMarkdown(current.markdown).trim()
+                : !hasLinePatch &&
+                    typeof input.afterMarkdown === 'string' &&
+                    input.afterMarkdown.trim()
+                  ? input.afterMarkdown.trim()
+                  : applyMemoryLinePatch({
+                      beforeMarkdown: current.markdown,
+                      section:
+                        input.section ?? 'Preferences and regular constraints',
+                      addedLines: input.addedLines ?? [],
+                      removedLines: input.removedLines ?? [],
+                    });
 
             const retainedLines = new Set(
               rawAfter

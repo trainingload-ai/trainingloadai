@@ -23,12 +23,13 @@ import {
 } from '@/athlete-memory/domain/memory-time';
 import { CompetitionEventService } from '@/api/competition/competition-event.service';
 import { UserQueryService } from '@/api/user/user-query.service';
-import { PrismaService } from '@/prisma/prisma.service';
 import {
   ONBOARDING_COMPLETION,
   type OnboardingCompletion,
 } from './onboarding-completion.port';
 import {
+  ONBOARDING_BLOCK_END,
+  ONBOARDING_BLOCK_START,
   buildOnboardingMemoryDocument,
   buildOnboardingRaceIdempotencyKey,
   hasManagedOnboardingMemory,
@@ -70,8 +71,6 @@ export class OnboardingCompletionOrchestrator {
     private readonly memoryDocuments?: AthleteMemoryDocumentService,
     @Optional()
     private readonly competitionEvents?: CompetitionEventService,
-    @Optional()
-    private readonly prisma?: PrismaService,
   ) {}
 
   private async withUserLock<T>(
@@ -87,23 +86,9 @@ export class OnboardingCompletionOrchestrator {
     this.userLocks.set(userId, tail);
 
     await previous;
-    let dbLockAcquired = false;
     try {
-      if (typeof this.prisma?.$executeRaw === 'function') {
-        try {
-          await this.prisma.$executeRaw`SELECT pg_advisory_lock(hashtext('onboarding-complete'), hashtext(${userId}))`;
-          dbLockAcquired = true;
-        } catch {
-          // Non-Postgres or mock Prisma client; fall back to in-process lock.
-        }
-      }
       return await work();
     } finally {
-      if (dbLockAcquired && typeof this.prisma?.$executeRaw === 'function') {
-        await this.prisma
-          .$executeRaw`SELECT pg_advisory_unlock(hashtext('onboarding-complete'), hashtext(${userId}))`
-          .catch(() => undefined);
-      }
       releaseLocal();
       if (this.userLocks.get(userId) === tail) {
         this.userLocks.delete(userId);
@@ -235,12 +220,26 @@ export class OnboardingCompletionOrchestrator {
                   operation: 'UPDATE',
                   summary: 'Seeded athlete memory from onboarding',
                   afterMarkdown,
+                  transformMarkdown: (latestBeforeMarkdown) =>
+                    buildOnboardingMemoryDocument({
+                      beforeMarkdown: latestBeforeMarkdown,
+                      goalContext: ctx,
+                      asOfLocalDate,
+                      createdCompetitionEvent: hasCompetitionEvent,
+                    }).afterMarkdown,
                   asOfLocalDate,
                 },
               );
+              const addedLineCount = directResult.addedLines.filter((line) => {
+                const trimmed = line.trim();
+                return (
+                  trimmed !== ONBOARDING_BLOCK_START &&
+                  trimmed !== ONBOARDING_BLOCK_END
+                );
+              }).length;
               return {
                 applied: directResult.applied,
-                addedLineCount: directResult.addedLines.length,
+                addedLineCount,
                 documentVersion: directResult.document.version,
               };
             };

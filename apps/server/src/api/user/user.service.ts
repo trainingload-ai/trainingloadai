@@ -1850,7 +1850,6 @@ export class UserService {
       options.recordedAt ?? dayjs().startOf('day').toDate(),
       {
         changeSource: ChangeSource.SYSTEM_IMPORTED,
-        preserveUserManual: true,
         originProvider: options.provider,
         originExternalId: options.externalId,
         originPayload: options.rawPayload ?? {

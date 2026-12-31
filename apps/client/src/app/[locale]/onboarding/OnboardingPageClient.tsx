@@ -597,7 +597,7 @@ export function OnboardingPageClient() {
           showOAuthErrorToast(rawProvider, message.reason);
         }
       },
-      { expectedSource: "onboarding" },
+      { expectedSource: ["onboarding", "account-fallback"] },
     );
   }, [
     formatOAuthProviderDisplayName,

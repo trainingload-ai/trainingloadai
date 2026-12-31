@@ -45,6 +45,8 @@ export type DirectMemoryUpdateInput = {
   addedLines?: string[];
   removedLines?: string[];
   afterMarkdown?: string;
+  /** Atomic transform evaluated inside the store's advisory-locked transaction against the latest markdown. */
+  transformMarkdown?: (beforeMarkdown: string) => string;
   sourceMessageId?: string | null;
   sessionId?: string | null;
   asOfLocalDate?: string | null;

@@ -150,6 +150,40 @@ describe('onboarding-memory-seeder', () => {
     expect(migrated.afterMarkdown).not.toContain('Beginner.');
   });
 
+  it('strips only orphan start or end markers without swallowing subsequent user/AI memory lines', () => {
+    const broken = [
+      '# Athlete memory',
+      '',
+      '## Training background',
+      ONBOARDING_BLOCK_START,
+      '- User manually deleted end marker and wrote custom history.',
+      '- Ran Boston Marathon in 2025.',
+      '',
+      '## Current goals',
+      ONBOARDING_BLOCK_END,
+      '- Keep coach-authored marathon block.',
+    ].join('\n');
+
+    const cleaned = buildOnboardingMemoryDocument({
+      beforeMarkdown: broken,
+      asOfLocalDate: '2026-12-31',
+      goalContext: {
+        experienceLevel: 'experienced',
+      },
+    });
+
+    expect(cleaned.afterMarkdown).toContain(
+      '- User manually deleted end marker and wrote custom history.',
+    );
+    expect(cleaned.afterMarkdown).toContain('- Ran Boston Marathon in 2025.');
+    expect(cleaned.afterMarkdown).toContain(
+      '- Keep coach-authored marathon block.',
+    );
+    expect(cleaned.afterMarkdown).toContain(
+      '- Training experience level: Experienced.',
+    );
+  });
+
   it('sanitizes markdown heading injections, control characters, and marker literals in notes', () => {
     expect(sanitizeOnboardingNote('### Hello\n\nworld')).toBe('Hello world');
     expect(
@@ -604,6 +638,60 @@ describe('OnboardingCompletionOrchestrator', () => {
     expect(md).not.toContain('Typical weekly training availability');
     expect(md).not.toContain('Reported constraints/injuries');
     expect(md).not.toMatch(/^\s*-\s*$/m);
+  });
+
+  it('excludes HTML marker comments from addedLineCount and passes atomic transformMarkdown without session-level pg_advisory_lock', async () => {
+    const { orchestrator, memoryDocuments } = createDeps();
+    memoryDocuments.applyDirectUpdate.mockImplementationOnce(async (input) => {
+      const transformed =
+        typeof (input as { transformMarkdown?: (md: string) => string })
+          .transformMarkdown === 'function'
+          ? (
+              input as { transformMarkdown: (md: string) => string }
+            ).transformMarkdown('')
+          : (input.afterMarkdown ?? '');
+      return {
+        applied: true,
+        noOp: false,
+        addedLines: transformed
+          .split('\n')
+          .map((l) => l.trim())
+          .filter((l) => l && !l.startsWith('#')),
+        removedLines: [],
+        attempts: 1,
+        document: {
+          userId: 'user-1',
+          markdown: transformed,
+          version: 2,
+          timing: [],
+          provenance: [],
+          updatedAt: new Date(),
+          userEditedAt: null,
+        },
+      };
+    });
+
+    const result = await orchestrator.complete('user-1', {
+      isNewUser: false,
+      goalContext: {
+        experienceLevel: 'intermediate',
+        primaryGoals: ['endurance_pace'],
+      },
+    });
+
+    // Only the 2 real bullet lines are counted; 4 HTML marker lines (2 start + 2 end) are excluded!
+    expect(result.memorySeeded).toEqual({
+      applied: true,
+      addedLineCount: 2,
+      documentVersion: 2,
+    });
+    const callArg = memoryDocuments.applyDirectUpdate.mock.calls[0]?.[0] as {
+      transformMarkdown?: (md: string) => string;
+    };
+    expect(typeof callArg.transformMarkdown).toBe('function');
+    expect(callArg.transformMarkdown?.('')).toContain(
+      '- Training experience level: Intermediate.',
+    );
   });
 
   it('gracefully completes onboarding when athlete memory is disabled', async () => {

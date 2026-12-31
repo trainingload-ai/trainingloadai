@@ -100,27 +100,55 @@ export function hasManagedOnboardingMemory(
 
 function stripManagedOnboardingBlocks(beforeMarkdown: string): string {
   const lines = beforeMarkdown.replace(/\r\n/g, '\n').split('\n');
-  const hasMarkers = lines.some(
-    (line) => line.trim() === ONBOARDING_BLOCK_START,
-  );
+  const hasAnyMarker = lines.some((line) => {
+    const trimmed = line.trim();
+    return trimmed === ONBOARDING_BLOCK_START || trimmed === ONBOARDING_BLOCK_END;
+  });
 
-  if (hasMarkers) {
-    const kept: string[] = [];
-    let insideBlock = false;
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (trimmed === ONBOARDING_BLOCK_START) {
-        insideBlock = true;
-        continue;
+  if (hasAnyMarker) {
+    // Strip matched <!-- onboarding:v1:start --> ... <!-- onboarding:v1:end --> pairs
+    // strictly within the same `## ` section. An orphan start or end marker only strips
+    // that marker line itself and NEVER swallows subsequent user/AI memory lines.
+    const removedIndices = new Set<number>();
+    let sectionStart = 0;
+
+    const processSection = (start: number, end: number) => {
+      let openStartIdx: number | null = null;
+      for (let i = start; i < end; i++) {
+        const trimmed = lines[i].trim();
+        if (trimmed === ONBOARDING_BLOCK_START) {
+          if (openStartIdx !== null) {
+            // Prior start had no closing end before another start: strip only the orphan start line.
+            removedIndices.add(openStartIdx);
+          }
+          openStartIdx = i;
+        } else if (trimmed === ONBOARDING_BLOCK_END) {
+          if (openStartIdx !== null) {
+            for (let j = openStartIdx; j <= i; j++) {
+              removedIndices.add(j);
+            }
+            openStartIdx = null;
+          } else {
+            // Orphan end marker: strip only this marker line.
+            removedIndices.add(i);
+          }
+        }
       }
-      if (trimmed === ONBOARDING_BLOCK_END) {
-        insideBlock = false;
-        continue;
+      if (openStartIdx !== null) {
+        // Unclosed start at section end: strip only the orphan start line, preserving following lines!
+        removedIndices.add(openStartIdx);
       }
-      if (!insideBlock) {
-        kept.push(line);
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].trim().startsWith('## ')) {
+        processSection(sectionStart, i);
+        sectionStart = i;
       }
     }
+    processSection(sectionStart, lines.length);
+
+    const kept = lines.filter((_, idx) => !removedIndices.has(idx));
     return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
 
