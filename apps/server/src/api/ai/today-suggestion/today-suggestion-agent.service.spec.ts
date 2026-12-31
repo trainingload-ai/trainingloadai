@@ -667,4 +667,175 @@ describe('TodaySuggestionAgentService', () => {
       /\p{Script=Han}|\p{Script=Hangul}|\p{Script=Hiragana}|\p{Script=Katakana}/u,
     );
   });
+
+  it('passes structured recentTurns into baseContext.recentChatDigest with bounded length guards and forbids re-asking already explained missed workouts without obsolete skipped wording', async () => {
+    const longText = 'x'.repeat(250);
+    const projection = makeBaseProjection({
+      locale: 'zh',
+      date: '2026-12-31',
+      whitelistTriggerHash: 'whitelist-stable-1',
+      recentChatDigest: [
+        {
+          title: '周三关于周二漏训的对话',
+          updatedAt: '2026-12-30T10:00:00.000Z',
+          recentTurns: [
+            {
+              role: 'USER',
+              text: '我昨天（周二）忘了跑，今天补上行吗？',
+              createdAt: '2026-12-30T09:57:00.000Z',
+            },
+            {
+              role: 'ASSISTANT',
+              text: '周二没跑没关系，不用硬补，明天周四按原计划轻松跑即可。',
+              createdAt: '2026-12-30T09:58:00.000Z',
+            },
+            {
+              role: 'USER',
+              text: '好，那周二不补了，周四照常跑。',
+              createdAt: '2026-12-30T09:59:00.000Z',
+            },
+            {
+              role: 'ASSISTANT',
+              text: longText,
+              createdAt: '2026-12-30T10:00:00.000Z',
+            },
+            {
+              role: 'USER',
+              text: '收到，谢谢教练',
+              createdAt: '2026-12-30T10:01:00.000Z',
+            },
+          ],
+        },
+        {
+          title: 'Earlier session',
+          updatedAt: '2026-12-29T10:00:00.000Z',
+          recentTurns: [
+            {
+              role: 'USER',
+              text: 'y'.repeat(250),
+              createdAt: '2026-12-29T09:57:00.000Z',
+            },
+            {
+              role: 'ASSISTANT',
+              text: 'y'.repeat(250),
+              createdAt: '2026-12-29T09:58:00.000Z',
+            },
+            {
+              role: 'USER',
+              text: 'y'.repeat(250),
+              createdAt: '2026-12-29T09:59:00.000Z',
+            },
+            {
+              role: 'ASSISTANT',
+              text: 'y'.repeat(250),
+              createdAt: '2026-12-29T10:00:00.000Z',
+            },
+          ],
+        },
+      ],
+    });
+
+    const seed = buildTodaySuggestionSeedContext(projection, 'DAY_ROLLOVER');
+    const digest = seed.baseContext.recentChatDigest;
+    expect(digest).toHaveLength(2);
+    // Newest session keeps at most 4 tail turns in chronological order
+    expect(digest?.[0]?.recentTurns).toHaveLength(4);
+    expect(digest?.[0]?.recentTurns?.[0]).toEqual({
+      role: 'ASSISTANT',
+      text: '周二没跑没关系，不用硬补，明天周四按原计划轻松跑即可。',
+      createdAt: '2026-12-30T09:58:00.000Z',
+    });
+    expect(digest?.[0]?.recentTurns?.[3]).toEqual({
+      role: 'USER',
+      text: '收到，谢谢教练',
+      createdAt: '2026-12-30T10:01:00.000Z',
+    });
+
+    const allTurns = (digest ?? []).flatMap((item) => item.recentTurns ?? []);
+    const totalChars = allTurns.reduce(
+      (sum, turn) => sum + turn.text.length,
+      0,
+    );
+    expect(totalChars).toBeLessThanOrEqual(800);
+    for (const turn of allTurns) {
+      expect(turn.text.length).toBeLessThanOrEqual(180);
+    }
+    // Session #2 retains a complete USER + ASSISTANT pair under balanced budget + rollover
+    expect(digest?.[1]?.recentTurns?.length).toBeGreaterThanOrEqual(2);
+    expect(digest?.[1]?.recentTurns?.slice(-2).map((t) => t.role)).toEqual([
+      'USER',
+      'ASSISTANT',
+    ]);
+
+    // Dedicated balanced 4x180 vs 4x180 verification in agent seed context
+    const balancedSeed = buildTodaySuggestionSeedContext(
+      makeBaseProjection({
+        recentChatDigest: [
+          {
+            title: 'Session 1',
+            updatedAt: '2026-12-30T10:00:00.000Z',
+            recentTurns: [1, 2, 3, 4].map((seq) => ({
+              role: seq % 2 === 1 ? 'USER' : 'ASSISTANT',
+              text: `S1-${seq}: ` + 'x'.repeat(220),
+              createdAt: `2026-12-30T10:0${seq}:00.000Z`,
+            })),
+          },
+          {
+            title: 'Session 2',
+            updatedAt: '2026-12-29T10:00:00.000Z',
+            recentTurns: [1, 2, 3, 4].map((seq) => ({
+              role: seq % 2 === 1 ? 'USER' : 'ASSISTANT',
+              text: `S2-${seq}: ` + 'y'.repeat(220),
+              createdAt: `2026-12-29T10:0${seq}:00.000Z`,
+            })),
+          },
+        ],
+      }),
+      'DAY_ROLLOVER',
+    );
+    const balancedDigest = balancedSeed.baseContext.recentChatDigest;
+    expect(balancedDigest).toHaveLength(2);
+    const balancedS1Chars = (balancedDigest?.[0]?.recentTurns ?? []).reduce(
+      (sum, turn) => sum + turn.text.length,
+      0,
+    );
+    const balancedS2Chars = (balancedDigest?.[1]?.recentTurns ?? []).reduce(
+      (sum, turn) => sum + turn.text.length,
+      0,
+    );
+    expect(balancedS1Chars).toBeLessThanOrEqual(400);
+    expect(balancedS2Chars).toBeLessThanOrEqual(400);
+    expect(balancedS1Chars + balancedS2Chars).toBeLessThanOrEqual(800);
+    expect(balancedDigest?.[1]?.recentTurns?.map((t) => t.role)).toEqual([
+      'USER',
+      'ASSISTANT',
+    ]);
+
+    const runBackgroundCoachTask = jest.fn(async (_input) => ({
+      result: {},
+      provider: 'test',
+      model: 'test-model',
+      runId: 'run-chat-memory',
+      operationId: 'op-chat-memory',
+      replayed: false,
+    }));
+    const service = new TodaySuggestionAgentService({
+      runBackgroundCoachTask,
+    } as never);
+    await service.run({ projection, triggerReason: 'DAY_ROLLOVER' });
+
+    const { instructions, dedupeKey } = runBackgroundCoachTask.mock.calls[0][0];
+    const [rules] = instructions.split('TODAY_SUGGESTION_SEED_CONTEXT_BEGIN');
+    expect(rules).toContain('baseContext.recentChatDigest');
+    expect(rules).toContain('recentTurns');
+    expect(rules).toContain('baseContext.athleteMemory');
+    expect(rules).toContain('NEVER ask again');
+    expect(rules).not.toContain('whether they skipped');
+    expect(rules).not.toMatch(
+      /\p{Script=Han}|\p{Script=Hangul}|\p{Script=Hiragana}|\p{Script=Katakana}/u,
+    );
+    expect(dedupeKey).toBe(
+      'today-suggestion:user-1:zh:2026-12-31:whitelist-stable-1',
+    );
+  });
 });

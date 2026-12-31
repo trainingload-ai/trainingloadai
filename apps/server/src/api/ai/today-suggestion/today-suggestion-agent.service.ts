@@ -30,6 +30,7 @@ import {
 } from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from '../core/ai-activity-sport.util';
 import type { ActivityIntensityFacts } from '../core/activity-intensity-facts';
+import { compactRecentChatDigest } from './today-suggestion-recent-chat.util';
 import type {
   TodaySuggestionAgentRun,
   TodaySuggestionConstraintProjection,
@@ -724,6 +725,7 @@ export function buildTodaySuggestionSeedContext(
   );
 
   const resolvedTimeOfDay = partOfDayFromLocalTime(projection.localTime);
+  const recentChatDigest = compactRecentChatDigest(projection.recentChatDigest);
   const baseContext = {
     locale: projection.locale,
     date: projection.date,
@@ -750,9 +752,7 @@ export function buildTodaySuggestionSeedContext(
     ...(safetyAndState ? { safetyAndState } : {}),
     ...(dayMarkers.length ? { dayMarkers } : {}),
     ...(weatherSource ? { weather: weatherSource } : {}),
-    ...(projection.recentChatDigest?.length
-      ? { recentChatDigest: projection.recentChatDigest }
-      : {}),
+    ...(recentChatDigest.length ? { recentChatDigest } : {}),
     ...(projection.userFeedback
       ? {
           userFeedback: {
@@ -864,7 +864,8 @@ function buildTodaySuggestionTaskInstructions(
     '- Respect safety and explicit constraints: never recommend `TRAIN` or `HARD` intensity when today has a `REST`/`SICK`/`INJURED`/`VACATION` marker, under `HIGH_CONCERN`, when today’s scheduled workouts are `COMPLETED`, or after `REST_TODAY`/`TRAINED_ELSEWHERE`/`DATA_PENDING` feedback. Any `TRAIN` duration must fit within `minutesUntilDayEnd`.',
     '- Never quote extreme or low-baseline weekly percentage spikes (such as +150% or higher); describe volume with absolute training load points, session count, or duration instead. Do not fabricate numbers, workouts, URLs, or claim unconfirmed pending draft edits are already applied. NEVER refer to any workout inside `baseContext.unconfirmedCalendarDraft` as a scheduled or planned workout on today’s or tomorrow’s calendar (it is an unconfirmed draft, not on the calendar yet; at most gently mention an unconfirmed draft is waiting for review).',
     '- For activity timestamps, ALWAYS read `localDate`, `dayOfWeek`, `localTime`, `localTimeOfDay` (`predawn`/`early_morning`/`morning`/`afternoon`/`evening`/`late_night`), and `relativeDay` directly—NEVER infer time-of-day or weekday by converting timestamps manually.',
-    '- Past workouts (`date < baseContext.date`) with `executionState === "MISSED_OR_UNLINKED"` (or `status === "PLANNED"` and `linkedActivityCount === 0`) were NOT completed—NEVER narrate them as completed sessions (e.g., never say "after yesterday’s easy run"); at most ask gently whether they skipped or have not synced yet.',
+    '- Past workouts (`date < baseContext.date`) with `executionState === "MISSED_OR_UNLINKED"` (or `status === "PLANNED"` and `linkedActivityCount === 0`) were NOT completed—NEVER narrate them as completed sessions (e.g., never say "after yesterday’s easy run"). Before asking about any past `MISSED_OR_UNLINKED` workout, ALWAYS check `baseContext.recentChatDigest` (including `recentTurns`) and `baseContext.athleteMemory` first: if the athlete already explained in recent chat or memory that they missed it, forgot, could not do it, or decided not to make it up, acknowledge that naturally and focus on today’s training—NEVER ask again whether they missed it or forgot to sync. Only if neither recent chat nor memory explains that session, at most ask gently whether they missed / could not do it, or completed it without syncing yet.',
+    '- When both `baseContext.recentChatDigest` and `baseContext.athleteMemory` are present, use them together: `recentChatDigest` (`recentTurns`, `summary`, `title`) holds the freshest conversational clarifications, while `athleteMemory` holds durable preferences/goals and short-term `Recent context`; if a newer explicit athlete clarification in `recentChatDigest` updates or conflicts with an older memory note, follow the more recent athlete clarification.',
     '- For upcoming workouts, ALWAYS read server-computed `dayOffset`, `relativeDay`, and `dayOfWeek` directly—only `dayOffset === 1` is tomorrow, only `dayOffset === 2` is the day after tomorrow, and `dayOffset >= 3` MUST state the exact weekday or calendar date instead of "day after tomorrow" (or its locale equivalent).',
     '- When `baseContext.timeOfDay === "predawn"` (00:00–04:59, e.g., an early-morning rollover brief for the new day ahead), treat it as the start of the day—refer to the day as "today" in the athlete’s locale, and NEVER refer to the newly started day as "tonight" or "this evening".',
     '- Respect exact sport and environment semantics: always read `sportDefinitionCode`, `sportType`, and `environment` (`INDOOR`/`VIRTUAL`). NEVER describe `WALKING` or `HIKING` sessions as running/runs, and NEVER describe `INDOOR_CYCLING` / `VIRTUAL` / `INDOOR` sessions (e.g., Zwift or treadmill) as outdoor rides or runs.',

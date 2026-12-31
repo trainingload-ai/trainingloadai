@@ -14,6 +14,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import type { TodaySuggestionAccessState } from '@shared/ai-today-suggestion-contract';
 import type { CalendarWorkingDraft } from '@shared/plan-calendar-draft';
 import { sha256Hex, stableJson } from '../core/ai-common.util';
+import { extractVisibleCoachMessageText } from '../core/coach-history-messages';
 import { CoachAssessmentCaseQueryService } from '../athlete-state/coach-assessment-case-query.service';
 import { CoachStateContextService } from '../coach-state-context.service';
 import {
@@ -37,9 +38,18 @@ import type {
   TodaySuggestionPendingDraftFact,
   TodaySuggestionPendingDraftItemFact,
   TodaySuggestionRecentChatDigest,
+  TodaySuggestionRecentChatTurn,
   TodaySuggestionWorkoutFact,
 } from './today-suggestion.types';
 
+import {
+  compactRecentChatDigest,
+  RECENT_CHAT_DIGEST_WINDOW_DAYS,
+  RECENT_CHAT_MAX_TURNS_PER_SESSION,
+  RECENT_CHAT_MESSAGES_PER_SESSION_QUERY_LIMIT,
+  RECENT_CHAT_SESSION_CANDIDATE_LIMIT,
+  RECENT_CHAT_TURNS_WINDOW_HOURS,
+} from './today-suggestion-recent-chat.util';
 import { nextDate, todaySuggestionTimeContext } from './today-suggestion-time';
 import { calendarDateInTimezone } from '@/timezone/athlete-timezone';
 export {
@@ -51,6 +61,14 @@ const LOW_BASE_PREVIOUS_WEEK_LOAD_THRESHOLD = 50;
 const ABSURD_WEEKLY_LOAD_PERCENT_THRESHOLD = 150;
 const SPARSE_READY_ACTIVITY_COUNT = 3;
 const FRESH_UNCONFIRMED_DRAFT_MAX_AGE_HOURS = 48;
+
+function toIsoTimestamp(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : String(value);
+}
+
+function toEpochMs(value: Date | string): number {
+  return value instanceof Date ? value.getTime() : Date.parse(String(value));
+}
 
 function workoutFact(
   workout: Awaited<
@@ -316,7 +334,7 @@ export class TodaySuggestionConstraintProjector {
     private readonly intensityEvidence?: ActivityIntensityEvidenceService,
   ) {}
 
-  private async readRecentChatDigest(
+  async readRecentChatDigest(
     userId: string,
     asOf: Date,
   ): Promise<TodaySuggestionRecentChatDigest[]> {
@@ -327,39 +345,134 @@ export class TodaySuggestionConstraintProjector {
       return [];
     }
     try {
-      const since = new Date(asOf.getTime() - 7 * 86_400_000);
+      const since = new Date(
+        asOf.getTime() - RECENT_CHAT_DIGEST_WINDOW_DAYS * 86_400_000,
+      );
+      const recentTurnCutoffMs =
+        asOf.getTime() - RECENT_CHAT_TURNS_WINDOW_HOURS * 3_600_000;
+      const recentTurnCutoff = new Date(recentTurnCutoffMs);
       const rows = await this.prisma.aiCoachSession.findMany({
         where: {
           userId,
           type: 'CHAT',
           updatedAt: { gte: since },
-          OR: [{ title: { not: null } }, { summary: { not: null } }],
+          OR: [
+            { title: { not: null } },
+            { summary: { not: null } },
+            { updatedAt: { gte: recentTurnCutoff } },
+          ],
         },
         orderBy: { updatedAt: 'desc' },
-        take: 2,
+        take: RECENT_CHAT_SESSION_CANDIDATE_LIMIT,
         select: {
+          id: true,
           title: true,
           summary: true,
           updatedAt: true,
         },
       });
-      return (rows ?? [])
-        .map((row) => {
-          const title = row.title?.trim().slice(0, 80) || undefined;
-          const summary = row.summary?.trim().slice(0, 240) || undefined;
-          if (!title && !summary) return null;
+      const sessions = rows ?? [];
+      if (!sessions.length) return [];
+
+      const recentSessionIds = sessions
+        .filter((row) => {
+          const updatedAtMs = toEpochMs(row.updatedAt);
+          return (
+            typeof row.id === 'string' &&
+            row.id.trim().length > 0 &&
+            Number.isFinite(updatedAtMs) &&
+            updatedAtMs >= recentTurnCutoffMs
+          );
+        })
+        .map((row) => row.id);
+
+      const turnsBySession = new Map<string, TodaySuggestionRecentChatTurn[]>();
+      if (
+        recentSessionIds.length > 0 &&
+        typeof this.prisma.aiCoachMessage?.findMany === 'function'
+      ) {
+        const perSessionResults = await Promise.all(
+          recentSessionIds.map(async (sessionId) => {
+            const messageRows = await this.prisma!.aiCoachMessage.findMany({
+              where: {
+                userId,
+                sessionId,
+                role: { in: ['USER', 'ASSISTANT'] },
+              },
+              orderBy: { sequence: 'desc' },
+              take: RECENT_CHAT_MESSAGES_PER_SESSION_QUERY_LIMIT,
+              select: {
+                sessionId: true,
+                role: true,
+                content: true,
+                message: true,
+                sequence: true,
+                createdAt: true,
+              },
+            });
+            return { sessionId, messageRows: messageRows ?? [] };
+          }),
+        );
+
+        for (const { sessionId, messageRows } of perSessionResults) {
+          const visibleRows: Array<{
+            role: 'USER' | 'ASSISTANT';
+            text: string;
+            sequence: number;
+            createdAt: Date | string;
+          }> = [];
+          for (const msg of messageRows) {
+            if (msg.sessionId && msg.sessionId !== sessionId) continue;
+            if (msg.role !== 'USER' && msg.role !== 'ASSISTANT') continue;
+            const visibleText = extractVisibleCoachMessageText(msg);
+            if (!visibleText) continue;
+            visibleRows.push({
+              role: msg.role,
+              text: visibleText,
+              sequence:
+                typeof msg.sequence === 'number' &&
+                Number.isFinite(msg.sequence)
+                  ? msg.sequence
+                  : 0,
+              createdAt: msg.createdAt,
+            });
+          }
+          if (visibleRows.length === 0) continue;
+
+          // Sort newest first to select the tail turns, then restore chronological order.
+          visibleRows.sort((a, b) => {
+            if (b.sequence !== a.sequence) return b.sequence - a.sequence;
+            return toEpochMs(b.createdAt) - toEpochMs(a.createdAt);
+          });
+          const chronologicalTurns: TodaySuggestionRecentChatTurn[] =
+            visibleRows
+              .slice(0, RECENT_CHAT_MAX_TURNS_PER_SESSION)
+              .reverse()
+              .map((turn) => ({
+                role: turn.role,
+                text: turn.text,
+                createdAt: toIsoTimestamp(turn.createdAt),
+              }));
+          turnsBySession.set(sessionId, chronologicalTurns);
+        }
+      }
+
+      const candidateDigests: TodaySuggestionRecentChatDigest[] = sessions.map(
+        (row) => {
+          const title = row.title?.trim() || undefined;
+          const summary = row.summary?.trim() || undefined;
+          const recentTurns =
+            typeof row.id === 'string' ? turnsBySession.get(row.id) : undefined;
           return {
             ...(title ? { title } : {}),
             ...(summary ? { summary } : {}),
-            updatedAt:
-              row.updatedAt instanceof Date
-                ? row.updatedAt.toISOString()
-                : String(row.updatedAt),
+            updatedAt: toIsoTimestamp(row.updatedAt),
+            ...(recentTurns?.length ? { recentTurns } : {}),
           };
-        })
-        .filter((item): item is TodaySuggestionRecentChatDigest =>
-          Boolean(item),
-        );
+        },
+      );
+
+      return compactRecentChatDigest(candidateDigests);
     } catch {
       return [];
     }

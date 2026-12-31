@@ -3,6 +3,8 @@ import {
   todaySuggestionTimeContext,
   todaySuggestionValidUntil,
 } from './today-suggestion-constraint.projector';
+import { buildTodaySuggestionSeedContext } from './today-suggestion-agent.service';
+import { makeBaseProjection } from './today-suggestion-projection.test-util';
 
 describe('today suggestion local time context', () => {
   it('keeps evening training available at 20:00 local time', () => {
@@ -1190,5 +1192,900 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
     expect(projectedRecent[3]).not.toHaveProperty('intensityFacts');
     expect(projectedRecent[4]).not.toHaveProperty('intensityFacts');
     expect(projectedRecent[5]).not.toHaveProperty('intensityFacts');
+  });
+});
+
+describe('TodaySuggestionConstraintProjector readRecentChatDigest', () => {
+  function buildDigestProjector(
+    prismaMock: Record<string, unknown>,
+    factsBuild?: jest.Mock,
+  ) {
+    return new TodaySuggestionConstraintProjector(
+      {
+        buildContext: jest.fn(async () => ({
+          factHash: 'exec-hash',
+          contextId: null,
+          recentEvents: [],
+          plan: {
+            id: 'plan-1',
+            status: 'ACTIVE',
+            title: 'Plan',
+            goal: '10K',
+            currentWeekIndex: 1,
+            updatedAt: '2026-12-31T00:00:00.000Z',
+          },
+          anchor: { anchorDate: '2026-12-31', timezone: 'Asia/Shanghai' },
+          day: {
+            plannedWorkouts: [],
+            linkedActivities: [],
+            unlinkedActivities: [],
+            completionState: 'NO_WORKOUT',
+          },
+          tomorrow: { plannedWorkouts: [] },
+          recentLoad: {},
+          competitionContext: {},
+        })),
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+      } as never,
+      {
+        build: jest.fn(async () => ({
+          decisions: [],
+          athleteState: null,
+          decisionReadStatus: 'AVAILABLE',
+          recentReviews: [],
+        })),
+        forFactRevision: jest.fn((state) => state),
+      } as never,
+      { pendingInquiry: jest.fn(async () => null) } as never,
+      {
+        activityEvidence: jest.fn(async () => ({
+          activities: {
+            latestReadyAt: '2026-12-27T08:00:00.000Z',
+            readyCount: 5,
+            processing: [],
+          },
+        })),
+        recentActivityFacts: jest.fn(async () => [
+          { hashId: 'act-1', startTime: '2026-12-27T08:00:00.000Z' },
+        ]),
+      } as never,
+      {} as never,
+      {
+        snapshot: () => ({
+          capabilities: { ai: { state: 'enabled', provider: 'test' } },
+        }),
+      } as never,
+      {
+        evaluate: async () => ({
+          features: { 'ai.todaySuggestion': { allowed: true } },
+        }),
+      } as never,
+      { feedbackForDate: jest.fn(async () => null) } as never,
+      { findMany: jest.fn(async () => []) } as never,
+      factsBuild ? ({ build: factsBuild } as never) : undefined,
+      prismaMock as never,
+    );
+  }
+
+  const asOf = new Date('2026-12-31T01:00:00.000Z');
+
+  it('extracts the last 4 visible USER/ASSISTANT turns in chronological order for a <72h session with null summary', async () => {
+    const sessionFindMany = jest.fn(async () => [
+      {
+        id: 'sess-recent',
+        title: 'Yesterday chat',
+        summary: null,
+        updatedAt: new Date('2026-12-30T10:00:00.000Z'),
+      },
+    ]);
+    const messageFindMany = jest.fn(async () => [
+      {
+        sessionId: 'sess-recent',
+        role: 'ASSISTANT',
+        content: 'Turn 8: Great, keep Thursday 25 min easy run as planned.',
+        message: null,
+        sequence: 8,
+        createdAt: new Date('2026-12-30T10:00:00.000Z'),
+      },
+      {
+        sessionId: 'sess-recent',
+        role: 'USER',
+        content:
+          'Turn 7: Got it, I will skip making up Tuesday and run Thursday.',
+        message: null,
+        sequence: 7,
+        createdAt: new Date('2026-12-30T09:59:00.000Z'),
+      },
+      {
+        sessionId: 'sess-recent',
+        role: 'ASSISTANT',
+        content: 'Turn 6: No need to double up—rest today and run Thursday.',
+        message: null,
+        sequence: 6,
+        createdAt: new Date('2026-12-30T09:58:00.000Z'),
+      },
+      {
+        sessionId: 'sess-recent',
+        role: 'USER',
+        content:
+          'Turn 5: I forgot Tuesday easy run, should I make it up today?',
+        message: null,
+        sequence: 5,
+        createdAt: new Date('2026-12-30T09:57:00.000Z'),
+      },
+      {
+        sessionId: 'sess-recent',
+        role: 'ASSISTANT',
+        content: 'Turn 4: Earlier reply',
+        message: null,
+        sequence: 4,
+        createdAt: new Date('2026-12-30T09:56:00.000Z'),
+      },
+      {
+        sessionId: 'sess-recent',
+        role: 'USER',
+        content: 'Turn 3: Earlier question',
+        message: null,
+        sequence: 3,
+        createdAt: new Date('2026-12-30T09:55:00.000Z'),
+      },
+      {
+        sessionId: 'sess-recent',
+        role: 'ASSISTANT',
+        content: 'Turn 2: Opening reply',
+        message: null,
+        sequence: 2,
+        createdAt: new Date('2026-12-30T09:54:00.000Z'),
+      },
+      {
+        sessionId: 'sess-recent',
+        role: 'USER',
+        content: 'Turn 1: Hello coach',
+        message: null,
+        sequence: 1,
+        createdAt: new Date('2026-12-30T09:53:00.000Z'),
+      },
+    ]);
+
+    const projector = buildDigestProjector({
+      aiCoachSession: { findMany: sessionFindMany },
+      aiCoachMessage: { findMany: messageFindMany },
+    });
+
+    const digest = await projector.readRecentChatDigest('u1', asOf);
+    expect(digest).toEqual([
+      {
+        title: 'Yesterday chat',
+        updatedAt: '2026-12-30T10:00:00.000Z',
+        recentTurns: [
+          {
+            role: 'USER',
+            text: 'Turn 5: I forgot Tuesday easy run, should I make it up today?',
+            createdAt: '2026-12-30T09:57:00.000Z',
+          },
+          {
+            role: 'ASSISTANT',
+            text: 'Turn 6: No need to double up—rest today and run Thursday.',
+            createdAt: '2026-12-30T09:58:00.000Z',
+          },
+          {
+            role: 'USER',
+            text: 'Turn 7: Got it, I will skip making up Tuesday and run Thursday.',
+            createdAt: '2026-12-30T09:59:00.000Z',
+          },
+          {
+            role: 'ASSISTANT',
+            text: 'Turn 8: Great, keep Thursday 25 min easy run as planned.',
+            createdAt: '2026-12-30T10:00:00.000Z',
+          },
+        ],
+      },
+    ]);
+    expect(messageFindMany).toHaveBeenCalledTimes(1);
+    expect(messageFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 'u1',
+          sessionId: 'sess-recent',
+          role: { in: ['USER', 'ASSISTANT'] },
+        },
+        orderBy: { sequence: 'desc' },
+        take: 20,
+      }),
+    );
+  });
+
+  it('filters out non-visible coach text payloads, tool_result-only rows, failed assistant rows, and whitespace-only rows', async () => {
+    const projector = buildDigestProjector({
+      aiCoachSession: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'sess-filter',
+            title: 'Missed run chat',
+            summary: null,
+            updatedAt: new Date('2026-12-30T12:00:00.000Z'),
+          },
+        ]),
+      },
+      aiCoachMessage: {
+        findMany: jest.fn(async () => [
+          {
+            sessionId: 'sess-filter',
+            role: 'USER',
+            content: JSON.stringify({
+              kind: 'coach_question_reply_text',
+              text: 'internal',
+            }),
+            message: null,
+            sequence: 7,
+            createdAt: new Date('2026-12-30T12:00:00.000Z'),
+          },
+          {
+            sessionId: 'sess-filter',
+            role: 'USER',
+            content: 'fallback that should not appear when tool_result only',
+            message: {
+              kind: 'ui_message',
+              version: 1,
+              role: 'user',
+              parts: [
+                {
+                  type: 'tool_result',
+                  tool_use_id: 'client:today_suggestion_context',
+                  content: { kind: 'today_suggestion_context' },
+                },
+              ],
+            },
+            sequence: 6,
+            createdAt: new Date('2026-12-30T11:59:00.000Z'),
+          },
+          {
+            sessionId: 'sess-filter',
+            role: 'USER',
+            content: JSON.stringify({
+              kind: 'coach_plan_draft_saved',
+              planId: 'p1',
+            }),
+            message: null,
+            sequence: 5,
+            createdAt: new Date('2026-12-30T11:58:00.000Z'),
+          },
+          {
+            sessionId: 'sess-filter',
+            role: 'ASSISTANT',
+            content: 'Model unavailable, please retry.',
+            message: {
+              kind: 'ui_message',
+              version: 1,
+              role: 'assistant',
+              parts: [
+                { type: 'text', text: 'Model unavailable, please retry.' },
+              ],
+              providerReplay: false,
+            },
+            sequence: 4,
+            createdAt: new Date('2026-12-30T11:57:00.000Z'),
+          },
+          {
+            sessionId: 'sess-filter',
+            role: 'ASSISTANT',
+            content: '   \n\t  ',
+            message: null,
+            sequence: 3,
+            createdAt: new Date('2026-12-30T11:56:00.000Z'),
+          },
+          {
+            sessionId: 'sess-filter',
+            role: 'ASSISTANT',
+            content: 'Sounds good, leave Tuesday behind and run Thursday.',
+            message: {
+              kind: 'ui_message',
+              version: 1,
+              role: 'assistant',
+              parts: [
+                {
+                  type: 'text',
+                  text: 'Sounds good,   leave Tuesday behind\nand run Thursday.',
+                },
+              ],
+            },
+            sequence: 2,
+            createdAt: new Date('2026-12-30T11:55:00.000Z'),
+          },
+          {
+            sessionId: 'sess-filter',
+            role: 'USER',
+            content: 'I missed Tuesday run and will not make it up.',
+            message: {
+              kind: 'ui_message',
+              version: 1,
+              role: 'user',
+              parts: [
+                {
+                  type: 'tool_result',
+                  tool_use_id: 'client:today_suggestion_context',
+                  content: { kind: 'today_suggestion_context' },
+                },
+                {
+                  type: 'text',
+                  text: 'I missed Tuesday run and will not make it up.',
+                },
+              ],
+            },
+            sequence: 1,
+            createdAt: new Date('2026-12-30T11:54:00.000Z'),
+          },
+        ]),
+      },
+    });
+
+    const digest = await projector.readRecentChatDigest('u1', asOf);
+    expect(digest).toHaveLength(1);
+    expect(digest[0].recentTurns).toEqual([
+      {
+        role: 'USER',
+        text: 'I missed Tuesday run and will not make it up.',
+        createdAt: '2026-12-30T11:54:00.000Z',
+      },
+      {
+        role: 'ASSISTANT',
+        text: 'Sounds good, leave Tuesday behind and run Thursday.',
+        createdAt: '2026-12-30T11:55:00.000Z',
+      },
+    ]);
+  });
+
+  it('does not query recentTurns for sessions older than 72h while retaining title and summary', async () => {
+    const messageFindMany = jest.fn(async () => []);
+    const projector = buildDigestProjector({
+      aiCoachSession: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'sess-96h',
+            title: 'Last week pacing chat',
+            summary: 'Discussed marathon pace targets.',
+            updatedAt: new Date(asOf.getTime() - 96 * 3_600_000),
+          },
+        ]),
+      },
+      aiCoachMessage: { findMany: messageFindMany },
+    });
+
+    const digest = await projector.readRecentChatDigest('u1', asOf);
+    expect(digest).toEqual([
+      {
+        title: 'Last week pacing chat',
+        summary: 'Discussed marathon pace targets.',
+        updatedAt: new Date(asOf.getTime() - 96 * 3_600_000).toISOString(),
+      },
+    ]);
+    expect(messageFindMany).not.toHaveBeenCalled();
+  });
+
+  it('queries each <72h session independently using (userId, sessionId, sequence desc) with take: 20 so a 40+ message session never starves session #2', async () => {
+    const heavyRows = Array.from({ length: 45 }, (_, idx) => {
+      const sequence = 45 - idx;
+      const isToolOnly = sequence % 5 === 0;
+      return {
+        sessionId: 'sess-heavy',
+        role: sequence % 2 === 1 ? 'USER' : 'ASSISTANT',
+        content: isToolOnly ? '' : `HEAVY-${sequence}: recent chat turn`,
+        message: isToolOnly
+          ? {
+              kind: 'ui_message',
+              version: 1,
+              role: 'user',
+              parts: [
+                {
+                  type: 'tool_result',
+                  tool_use_id: 'client:today_suggestion_context',
+                  content: { kind: 'today_suggestion_context' },
+                },
+              ],
+            }
+          : null,
+        sequence,
+        createdAt: new Date(asOf.getTime() - (50 - sequence) * 60_000),
+      };
+    });
+    const yesterdayRows = [4, 3, 2, 1].map((sequence) => ({
+      sessionId: 'sess-yesterday',
+      role: sequence % 2 === 1 ? 'USER' : 'ASSISTANT',
+      content:
+        sequence === 1
+          ? 'Forgot Tuesday 25m easy run'
+          : sequence === 2
+            ? 'No need to make it up today'
+            : sequence === 3
+              ? 'Okay I will run Thursday as planned'
+              : 'Sounds good, see you Thursday',
+      message: null,
+      sequence,
+      createdAt: new Date(asOf.getTime() - (24 * 60 + 10 - sequence) * 60_000),
+    }));
+
+    const messageFindMany = jest.fn(
+      async (query: { where: { sessionId: string }; take: number }) => {
+        const pool =
+          query.where.sessionId === 'sess-heavy' ? heavyRows : yesterdayRows;
+        return pool.slice(0, query.take);
+      },
+    );
+
+    const projector = buildDigestProjector({
+      aiCoachSession: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'sess-heavy',
+            title: 'Heavy session',
+            summary: null,
+            updatedAt: new Date(asOf.getTime() - 3_600_000),
+          },
+          {
+            id: 'sess-yesterday',
+            title: 'Yesterday missed run',
+            summary: null,
+            updatedAt: new Date(asOf.getTime() - 24 * 3_600_000),
+          },
+        ]),
+      },
+      aiCoachMessage: { findMany: messageFindMany },
+    });
+
+    const digest = await projector.readRecentChatDigest('u1', asOf);
+    expect(messageFindMany).toHaveBeenCalledTimes(2);
+    expect(messageFindMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: {
+          userId: 'u1',
+          sessionId: 'sess-heavy',
+          role: { in: ['USER', 'ASSISTANT'] },
+        },
+        orderBy: { sequence: 'desc' },
+        take: 20,
+      }),
+    );
+    expect(messageFindMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: {
+          userId: 'u1',
+          sessionId: 'sess-yesterday',
+          role: { in: ['USER', 'ASSISTANT'] },
+        },
+        orderBy: { sequence: 'desc' },
+        take: 20,
+      }),
+    );
+
+    expect(digest).toHaveLength(2);
+    expect(digest[0].recentTurns).toHaveLength(4);
+    expect(digest[1].recentTurns).toHaveLength(4);
+    expect(digest[1].recentTurns?.map((t) => t.text)).toEqual([
+      'Forgot Tuesday 25m easy run',
+      'No need to make it up today',
+      'Okay I will run Thursday as planned',
+      'Sounds good, see you Thursday',
+    ]);
+  });
+
+  it('balances the 800-char budget evenly across 2 long sessions (<=400 each with complete Q&A pair), gives 1 session full <=800, rolls over unused budget, and matches agent seed output', async () => {
+    const makeLongRows = (
+      sessionId: string,
+      prefix: string,
+      offsetMin: number,
+    ) =>
+      [4, 3, 2, 1].map((seq) => ({
+        sessionId,
+        role: seq % 2 === 1 ? 'USER' : 'ASSISTANT',
+        content: `${prefix}-${seq}: ` + 'a'.repeat(240),
+        message: null,
+        sequence: seq,
+        createdAt: new Date(asOf.getTime() - (offsetMin + 10 - seq) * 60_000),
+      }));
+
+    // Case 1: Two long sessions (4 x ~180 chars each) -> balanced <=400 each, Session #2 keeps USER + ASSISTANT pair
+    const balancedProjector = buildDigestProjector({
+      aiCoachSession: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'sess-new',
+            title: 'Newest session',
+            summary: null,
+            updatedAt: new Date(asOf.getTime() - 3_600_000),
+          },
+          {
+            id: 'sess-older',
+            title: 'Older session',
+            summary: null,
+            updatedAt: new Date(asOf.getTime() - 24 * 3_600_000),
+          },
+        ]),
+      },
+      aiCoachMessage: {
+        findMany: jest.fn(async (query: { where: { sessionId: string } }) =>
+          query.where.sessionId === 'sess-new'
+            ? makeLongRows('sess-new', 'NEW', 60)
+            : makeLongRows('sess-older', 'OLD', 24 * 60),
+        ),
+      },
+    });
+
+    const balancedDigest = await balancedProjector.readRecentChatDigest(
+      'u1',
+      asOf,
+    );
+    expect(balancedDigest).toHaveLength(2);
+    const s1Chars = (balancedDigest[0].recentTurns ?? []).reduce(
+      (sum, turn) => sum + turn.text.length,
+      0,
+    );
+    const s2Chars = (balancedDigest[1].recentTurns ?? []).reduce(
+      (sum, turn) => sum + turn.text.length,
+      0,
+    );
+    expect(s1Chars).toBeLessThanOrEqual(400);
+    expect(s2Chars).toBeLessThanOrEqual(400);
+    expect(s1Chars + s2Chars).toBeLessThanOrEqual(800);
+    expect(balancedDigest[0].recentTurns?.map((t) => t.role)).toEqual([
+      'USER',
+      'ASSISTANT',
+    ]);
+    expect(balancedDigest[1].recentTurns?.map((t) => t.role)).toEqual([
+      'USER',
+      'ASSISTANT',
+    ]);
+    expect(balancedDigest[1].recentTurns?.[0].text.startsWith('OLD-3:')).toBe(
+      true,
+    );
+    expect(balancedDigest[1].recentTurns?.[1].text.startsWith('OLD-4:')).toBe(
+      true,
+    );
+    for (const turn of balancedDigest.flatMap((d) => d.recentTurns ?? [])) {
+      expect(turn.text.length).toBeLessThanOrEqual(180);
+    }
+
+    // Verify projector and agent.service produce identical results
+    const agentSeed = buildTodaySuggestionSeedContext(
+      makeBaseProjection({ recentChatDigest: balancedDigest }),
+      'DAY_ROLLOVER',
+    );
+    expect(agentSeed.baseContext.recentChatDigest).toEqual(balancedDigest);
+
+    // Case 2: Single active <72h session (paired with >72h summary-only session) gets full <=800 budget (all 4 x 180 = 720 chars)
+    const singleActiveProjector = buildDigestProjector({
+      aiCoachSession: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'sess-only-recent',
+            title: 'Only recent session',
+            summary: null,
+            updatedAt: new Date(asOf.getTime() - 3_600_000),
+          },
+          {
+            id: 'sess-old-96h',
+            title: 'Old summary session',
+            summary: 'Older summary only.',
+            updatedAt: new Date(asOf.getTime() - 96 * 3_600_000),
+          },
+        ]),
+      },
+      aiCoachMessage: {
+        findMany: jest.fn(async () =>
+          makeLongRows('sess-only-recent', 'SOLO', 60),
+        ),
+      },
+    });
+    const singleDigest = await singleActiveProjector.readRecentChatDigest(
+      'u1',
+      asOf,
+    );
+    expect(singleDigest).toHaveLength(2);
+    expect(singleDigest[0].recentTurns).toHaveLength(4);
+    const soloChars = (singleDigest[0].recentTurns ?? []).reduce(
+      (sum, turn) => sum + turn.text.length,
+      0,
+    );
+    expect(soloChars).toBe(720);
+    expect(soloChars).toBeLessThanOrEqual(800);
+    expect(singleDigest[1].recentTurns).toBeUndefined();
+
+    // Case 3: Short session #2 (70 chars) rolls over unused budget to long session #1 (gets all 4 turns = 720 chars, total 790 <= 800)
+    const rolloverProjector = buildDigestProjector({
+      aiCoachSession: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'sess-long',
+            title: 'Long session',
+            summary: null,
+            updatedAt: new Date(asOf.getTime() - 3_600_000),
+          },
+          {
+            id: 'sess-short',
+            title: 'Short session',
+            summary: null,
+            updatedAt: new Date(asOf.getTime() - 24 * 3_600_000),
+          },
+        ]),
+      },
+      aiCoachMessage: {
+        findMany: jest.fn(async (query: { where: { sessionId: string } }) =>
+          query.where.sessionId === 'sess-long'
+            ? makeLongRows('sess-long', 'LONG', 60)
+            : [
+                {
+                  sessionId: 'sess-short',
+                  role: 'ASSISTANT',
+                  content: 'Got it, run Thursday instead.',
+                  message: null,
+                  sequence: 2,
+                  createdAt: new Date(asOf.getTime() - 24 * 3_600_000),
+                },
+                {
+                  sessionId: 'sess-short',
+                  role: 'USER',
+                  content: 'Missed Tuesday run, skipping makeup.',
+                  message: null,
+                  sequence: 1,
+                  createdAt: new Date(asOf.getTime() - 24 * 3_600_000 - 60_000),
+                },
+              ],
+        ),
+      },
+    });
+    const rolloverDigest = await rolloverProjector.readRecentChatDigest(
+      'u1',
+      asOf,
+    );
+    expect(rolloverDigest).toHaveLength(2);
+    expect(rolloverDigest[0].recentTurns).toHaveLength(4);
+    expect(rolloverDigest[1].recentTurns).toHaveLength(2);
+    const rolloverTotal = rolloverDigest
+      .flatMap((d) => d.recentTurns ?? [])
+      .reduce((sum, turn) => sum + turn.text.length, 0);
+    expect(rolloverTotal).toBeLessThanOrEqual(800);
+    expect(
+      buildTodaySuggestionSeedContext(
+        makeBaseProjection({ recentChatDigest: rolloverDigest }),
+        'DAY_ROLLOVER',
+      ).baseContext.recentChatDigest,
+    ).toEqual(rolloverDigest);
+  });
+
+  it('buffers take: 4 candidate sessions so a blank/failed <72h session never steals a slot from 2 valid sessions', async () => {
+    const sessionFindMany = jest.fn(async () => [
+      {
+        id: 'sess-blank-failed',
+        title: null,
+        summary: null,
+        updatedAt: new Date(asOf.getTime() - 30 * 60_000),
+      },
+      {
+        id: 'sess-valid-1',
+        title: 'Yesterday chat',
+        summary: null,
+        updatedAt: new Date(asOf.getTime() - 12 * 3_600_000),
+      },
+      {
+        id: 'sess-valid-2',
+        title: 'Two days ago chat',
+        summary: null,
+        updatedAt: new Date(asOf.getTime() - 36 * 3_600_000),
+      },
+      {
+        id: 'sess-valid-3',
+        title: 'Three days ago chat',
+        summary: 'Should not displace top 2 valid sessions',
+        updatedAt: new Date(asOf.getTime() - 80 * 3_600_000),
+      },
+    ]);
+    const messageFindMany = jest.fn(
+      async (query: { where: { sessionId: string } }) => {
+        if (query.where.sessionId === 'sess-blank-failed') {
+          return [
+            {
+              sessionId: 'sess-blank-failed',
+              role: 'ASSISTANT',
+              content: 'Model unavailable, please retry.',
+              message: {
+                kind: 'ui_message',
+                version: 1,
+                role: 'assistant',
+                parts: [{ type: 'text', text: 'Model unavailable' }],
+                providerReplay: false,
+              },
+              sequence: 1,
+              createdAt: new Date(asOf.getTime() - 30 * 60_000),
+            },
+          ];
+        }
+        if (query.where.sessionId === 'sess-valid-1') {
+          return [
+            {
+              sessionId: 'sess-valid-1',
+              role: 'USER',
+              content: 'Missed Tuesday run, continuing Thursday.',
+              message: null,
+              sequence: 1,
+              createdAt: new Date(asOf.getTime() - 12 * 3_600_000),
+            },
+          ];
+        }
+        if (query.where.sessionId === 'sess-valid-2') {
+          return [
+            {
+              sessionId: 'sess-valid-2',
+              role: 'USER',
+              content: 'Calves felt fresh after Sunday run.',
+              message: null,
+              sequence: 1,
+              createdAt: new Date(asOf.getTime() - 36 * 3_600_000),
+            },
+          ];
+        }
+        return [];
+      },
+    );
+
+    const projector = buildDigestProjector({
+      aiCoachSession: { findMany: sessionFindMany },
+      aiCoachMessage: { findMany: messageFindMany },
+    });
+
+    const digest = await projector.readRecentChatDigest('u1', asOf);
+    expect(sessionFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 4 }),
+    );
+    expect(digest).toEqual([
+      {
+        title: 'Yesterday chat',
+        updatedAt: new Date(asOf.getTime() - 12 * 3_600_000).toISOString(),
+        recentTurns: [
+          {
+            role: 'USER',
+            text: 'Missed Tuesday run, continuing Thursday.',
+            createdAt: new Date(asOf.getTime() - 12 * 3_600_000).toISOString(),
+          },
+        ],
+      },
+      {
+        title: 'Two days ago chat',
+        updatedAt: new Date(asOf.getTime() - 36 * 3_600_000).toISOString(),
+        recentTurns: [
+          {
+            role: 'USER',
+            text: 'Calves felt fresh after Sunday run.',
+            createdAt: new Date(asOf.getTime() - 36 * 3_600_000).toISOString(),
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('includes a <72h session with null title and null summary when it has valid messages, and degrades safely when aiCoachMessage is missing', async () => {
+    const projectorWithMessages = buildDigestProjector({
+      aiCoachSession: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'sess-untitled',
+            title: null,
+            summary: null,
+            updatedAt: new Date('2026-12-30T15:00:00.000Z'),
+          },
+        ]),
+      },
+      aiCoachMessage: {
+        findMany: jest.fn(async () => [
+          {
+            sessionId: 'sess-untitled',
+            role: 'USER',
+            content: 'Forgot Tuesday run, decided not to make it up.',
+            message: null,
+            sequence: 1,
+            createdAt: new Date('2026-12-30T15:00:00.000Z'),
+          },
+        ]),
+      },
+    });
+
+    const digest = await projectorWithMessages.readRecentChatDigest('u1', asOf);
+    expect(digest).toEqual([
+      {
+        updatedAt: '2026-12-30T15:00:00.000Z',
+        recentTurns: [
+          {
+            role: 'USER',
+            text: 'Forgot Tuesday run, decided not to make it up.',
+            createdAt: '2026-12-30T15:00:00.000Z',
+          },
+        ],
+      },
+    ]);
+
+    // Legacy mock without aiCoachMessage.findMany degrades without throwing
+    const projectorLegacy = buildDigestProjector({
+      aiCoachSession: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'sess-legacy',
+            title: 'Legacy titled session',
+            summary: null,
+            updatedAt: new Date('2026-12-30T15:00:00.000Z'),
+          },
+        ]),
+      },
+    });
+    expect(await projectorLegacy.readRecentChatDigest('u1', asOf)).toEqual([
+      {
+        title: 'Legacy titled session',
+        updatedAt: '2026-12-30T15:00:00.000Z',
+      },
+    ]);
+  });
+
+  it('keeps whitelistTriggerHash unchanged when memoryRevision or recentChatDigest updates', async () => {
+    let memoryRev = 'mem-rev-1';
+    let chatTurnText = 'Initial chat turn';
+    const factsBuild = jest.fn(async () => ({
+      revision: 'fact-rev-1',
+      status: 'READY',
+      health: null,
+      memory: {
+        semanticRevision: memoryRev,
+        markdown: '## Recent context\n- Missed Tuesday easy run.',
+      },
+    }));
+    const projector = buildDigestProjector(
+      {
+        calendarDayMarker: { findMany: jest.fn(async () => []) },
+        aiCoachSession: {
+          findMany: jest.fn(async () => [
+            {
+              id: 'sess-1',
+              title: null,
+              summary: null,
+              updatedAt: new Date(),
+            },
+          ]),
+        },
+        aiCoachMessage: {
+          findMany: jest.fn(async () => [
+            {
+              sessionId: 'sess-1',
+              role: 'USER',
+              content: chatTurnText,
+              message: null,
+              sequence: 1,
+              createdAt: new Date(),
+            },
+          ]),
+        },
+      },
+      factsBuild,
+    );
+
+    const first = await projector.project({
+      userId: 'u1',
+      locale: 'zh',
+      allowAi: true,
+    });
+    memoryRev = 'mem-rev-2';
+    chatTurnText = 'Updated chat turn about missed run';
+    const second = await projector.project({
+      userId: 'u1',
+      locale: 'zh',
+      allowAi: true,
+    });
+
+    expect(first.memoryRevision).toBe('mem-rev-1');
+    expect(second.memoryRevision).toBe('mem-rev-2');
+    expect(first.recentChatDigest?.[0]?.recentTurns?.[0]?.text).toBe(
+      'Initial chat turn',
+    );
+    expect(second.recentChatDigest?.[0]?.recentTurns?.[0]?.text).toBe(
+      'Updated chat turn about missed run',
+    );
+    expect(second.whitelistTriggerHash).toBe(first.whitelistTriggerHash);
   });
 });
