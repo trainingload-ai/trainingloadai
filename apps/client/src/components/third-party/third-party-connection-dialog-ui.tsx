@@ -1,11 +1,74 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { LinkSquare02Icon, ShieldCheckIcon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+
+const WORKOUT_SYNC_DOCS_ORIGIN = "https://www.trainingload.ai";
+const WORKOUT_SYNC_GUIDE_PATH = "/docs/guide/workout-sync-to-devices";
+const SUPPORTED_WORKOUT_SYNC_DOCS_LOCALES = new Set([
+  "en",
+  "zh",
+  "zh-hant",
+  "de",
+  "es",
+  "fr",
+  "it",
+  "ja",
+  "ko",
+  "pt-BR",
+]);
+
+export function buildWorkoutSyncGuideUrl(locale: string): string {
+  const base = (
+    process.env.NEXT_PUBLIC_DOCS_URL?.trim() || WORKOUT_SYNC_DOCS_ORIGIN
+  ).replace(/\/+$/, "");
+  const normalized = locale.trim();
+  const resolvedLocale = SUPPORTED_WORKOUT_SYNC_DOCS_LOCALES.has(normalized)
+    ? normalized
+    : "en";
+  const prefix = resolvedLocale === "en" ? "" : `/${resolvedLocale}`;
+  return `${base}${prefix}${WORKOUT_SYNC_GUIDE_PATH}`;
+}
+
+export function ThirdPartyRollingWindowNotice({
+  notice,
+  guideLinkLabel,
+  guideUrl,
+  testId = "third-party-rolling-window-notice",
+}: {
+  notice: ReactNode;
+  guideLinkLabel?: ReactNode;
+  guideUrl?: string;
+  testId?: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      className="rounded-control bg-surface px-3 py-2.5 text-mobile-caption leading-5 text-muted-foreground pc:text-xs"
+    >
+      <p>{notice}</p>
+      {guideLinkLabel && guideUrl ? (
+        <a
+          href={guideUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1.5 inline-flex min-h-6 items-center gap-1 font-medium text-foreground underline underline-offset-4 transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <span>{guideLinkLabel}</span>
+          <HugeIcon
+            icon={LinkSquare02Icon}
+            className="h-3.5 w-3.5 shrink-0"
+            aria-hidden="true"
+          />
+        </a>
+      ) : null}
+    </div>
+  );
+}
 
 export type ThirdPartySettingOption = {
   id: string;

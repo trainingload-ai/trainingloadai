@@ -1682,7 +1682,7 @@
       "references": [
         {
           "file": "apps/client/src/components/third-party/intervals-icu-connection-dialog.tsx",
-          "line": 51
+          "line": 55
         }
       ],
       "capability": "third-party-sync",
@@ -3777,6 +3777,10 @@
       "host": "www.trainingload.ai",
       "url": "https://www.trainingload.ai",
       "references": [
+        {
+          "file": "apps/client/src/components/third-party/third-party-connection-dialog-ui.tsx",
+          "line": 10
+        },
         {
           "file": "apps/client/src/lib/config.ts",
           "line": 13

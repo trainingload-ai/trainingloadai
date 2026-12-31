@@ -46,7 +46,11 @@ import {
 } from "@/lib/third-party-oauth-result";
 import { thirdPartySettingsFromStatus } from "@/api/third-party-connection";
 import { ThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
-import { ThirdPartySyncOptions } from "./third-party-connection-dialog-ui";
+import {
+  buildWorkoutSyncGuideUrl,
+  ThirdPartyRollingWindowNotice,
+  ThirdPartySyncOptions,
+} from "./third-party-connection-dialog-ui";
 const intervalsIcuPlannedWorkoutSyncEnabled = true;
 const intervalsIcuSettingsUrl = "https://intervals.icu/settings";
 
@@ -470,7 +474,11 @@ export function IntervalsIcuConnectionDialog({
           <AdaptiveDialogHeader>
             <AdaptiveDialogTitle className="flex items-center gap-2">
               <ThirdPartyProviderLogo provider="intervals_icu" size="md" />
-              <span>{t("intervalsIcu.settingsTitle")}</span>
+              <span>
+                {connected
+                  ? t("intervalsIcu.settingsTitle")
+                  : t("connectProvider", { provider: "Intervals.icu" })}
+              </span>
             </AdaptiveDialogTitle>
             <AdaptiveDialogDescription>
               {t(
@@ -657,6 +665,13 @@ export function IntervalsIcuConnectionDialog({
                 },
               ]}
             />
+            {intervalsIcuPlannedWorkoutSyncEnabled ? (
+              <ThirdPartyRollingWindowNotice
+                notice={t("intervalsIcu.rollingWindowNotice")}
+                guideLinkLabel={t("intervalsIcu.rollingWindowGuideLink")}
+                guideUrl={buildWorkoutSyncGuideUrl(currentLocale)}
+              />
+            ) : null}
           </div>
           <AdaptiveDialogFooter
             className={cn(adaptiveDialogFooterActionsClassName, "flex-wrap")}

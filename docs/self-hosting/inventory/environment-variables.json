@@ -4592,6 +4592,10 @@
       ],
       "references": [
         {
+          "file": "apps/client/src/components/third-party/third-party-connection-dialog-ui.tsx",
+          "line": 27
+        },
+        {
           "file": "apps/server/src/api/ai/core/docs-index.ts",
           "line": 15
         },
