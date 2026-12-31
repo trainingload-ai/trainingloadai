@@ -222,9 +222,34 @@ describe("PowerProfileWidget", () => {
     fireEvent.click(preview.getByRole("button", { name: /5m.*318 W/ }));
     const detail = within(screen.getByRole("dialog"));
     const selected = detail.getByRole("button", { name: /5m.*本期.*318.*332/ });
-    expect(selected.parentElement).toHaveClass("grid-cols-2", "sm:grid-cols-4");
+    expect(selected.parentElement).toHaveClass(
+      "grid-cols-2",
+      "sm:grid-cols-4",
+      "md:hidden",
+    );
     expect(selected.parentElement?.childElementCount).toBe(4);
     expect(selected).toHaveAttribute("aria-pressed", "true");
+    const tableWrapper = detail.getByTestId("curve-table");
+    expect(tableWrapper).toHaveClass("hidden", "md:block");
+    const table = within(tableWrapper).getByRole("table", {
+      name: "骑行 功率画像",
+    });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((th) => th.textContent),
+    ).toEqual(["时长", "本期 (W)", "全部"]);
+    expect(
+      Array.from(table.querySelectorAll("tbody th[scope='row']")).map(
+        (th) => th.textContent,
+      ),
+    ).toEqual(["5s", "1m", "5m", "20m"]);
+    const selected5mBtn = within(table).getByRole("button", { name: "5m" });
+    expect(selected5mBtn).toHaveAttribute("aria-pressed", "true");
+    expect(selected5mBtn.closest("tr")).toHaveAttribute(
+      "data-state",
+      "selected",
+    );
   });
 
   it("follows the selected profile view while the curve is pending", () => {

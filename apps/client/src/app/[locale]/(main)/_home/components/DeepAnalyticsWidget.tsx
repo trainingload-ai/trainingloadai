@@ -512,7 +512,7 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
   retryComparison?: () => void;
   curve?: Pick<
     React.ComponentProps<typeof CurveGrid>,
-    "unit" | "items" | "compare" | "slots"
+    "unit" | "items" | "compare" | "slots" | "dimension"
   >;
   customRangeLabel?: string;
   highlighted?: boolean;
@@ -691,6 +691,7 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
         {curve ? (
           <CurveGrid
             {...curve}
+            caption={title}
             items={unavailable ? [] : curve.items}
             selected={selected}
             select={setSelected}
@@ -922,6 +923,7 @@ function PowerCurveWidget({
       {...comparisonRetry(comparePb, pbQuery)}
       curve={{
         unit: "W",
+        dimension: "duration",
         compare: comparePb,
         slots: POWER_POINTS,
         items: chartData.map((d) => ({
@@ -1208,6 +1210,7 @@ function PaceCurveWidget({
       {...comparisonRetry(comparePb, pbQuery)}
       curve={{
         unit: unit,
+        dimension: "distance",
         compare: comparePb,
         slots: keys,
         items: chartData.map((d) => ({
@@ -1344,6 +1347,7 @@ function HeartRateCurveWidget({
       {...comparisonRetry(comparePb, pbQuery)}
       curve={{
         unit: "bpm",
+        dimension: "duration",
         compare: comparePb,
         slots: HR_POINTS,
         items: chartData.map((d) => ({
