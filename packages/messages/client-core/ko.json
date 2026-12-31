@@ -4331,7 +4331,14 @@
         "errors": {
           "sportRequired": "Select at least one primary sport to continue."
         },
-        "editPhysiology": "편집"
+        "editPhysiology": "편집",
+        "physiologySummary": {
+          "weight": "체중 {value} {unit}",
+          "height": "신장 {value} {unit}",
+          "maxHr": "최대 심박 {value}",
+          "restHr": "안정 심박 {value}",
+          "ftp": "FTP {value} W"
+        }
       },
       "step3": {
         "title": "Set your training goal",
@@ -4378,7 +4385,9 @@
           },
           "validationError": "Enter both a race name and valid race date, or leave both blank.",
           "distanceError": "Enter a valid race distance between 0.1 and 1,000 km.",
-          "targetTimeError": "Enter target time as MM:SS or H:MM:SS (e.g. 1:45:00)."
+          "targetTimeError": "Enter target time as MM:SS or H:MM:SS (e.g. 1:45:00).",
+          "datePlaceholder": "대회 날짜 선택",
+          "clearDate": "날짜 지우기"
         },
         "weeklyDaysLabel": "Typical training days per week",
         "constraintsLabel": "Constraints or injuries (optional)",

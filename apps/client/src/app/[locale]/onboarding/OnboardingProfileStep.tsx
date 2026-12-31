@@ -135,23 +135,35 @@ export function OnboardingProfileStep({
   const physiologySummaryParts: string[] = [];
   if (weight.trim()) {
     physiologySummaryParts.push(
-      `${weight.trim()} ${unitSystem === "imperial" ? "lb" : "kg"}`,
+      t("v2.step2.physiologySummary.weight", {
+        value: weight.trim(),
+        unit: unitSystem === "imperial" ? "lb" : "kg",
+      }),
     );
   }
   if (height.trim()) {
     physiologySummaryParts.push(
-      `${height.trim()} ${unitSystem === "imperial" ? "in" : "cm"}`,
+      t("v2.step2.physiologySummary.height", {
+        value: height.trim(),
+        unit: unitSystem === "imperial" ? "in" : "cm",
+      }),
+    );
+  }
+  if (maxHR.trim()) {
+    physiologySummaryParts.push(
+      t("v2.step2.physiologySummary.maxHr", { value: maxHR.trim() }),
     );
   }
   if (restHR.trim()) {
-    physiologySummaryParts.push(`RHR ${restHR.trim()}`);
-  }
-  if (maxHR.trim()) {
-    physiologySummaryParts.push(`MaxHR ${maxHR.trim()}`);
+    physiologySummaryParts.push(
+      t("v2.step2.physiologySummary.restHr", { value: restHR.trim() }),
+    );
   }
   const ftpSummary = cyclingFtp.trim() || runFtp.trim();
   if (ftpSummary) {
-    physiologySummaryParts.push(`FTP ${ftpSummary} W`);
+    physiologySummaryParts.push(
+      t("v2.step2.physiologySummary.ftp", { value: ftpSummary }),
+    );
   }
 
   return (

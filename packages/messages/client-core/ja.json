@@ -4331,7 +4331,14 @@
         "errors": {
           "sportRequired": "Select at least one primary sport to continue."
         },
-        "editPhysiology": "編集"
+        "editPhysiology": "編集",
+        "physiologySummary": {
+          "weight": "体重 {value} {unit}",
+          "height": "身長 {value} {unit}",
+          "maxHr": "最大心拍 {value}",
+          "restHr": "安静時心拍 {value}",
+          "ftp": "FTP {value} W"
+        }
       },
       "step3": {
         "title": "Set your training goal",
@@ -4378,7 +4385,9 @@
           },
           "validationError": "Enter both a race name and valid race date, or leave both blank.",
           "distanceError": "Enter a valid race distance between 0.1 and 1,000 km.",
-          "targetTimeError": "Enter target time as MM:SS or H:MM:SS (e.g. 1:45:00)."
+          "targetTimeError": "Enter target time as MM:SS or H:MM:SS (e.g. 1:45:00).",
+          "datePlaceholder": "レース日を選択",
+          "clearDate": "日付をクリア"
         },
         "weeklyDaysLabel": "Typical training days per week",
         "constraintsLabel": "Constraints or injuries (optional)",

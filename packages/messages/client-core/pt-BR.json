@@ -4332,7 +4332,14 @@
         "errors": {
           "sportRequired": "Select at least one primary sport to continue."
         },
-        "editPhysiology": "Editar"
+        "editPhysiology": "Editar",
+        "physiologySummary": {
+          "weight": "Peso {value} {unit}",
+          "height": "Altura {value} {unit}",
+          "maxHr": "FC máx. {value}",
+          "restHr": "FC repouso {value}",
+          "ftp": "FTP {value} W"
+        }
       },
       "step3": {
         "title": "Set your training goal",
@@ -4379,7 +4386,9 @@
           },
           "validationError": "Enter both a race name and valid race date, or leave both blank.",
           "distanceError": "Enter a valid race distance between 0.1 and 1,000 km.",
-          "targetTimeError": "Enter target time as MM:SS or H:MM:SS (e.g. 1:45:00)."
+          "targetTimeError": "Enter target time as MM:SS or H:MM:SS (e.g. 1:45:00).",
+          "datePlaceholder": "Escolher data",
+          "clearDate": "Limpar data"
         },
         "weeklyDaysLabel": "Typical training days per week",
         "constraintsLabel": "Constraints or injuries (optional)",

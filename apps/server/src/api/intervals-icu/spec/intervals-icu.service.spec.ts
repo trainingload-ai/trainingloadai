@@ -98,6 +98,7 @@ describe('IntervalsIcuService', () => {
       getPreferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
       getPreferredLocale: jest.fn(async () => 'en'),
       upsertImportedFitnessMetric: jest.fn(async () => ({ id: 'metric-1' })),
+      upsertZoneSetting: jest.fn(async () => ({ id: 'zone-1' })),
       upsertImportedBodyMetrics: jest.fn(async () => ['weight']),
       getComposedUserProfile: jest.fn(async () => null),
       getUserFitnessMetric: jest.fn(async () => null),
@@ -1169,10 +1170,14 @@ describe('IntervalsIcuService', () => {
           ftp: 265,
           lthr: 172,
           max_hr: 190,
+          power_zones: [55, 75, 90, 105, 120, 150, 999],
+          hr_zones: [147, 163, 171, 182, 190],
         },
         {
           types: ['Run'],
           threshold_pace: 4.1,
+          pace_zones: [78, 88, 94, 100, 112, 999],
+          hr_zones: [154, 163, 172, 182, 190],
         },
       ],
     });
@@ -1213,6 +1218,40 @@ describe('IntervalsIcuService', () => {
         externalId: 'sport-settings:TP:RUN',
       }),
     );
+    expect(h.userService.upsertZoneSetting).toHaveBeenCalledWith(
+      'user-1',
+      'CYCLING',
+      'POWER',
+      expect.arrayContaining([
+        expect.objectContaining({ min: 0, max: 55 }),
+        expect.objectContaining({ min: 150, max: null }),
+      ]),
+      'FTP',
+      expect.objectContaining({
+        originProvider: 'intervals_icu',
+        originExternalId: 'sport-settings:POWER:CYCLING',
+      }),
+    );
+    expect(h.userService.upsertZoneSetting).toHaveBeenCalledWith(
+      'user-1',
+      'CYCLING',
+      'HEART_RATE',
+      expect.any(Array),
+      'CUSTOM',
+      expect.objectContaining({
+        originExternalId: 'sport-settings:HEART_RATE:CYCLING',
+      }),
+    );
+    expect(h.userService.upsertZoneSetting).toHaveBeenCalledWith(
+      'user-1',
+      'RUN',
+      'PACE',
+      expect.any(Array),
+      'TP',
+      expect.objectContaining({
+        originExternalId: 'sport-settings:PACE:RUN',
+      }),
+    );
     expect(h.intervalsIcuClient.listWellness).toHaveBeenCalledTimes(1);
     const wellnessArgs = h.intervalsIcuClient.listWellness.mock.calls[0]?.[1] as {
       oldest: string;
@@ -1229,6 +1268,7 @@ describe('IntervalsIcuService', () => {
     h.intervalsIcuClient.getAthlete.mockClear();
     h.intervalsIcuClient.listWellness.mockClear();
     h.userService.upsertImportedFitnessMetric.mockClear();
+    h.userService.upsertZoneSetting.mockClear();
     (h.prisma as Record<string, unknown>).t_user = {
       findUnique: jest.fn(async () => ({ isNewUser: false })),
     };
@@ -1260,6 +1300,7 @@ describe('IntervalsIcuService', () => {
     expect(h.intervalsIcuClient.getAthlete).not.toHaveBeenCalled();
     expect(h.intervalsIcuClient.listWellness).not.toHaveBeenCalled();
     expect(h.userService.upsertImportedFitnessMetric).not.toHaveBeenCalled();
+    expect(h.userService.upsertZoneSetting).not.toHaveBeenCalled();
   });
 
   it('runs initial 30-day wellness and sport-settings sync on API Key connect when checked, and fails open on upstream errors', async () => {

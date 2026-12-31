@@ -493,7 +493,7 @@ export class IntervalsIcuWebhookService {
       const credential =
         this.intervalsIcuCredentials.resolveConnectionCredential(connection);
       const athlete = await this.intervalsIcuClient.getAthlete(credential);
-      const { totalMapped, written } =
+      const { totalMapped, written, zonesTotalMapped, zonesWritten } =
         await applyIntervalsIcuSportSettingsMetrics({
           userService: this.userService,
           userId: connection.userId,
@@ -502,8 +502,15 @@ export class IntervalsIcuWebhookService {
             ...INTERVALS_ICU_WEBHOOK_ORIGIN,
             eventType: IntervalsIcuEventType.SPORT_SETTINGS_UPDATED,
           },
+          onZoneError: (entry, error) => {
+            this.logger.warn(
+              `[intervals_icu sport settings] 区间同步跳过 userId=${connection.userId} sport=${entry.sport} zoneType=${entry.zoneType}：${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            );
+          },
         });
-      if (!totalMapped) {
+      if (!totalMapped && !zonesTotalMapped) {
         this.logger.log(
           `[intervals_icu sport settings] 远端 athlete 无可同步的运动设置 userId=${connection.userId}`,
         );
@@ -511,7 +518,7 @@ export class IntervalsIcuWebhookService {
       }
 
       this.logger.log(
-        `[intervals_icu sport settings] 已同步运动设置 userId=${connection.userId} athlete_id=${event.athlete_id ?? 'unknown'} metrics=${written}`,
+        `[intervals_icu sport settings] 已同步运动设置 userId=${connection.userId} athlete_id=${event.athlete_id ?? 'unknown'} metrics=${written} zones=${zonesWritten}`,
       );
       return 'DONE' as const;
     } catch (error) {

@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import {
   ArrowDown01Icon,
   Brain02Icon,
   Calendar03Icon,
+  Cancel01Icon,
   InformationCircleIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
@@ -16,11 +18,49 @@ import {
   type OnboardingTargetRaceSportType,
 } from "@shared/onboarding-contract";
 import { AiDataConsentDisclosure } from "@/components/ai-consent/AiDataConsentDisclosure";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { SelfHostAiConfigurationResult } from "@/app/[locale]/(main)/settings/component/SelfHostAiSettings";
+
+function parseIsoLocalDate(value: string): Date | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(year, month - 1, day);
+  if (
+    parsed.getFullYear() !== year ||
+    parsed.getMonth() !== month - 1 ||
+    parsed.getDate() !== day
+  ) {
+    return undefined;
+  }
+  return parsed;
+}
+
+function formatIsoLocalDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 const SelfHostAiSettings = dynamic(
   () =>
@@ -74,7 +114,12 @@ export function OnboardingGoalStep({
   const t = useTranslations("OnboardingPage");
   const aiConsentT = useTranslations("AiDataConsent");
   const selfHostAiT = useTranslations("SelfHostAiSettings");
+  const [raceDateOpen, setRaceDateOpen] = useState(false);
   const showTargetRaceFields = primaryGoals.includes("upcoming_race");
+  const selectedRaceDate = parseIsoLocalDate(targetRace.startDate);
+  const currentYear = new Date().getFullYear();
+  const calendarStartMonth = new Date(currentYear - 1, 0, 1);
+  const calendarEndMonth = new Date(currentYear + 5, 11, 31);
 
   return (
     <section className="text-card-foreground sm:rounded-surface sm:bg-card sm:p-8 sm:shadow-card">
@@ -179,7 +224,7 @@ export function OnboardingGoalStep({
                       onTargetRaceChange({ title: e.target.value })
                     }
                     placeholder={t("v2.step3.targetRace.namePlaceholder")}
-                    className="h-10 bg-card text-body"
+                    className="h-10 rounded-control border-0 bg-card text-body"
                   />
                 </div>
 
@@ -187,51 +232,100 @@ export function OnboardingGoalStep({
                   <Label htmlFor="onboarding-race-date">
                     {t("v2.step3.targetRace.dateLabel")}
                   </Label>
-                  <Input
-                    id="onboarding-race-date"
-                    name="raceDate"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={10}
-                    enterKeyHint="next"
-                    value={targetRace.startDate}
-                    onChange={(e) =>
-                      onTargetRaceChange({ startDate: e.target.value })
-                    }
-                    placeholder="2026-10-18"
-                    className="h-10 bg-card text-body tabular-nums"
-                  />
+                  <Popover open={raceDateOpen} onOpenChange={setRaceDateOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        id="onboarding-race-date"
+                        type="button"
+                        data-testid="onboarding-race-date-trigger"
+                        className={cn(
+                          "flex h-10 w-full items-center justify-between gap-2 rounded-control border-0 bg-card px-3 text-left text-body font-normal transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          targetRace.startDate
+                            ? "tabular-nums text-foreground"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        <span className="truncate">
+                          {targetRace.startDate ||
+                            t("v2.step3.targetRace.datePlaceholder")}
+                        </span>
+                        <HugeIcon
+                          icon={Calendar03Icon}
+                          className="size-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="start"
+                      className="w-auto rounded-card border-0 bg-popover p-0 shadow-floating"
+                    >
+                      <Calendar
+                        mode="single"
+                        captionLayout="dropdown"
+                        startMonth={calendarStartMonth}
+                        endMonth={calendarEndMonth}
+                        selected={selectedRaceDate}
+                        defaultMonth={selectedRaceDate ?? new Date()}
+                        onSelect={(date) => {
+                          onTargetRaceChange({
+                            startDate: date ? formatIsoLocalDate(date) : "",
+                          });
+                          setRaceDateOpen(false);
+                        }}
+                      />
+                      {targetRace.startDate ? (
+                        <div className="flex justify-end px-3 pb-3">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 gap-1 rounded-control px-2 text-caption text-muted-foreground hover:text-foreground"
+                            onClick={() => {
+                              onTargetRaceChange({ startDate: "" });
+                              setRaceDateOpen(false);
+                            }}
+                          >
+                            <HugeIcon
+                              icon={Cancel01Icon}
+                              className="size-3.5"
+                              aria-hidden="true"
+                            />
+                            <span>{t("v2.step3.targetRace.clearDate")}</span>
+                          </Button>
+                        </div>
+                      ) : null}
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="onboarding-race-sport">
                     {t("v2.step3.targetRace.sportLabel")}
                   </Label>
-                  <div className="relative">
-                    <select
+                  <Select
+                    value={targetRace.sportType}
+                    onValueChange={(value) =>
+                      onTargetRaceChange({
+                        sportType: value as OnboardingTargetRaceSportType,
+                      })
+                    }
+                  >
+                    <SelectTrigger
                       id="onboarding-race-sport"
-                      name="raceSport"
-                      value={targetRace.sportType}
-                      onChange={(e) =>
-                        onTargetRaceChange({
-                          sportType: e.target
-                            .value as OnboardingTargetRaceSportType,
-                        })
-                      }
-                      className="flex h-10 w-full appearance-none rounded-control border-0 bg-card px-3 pr-9 text-body text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      data-testid="onboarding-race-sport-trigger"
+                      className="h-10 w-full rounded-control border-0 bg-card px-3 text-body text-foreground shadow-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                     >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-card border-0 bg-popover shadow-floating">
                       {RACE_SPORTS.map((sport) => (
-                        <option key={sport} value={sport}>
+                        <SelectItem key={sport} value={sport}>
                           {t(`v2.step3.targetRace.sports.${sport}`)}
-                        </option>
+                        </SelectItem>
                       ))}
-                    </select>
-                    <HugeIcon
-                      icon={ArrowDown01Icon}
-                      className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  </div>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="grid grid-cols-2 items-end gap-3">
@@ -250,7 +344,7 @@ export function OnboardingGoalStep({
                         onTargetRaceChange({ distanceKm: e.target.value })
                       }
                       placeholder="21.1"
-                      className="h-10 bg-card text-body tabular-nums"
+                      className="h-10 rounded-control border-0 bg-card text-body tabular-nums"
                     />
                   </div>
                   <div className="flex flex-col gap-2">
@@ -267,7 +361,7 @@ export function OnboardingGoalStep({
                         onTargetRaceChange({ targetTime: e.target.value })
                       }
                       placeholder="1:45:00"
-                      className="h-10 bg-card text-body tabular-nums"
+                      className="h-10 rounded-control border-0 bg-card text-body tabular-nums"
                     />
                   </div>
                 </div>

@@ -201,8 +201,15 @@ export type IntervalsIcuSportSettings = {
   max_hr?: number | null;
   resting_hr?: number | null;
   threshold_pace?: number | null;
+  pace_units?: string | null;
   w_prime?: number | null;
   p_max?: number | null;
+  power_zones?: number[] | null;
+  power_zone_names?: string[] | null;
+  hr_zones?: number[] | null;
+  hr_zone_names?: string[] | null;
+  pace_zones?: number[] | null;
+  pace_zone_names?: string[] | null;
 };
 
 /**

@@ -1600,7 +1600,7 @@ export class IntervalsIcuService {
       args.credential ?? args.apiKey,
     );
     const athlete = await this.intervalsIcuClient.getAthlete(credential);
-    const { totalMapped, written } =
+    const { totalMapped, written, zonesTotalMapped, zonesWritten } =
       await applyIntervalsIcuSportSettingsMetrics({
         userService: this.userService,
         userId: args.userId,
@@ -1609,11 +1609,20 @@ export class IntervalsIcuService {
           source: 'intervals_icu_sport_settings_sync',
           reason: args.reason,
         },
+        onZoneError: (entry, error) => {
+          this.logger.warn(
+            `[Intervals.icu] 区间同步跳过 sport=${entry.sport} zoneType=${entry.zoneType}：${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        },
       });
     return {
       enabled: true,
       totalMapped,
       written,
+      zonesTotalMapped,
+      zonesWritten,
       athlete,
     };
   }

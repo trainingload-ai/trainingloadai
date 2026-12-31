@@ -4719,7 +4719,14 @@
         "errors": {
           "sportRequired": "请至少选择一项主要运动以继续。"
         },
-        "editPhysiology": "编辑"
+        "editPhysiology": "编辑",
+        "physiologySummary": {
+          "weight": "体重 {value} {unit}",
+          "height": "身高 {value} {unit}",
+          "maxHr": "最大心率 {value}",
+          "restHr": "静息心率 {value}",
+          "ftp": "FTP {value} W"
+        }
       },
       "step3": {
         "title": "告诉 AI 教练你的训练目标",
@@ -4766,7 +4773,9 @@
           },
           "validationError": "请同时填写赛事名称和有效日期，或留空跳过。",
           "distanceError": "请输入 0.1 到 1,000 公里之间的有效距离。",
-          "targetTimeError": "请按 分:秒 或 时:分:秒 格式输入（如 1:45:00）。"
+          "targetTimeError": "请按 分:秒 或 时:分:秒 格式输入（如 1:45:00）。",
+          "datePlaceholder": "选择比赛日期",
+          "clearDate": "清除日期"
         },
         "weeklyDaysLabel": "每周可训练天数",
         "constraintsLabel": "限制或伤病情况（可选）",
