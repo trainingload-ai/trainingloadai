@@ -86,13 +86,16 @@ describe('athlete.md merge contract', () => {
     expect(request.messages[0].content).toContain(
       'One-time scheduling commands',
     );
+    expect(request.messages[0].content).toContain('missed/unexecuted workouts');
+    expect(request.messages[0].content).toContain('3–7 days');
+    expect(request.messages[0].content).toContain(
+      "never in permanent sections ('## Training background', '## Preferences and regular constraints', '## Current goals')",
+    );
     expect(request.messages[0].content).toContain(
       'long-term periodization phase anchors',
     );
     expect(request.messages[0].content).toContain('base/build/peak/taper');
-    expect(request.messages[0].content).toContain(
-      'high-risk load redlines',
-    );
+    expect(request.messages[0].content).toContain('high-risk load redlines');
     expect(request.messages[0].content).toContain(
       'Lineage must list ONLY new or rewritten nonempty lines; never include unchanged existing lines or deleted lines.',
     );
@@ -120,6 +123,75 @@ describe('athlete.md merge contract', () => {
       submitTool.timing.items.properties.reviewAfter.description,
     ).toBeTruthy();
   });
+  it('allows recent 7-day missed-workout clarifications in Recent context with 3-7 day validUntil while keeping permanent sections and scheduling commands guarded', async () => {
+    respond({
+      operation: 'UPDATE',
+      markdown: [
+        '# Athlete memory',
+        '',
+        '## Recent context',
+        '- Missed Tuesday 2026-12-29 easy run and decided not to make it up, continuing with Thursday planned run (valid until 2027-01-03).',
+      ].join('\n'),
+      timing: [
+        {
+          text: '- Missed Tuesday 2026-12-29 easy run and decided not to make it up, continuing with Thursday planned run (valid until 2027-01-03).',
+          validUntil: '2027-01-03T23:59:59+08:00',
+        },
+      ],
+      lineage: [
+        {
+          text: '## Recent context',
+          previousLines: [],
+          usesSourceMessage: false,
+        },
+        {
+          text: '- Missed Tuesday 2026-12-29 easy run and decided not to make it up, continuing with Thursday planned run (valid until 2027-01-03).',
+          previousLines: [],
+          usesSourceMessage: true,
+        },
+      ],
+    });
+
+    const missedInput: MemoryDocumentJudgeInput = {
+      document: { markdown: '# Athlete memory', timing: [] },
+      sourceMessage: {
+        id: 'source-missed',
+        content: '我昨天忘了跑周二的轻松跑，决定不补了，周四照常跑。',
+        createdAt: '2026-12-30T10:00:00+08:00',
+      },
+      conversationClock: {
+        timezone: 'Asia/Shanghai',
+        localDateTime: '2026-12-30 10:00:00',
+      },
+      recentConversation: [],
+    };
+    const result = await new MemoryJudgeService().reviseDocument(missedInput);
+    expect(result.decision).toMatchObject({
+      operation: 'UPDATE',
+      timing: [
+        {
+          validUntil: '2027-01-03T15:59:59.000Z',
+        },
+      ],
+    });
+
+    const systemPrompt = create.mock.calls[0][0].messages[0].content as string;
+    expect(systemPrompt).toContain(
+      'Do not duplicate authoritative Profile, Plan, Activity or HealthData.',
+    );
+    expect(systemPrompt).toContain(
+      'One-time scheduling commands and acceptance of a specific proposal belong to the plan, not memory.',
+    );
+    expect(systemPrompt).toContain('within 7 days');
+    expect(systemPrompt).toContain('missed/unexecuted workouts');
+    expect(systemPrompt).toContain('unsynced-session');
+    expect(systemPrompt).toContain('3–7 days');
+    expect(systemPrompt).toContain('## Recent context');
+    expect(systemPrompt).toContain(
+      "never in permanent sections ('## Training background', '## Preferences and regular constraints', '## Current goals')",
+    );
+  });
+
   it('accepts ignoring a turn with no future value', async () => {
     respond({ operation: 'IGNORE' });
     expect(

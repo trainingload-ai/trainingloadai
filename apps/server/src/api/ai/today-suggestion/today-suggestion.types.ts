@@ -79,10 +79,17 @@ export type TodaySuggestionWorkoutFact = {
   updatedAt?: string | null;
 };
 
+export type TodaySuggestionRecentChatTurn = {
+  role: 'USER' | 'ASSISTANT';
+  text: string;
+  createdAt: string;
+};
+
 export type TodaySuggestionRecentChatDigest = {
   title?: string;
   summary?: string;
   updatedAt: string;
+  recentTurns?: TodaySuggestionRecentChatTurn[];
 };
 
 export type TodaySuggestionConstraintProjection = {

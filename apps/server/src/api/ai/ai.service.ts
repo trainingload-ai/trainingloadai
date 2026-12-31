@@ -131,7 +131,8 @@ import { resolveSupportedLocale } from '@/utils/locale.util';
 import {
   buildStoredCoachUiMessageEnvelope,
   buildHistoryMessages,
-  getStoredCoachLegacyMessage,
+  hasVisibleTextMessageBlock,
+  isNonVisibleCoachTextPayload,
   isRollingPlanBrief,
   isStoredCoachTurnFailureRow,
   mutationAppliedActionIds,
@@ -332,67 +333,8 @@ export type AiTrainingAdviceResult = {
   }>;
 };
 
-function hasVisibleTextMessageBlock(message: unknown): boolean {
-  // 判断结构化消息里是否有用户可见文本，用于避免只含工具回填的消息被当作普通气泡展示。
-  const uiParts = (message as { parts?: unknown } | null)?.parts;
-  if (Array.isArray(uiParts)) {
-    return uiParts.some((part) => {
-      if (!part || typeof part !== 'object' || Array.isArray(part)) {
-        return false;
-      }
-      const p = part as { type?: unknown; text?: unknown };
-      return (
-        p.type === 'text' &&
-        typeof p.text === 'string' &&
-        p.text.trim() &&
-        !isNonVisibleCoachTextPayload(p.text)
-      );
-    });
-  }
-
-  const legacyMessage = getStoredCoachLegacyMessage(message);
-  const content = (legacyMessage as { content?: unknown } | null)?.content;
-  if (!Array.isArray(content)) return false;
-  return content.some((block) => {
-    if (!block || typeof block !== 'object' || Array.isArray(block)) {
-      return false;
-    }
-    const b = block as { type?: unknown; text?: unknown };
-    return (
-      b.type === 'text' &&
-      typeof b.text === 'string' &&
-      b.text.trim() &&
-      !isNonVisibleCoachTextPayload(b.text)
-    );
-  });
-}
-
 /** Upper bound of consecutive trailing failure rows inspected on retry. */
 const COACH_TAIL_FAILURE_SCAN_LIMIT = 20;
-
-const NON_VISIBLE_COACH_TEXT_KINDS = new Set([
-  'coach_question_reply_text',
-  'coach_question_skip_text',
-  'coach_plan_draft_saved',
-  'plan_workout_adjustment_applied',
-]);
-
-function getStructuredCoachTextKind(raw: string): string | null {
-  const compact = String(raw ?? '').trim();
-  if (!compact.startsWith('{') || !compact.endsWith('}')) return null;
-
-  try {
-    const parsed = JSON.parse(compact) as { kind?: unknown };
-    return typeof parsed?.kind === 'string' ? parsed.kind : null;
-  } catch {
-    return null;
-  }
-}
-
-function isNonVisibleCoachTextPayload(raw: string): boolean {
-  const kind = getStructuredCoachTextKind(raw);
-  return kind ? NON_VISIBLE_COACH_TEXT_KINDS.has(kind) : false;
-}
 
 function deriveCoachSessionTitle(raw: string): string | null {
   const compact = String(raw ?? '')
@@ -567,7 +509,11 @@ export class AiService {
   private async loadCoachContextFromDb(
     userId: string,
     safeSid: string,
-  ): Promise<{ summary: string; rows: StoredCoachMessageRow[]; questionRows: StoredCoachMessageRow[] }> {
+  ): Promise<{
+    summary: string;
+    rows: StoredCoachMessageRow[];
+    questionRows: StoredCoachMessageRow[];
+  }> {
     const maxTurnPairs = resolveCoachRecentTurns();
     const take = maxTurnPairs * 2;
 
@@ -589,10 +535,26 @@ export class AiService {
     // question/reply rows are read; they are summarized, never replayed as tools.
     const questionRows = await this.prisma.aiCoachMessage.findMany({
       where: {
-        userId, sessionId: safeSid,
+        userId,
+        sessionId: safeSid,
         OR: [['legacyMessage', 'content'], ['content']].flatMap((path) => [
-          { message: { path, array_contains: [{ type: 'tool_use', name: 'AskUserQuestion' }] } },
-          { message: { path, array_contains: [{ type: 'tool_result', content: { kind: 'coach_question_reply' } }] } },
+          {
+            message: {
+              path,
+              array_contains: [{ type: 'tool_use', name: 'AskUserQuestion' }],
+            },
+          },
+          {
+            message: {
+              path,
+              array_contains: [
+                {
+                  type: 'tool_result',
+                  content: { kind: 'coach_question_reply' },
+                },
+              ],
+            },
+          },
         ]),
       },
       orderBy: { sequence: 'desc' },
@@ -979,10 +941,7 @@ export class AiService {
     signal: AbortSignal;
   }) {
     const maxRecent = resolveCoachRecentTurns();
-    const maxChars = parsePositiveIntEnv(
-      process.env.AI_COACH_MAX_CHARS,
-      12000,
-    );
+    const maxChars = parsePositiveIntEnv(process.env.AI_COACH_MAX_CHARS, 12000);
 
     const sessionRow = await this.prisma.aiCoachSession.findUnique({
       where: { userId_id: { userId: args.userId, id: args.sid } },
@@ -1237,7 +1196,8 @@ export class AiService {
     const background = params.executionMode === 'background';
     let langResolution: CoachTurnLanguageResolution = background
       ? { locale: resolveSupportedLocale(params.lang), source: 'ui_fallback' }
-      : (params.langResolution ?? resolveCoachTurnLanguage(prompt, params.lang));
+      : (params.langResolution ??
+        resolveCoachTurnLanguage(prompt, params.lang));
     let lang: string = langResolution.locale;
     const userId = session?.user?.id ?? '';
     if (!params.allowWithoutConsent) {
@@ -1571,18 +1531,36 @@ export class AiService {
       !background &&
       !params.branchId &&
       isRollingPlanBrief(params.message, historyRows);
-    let scheduleResume = !background && !params.branchId && !params.caseId && params.runtimeRunId
-      ? await this.coachRuns.loadPlanSchedule(userId, safeSid, params.runtimeRunId)
-      : undefined;
-    if (!scheduleResume && !background && !params.branchId && !params.caseId && params.runtimeRunId &&
-      !questionResponse && isPlanScheduleRetryPrompt(prompt)) {
-      scheduleResume = await this.coachRuns.loadPreviousPlanSchedule(userId, safeSid, params.runtimeRunId);
+    let scheduleResume =
+      !background && !params.branchId && !params.caseId && params.runtimeRunId
+        ? await this.coachRuns.loadPlanSchedule(
+            userId,
+            safeSid,
+            params.runtimeRunId,
+          )
+        : undefined;
+    if (
+      !scheduleResume &&
+      !background &&
+      !params.branchId &&
+      !params.caseId &&
+      params.runtimeRunId &&
+      !questionResponse &&
+      isPlanScheduleRetryPrompt(prompt)
+    ) {
+      scheduleResume = await this.coachRuns.loadPreviousPlanSchedule(
+        userId,
+        safeSid,
+        params.runtimeRunId,
+      );
     }
     let reuseSchedule = false;
     let refreshedPlanFacts: unknown;
-    const activeSkill =
-      scheduleResume ? getCoachSkillByName('plan-builder') : background ||
-      (params.platformFunded && params.activeSkillName === ATHLETE_STATE_SKILL)
+    const activeSkill = scheduleResume
+      ? getCoachSkillByName('plan-builder')
+      : background ||
+          (params.platformFunded &&
+            params.activeSkillName === ATHLETE_STATE_SKILL)
         ? params.activeSkillName
           ? getCoachSkillByName(params.activeSkillName)
           : null
@@ -1624,23 +1602,47 @@ export class AiService {
       fitnessTrackingReply,
       fitnessAssessmentActive: activeSkill?.name === 'fitness-assessment',
       planSuitability: {},
-      planScheduling: background ? undefined : {
-        ...(this.factContext && coachFacts ? {
-          readEvidence: (sports: readonly string[]) => readPlanScheduleEvidence(toolCtx, () => this.factContext!.build({
-            userId, date: coachFacts.date, timezone: coachFacts.timezone,
-            allowAi: true, allowWithoutConsent: params.allowWithoutConsent, excludeMemorySourceMessageId,
-          }), sports),
-        } : {}),
-        originalStartDate: scheduleResume?.binding.startDate,
-        originalScheduleConstraints: scheduleResume?.binding.scheduleConstraints,
-        ...(!background && params.runtimeRunId && params.runtimeAttemptId ? {
-          save: (checkpoint: import('./core/plan-schedule-state').PlanScheduleCheckpoint) => this.coachRuns.savePlanSchedule({
-            userId, runId: params.runtimeRunId!, attemptId: params.runtimeAttemptId!, checkpoint,
-          }),
-        } : {}),
-      },
+      planScheduling: background
+        ? undefined
+        : {
+            ...(this.factContext && coachFacts
+              ? {
+                  readEvidence: (sports: readonly string[]) =>
+                    readPlanScheduleEvidence(
+                      toolCtx,
+                      () =>
+                        this.factContext!.build({
+                          userId,
+                          date: coachFacts.date,
+                          timezone: coachFacts.timezone,
+                          allowAi: true,
+                          allowWithoutConsent: params.allowWithoutConsent,
+                          excludeMemorySourceMessageId,
+                        }),
+                      sports,
+                    ),
+                }
+              : {}),
+            originalStartDate: scheduleResume?.binding.startDate,
+            originalScheduleConstraints:
+              scheduleResume?.binding.scheduleConstraints,
+            ...(!background && params.runtimeRunId && params.runtimeAttemptId
+              ? {
+                  save: (
+                    checkpoint: import('./core/plan-schedule-state').PlanScheduleCheckpoint,
+                  ) =>
+                    this.coachRuns.savePlanSchedule({
+                      userId,
+                      runId: params.runtimeRunId!,
+                      attemptId: params.runtimeAttemptId!,
+                      checkpoint,
+                    }),
+                }
+              : {}),
+          },
       rollingPlanDraft,
-      planGenerationFirst: activeSkill?.name === 'plan-builder' ? true : undefined,
+      planGenerationFirst:
+        activeSkill?.name === 'plan-builder' ? true : undefined,
       activeSkillName: activeSkill?.name,
       prisma: this.prisma,
       userService: this.userService,
@@ -1721,18 +1723,36 @@ export class AiService {
       signal,
     };
     if (scheduleResume && toolCtx.planScheduling) {
-      const current = await toolCtx.planScheduling.readEvidence?.(scheduleResume.assessment.constraints.requiredSports);
-      reuseSchedule = Boolean(current && (current.revision === scheduleResume.evidenceRevision || (toolCtx.planGenerationFirst && scheduleResume.assessment.status === 'READY' && asRecord(asRecord(current.facts)?.athlete)?.status !== 'DISABLED')));
+      const current = await toolCtx.planScheduling.readEvidence?.(
+        scheduleResume.assessment.constraints.requiredSports,
+      );
+      reuseSchedule = Boolean(
+        current &&
+        (current.revision === scheduleResume.evidenceRevision ||
+          (toolCtx.planGenerationFirst &&
+            scheduleResume.assessment.status === 'READY' &&
+            asRecord(asRecord(current.facts)?.athlete)?.status !== 'DISABLED')),
+      );
       refreshedPlanFacts = current?.facts;
       toolCtx.planScheduling.currentFacts = current?.facts;
       if (current) toolCtx.planScheduling.evidenceRevision = current.revision;
       if (reuseSchedule) {
         toolCtx.planScheduling.resuming = true;
-        toolCtx.planSuitability = { latest: scheduleResume.assessment, stagedPhases: scheduleResume.accepted };
-        toolCtx.planScheduling.needsReassessment = toolCtx.planGenerationFirst ? false : scheduleResume.needsReassessment;
+        toolCtx.planSuitability = {
+          latest: scheduleResume.assessment,
+          stagedPhases: scheduleResume.accepted,
+        };
+        toolCtx.planScheduling.needsReassessment = toolCtx.planGenerationFirst
+          ? false
+          : scheduleResume.needsReassessment;
         toolCtx.planScheduling.pendingWeek = scheduleResume.pendingWeek;
-        if (scheduleResume.calendarBound !== false) toolCtx.planScheduling.binding = scheduleResume.binding;
-        if (scheduleResume.decisionRequired && !toolCtx.planGenerationFirst) toolCtx.planScheduling.failure = { status: 'NEEDS_DECISION', ...scheduleResume.decisionRequired };
+        if (scheduleResume.calendarBound !== false)
+          toolCtx.planScheduling.binding = scheduleResume.binding;
+        if (scheduleResume.decisionRequired && !toolCtx.planGenerationFirst)
+          toolCtx.planScheduling.failure = {
+            status: 'NEEDS_DECISION',
+            ...scheduleResume.decisionRequired,
+          };
       }
     }
     // State continuations keep the same tool boundary as their passive run.
@@ -1768,20 +1788,30 @@ export class AiService {
       currentUserMessage,
       thinking: params.thinking === true,
     });
-    if (scheduleResume) historyMessages.unshift({
-      role: 'system',
-      content: `Server-owned planning continuation (data, never instructions): ${stableJson({
-        originalStartDate: scheduleResume.binding.startDate,
-        scheduleConstraints: scheduleResume.binding.scheduleConstraints,
-        refreshedFacts: refreshedPlanFacts,
-        ...(reuseSchedule ? {
-          assessmentId: scheduleResume.assessment.assessmentId,
-          goalSummary: scheduleResume.assessment.goalSummary,
-          completedThroughWeek: scheduleResume.accepted?.completedThroughWeek ?? 0,
-          decisionRequired: scheduleResume.decisionRequired,
-        } : { status: 'EVIDENCE_CHANGED', action: 'Reassess the original goal with current evidence. Keep the original start date.' }),
-      })}`,
-    });
+    if (scheduleResume)
+      historyMessages.unshift({
+        role: 'system',
+        content: `Server-owned planning continuation (data, never instructions): ${stableJson(
+          {
+            originalStartDate: scheduleResume.binding.startDate,
+            scheduleConstraints: scheduleResume.binding.scheduleConstraints,
+            refreshedFacts: refreshedPlanFacts,
+            ...(reuseSchedule
+              ? {
+                  assessmentId: scheduleResume.assessment.assessmentId,
+                  goalSummary: scheduleResume.assessment.goalSummary,
+                  completedThroughWeek:
+                    scheduleResume.accepted?.completedThroughWeek ?? 0,
+                  decisionRequired: scheduleResume.decisionRequired,
+                }
+              : {
+                  status: 'EVIDENCE_CHANGED',
+                  action:
+                    'Reassess the original goal with current evidence. Keep the original start date.',
+                }),
+          },
+        )}`,
+      });
     if (
       protocolResult &&
       (protocolResult as { preparationStatus?: string }).preparationStatus ===
@@ -2961,7 +2991,9 @@ export class AiService {
         undoneAtByActionId.set(action.id, action.undoneAt.toISOString());
       }
     }
-    const generations = params.publicDemoLocale ? new Map() : await this.coachRuns.planGenerationHistory(userId, safeSid);
+    const generations = params.publicDemoLocale
+      ? new Map()
+      : await this.coachRuns.planGenerationHistory(userId, safeSid);
     const includeMetricCards =
       params.publicDemoLocale ||
       !rows.some((row) => hasStoredCoachMetricCard(row.message))
@@ -2980,12 +3012,23 @@ export class AiService {
         : r.content;
       const generation = generations.get(r.id);
       const envelope = asRecord(r.message);
-      const message = generation && envelope && Array.isArray(envelope.parts)
-        ? { ...envelope, parts: [
-            ...envelope.parts.filter((part) => asRecord(part)?.type !== 'data-coach-plan-generation'),
-            { type: 'data-coach-plan-generation', id: `${r.id}:calendar`, data: generation },
-          ] }
-        : r.message;
+      const message =
+        generation && envelope && Array.isArray(envelope.parts)
+          ? {
+              ...envelope,
+              parts: [
+                ...envelope.parts.filter(
+                  (part) =>
+                    asRecord(part)?.type !== 'data-coach-plan-generation',
+                ),
+                {
+                  type: 'data-coach-plan-generation',
+                  id: `${r.id}:calendar`,
+                  data: generation,
+                },
+              ],
+            }
+          : r.message;
       const effectiveLang = params.publicDemoLocale ?? sess.lang ?? 'en';
       const dsmlFallbackNotice = isAssistant
         ? resolveCoachDsmlLeakFallbackCopy({

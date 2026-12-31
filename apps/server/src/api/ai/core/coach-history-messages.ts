@@ -438,6 +438,129 @@ export function isStoredCoachTurnFailureRow(row: {
   );
 }
 
+const NON_VISIBLE_COACH_TEXT_KINDS = new Set([
+  'coach_question_reply_text',
+  'coach_question_skip_text',
+  'coach_plan_draft_saved',
+  'plan_workout_adjustment_applied',
+]);
+
+function getStructuredCoachTextKind(raw: string): string | null {
+  const compact = String(raw ?? '').trim();
+  if (!compact.startsWith('{') || !compact.endsWith('}')) return null;
+
+  try {
+    const parsed = JSON.parse(compact) as { kind?: unknown };
+    return typeof parsed?.kind === 'string' ? parsed.kind : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isNonVisibleCoachTextPayload(raw: string): boolean {
+  const kind = getStructuredCoachTextKind(raw);
+  return kind ? NON_VISIBLE_COACH_TEXT_KINDS.has(kind) : false;
+}
+
+function isStructuredToolPayloadText(raw: string): boolean {
+  const compact = String(raw ?? '').trim();
+  if (!compact.startsWith('{') || !compact.endsWith('}')) return false;
+  try {
+    const parsed = JSON.parse(compact) as { type?: unknown };
+    return parsed?.type === 'tool_result' || parsed?.type === 'tool_use';
+  } catch {
+    return false;
+  }
+}
+
+function visibleCoachTextChunk(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (
+    !trimmed ||
+    isNonVisibleCoachTextPayload(trimmed) ||
+    isStructuredToolPayloadText(trimmed)
+  ) {
+    return null;
+  }
+  return trimmed;
+}
+
+export function hasVisibleTextMessageBlock(message: unknown): boolean {
+  // Check whether a structured message contains user-visible text blocks so
+  // tool-result-only rows are not treated as ordinary conversation turns.
+  const uiParts = (message as { parts?: unknown } | null)?.parts;
+  if (Array.isArray(uiParts)) {
+    return uiParts.some((part) => {
+      if (!part || typeof part !== 'object' || Array.isArray(part)) {
+        return false;
+      }
+      const p = part as { type?: unknown; text?: unknown };
+      return p.type === 'text' && Boolean(visibleCoachTextChunk(p.text));
+    });
+  }
+
+  const legacyMessage = getStoredCoachLegacyMessage(message);
+  const content = (legacyMessage as { content?: unknown } | null)?.content;
+  if (!Array.isArray(content)) return false;
+  return content.some((block) => {
+    if (!block || typeof block !== 'object' || Array.isArray(block)) {
+      return false;
+    }
+    const b = block as { type?: unknown; text?: unknown };
+    return b.type === 'text' && Boolean(visibleCoachTextChunk(b.text));
+  });
+}
+
+/**
+ * Extract normalized visible prose from a stored USER/ASSISTANT message row.
+ * Excludes tool-result-only rows, non-visible structured text payloads,
+ * failed assistant placeholder rows, and unsafe historical assistant output.
+ */
+export function extractVisibleCoachMessageText(row: {
+  role: AiCoachMessageRole | string;
+  content?: string | null;
+  message?: unknown;
+}): string | null {
+  if (row.role !== 'USER' && row.role !== 'ASSISTANT') return null;
+  if (isStoredCoachTurnFailureRow({ role: row.role, message: row.message })) {
+    return null;
+  }
+
+  const extractFromBlocks = (blocks: unknown[]): string =>
+    blocks
+      .map((item) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+          return null;
+        }
+        const block = item as { type?: unknown; text?: unknown };
+        return block.type === 'text' ? visibleCoachTextChunk(block.text) : null;
+      })
+      .filter((chunk): chunk is string => Boolean(chunk))
+      .join(' ');
+
+  let rawText = '';
+  const uiParts = (row.message as { parts?: unknown } | null)?.parts;
+  if (Array.isArray(uiParts)) {
+    rawText = extractFromBlocks(uiParts);
+  } else {
+    const legacyMessage = getStoredCoachLegacyMessage(row.message);
+    const contentBlocks = (legacyMessage as { content?: unknown } | null)
+      ?.content;
+    if (Array.isArray(contentBlocks)) {
+      rawText = extractFromBlocks(contentBlocks);
+    } else {
+      rawText = visibleCoachTextChunk(row.content) ?? '';
+    }
+  }
+
+  if (!rawText) return null;
+  const effective =
+    row.role === 'ASSISTANT' ? safeHistoricalAssistantText(rawText) : rawText;
+  const normalized = effective.replace(/\s+/g, ' ').trim();
+  return normalized || null;
+}
+
 function textFromContentBlocks(content: unknown): string {
   if (!Array.isArray(content)) return '';
   return content

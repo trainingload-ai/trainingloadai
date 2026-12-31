@@ -33,6 +33,8 @@ import type { ActivityIntensityFacts } from '../core/activity-intensity-facts';
 import type {
   TodaySuggestionAgentRun,
   TodaySuggestionConstraintProjection,
+  TodaySuggestionRecentChatDigest,
+  TodaySuggestionRecentChatTurn,
   TodaySuggestionWorkoutFact,
 } from './today-suggestion.types';
 
@@ -68,6 +70,90 @@ const INTERNAL_OR_NOISE_CONSTRAINTS = new Set([
 ]);
 
 const NORMAL_ATHLETE_STATES = new Set(['READY', 'BALANCED', 'NORMAL', 'FRESH']);
+const SEED_RECENT_CHAT_MAX_SESSIONS = 2;
+const SEED_RECENT_CHAT_MAX_TURNS_PER_SESSION = 4;
+const SEED_RECENT_CHAT_MAX_TURN_CHARS = 180;
+const SEED_RECENT_CHAT_TOTAL_TURNS_CHAR_BUDGET = 800;
+const SEED_RECENT_CHAT_MIN_PARTIAL_TURN_CHARS = 40;
+
+function truncateBoundedText(raw: string, maxChars: number): string {
+  const normalized = raw.replace(/\s+/g, ' ').trim();
+  if (normalized.length <= maxChars) return normalized;
+  if (maxChars <= 1) return normalized.slice(0, Math.max(0, maxChars));
+  return `${normalized.slice(0, maxChars - 1).trimEnd()}…`;
+}
+
+function compactRecentChatDigest(
+  digest: TodaySuggestionRecentChatDigest[] | undefined,
+): TodaySuggestionRecentChatDigest[] {
+  if (!Array.isArray(digest) || digest.length === 0) return [];
+  let remainingTurnBudget = SEED_RECENT_CHAT_TOTAL_TURNS_CHAR_BUDGET;
+  const compacted: TodaySuggestionRecentChatDigest[] = [];
+
+  for (const item of digest.slice(0, SEED_RECENT_CHAT_MAX_SESSIONS)) {
+    const title = item.title?.trim().slice(0, 80) || undefined;
+    const summary = item.summary?.trim().slice(0, 240) || undefined;
+    const rawTurns = Array.isArray(item.recentTurns) ? item.recentTurns : [];
+
+    const keptNewestFirst: TodaySuggestionRecentChatTurn[] = [];
+    if (rawTurns.length > 0 && remainingTurnBudget > 0) {
+      // Preserve the newest tail turns first within the total budget.
+      for (let i = rawTurns.length - 1; i >= 0; i -= 1) {
+        if (keptNewestFirst.length >= SEED_RECENT_CHAT_MAX_TURNS_PER_SESSION) {
+          break;
+        }
+        const turn = rawTurns[i];
+        if (!turn || (turn.role !== 'USER' && turn.role !== 'ASSISTANT')) {
+          continue;
+        }
+        const boundedText = truncateBoundedText(
+          String(turn.text ?? ''),
+          SEED_RECENT_CHAT_MAX_TURN_CHARS,
+        );
+        if (!boundedText) continue;
+        const createdAt = String(turn.createdAt ?? '').trim();
+        if (boundedText.length <= remainingTurnBudget) {
+          keptNewestFirst.push({
+            role: turn.role,
+            text: boundedText,
+            createdAt,
+          });
+          remainingTurnBudget -= boundedText.length;
+          continue;
+        }
+        if (remainingTurnBudget >= SEED_RECENT_CHAT_MIN_PARTIAL_TURN_CHARS) {
+          const partialText = truncateBoundedText(
+            boundedText,
+            remainingTurnBudget,
+          );
+          if (partialText) {
+            keptNewestFirst.push({
+              role: turn.role,
+              text: partialText,
+              createdAt,
+            });
+            remainingTurnBudget -= partialText.length;
+          }
+        }
+        break;
+      }
+    }
+
+    const recentTurns = keptNewestFirst.length
+      ? keptNewestFirst.reverse()
+      : undefined;
+    if (!title && !summary && !recentTurns?.length) continue;
+
+    compacted.push({
+      ...(title ? { title } : {}),
+      ...(summary ? { summary } : {}),
+      updatedAt: String(item.updatedAt ?? ''),
+      ...(recentTurns?.length ? { recentTurns } : {}),
+    });
+  }
+
+  return compacted;
+}
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -724,6 +810,7 @@ export function buildTodaySuggestionSeedContext(
   );
 
   const resolvedTimeOfDay = partOfDayFromLocalTime(projection.localTime);
+  const recentChatDigest = compactRecentChatDigest(projection.recentChatDigest);
   const baseContext = {
     locale: projection.locale,
     date: projection.date,
@@ -750,9 +837,7 @@ export function buildTodaySuggestionSeedContext(
     ...(safetyAndState ? { safetyAndState } : {}),
     ...(dayMarkers.length ? { dayMarkers } : {}),
     ...(weatherSource ? { weather: weatherSource } : {}),
-    ...(projection.recentChatDigest?.length
-      ? { recentChatDigest: projection.recentChatDigest }
-      : {}),
+    ...(recentChatDigest.length ? { recentChatDigest } : {}),
     ...(projection.userFeedback
       ? {
           userFeedback: {
@@ -864,7 +949,8 @@ function buildTodaySuggestionTaskInstructions(
     '- Respect safety and explicit constraints: never recommend `TRAIN` or `HARD` intensity when today has a `REST`/`SICK`/`INJURED`/`VACATION` marker, under `HIGH_CONCERN`, when today’s scheduled workouts are `COMPLETED`, or after `REST_TODAY`/`TRAINED_ELSEWHERE`/`DATA_PENDING` feedback. Any `TRAIN` duration must fit within `minutesUntilDayEnd`.',
     '- Never quote extreme or low-baseline weekly percentage spikes (such as +150% or higher); describe volume with absolute training load points, session count, or duration instead. Do not fabricate numbers, workouts, URLs, or claim unconfirmed pending draft edits are already applied. NEVER refer to any workout inside `baseContext.unconfirmedCalendarDraft` as a scheduled or planned workout on today’s or tomorrow’s calendar (it is an unconfirmed draft, not on the calendar yet; at most gently mention an unconfirmed draft is waiting for review).',
     '- For activity timestamps, ALWAYS read `localDate`, `dayOfWeek`, `localTime`, `localTimeOfDay` (`predawn`/`early_morning`/`morning`/`afternoon`/`evening`/`late_night`), and `relativeDay` directly—NEVER infer time-of-day or weekday by converting timestamps manually.',
-    '- Past workouts (`date < baseContext.date`) with `executionState === "MISSED_OR_UNLINKED"` (or `status === "PLANNED"` and `linkedActivityCount === 0`) were NOT completed—NEVER narrate them as completed sessions (e.g., never say "after yesterday’s easy run"); at most ask gently whether they skipped or have not synced yet.',
+    '- Past workouts (`date < baseContext.date`) with `executionState === "MISSED_OR_UNLINKED"` (or `status === "PLANNED"` and `linkedActivityCount === 0`) were NOT completed—NEVER narrate them as completed sessions (e.g., never say "after yesterday’s easy run"). Before asking about any past `MISSED_OR_UNLINKED` workout, ALWAYS check `baseContext.recentChatDigest` (including `recentTurns`) and `baseContext.athleteMemory` first: if the athlete already explained in recent chat or memory that they missed it, forgot, could not do it, or decided not to make it up, acknowledge that naturally and focus on today’s training—NEVER ask again whether they missed it or forgot to sync. Only if neither recent chat nor memory explains that session, at most ask gently whether they missed / could not do it, or completed it without syncing yet.',
+    '- When both `baseContext.recentChatDigest` and `baseContext.athleteMemory` are present, use them together: `recentChatDigest` (`recentTurns`, `summary`, `title`) holds the freshest conversational clarifications, while `athleteMemory` holds durable preferences/goals and short-term `Recent context`; if a newer explicit athlete clarification in `recentChatDigest` updates or conflicts with an older memory note, follow the more recent athlete clarification.',
     '- For upcoming workouts, ALWAYS read server-computed `dayOffset`, `relativeDay`, and `dayOfWeek` directly—only `dayOffset === 1` is tomorrow, only `dayOffset === 2` is the day after tomorrow, and `dayOffset >= 3` MUST state the exact weekday or calendar date instead of "day after tomorrow" (or its locale equivalent).',
     '- When `baseContext.timeOfDay === "predawn"` (00:00–04:59, e.g., an early-morning rollover brief for the new day ahead), treat it as the start of the day—refer to the day as "today" in the athlete’s locale, and NEVER refer to the newly started day as "tonight" or "this evening".',
     '- Respect exact sport and environment semantics: always read `sportDefinitionCode`, `sportType`, and `environment` (`INDOOR`/`VIRTUAL`). NEVER describe `WALKING` or `HIKING` sessions as running/runs, and NEVER describe `INDOOR_CYCLING` / `VIRTUAL` / `INDOOR` sessions (e.g., Zwift or treadmill) as outdoor rides or runs.',
