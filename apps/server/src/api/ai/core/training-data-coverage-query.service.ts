@@ -1,12 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { ImportBatchJobStatus, ImportSourceKind } from '@prisma/client';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
+import {
+  FROZEN_LOAD_SELECT,
+  LoadReadoutService,
+  resolveActivityLoads,
+} from '@/api/activity/load-readout.service';
 import { ImportingJobService } from '@/importing/importing-job.service';
 import { ExternalProviderStatusQueryService } from '@/integrations/external-provider/external-provider-status-query.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import {
   ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
   classifyActivityEnvironmentFromRow,
+  formatActivityTemporalFactsFromRow,
   resolveActivityEffectiveTimezoneFromRow,
 } from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
@@ -120,6 +126,7 @@ export class TrainingDataCoverageQueryService {
     private readonly activities: ActivityReadService,
     private readonly importJobs: ImportingJobService,
     private readonly integrations: ExternalProviderStatusQueryService,
+    @Optional() private readonly loadReadout?: LoadReadoutService,
   ) {}
 
   /** Bounded training facts, independent of plans or wearable recovery data. */
@@ -138,6 +145,7 @@ export class TrainingDataCoverageQueryService {
       take: Math.max(1, Math.min(1_001, Math.trunc(limit))),
       select: {
         ...ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+        id: true,
         hashId: true,
         timerTime: true,
         elapsedTime: true,
@@ -149,10 +157,17 @@ export class TrainingDataCoverageQueryService {
         updatedAt: true,
         readyAt: true,
         fitnessMetricsSnapshot: {
-          select: { actualLoad: true, actualLoadSource: true },
+          select: FROZEN_LOAD_SELECT,
         },
       },
     });
+    const rowsWithId = rows.filter(
+      (row): row is typeof row & { id: number } => typeof row.id === 'number',
+    );
+    const resolvedLoads =
+      this.loadReadout && rowsWithId.length > 0
+        ? await resolveActivityLoads(rowsWithId, this.loadReadout)
+        : null;
     return rows.map((row) => {
       const metadata = row.activitySources?.[0]?.metadata as
         | {
@@ -167,6 +182,31 @@ export class TrainingDataCoverageQueryService {
         : env.isIndoorOrVirtual
           ? null
           : (row.timezone ?? null);
+      const temporal = row.startTime
+        ? formatActivityTemporalFactsFromRow(row, {
+            athleteTimezone: athleteTimezone ?? undefined,
+          })
+        : null;
+      const readout =
+        typeof row.id === 'number' && resolvedLoads?.has(row.id)
+          ? resolvedLoads.get(row.id)!
+          : null;
+      const rawActualLoad =
+        readout != null
+          ? readout.actualLoad
+          : row.fitnessMetricsSnapshot?.actualLoad != null
+            ? Number(row.fitnessMetricsSnapshot.actualLoad)
+            : null;
+      const actualLoad =
+        typeof rawActualLoad === 'number' && Number.isFinite(rawActualLoad)
+          ? Math.round(rawActualLoad * 10) / 10
+          : null;
+      const rawLoadSource =
+        readout != null
+          ? readout.actualLoadSource
+          : (row.fitnessMetricsSnapshot?.actualLoadSource ?? null);
+      const actualLoadSource =
+        rawLoadSource === 'SESSION_RPE' ? 'SESSIONRPE' : rawLoadSource;
       return {
         hashId: row.hashId,
         title: row.activityName,
@@ -186,17 +226,18 @@ export class TrainingDataCoverageQueryService {
         avgHeartRate: row.avgHeartRate,
         avgPower: row.avgPower,
         sessionRpe: row.sessionRpe,
+        actualLoad,
+        actualLoadSource,
         startTime: row.startTime?.toISOString() ?? null,
         timezone: effectiveTimezone,
+        ...(temporal?.localDate ? { localDate: temporal.localDate } : {}),
+        ...(temporal?.dayOfWeek ? { dayOfWeek: temporal.dayOfWeek } : {}),
         updatedAt: row.updatedAt.toISOString(),
         readyAt: row.readyAt?.toISOString() ?? null,
         ...(summaryOnly
           ? {
               dataAvailability: 'SUMMARY_ONLY',
               strengthSetCount: null,
-              actualLoad: row.fitnessMetricsSnapshot?.actualLoad ?? null,
-              actualLoadSource:
-                row.fitnessMetricsSnapshot?.actualLoadSource ?? null,
             }
           : {}),
       };

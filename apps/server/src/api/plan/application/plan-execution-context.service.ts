@@ -46,6 +46,9 @@ import {
 } from '@shared/fitness-thresholds';
 import {
   computeScheduleAdherenceSummary,
+  dayOfWeekLabel,
+  relativeDayAnchor,
+  type RelativeDayAnchorLabel,
   type ScheduleAdherenceSummary,
 } from '@/api/ai/core/calendar-facts.util';
 import type {
@@ -117,6 +120,9 @@ export type PlanExecutionWorkout = {
   id: string;
   planId: string;
   scheduledDate: string | null;
+  dayOfWeek?: string | null;
+  dayOffset?: number;
+  relativeDay?: RelativeDayAnchorLabel;
   weekIndex: number | null;
   dayIndex: number | null;
   sessionIndex: number | null;
@@ -147,6 +153,9 @@ export type PlanExecutionWeekDayState =
 
 export type PlanExecutionWeekDayLedger = {
   date: string;
+  dayOfWeek: string;
+  dayOffset?: number;
+  relativeDay?: RelativeDayAnchorLabel;
   state: PlanExecutionWeekDayState;
   marker?: string;
   planned?: Array<{
@@ -255,6 +264,7 @@ export type PlanExecutionContext = {
   /** 锚点当天：计划课、已关联活动、计划外活动、完成口径。 */
   day: {
     date: string;
+    dayOfWeek: string;
     plannedWorkouts: PlanExecutionWorkout[];
     linkedActivities: PlanExecutionActivity[];
     unlinkedActivities: PlanExecutionActivity[];
@@ -262,6 +272,7 @@ export type PlanExecutionContext = {
   };
   tomorrow: {
     date: string;
+    dayOfWeek: string;
     plannedWorkouts: PlanExecutionWorkout[];
   };
   /** 入参指定的课；没指定则取当天第一节。 */
@@ -316,6 +327,7 @@ export type PlanExecutionContext = {
       id: string;
       title: string;
       startDate: string;
+      dayOfWeek: string;
       endDate: string | null;
       sportType: string;
       importance: string;
@@ -326,6 +338,7 @@ export type PlanExecutionContext = {
       id: string;
       title: string;
       startDate: string;
+      dayOfWeek: string;
       endDate: string | null;
       sportType: string;
       importance: string;
@@ -924,7 +937,7 @@ export class PlanExecutionContextService {
           rows.plan.periodWeeks > 0 &&
           planDayOffset < rows.plan.periodWeeks * 7));
     const mappedWorkouts = rows.workouts.map((workout) =>
-      this.mapWorkout(workout, timezone, rows.loadReadouts),
+      this.mapWorkout(workout, timezone, rows.loadReadouts, anchorDate),
     );
     // Exclude MOVED source placeholders from active execution schedules, totals, and missed counts (MA09).
     const executableWorkouts = mappedWorkouts.filter(
@@ -1007,6 +1020,7 @@ export class PlanExecutionContextService {
       asOfYmd: anchorDate,
     });
 
+    const tomorrowDate = addDaysYmd(anchorDate, 1);
     const base: Omit<PlanExecutionContext, 'factHash'> = {
       contextId: rows.coachContext?.id ?? null,
       contextHeadEventSeq: rows.coachContext?.headEventSeq ?? null,
@@ -1042,6 +1056,7 @@ export class PlanExecutionContextService {
         : null,
       day: {
         date: anchorDate,
+        dayOfWeek: dayOfWeekLabel(anchorDate).dayOfWeek,
         plannedWorkouts: today,
         linkedActivities,
         unlinkedActivities,
@@ -1053,7 +1068,8 @@ export class PlanExecutionContextService {
         }),
       },
       tomorrow: {
-        date: addDaysYmd(anchorDate, 1),
+        date: tomorrowDate,
+        dayOfWeek: dayOfWeekLabel(tomorrowDate).dayOfWeek,
         plannedWorkouts: tomorrow,
       },
       currentWorkout,
@@ -1131,18 +1147,19 @@ export class PlanExecutionContextService {
           : null;
       const eventAssessments: CompetitionEventImpactAssessment[] =
         Array.isArray(result?.eventAssessments) ? result.eventAssessments : [];
-      const mappedEvents = events.map((event) => ({
-        id: String(event.id),
-        title: String(event.title ?? ''),
-        startDate: String(event.startDate),
-        endDate: event.endDate ? String(event.endDate) : null,
-        sportType: String(event.sportType ?? 'UNKNOWN'),
-        importance: String(event.importance ?? 'HIGH'),
-        daysFromAnchor: this.ymdDifference(
-          String(event.startDate),
-          args.anchorDate,
-        ),
-      }));
+      const mappedEvents = events.map((event) => {
+        const startDate = String(event.startDate);
+        return {
+          id: String(event.id),
+          title: String(event.title ?? ''),
+          startDate,
+          dayOfWeek: dayOfWeekLabel(startDate.slice(0, 10)).dayOfWeek,
+          endDate: event.endDate ? String(event.endDate) : null,
+          sportType: String(event.sportType ?? 'UNKNOWN'),
+          importance: String(event.importance ?? 'HIGH'),
+          daysFromAnchor: this.ymdDifference(startDate, args.anchorDate),
+        };
+      });
       return {
         status:
           assessment.status === 'SUCCESS' ? 'CURRENT' : ('FALLBACK' as const),
@@ -1397,21 +1414,34 @@ export class PlanExecutionContextService {
     });
   }
 
-  /** DB 课次 → 快照课次。weekIndex/dayIndex 由 dayOffset 推：第几周、周几（都从 1 起）。 */
+  /** Map a DB workout row to a snapshot workout with inline server-computed weekday and relative-day anchors. */
   private mapWorkout(
     row: ExecutionWorkoutRow,
     timezone: string | null,
     loadReadouts: Map<number, ActualLoadReadout> | null,
+    anchorDate?: string | null,
   ): PlanExecutionWorkout {
     const linkedActivities = (row.links ?? []).flatMap((link) =>
       link.activity
         ? [this.mapActivity(link.activity, timezone, loadReadouts)]
         : [],
     );
+    const scheduledDate = ymdFromDate(row.scheduledDate);
+    const dayOfWeek = scheduledDate
+      ? dayOfWeekLabel(scheduledDate).dayOfWeek
+      : null;
+    const anchor =
+      scheduledDate && anchorDate
+        ? relativeDayAnchor(scheduledDate, anchorDate)
+        : null;
     return {
       id: row.id,
       planId: row.planId ?? '',
-      scheduledDate: ymdFromDate(row.scheduledDate),
+      scheduledDate,
+      ...(dayOfWeek ? { dayOfWeek } : {}),
+      ...(anchor
+        ? { dayOffset: anchor.dayOffset, relativeDay: anchor.relativeDay }
+        : {}),
       weekIndex:
         typeof row.dayOffset === 'number'
           ? Math.floor(row.dayOffset / 7) + 1
@@ -1746,8 +1776,13 @@ export class PlanExecutionContextService {
         state = 'FUTURE_OPEN';
       }
 
+      const anchor = relativeDayAnchor(date, args.anchorDate);
       days.push({
         date,
+        dayOfWeek: dayOfWeekLabel(date).dayOfWeek,
+        ...(anchor
+          ? { dayOffset: anchor.dayOffset, relativeDay: anchor.relativeDay }
+          : {}),
         state,
         ...(marker ? { marker } : {}),
         ...(planned.length > 0 ? { planned } : {}),

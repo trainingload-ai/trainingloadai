@@ -775,6 +775,114 @@ describe('PlanExecutionContextService', () => {
     expect(ctx.nextWorkouts[0]).toMatchObject({
       id: 'w_next',
       scheduledDate: '2026-06-19',
+      dayOfWeek: 'Friday',
+      dayOffset: 1,
+      relativeDay: 'tomorrow',
+    });
+  });
+
+  it('inlines server-computed dayOfWeek and relativeDay across the year boundary (I-27B)', async () => {
+    const prisma = createPrisma();
+    prisma.plan.findFirst.mockResolvedValue({
+      id: 'p-nye',
+      title: 'Winter Build',
+      goal: '10K',
+      status: 'ACTIVE',
+      startDate: date('2026-12-30'),
+      endDate: date('2027-01-12'),
+      periodWeeks: 2,
+      currentWeekIndex: 1,
+      currentDayIndex: 1,
+      updatedAt: new Date('2026-12-30T13:29:34.000Z'),
+    });
+    prisma.coachContext.findUnique.mockResolvedValue({
+      id: 'ctx-nye',
+      headEventSeq: 2,
+    });
+    prisma.planWorkout.findMany.mockResolvedValue([
+      workout({
+        id: 'w-dec31',
+        planId: 'p-nye',
+        scheduledDate: date('2026-12-31'),
+        dayOffset: 1,
+        status: 'PLANNED',
+        name: 'Easy Run',
+      }),
+      workout({
+        id: 'w-jan02',
+        planId: 'p-nye',
+        scheduledDate: date('2027-01-02'),
+        dayOffset: 3,
+        status: 'PLANNED',
+        name: 'Hilly Z2 Long Run',
+      }),
+      workout({
+        id: 'w-jan04',
+        planId: 'p-nye',
+        scheduledDate: date('2027-01-04'),
+        dayOffset: 5,
+        status: 'PLANNED',
+        name: 'Aerobic Run',
+      }),
+    ]);
+    prisma.activity.findMany.mockResolvedValue([]);
+    prisma.coachEvent.findMany.mockResolvedValue([]);
+
+    const service = createService(prisma, {
+      competition: {
+        resolveForContext: jest.fn(async () => ({
+          status: 'SUCCESS',
+          assessmentId: 'ca-1',
+          inputHash: 'ih-1',
+          assessedAt: '2026-12-30T13:30:00.000Z',
+          events: [
+            {
+              id: 'ev-1',
+              title: 'Spring Half',
+              startDate: '2027-01-10',
+              endDate: null,
+              sportType: 'RUN',
+              importance: 'HIGH',
+            },
+          ],
+          result: { eventAssessments: [], combinedConflicts: [] },
+        })),
+      },
+    });
+
+    const ctx = await service.buildContext({
+      userId: 'u_037fcd69a170',
+      surface: 'COACH_CHAT',
+      anchorDate: '2026-12-30',
+      timezone: 'Europe/Rome',
+    });
+
+    expect(ctx.day.dayOfWeek).toBe('Wednesday');
+    expect(ctx.tomorrow.date).toBe('2026-12-31');
+    expect(ctx.tomorrow.dayOfWeek).toBe('Thursday');
+
+    const jan02Workout = ctx.nextWorkouts.find((w) => w.id === 'w-jan02');
+    expect(jan02Workout).toMatchObject({
+      scheduledDate: '2027-01-02',
+      dayOfWeek: 'Saturday',
+      dayOffset: 3,
+      relativeDay: 'in_3_days',
+    });
+
+    const jan02Ledger = ctx.currentWeek.days.find(
+      (d) => d.date === '2027-01-02',
+    );
+    expect(jan02Ledger).toMatchObject({
+      date: '2027-01-02',
+      dayOfWeek: 'Saturday',
+      dayOffset: 3,
+      relativeDay: 'in_3_days',
+      state: 'FUTURE_PLANNED',
+    });
+
+    expect(ctx.competitionContext.upcomingEvents[0]).toMatchObject({
+      startDate: '2027-01-10',
+      dayOfWeek: 'Sunday',
     });
   });
 });
