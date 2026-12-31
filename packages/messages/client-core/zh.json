@@ -4683,7 +4683,8 @@
         "noDeviceHint": "暂时没有运动手表或训练文件？",
         "noDeviceAction": "暂无设备，先体验",
         "continueWithData": "继续下一步",
-        "uploadQueuedToast": "文件已上传，正在后台解析你的训练记录。"
+        "uploadQueuedToast": "文件已上传，正在后台解析你的训练记录。",
+        "connect": "连接"
       },
       "step2": {
         "title": "确认你的极轻运动画像",
@@ -4720,7 +4721,7 @@
             "desc": "英里、磅、英寸"
           }
         },
-        "optionalPhysiologyTitle": "补充精确生理参数（体重、身高、心率、FTP，可选）",
+        "optionalPhysiologyTitle": "生理参数（可选）",
         "weightLabel": "体重（{unit}）",
         "heightLabel": "身高（{unit}）",
         "birthMonthLabel": "出生年月",
@@ -4730,7 +4731,8 @@
         "cyclingFtpLabel": "骑行 FTP（W）",
         "errors": {
           "sportRequired": "请至少选择一项主要运动以继续。"
-        }
+        },
+        "editPhysiology": "编辑"
       },
       "step3": {
         "title": "告诉 AI 教练你的训练目标",
@@ -4793,7 +4795,7 @@
         },
         "noteLabel": "还有什么想告诉 AI 教练的？（可选）",
         "notePlaceholder": "例如：习惯清晨训练；刚休跑两周准备恢复。",
-        "memoryNotice": "以上信息将写入运动员记忆（athlete.md），你随时可在账户设置中查看、编辑或清空。",
+        "memoryNotice": "这些信息会写入你的运动员记忆，可随时在设置中查看、编辑或清空。",
         "cloudConsentSummary": "AI 请求将通过 {recipient} 处理，展开可查看详细数据说明。",
         "declineAiFinish": "暂不启用 AI，先进入首页",
         "selfHostFinish": "完成设置",
@@ -9207,7 +9209,7 @@
     "refresh": "刷新",
     "dismiss": "关闭",
     "starterTitle": "你的 AI 教练已就绪",
-    "starterDescription": "当前还没有活动记录——可以直接基于刚记录的目标生成第一份入门训练计划，或随时连接设备同步数据。",
+    "starterDescription": "还没有活动记录，可以先按你的目标生成一份入门计划。",
     "generateFirstPlanCta": "让 AI 教练生成入门计划",
     "editMemoryCta": "编辑 AI 记忆",
     "connectBannerText": "已有运动手表或历史记录？随时连接训练平台或上传 FIT 文件。",
@@ -9215,7 +9217,7 @@
     "weeklyDays": "每周 {days} 天",
     "defaultGoalSummary": "循序渐进提升体能",
     "defaultDaysSummary": "每周 3-4 天",
-    "starterCoachPrompt": "请根据我的运动员记忆（目标：{goalSummary}，频率：{daysSummary}）帮我制定第一份入门训练计划。",
+    "starterCoachPrompt": "请根据我的运动员记忆（目标：{goalSummary}）帮我制定第一份入门训练计划。",
     "goals": {
       "fat_loss": "减脂塑形",
       "endurance_pace": "耐力与配速",

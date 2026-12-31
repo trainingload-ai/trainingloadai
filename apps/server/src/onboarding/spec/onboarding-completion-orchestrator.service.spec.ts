@@ -319,6 +319,33 @@ describe('OnboardingCompletionOrchestrator', () => {
     });
   });
 
+  it('renders clean athlete.md with zero empty bullets when weeklyTrainingDays and constraints are omitted', async () => {
+    const { orchestrator, memoryDocuments } = createDeps();
+
+    await orchestrator.complete('user-1', {
+      isNewUser: false,
+      onboardingSourceMode: 'none',
+      goalContext: {
+        experienceLevel: 'beginner',
+        primaryGoals: ['fat_loss'],
+        freeTextNote: 'Prefer morning outdoor runs',
+      },
+    });
+
+    const directArg = memoryDocuments.applyDirectUpdate.mock.calls[0]?.[0] as {
+      afterMarkdown?: string;
+    };
+    const md = directArg.afterMarkdown ?? '';
+    expect(md).toContain('Training experience level: Beginner.');
+    expect(md).toContain(
+      'Primary training focus: Fat loss and body composition.',
+    );
+    expect(md).toContain('Prefer morning outdoor runs');
+    expect(md).not.toContain('Typical weekly training availability');
+    expect(md).not.toContain('Reported constraints/injuries');
+    expect(md).not.toMatch(/^\s*-\s*$/m);
+  });
+
   it('gracefully completes onboarding when athlete memory is disabled', async () => {
     const { orchestrator, onboardingCompletion, memoryDocuments } =
       createDeps();

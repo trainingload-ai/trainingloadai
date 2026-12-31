@@ -158,7 +158,10 @@ describe("OnboardingImportStep platform cards & mobile upload", () => {
         onSkipDataSource={onSkipDataSource}
       />,
     );
-    expect(screen.getByTestId("upload-card")).toBeInTheDocument();
+    expect(screen.getByTestId("onboarding-upload-card")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "step5.upload.button" }),
+    ).toBeEnabled();
     expect(
       screen.getByRole("button", { name: /providers.intervalsIcu.name/ }),
     ).toBeEnabled();

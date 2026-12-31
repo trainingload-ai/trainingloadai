@@ -16,7 +16,6 @@ import {
   ONBOARDING_STEP_NAMES,
   ONBOARDING_TOTAL_STEPS,
   normalizeOnboardingAnalyticsProvider,
-  type OnboardingConstraintTag,
   type OnboardingExperienceLevel,
   type OnboardingGoalContextInput,
   type OnboardingPrimaryGoal,
@@ -93,7 +92,7 @@ const OnboardingImportStep = dynamic(
     loading: () => (
       <section
         aria-busy="true"
-        className="rounded-surface border border-border bg-card p-5 sm:p-6"
+        className="rounded-surface bg-card p-5 shadow-card sm:p-8"
       >
         <div className="h-6 w-48 animate-pulse rounded bg-muted" />
         <div className="mt-3 h-4 w-72 max-w-full animate-pulse rounded bg-muted" />
@@ -223,62 +222,58 @@ function TopProgress({
   t: ReturnType<typeof useTranslations>;
 }) {
   const steps: OnboardingStepNumber[] = [1, 2, 3];
+  const progressLabel = t("v2.progressLabel", {
+    current: currentStep,
+    total: ONBOARDING_TOTAL_STEPS,
+  });
+
   return (
-    <nav aria-label={t("v2.progressNavLabel")} className="w-full space-y-2">
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">
-          {t("v2.progressLabel", {
-            current: currentStep,
-            total: ONBOARDING_TOTAL_STEPS,
-          })}
-        </span>
-        <span>{t(`v2.stepLabels.${ONBOARDING_STEP_NAMES[currentStep]}`)}</span>
-      </div>
+    <nav aria-label={progressLabel} className="w-full">
       <progress
         value={currentStep}
         max={ONBOARDING_TOTAL_STEPS}
-        aria-label={t("v2.progressLabel", {
-          current: currentStep,
-          total: ONBOARDING_TOTAL_STEPS,
-        })}
-        className="h-1.5 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-foreground [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-foreground [&::-webkit-progress-value]:transition-[inline-size] [&::-webkit-progress-value]:duration-200"
+        aria-label={progressLabel}
+        className="sr-only"
       />
-      <ol className="hidden grid-cols-3 gap-2 pt-0.5 sm:grid">
+      <ol className="grid grid-cols-3 gap-2">
         {steps.map((num) => {
           const isCurrent = num === currentStep;
           const isDone = num < currentStep;
+          const isActive = num <= currentStep;
           return (
             <li
               key={num}
               aria-current={isCurrent ? "step" : undefined}
-              className={cn(
-                "flex items-center gap-1.5 text-xs",
-                isCurrent
-                  ? "font-medium text-foreground"
-                  : isDone
-                    ? "text-foreground/75"
-                    : "text-muted-foreground",
-              )}
+              className="min-w-0"
             >
-              <span
+              <div
+                aria-hidden="true"
                 className={cn(
-                  "flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] tabular-nums",
+                  "h-1 w-full rounded-full transition-colors",
+                  isActive ? "bg-brand" : "bg-track",
+                )}
+              />
+              <div
+                className={cn(
+                  "mt-2 flex items-center gap-1 text-caption",
                   isCurrent
-                    ? "border-foreground bg-foreground text-background"
+                    ? "font-medium text-foreground"
                     : isDone
-                      ? "border-foreground/50 bg-muted text-foreground"
-                      : "border-border bg-background text-muted-foreground",
+                      ? "text-muted-foreground"
+                      : "text-muted-foreground/60",
                 )}
               >
                 {isDone ? (
-                  <HugeIcon icon={Tick02Icon} className="size-3" aria-hidden="true" />
-                ) : (
-                  num
-                )}
-              </span>
-              <span className="truncate">
-                {t(`v2.stepLabels.${ONBOARDING_STEP_NAMES[num]}`)}
-              </span>
+                  <HugeIcon
+                    icon={Tick02Icon}
+                    className="size-3 shrink-0 text-brand-text"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span className="truncate">
+                  {t(`v2.stepLabels.${ONBOARDING_STEP_NAMES[num]}`)}
+                </span>
+              </div>
             </li>
           );
         })}
@@ -343,8 +338,6 @@ export function OnboardingPageClient() {
 
   // Step 3 goal & context state
   const [primaryGoals, setPrimaryGoals] = useState<OnboardingPrimaryGoal[]>([]);
-  const [weeklyTrainingDays, setWeeklyTrainingDays] = useState<number>(4);
-  const [constraints, setConstraints] = useState<OnboardingConstraintTag[]>([]);
   const [freeTextNote, setFreeTextNote] = useState("");
   const [targetRace, setTargetRace] = useState<OnboardingTargetRaceDraft>({
     title: "",
@@ -454,10 +447,6 @@ export function OnboardingPageClient() {
     }
     if (saved.experienceLevel) setExperienceLevel(saved.experienceLevel);
     if (Array.isArray(saved.primaryGoals)) setPrimaryGoals(saved.primaryGoals);
-    if (typeof saved.weeklyTrainingDays === "number") {
-      setWeeklyTrainingDays(saved.weeklyTrainingDays);
-    }
-    if (Array.isArray(saved.constraints)) setConstraints(saved.constraints);
     if (typeof saved.freeTextNote === "string") {
       setFreeTextNote(saved.freeTextNote);
     }
@@ -481,8 +470,6 @@ export function OnboardingPageClient() {
       uploadedFileCount,
       experienceLevel,
       primaryGoals,
-      weeklyTrainingDays,
-      constraints,
       freeTextNote,
       targetRace: targetRace.title || targetRace.startDate
         ? {
@@ -494,7 +481,6 @@ export function OnboardingPageClient() {
     });
   }, [
     connectedProviders,
-    constraints,
     experienceLevel,
     freeTextNote,
     hasUploadedImport,
@@ -505,7 +491,6 @@ export function OnboardingPageClient() {
     targetRace.title,
     uploadedFileCount,
     userId,
-    weeklyTrainingDays,
   ]);
 
   const goToStep = useCallback((nextStep: OnboardingStepNumber) => {
@@ -1016,8 +1001,6 @@ export function OnboardingPageClient() {
       goalContext: {
         experienceLevel,
         primaryGoals,
-        weeklyTrainingDays,
-        constraints,
         ...(freeTextNote.trim() ? { freeTextNote: freeTextNote.trim() } : {}),
         ...(parsedRace ? { targetRace: parsedRace } : {}),
       },
@@ -1055,13 +1038,12 @@ export function OnboardingPageClient() {
         uploadedFileCount,
         experienceLevel,
         primaryGoals,
-        weeklyTrainingDays,
       });
 
       track("onboarding_memory_seeded", {
         has_goal: primaryGoals.length > 0,
         has_target_race: Boolean(built.goalContext.targetRace),
-        has_constraints: constraints.length > 0,
+        has_constraints: false,
         has_free_text: Boolean(freeTextNote.trim()),
       });
       track("onboarding_step_completed", {
@@ -1142,12 +1124,6 @@ export function OnboardingPageClient() {
     });
   }, []);
 
-  const handleToggleConstraint = useCallback((tag: OnboardingConstraintTag) => {
-    setConstraints((prev) =>
-      prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag],
-    );
-  }, []);
-
   const acceptCloudDisabled =
     isSaving ||
     updateAiConsent.isPending ||
@@ -1162,8 +1138,7 @@ export function OnboardingPageClient() {
         <div className="flex items-center justify-end gap-3">
           <Button
             type="button"
-            size="touch-sm"
-            className="w-full sm:w-auto sm:min-w-36"
+            className="h-10 w-full rounded-control px-5 text-body sm:w-auto sm:min-w-36"
             disabled={isSaving}
             onClick={handleStep1Next}
           >
@@ -1179,8 +1154,8 @@ export function OnboardingPageClient() {
         <div className="flex items-center justify-between gap-3">
           <Button
             type="button"
-            variant="outline"
-            size="touch-sm"
+            variant="ghost"
+            className="h-10 rounded-control px-3 text-body text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             disabled={isSaving}
             onClick={() => goToStep(1)}
           >
@@ -1190,8 +1165,7 @@ export function OnboardingPageClient() {
           <Button
             type="submit"
             form="onboarding-step2-form"
-            size="touch-sm"
-            className="min-w-32"
+            className="h-10 min-w-32 rounded-control px-5 text-body"
             disabled={isSaving || preferredSports.length === 0}
           >
             {t("buttons.next")}
@@ -1214,8 +1188,8 @@ export function OnboardingPageClient() {
         <div className="flex items-center justify-between gap-3">
           <Button
             type="button"
-            variant="outline"
-            size="touch-sm"
+            variant="ghost"
+            className="h-10 rounded-control px-3 text-body text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             disabled={isSaving || isSelfHostAiSaving}
             onClick={() => goToStep(2)}
           >
@@ -1225,8 +1199,7 @@ export function OnboardingPageClient() {
           <Button
             type="submit"
             form="onboarding-step3-form"
-            size="touch-sm"
-            className="min-w-36"
+            className="h-10 min-w-36 rounded-control px-5 text-body"
             disabled={isSaving || isSelfHostAiSaving}
           >
             {t("v2.step3.selfHostFinish")}
@@ -1248,8 +1221,8 @@ export function OnboardingPageClient() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Button
           type="button"
-          variant="outline"
-          size="touch-sm"
+          variant="ghost"
+          className="h-10 rounded-control px-3 text-body text-muted-foreground hover:bg-muted/60 hover:text-foreground"
           disabled={isSaving || updateAiConsent.isPending}
           onClick={() => goToStep(2)}
         >
@@ -1260,7 +1233,7 @@ export function OnboardingPageClient() {
           <Button
             type="button"
             variant="ghost"
-            size="touch-sm"
+            className="h-10 rounded-control px-3 text-body text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             disabled={isSaving || updateAiConsent.isPending}
             onClick={() => void handleCloudFinish(false)}
           >
@@ -1269,7 +1242,7 @@ export function OnboardingPageClient() {
           <Button
             type="submit"
             form="onboarding-step3-form"
-            size="touch-sm"
+            className="h-10 rounded-control px-5 text-body"
             disabled={acceptCloudDisabled}
           >
             {t.has("v2.step3.enableAiTrialFinish")
@@ -1316,7 +1289,7 @@ export function OnboardingPageClient() {
   return (
     <div className="flex h-dvh-safe flex-col overflow-hidden bg-background text-foreground tablet:block tablet:h-auto tablet:min-h-dvh-safe tablet:overflow-visible">
       <TopBar hideAccountControls />
-      <div className="mx-auto w-full max-w-4xl shrink-0 px-safe-or-4 pb-2 pt-4 sm:px-safe-or-6 tablet:pt-6">
+      <div className="mx-auto w-full max-w-3xl shrink-0 px-safe-or-4 pb-2 pt-4 sm:px-safe-or-6 tablet:pt-6">
         <TopProgress currentStep={step} t={t} />
       </div>
 
@@ -1324,7 +1297,7 @@ export function OnboardingPageClient() {
         data-onboarding-scroll-region
         className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain tablet:overflow-visible"
       >
-        <div className="mx-auto flex w-full max-w-4xl flex-col px-safe-or-4 pb-6 pt-3 sm:px-safe-or-6">
+        <div className="mx-auto flex w-full max-w-3xl flex-col px-safe-or-4 pb-6 pt-4 sm:px-safe-or-6">
           {step === 1 ? (
             <OnboardingImportStep
               onConnectionStatusChange={handleConnectionStatusChange}
@@ -1409,8 +1382,6 @@ export function OnboardingPageClient() {
             >
               <OnboardingGoalStep
                 primaryGoals={primaryGoals}
-                weeklyTrainingDays={weeklyTrainingDays}
-                constraints={constraints}
                 freeTextNote={freeTextNote}
                 targetRace={targetRace}
                 isSelfHost={isSelfHost}
@@ -1423,8 +1394,6 @@ export function OnboardingPageClient() {
                 aiConsentError={aiConsentError}
                 validationError={goalValidationError}
                 onToggleGoal={handleToggleGoal}
-                onWeeklyDaysChange={setWeeklyTrainingDays}
-                onToggleConstraint={handleToggleConstraint}
                 onFreeTextNoteChange={setFreeTextNote}
                 onTargetRaceChange={(patch) => {
                   setGoalValidationError(null);
@@ -1442,9 +1411,11 @@ export function OnboardingPageClient() {
 
       <div
         data-onboarding-footer
-        className="shrink-0 border-t border-divider bg-background px-safe-or-4 pb-safe-or-4 pt-3 tablet:border-t-0 tablet:bg-transparent tablet:px-safe-or-6 tablet:pb-8 tablet:pt-0"
+        className="shrink-0 bg-background/90 backdrop-blur tablet:bg-transparent tablet:backdrop-blur-none"
       >
-        <div className="mx-auto w-full max-w-4xl">{footerActions}</div>
+        <div className="mx-auto w-full max-w-3xl px-safe-or-4 pb-safe-or-4 pt-3 sm:px-safe-or-6 tablet:pb-8 tablet:pt-0">
+          {footerActions}
+        </div>
       </div>
 
       {completionPayload !== undefined ? (

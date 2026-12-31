@@ -218,7 +218,6 @@ describe("Onboarding 3-step validation, persistence, and legacy slug compatibili
 
   it("restores per-userId sessionStorage draft on reload", async () => {
     writeOnboardingDraft("user-42", {
-      weeklyTrainingDays: 6,
       primaryGoals: ["fat_loss"],
       freeTextNote: "Morning runner",
     });
@@ -227,6 +226,6 @@ describe("Onboarding 3-step validation, persistence, and legacy slug compatibili
     render(<OnboardingPageClient />);
 
     expect(await screen.findByDisplayValue("Morning runner")).toBeInTheDocument();
-    expect(readOnboardingDraft("user-42")?.weeklyTrainingDays).toBe(6);
+    expect(readOnboardingDraft("user-42")?.primaryGoals).toEqual(["fat_loss"]);
   });
 });

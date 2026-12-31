@@ -262,7 +262,7 @@ describe("OnboardingPageClient (Unified 3-step)", () => {
     );
   });
 
-  it("shows Garmin honest notice banner with optional FIT quick upload when returning from Garmin OAuth", async () => {
+  it("shows Garmin honest notice banner with optional FIT quick upload and keeps physiology collapsed by default", async () => {
     window.history.replaceState(
       {},
       "",
@@ -272,14 +272,18 @@ describe("OnboardingPageClient (Unified 3-step)", () => {
     render(<OnboardingPageClient />);
 
     expect(await screen.findByTestId("onboarding-garmin-honest-banner")).toBeInTheDocument();
+    const accordion = screen.getByTestId("onboarding-physiology-accordion") as HTMLDetailsElement;
+    expect(accordion.open).toBe(false);
   });
 
-  it("submits Step 3 goals + memory payload and Cloud AI consent atomically", async () => {
+  it("submits simplified Step 3 goals + memory payload (without weekly days or injury tags) and Cloud AI consent atomically", async () => {
     window.history.replaceState({}, "", "/zh/onboarding?step=goal");
 
     render(<OnboardingPageClient />);
 
     expect(screen.getByTestId("onboarding-ai-consent-box")).toBeInTheDocument();
+    expect(screen.queryByText("v2.step3.weeklyDaysLabel")).not.toBeInTheDocument();
+    expect(screen.queryByText("v2.step3.constraintsLabel")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("v2.step3.goals.endurance_pace.label"));
     fireEvent.click(
       screen.getByRole("button", { name: "v2.step3.enableAiTrialFinish" }),
@@ -295,10 +299,14 @@ describe("OnboardingPageClient (Unified 3-step)", () => {
         expect.objectContaining({
           goalContext: expect.objectContaining({
             primaryGoals: ["endurance_pace"],
-            weeklyTrainingDays: 4,
           }),
         }),
       );
+      const sent = mocks.changeIsNewUserMutateAsync.mock.calls[0]?.[0] as {
+        goalContext?: Record<string, unknown>;
+      };
+      expect(sent.goalContext?.weeklyTrainingDays).toBeUndefined();
+      expect(sent.goalContext?.constraints).toBeUndefined();
     });
   });
 

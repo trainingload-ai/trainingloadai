@@ -4295,7 +4295,8 @@
         "noDeviceHint": "No sports watch or training files yet?",
         "noDeviceAction": "No device yet, explore first",
         "continueWithData": "Continue",
-        "uploadQueuedToast": "Files uploaded. Processing your activities in the background."
+        "uploadQueuedToast": "Files uploaded. Processing your activities in the background.",
+        "connect": "連携"
       },
       "step2": {
         "title": "Confirm your quick profile",
@@ -4332,7 +4333,7 @@
             "desc": "mi, lb, in"
           }
         },
-        "optionalPhysiologyTitle": "Optional physiology (weight, height, HR, FTP)",
+        "optionalPhysiologyTitle": "生理指標（任意）",
         "weightLabel": "Weight ({unit})",
         "heightLabel": "Height ({unit})",
         "birthMonthLabel": "Birth month",
@@ -4342,7 +4343,8 @@
         "cyclingFtpLabel": "Cycling FTP (W)",
         "errors": {
           "sportRequired": "Select at least one primary sport to continue."
-        }
+        },
+        "editPhysiology": "編集"
       },
       "step3": {
         "title": "Set your training goal",
@@ -4405,7 +4407,7 @@
         },
         "noteLabel": "Anything else for your AI Coach? (optional)",
         "notePlaceholder": "e.g. Morning workouts work best; rebuilding after a 3-week break.",
-        "memoryNotice": "Saved to your Athlete Memory (athlete.md) — you can view, edit, or clear it anytime in Account settings.",
+        "memoryNotice": "この内容はアスリートメモリに保存され、設定からいつでも確認・編集・消去できます。",
         "cloudConsentSummary": "AI requests are processed via {recipient}. Expand to review data details.",
         "declineAiFinish": "Continue without AI",
         "selfHostFinish": "Finish setup",
@@ -8636,7 +8638,7 @@
     "refresh": "Refresh",
     "dismiss": "Dismiss",
     "starterTitle": "Your AI Coach is ready",
-    "starterDescription": "No activities yet — generate a personalized starter plan based on your goals, or connect a sports platform anytime.",
+    "starterDescription": "まだアクティビティはありません。目標に合わせて最初の入門プランを作成できます。",
     "generateFirstPlanCta": "Create starter plan with AI Coach",
     "editMemoryCta": "Edit AI memory",
     "connectBannerText": "Already have workouts on a watch or device? Connect a platform or upload FIT files.",
@@ -8644,7 +8646,7 @@
     "weeklyDays": "{days} days/wk",
     "defaultGoalSummary": "balanced fitness",
     "defaultDaysSummary": "3–4 days per week",
-    "starterCoachPrompt": "Create a starter training plan for me based on my Athlete Memory (focus: {goalSummary}, availability: {daysSummary}).",
+    "starterCoachPrompt": "アスリートメモリ（目標：{goalSummary}）をもとに最初の入門トレーニングプランを作成してください。",
     "goals": {
       "fat_loss": "Fat loss",
       "endurance_pace": "Endurance & pace",

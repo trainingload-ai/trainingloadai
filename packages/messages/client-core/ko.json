@@ -4295,7 +4295,8 @@
         "noDeviceHint": "No sports watch or training files yet?",
         "noDeviceAction": "No device yet, explore first",
         "continueWithData": "Continue",
-        "uploadQueuedToast": "Files uploaded. Processing your activities in the background."
+        "uploadQueuedToast": "Files uploaded. Processing your activities in the background.",
+        "connect": "연결"
       },
       "step2": {
         "title": "Confirm your quick profile",
@@ -4332,7 +4333,7 @@
             "desc": "mi, lb, in"
           }
         },
-        "optionalPhysiologyTitle": "Optional physiology (weight, height, HR, FTP)",
+        "optionalPhysiologyTitle": "생리 지표(선택)",
         "weightLabel": "Weight ({unit})",
         "heightLabel": "Height ({unit})",
         "birthMonthLabel": "Birth month",
@@ -4342,7 +4343,8 @@
         "cyclingFtpLabel": "Cycling FTP (W)",
         "errors": {
           "sportRequired": "Select at least one primary sport to continue."
-        }
+        },
+        "editPhysiology": "편집"
       },
       "step3": {
         "title": "Set your training goal",
@@ -4405,7 +4407,7 @@
         },
         "noteLabel": "Anything else for your AI Coach? (optional)",
         "notePlaceholder": "e.g. Morning workouts work best; rebuilding after a 3-week break.",
-        "memoryNotice": "Saved to your Athlete Memory (athlete.md) — you can view, edit, or clear it anytime in Account settings.",
+        "memoryNotice": "이 내용은 선수 메모리에 저장되며 설정에서 언제든 확인, 수정 또는 삭제할 수 있습니다.",
         "cloudConsentSummary": "AI requests are processed via {recipient}. Expand to review data details.",
         "declineAiFinish": "Continue without AI",
         "selfHostFinish": "Finish setup",
@@ -8636,7 +8638,7 @@
     "refresh": "Refresh",
     "dismiss": "Dismiss",
     "starterTitle": "Your AI Coach is ready",
-    "starterDescription": "No activities yet — generate a personalized starter plan based on your goals, or connect a sports platform anytime.",
+    "starterDescription": "아직 활동 기록이 없습니다. 목표에 맞는 입문 훈련 계획을 바로 만들어 보세요.",
     "generateFirstPlanCta": "Create starter plan with AI Coach",
     "editMemoryCta": "Edit AI memory",
     "connectBannerText": "Already have workouts on a watch or device? Connect a platform or upload FIT files.",
@@ -8644,7 +8646,7 @@
     "weeklyDays": "{days} days/wk",
     "defaultGoalSummary": "balanced fitness",
     "defaultDaysSummary": "3–4 days per week",
-    "starterCoachPrompt": "Create a starter training plan for me based on my Athlete Memory (focus: {goalSummary}, availability: {daysSummary}).",
+    "starterCoachPrompt": "선수 메모리(목표: {goalSummary})를 바탕으로 첫 입문 훈련 계획을 만들어 주세요.",
     "goals": {
       "fat_loss": "Fat loss",
       "endurance_pace": "Endurance & pace",

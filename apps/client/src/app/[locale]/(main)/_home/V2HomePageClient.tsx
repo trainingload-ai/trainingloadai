@@ -1645,6 +1645,7 @@ function EmptyHomePage({
   homeData,
   timeFormat,
   workbench,
+  hasZeroActivityStarter = false,
   isTodayAdviceLoading = false,
   isTodayAdviceConsentRequired = false,
   isTodayAdviceAiNotConfigured = false,
@@ -1659,6 +1660,7 @@ function EmptyHomePage({
   homeData: ReturnType<typeof buildHomeData>;
   timeFormat: TimeFormat;
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
+  hasZeroActivityStarter?: boolean;
   isTodayAdviceLoading?: boolean;
   isTodayAdviceConsentRequired?: boolean;
   isTodayAdviceAiNotConfigured?: boolean;
@@ -1698,7 +1700,7 @@ function EmptyHomePage({
               suggestionLeadingActions={
                 <>
                   <PlanCreateLauncher
-                    variant="default"
+                    variant={hasZeroActivityStarter ? "secondary" : "default"}
                     size="sm"
                     className="w-8 px-0 pc:w-auto pc:px-3"
                   >
@@ -2324,6 +2326,7 @@ export default function V2HomePageClient({
           homeData={displayedHomeData}
           timeFormat={timeFormat}
           workbench={workbench}
+          hasZeroActivityStarter={!publicDemo.active && !sourceData.recentActivity}
           todayAdviceAccessState={todayAdviceAccessState}
           todayAdviceRefreshState={todayAdviceRefreshState}
           isTodayAdviceLoading={isTodayAdviceLoading}

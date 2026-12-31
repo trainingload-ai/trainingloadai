@@ -123,14 +123,9 @@ export function HomeOnboardingHandoff({
   const goalLabels = (handoff?.primaryGoals ?? [])
     .map((goal) => t(`goals.${goal}`))
     .join(" · ");
-  const daysText =
-    handoff?.weeklyTrainingDays != null
-      ? t("weeklyDays", { days: handoff.weeklyTrainingDays })
-      : null;
 
   const starterPrompt = t("starterCoachPrompt", {
     goalSummary: goalLabels || t("defaultGoalSummary"),
-    daysSummary: daysText || t("defaultDaysSummary"),
   });
 
   const showZeroActivityStarter = !recentActivity && !hasActivePlan;
@@ -148,19 +143,19 @@ export function HomeOnboardingHandoff({
   );
 
   return (
-    <div className="mb-3 flex flex-col gap-2.5 sm:mb-4">
+    <div className="mb-4 flex flex-col gap-3 pc:mb-5">
       {syncWindowActive ? (
         recentActivity ? (
           <div
             role="status"
             aria-live="polite"
             data-testid="home-onboarding-first-activity-banner"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card px-4 py-3 text-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-card p-3 text-body shadow-card sm:p-4 pc:px-5 pc:py-4"
           >
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2">
               <HugeIcon
                 icon={Tick02Icon}
-                className="size-4 shrink-0 text-foreground"
+                className="size-4 shrink-0 text-brand-text"
                 aria-hidden="true"
               />
               <span className="truncate text-foreground">
@@ -168,7 +163,11 @@ export function HomeOnboardingHandoff({
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <Button asChild size="sm" variant="default">
+              <Button
+                asChild
+                variant="default"
+                className="h-8 rounded-control px-3 text-caption font-medium"
+              >
                 <Link href={`/activities/${recentActivity.hashId}`}>
                   {t("viewFirstActivityReview")}
                   <HugeIcon icon={ArrowRight01Icon} data-icon="inline-end" />
@@ -178,7 +177,7 @@ export function HomeOnboardingHandoff({
                 type="button"
                 aria-label={t("dismiss")}
                 onClick={dismissSyncBanner}
-                className="rounded-control p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-control p-2 text-muted-foreground/60 transition-colors hover:text-foreground"
               >
                 <HugeIcon icon={Cancel01Icon} className="size-4" />
               </button>
@@ -189,9 +188,9 @@ export function HomeOnboardingHandoff({
             role="status"
             aria-live="polite"
             data-testid="home-onboarding-sync-banner"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-muted/50 px-4 py-3 text-xs sm:text-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-card p-3 text-caption shadow-card sm:p-4 sm:text-body pc:px-5 pc:py-4"
           >
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2">
               <HugeIcon
                 icon={Loading03Icon}
                 className="size-4 shrink-0 animate-spin text-muted-foreground"
@@ -203,17 +202,21 @@ export function HomeOnboardingHandoff({
                   : t("syncingUpload")}
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <Button
                 type="button"
-                size="sm"
-                variant="outline"
+                variant="secondary"
+                className="h-8 rounded-control px-3 text-caption font-medium"
                 disabled={refreshing}
                 onClick={() => void handleRefresh()}
               >
                 <HugeIcon
                   icon={RefreshIcon}
-                  className={refreshing ? "mr-1.5 size-3.5 animate-spin" : "mr-1.5 size-3.5"}
+                  className={
+                    refreshing
+                      ? "mr-1 size-4 animate-spin"
+                      : "mr-1 size-4"
+                  }
                 />
                 {t("refresh")}
               </Button>
@@ -221,7 +224,7 @@ export function HomeOnboardingHandoff({
                 type="button"
                 aria-label={t("dismiss")}
                 onClick={dismissSyncBanner}
-                className="rounded-control p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-control p-2 text-muted-foreground/60 transition-colors hover:text-foreground"
               >
                 <HugeIcon icon={Cancel01Icon} className="size-4" />
               </button>
@@ -233,30 +236,36 @@ export function HomeOnboardingHandoff({
       {showZeroActivityStarter ? (
         <section
           data-testid="home-zero-activity-starter-card"
-          className="rounded-card border border-border bg-card p-4 sm:p-5"
+          className="rounded-card bg-card p-3 shadow-card sm:p-4 pc:px-5 pc:py-4"
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold tracking-tight text-foreground">
+                <h2 className="text-subheading font-semibold tracking-tight text-foreground">
                   {t("starterTitle")}
                 </h2>
-                {goalLabels || daysText ? (
-                  <span className="inline-flex items-center gap-1 rounded-control border border-border bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground">
-                    <HugeIcon icon={Brain02Icon} className="size-3.5" aria-hidden="true" />
-                    <span>
-                      {[goalLabels, daysText].filter(Boolean).join(" · ")}
-                    </span>
+                {goalLabels ? (
+                  <span className="inline-flex items-center gap-1 rounded-control bg-brand-soft px-2 py-1 text-caption font-medium text-brand-text">
+                    <HugeIcon
+                      icon={Brain02Icon}
+                      className="size-3.5 text-brand-text"
+                      aria-hidden="true"
+                    />
+                    <span>{goalLabels}</span>
                   </span>
                 ) : null}
               </div>
-              <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+              <p className="text-body text-muted-foreground">
                 {t("starterDescription")}
               </p>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <Button asChild size="sm" variant="default">
+              <Button
+                asChild
+                variant="default"
+                className="h-8 rounded-control px-3 text-caption font-medium"
+              >
                 <Link
                   href={`/ai-coach?prompt=${encodeURIComponent(starterPrompt)}`}
                 >
@@ -264,7 +273,11 @@ export function HomeOnboardingHandoff({
                   <HugeIcon icon={ArrowRight01Icon} data-icon="inline-end" />
                 </Link>
               </Button>
-              <Button asChild size="sm" variant="outline">
+              <Button
+                asChild
+                variant="ghost"
+                className="h-8 rounded-control px-3 text-caption font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              >
                 <Link href="/account/athlete-memory">
                   {t("editMemoryCta")}
                 </Link>
@@ -275,13 +288,17 @@ export function HomeOnboardingHandoff({
           {showConnectBanner ? (
             <div
               data-testid="home-lightweight-connect-banner"
-              className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground"
+              className="mt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground"
             >
-              <div className="flex items-center gap-2">
-                <HugeIcon icon={Link02Icon} className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{t("connectBannerText")}</span>
+              <div className="flex min-w-0 items-center gap-2">
+                <HugeIcon
+                  icon={Link02Icon}
+                  className="size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{t("connectBannerText")}</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <Link
                   href="/account#third-party-connections"
                   className="font-medium text-foreground underline-offset-4 hover:underline"
@@ -292,7 +309,7 @@ export function HomeOnboardingHandoff({
                   type="button"
                   aria-label={t("dismiss")}
                   onClick={dismissConnectBanner}
-                  className="rounded-control p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="rounded-control p-1 text-muted-foreground/60 transition-colors hover:text-foreground"
                 >
                   <HugeIcon icon={Cancel01Icon} className="size-3.5" />
                 </button>

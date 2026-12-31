@@ -1,42 +1,25 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { CloudUploadIcon, Link02Icon } from "@hugeicons/core-free-icons";
+import { FileUploadIcon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
 import { normalizeOnboardingAnalyticsProvider } from "@shared/onboarding-contract";
-
 import { useIntervalsIcuStatus } from "@/api/intervals-icu";
-import { usePersonalConnection } from "@/api/personal-integrations";
 import {
   runtimeCapabilityAvailable,
   useRuntimeCapabilities,
 } from "@/api/runtime-capabilities";
-import { GarminBrandIcon } from "@/components/icons/garmin";
-import { IntervalsIcuBrandIcon } from "@/components/icons/intervals-icu";
-import { Button } from "@/components/ui/button";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { usePersonalConnection } from "@/api/personal-integrations";
 import { track } from "@/lib/analytics";
-import { OnboardingProviderList } from "./onboarding-provider-list";
-import { getOnboardingOAuthReturnUrl } from "./onboarding-oauth-return";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { OnboardingProviderList } from "@/app/[locale]/onboarding/onboarding-provider-list";
+import { getOnboardingOAuthReturnUrl } from "@/app/[locale]/onboarding/onboarding-oauth-return";
 import type { ThirdPartyConnectionItem } from "@/components/third-party/third-party-connection-card";
-
-const ActivityUploadCard = dynamic(
-  () =>
-    import("@/components/activities/ActivityUploadCard").then(
-      (module) => module.ActivityUploadCard,
-    ),
-  { ssr: false },
-);
-
-const ThirdPartyConnectionList = dynamic(
-  () =>
-    import("@/components/third-party/third-party-connection-card").then(
-      (module) => module.ThirdPartyConnectionList,
-    ),
-  { ssr: false },
-);
+import { IntervalsIcuBrandIcon } from "@/components/icons/intervals-icu";
+import { GarminBrandIcon } from "@/components/icons/garmin";
+import { LazyFileUploadDialog } from "@/components/activities/LazyFileUploadDialog";
 
 const IntervalsIcuConnectionDialog = dynamic(
   () =>
@@ -54,6 +37,8 @@ const PersonalConnectionDialog = dynamic(
   { ssr: false },
 );
 
+const EMPTY_CONNECTED_STATUS = { connected: false } as const;
+
 function StepShell({
   children,
   onSkipDataSource,
@@ -64,62 +49,35 @@ function StepShell({
   const t = useTranslations("OnboardingPage");
 
   return (
-    <section className="rounded-surface border border-border bg-card p-4 text-card-foreground sm:p-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1
-            tabIndex={-1}
-            data-onboarding-step-heading
-            className="text-xl font-semibold tracking-tight text-foreground outline-none sm:text-2xl"
-          >
-            {t("v2.step1.title")}
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
-            {t("v2.step1.subtitle")}
-          </p>
-        </div>
+    <section className="text-card-foreground sm:rounded-surface sm:bg-card sm:p-8 sm:shadow-card">
+      <div>
+        <h1
+          tabIndex={-1}
+          data-onboarding-step-heading
+          className="text-display font-semibold tracking-tight text-foreground outline-none"
+        >
+          {t("v2.step1.title")}
+        </h1>
+        <p className="mt-2 text-body text-muted-foreground">
+          {t("v2.step1.subtitle")}
+        </p>
       </div>
-      <div className="mt-5">{children}</div>
+      <div className="mt-8 space-y-4">{children}</div>
       {onSkipDataSource ? (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-          <p className="text-xs text-muted-foreground">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-caption text-muted-foreground">
             {t("v2.step1.noDeviceHint")}
           </p>
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
             onClick={onSkipDataSource}
+            className="text-body text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {t("v2.step1.noDeviceAction")}
-          </Button>
+          </button>
         </div>
       ) : null}
     </section>
-  );
-}
-
-function ImportMethodHeader({
-  description,
-  icon,
-  title,
-}: {
-  description: string;
-  icon: React.ReactNode;
-  title: string;
-}) {
-  return (
-    <div className="mb-3 flex items-start gap-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-control-lg bg-muted">
-        {icon}
-      </div>
-      <div>
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-          {description}
-        </p>
-      </div>
-    </div>
   );
 }
 
@@ -139,10 +97,10 @@ export function OnboardingImportStep({
   onUploaded: () => void;
   onSkipDataSource?: () => void;
 }) {
-  const isMobile = useIsMobile();
   const t = useTranslations("OnboardingPage");
   const thirdPartyT = useTranslations("ThirdPartyConnections");
   const personalT = useTranslations("PersonalIntegrations");
+  const publicDemo = usePublicDemo();
   const runtimeCapabilities = useRuntimeCapabilities();
   const intervalsIcuAvailable = runtimeCapabilityAvailable(
     runtimeCapabilities.data?.capabilities["intervals-icu-api-key"],
@@ -154,7 +112,7 @@ export function OnboardingImportStep({
       "enabled";
   const platformsAvailable = intervalsIcuAvailable || garminAvailable;
 
-  const { data: status = { connected: false } } = useIntervalsIcuStatus(
+  const { data: status = EMPTY_CONNECTED_STATUS } = useIntervalsIcuStatus(
     intervalsIcuAvailable,
   );
   const garmin = usePersonalConnection("garmin", garminAvailable);
@@ -182,11 +140,9 @@ export function OnboardingImportStep({
         connected: Boolean(status.connected),
         connectedLabel: t("step5.connected"),
         showName: true,
-        actionIcon: <HugeIcon icon={Link02Icon} className="mr-2 h-4 w-4" />,
         actionLabel: status.connected
           ? t("step5.connected")
-          : t("step5.connect"),
-        actionVariant: status.connected ? "outline" : "default",
+          : t("v2.step1.connect"),
         disabled: Boolean(status.connected),
         onAction: () => {
           track("onboarding_provider_connection_started", {
@@ -207,11 +163,9 @@ export function OnboardingImportStep({
         connected: garminConnected,
         connectedLabel: t("step5.connected"),
         showName: true,
-        actionIcon: garminConnected ? undefined : (
-          <HugeIcon icon={Link02Icon} className="mr-2 h-4 w-4" />
-        ),
-        actionLabel: garminConnected ? t("step5.connected") : t("step5.connect"),
-        actionVariant: garminConnected ? "outline" : "default",
+        actionLabel: garminConnected
+          ? t("step5.connected")
+          : t("v2.step1.connect"),
         disabled: garminConnected,
         onAction: () => {
           track("onboarding_provider_connection_started", {
@@ -227,62 +181,58 @@ export function OnboardingImportStep({
     ...(garminItem ? [garminItem] : []),
   ];
 
-  const uploadSection = (
-    <section
-      data-testid="onboarding-upload-card"
-      className="rounded-surface border border-border bg-muted/30 p-4"
-    >
-      <ImportMethodHeader
-        icon={
-          <HugeIcon
-            icon={CloudUploadIcon}
-            className="h-5 w-5 text-muted-foreground"
-          />
-        }
-        title={t("step5.uploadMethod.title")}
-        description={t("step5.uploadMethod.description")}
-      />
-      <ActivityUploadCard
-        maxFiles={10}
-        cardTitle={t("step5.upload.title")}
-        description={t("step5.upload.description")}
-        buttonLabel={t("step5.upload.button")}
-        onUploaded={onUploaded}
-        skipProgressAfterUpload
-      />
-    </section>
-  );
-
-  const platformsSection = platformsAvailable ? (
-    <section className="rounded-surface border border-border bg-muted/30 p-4">
-      <ImportMethodHeader
-        icon={
-          <HugeIcon
-            icon={Link02Icon}
-            className="h-5 w-5 text-muted-foreground"
-          />
-        }
-        title={t("step5.platforms.title")}
-        description={t("step5.platforms.description")}
-      />
-      {isMobile ? (
-        <OnboardingProviderList items={items} />
-      ) : (
-        <ThirdPartyConnectionList
-          items={items}
-          layout="row"
-          className="grid gap-2.5"
-        />
-      )}
-    </section>
-  ) : null;
-
   return (
     <StepShell onSkipDataSource={onSkipDataSource}>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-        {platformsSection}
-        {uploadSection}
+      {platformsAvailable ? (
+        <div className="space-y-3 sm:rounded-card sm:bg-muted/45 sm:p-5">
+          <div>
+            <h2 className="text-subheading font-semibold text-foreground">
+              {t("step5.platforms.title")}
+            </h2>
+            <p className="mt-1 text-caption text-muted-foreground">
+              {t("step5.platforms.description")}
+            </p>
+          </div>
+          <OnboardingProviderList items={items} />
+        </div>
+      ) : null}
+
+      <div
+        data-testid="onboarding-upload-card"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-card p-4 shadow-card transition-colors sm:bg-muted/45 sm:p-5 sm:shadow-none sm:hover:bg-muted/70"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <HugeIcon
+            icon={FileUploadIcon}
+            className="size-5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <div className="text-body font-medium text-foreground">
+              {t("step5.upload.title")}
+            </div>
+            <p className="text-caption text-muted-foreground">
+              {t("step5.upload.description")}
+            </p>
+          </div>
+        </div>
+        <LazyFileUploadDialog
+          disabled={publicDemo.active}
+          maxFiles={10}
+          onUploaded={onUploaded}
+          skipProgressAfterUpload
+          trigger={
+            <button
+              type="button"
+              disabled={publicDemo.active}
+              className="inline-flex h-8 shrink-0 items-center justify-center rounded-control bg-secondary px-3 text-caption font-medium text-secondary-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {t("step5.upload.button")}
+            </button>
+          }
+        />
       </div>
+
       {dialogOpen ? (
         <IntervalsIcuConnectionDialog
           open

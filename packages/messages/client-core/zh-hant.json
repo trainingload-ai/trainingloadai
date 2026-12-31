@@ -4389,7 +4389,8 @@
         "noDeviceHint": "暫時沒有運動手錶或訓練檔案？",
         "noDeviceAction": "暫無裝置，先體驗",
         "continueWithData": "繼續下一步",
-        "uploadQueuedToast": "檔案已上傳，正在背景解析訓練紀錄。"
+        "uploadQueuedToast": "檔案已上傳，正在背景解析訓練紀錄。",
+        "connect": "連接"
       },
       "step2": {
         "title": "確認你的輕量運動檔案",
@@ -4426,7 +4427,7 @@
             "desc": "英里、磅、英吋"
           }
         },
-        "optionalPhysiologyTitle": "補充精確生理參數（體重、身高、心率、FTP，選填）",
+        "optionalPhysiologyTitle": "生理參數（可選）",
         "weightLabel": "體重（{unit}）",
         "heightLabel": "身高（{unit}）",
         "birthMonthLabel": "出生年月",
@@ -4436,7 +4437,8 @@
         "cyclingFtpLabel": "騎乘 FTP（W）",
         "errors": {
           "sportRequired": "請至少選擇一項主要運動以繼續。"
-        }
+        },
+        "editPhysiology": "編輯"
       },
       "step3": {
         "title": "告訴 AI 教練你的訓練目標",
@@ -4499,7 +4501,7 @@
         },
         "noteLabel": "還有什麼想告訴 AI 教練的？（選填）",
         "notePlaceholder": "例如：習慣早晨訓練；剛休息兩週準備恢復。",
-        "memoryNotice": "以上資訊將寫入運動員記憶（athlete.md），你隨時可在帳戶設定檢視、編輯或清空。",
+        "memoryNotice": "這些資訊會寫入你的運動員記憶，可隨時在設定中查看、編輯或清空。",
         "cloudConsentSummary": "AI 請求將透過 {recipient} 處理，展開可查看詳細資料說明。",
         "declineAiFinish": "暫不啟用 AI，先進入首頁",
         "selfHostFinish": "完成設定",
@@ -8734,7 +8736,7 @@
     "refresh": "重新整理",
     "dismiss": "關閉",
     "starterTitle": "你的 AI 教練已就緒",
-    "starterDescription": "目前尚無活動紀錄——可直接依據剛儲存的目標建立第一份入門計畫，或隨時連接裝置同步資料。",
+    "starterDescription": "還沒有活動紀錄，可以先依你的目標生成一份入門計畫。",
     "generateFirstPlanCta": "讓 AI 教練建立入門計畫",
     "editMemoryCta": "編輯 AI 記憶",
     "connectBannerText": "已有運動手錶或歷史紀錄？隨時連接訓練平台或上傳 FIT 檔案。",
@@ -8742,7 +8744,7 @@
     "weeklyDays": "每週 {days} 天",
     "defaultGoalSummary": "循序漸進提升體能",
     "defaultDaysSummary": "每週 3-4 天",
-    "starterCoachPrompt": "請根據我的運動員記憶（目標：{goalSummary}，頻率：{daysSummary}）幫我制定第一份入門訓練計畫。",
+    "starterCoachPrompt": "請根據我的運動員記憶（目標：{goalSummary}）幫我制定第一份入門訓練計畫。",
     "goals": {
       "fat_loss": "減脂塑形",
       "endurance_pace": "耐力與配速",
