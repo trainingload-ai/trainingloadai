@@ -329,14 +329,16 @@ describe('TodaySuggestionAgentService', () => {
   });
 
   it('passes a stable dedupeKey independent of localTime and minutesUntilDayEnd', async () => {
-    const runBackgroundCoachTask = jest.fn(async (_input: { dedupeKey: string }) => ({
-      result: {},
-      provider: 'test',
-      model: 'test-model',
-      runId: 'run-1',
-      operationId: 'op-1',
-      replayed: false,
-    }));
+    const runBackgroundCoachTask = jest.fn(
+      async (_input: { dedupeKey: string }) => ({
+        result: {},
+        provider: 'test',
+        model: 'test-model',
+        runId: 'run-1',
+        operationId: 'op-1',
+        replayed: false,
+      }),
+    );
     const service = new TodaySuggestionAgentService({
       runBackgroundCoachTask,
     } as never);
@@ -567,5 +569,102 @@ describe('TodaySuggestionAgentService', () => {
     const { instructions } = runBackgroundCoachTask.mock.calls[0][0];
     expect(instructions).toContain('MISSED_OR_UNLINKED');
     expect(instructions).toContain('dayOffset >= 3');
+  });
+
+  it('passes through objective intensityFacts in compactActivity (ACTIVITY_SYNCED & DAY_ROLLOVER) and adds intensity grounding rules', async () => {
+    const intensityFacts = {
+      avgPacePerKm: '5:00/km',
+      maxHr: 167,
+      lthr: 166,
+      intensityFactor: 0.95,
+      trainingEffect: 3.2,
+      recoveryHours: 49,
+      zoneMinutes: { hrZ4Plus: 21, hrZ4PlusPct: 33 },
+      peaks: {
+        hr10m: { value: 164, windowMin: '54-64m' },
+        pace5km: { pacePerKm: '4:28/km', windowMin: '42-64m' },
+      },
+    };
+    const projection = makeBaseProjection({
+      locale: 'zh',
+      date: '2026-12-31',
+      timezone: 'Asia/Shanghai',
+      lightContext: {
+        activityCoverage: { readyCount: 10, daysSinceLatestReady: 1 },
+        recentActivities: [
+          {
+            hashId: 'act-prog',
+            title: '13km Run',
+            sportType: 'RUN',
+            startTime: '2026-12-30T01:00:00.000Z',
+            timezone: 'Asia/Shanghai',
+            durationMinutes: 65,
+            distanceKm: 13.01,
+            avgHeartRate: 146,
+            actualLoad: 69,
+            intensityFacts,
+          },
+          {
+            hashId: 'act-older',
+            title: 'Easy Run',
+            sportType: 'RUN',
+            startTime: '2026-12-28T01:00:00.000Z',
+            timezone: 'Asia/Shanghai',
+            durationMinutes: 40,
+            distanceKm: 7,
+            avgHeartRate: 135,
+          },
+        ],
+      },
+    });
+
+    const syncedSeed = buildTodaySuggestionSeedContext(
+      projection,
+      'ACTIVITY_SYNCED',
+    );
+    const syncedLatest = syncedSeed.triggerEvent.latestActivities as Array<
+      Record<string, unknown>
+    >;
+    expect(syncedLatest[0]).toMatchObject({
+      hashId: 'act-prog',
+      avgHeartRate: 146,
+      actualLoad: 69,
+      intensityFacts,
+    });
+    expect(syncedLatest[0]?.intensityFacts).not.toHaveProperty('pattern');
+    expect(syncedLatest[1]).not.toHaveProperty('intensityFacts');
+
+    const rolloverSeed = buildTodaySuggestionSeedContext(
+      projection,
+      'DAY_ROLLOVER',
+    );
+    const rolloverLatest = rolloverSeed.triggerEvent.latestActivities as Array<
+      Record<string, unknown>
+    >;
+    expect(rolloverLatest).toHaveLength(2);
+    expect(rolloverLatest[0]?.intensityFacts).toEqual(intensityFacts);
+
+    const runBackgroundCoachTask = jest.fn(async (_input) => ({
+      result: {},
+      provider: 'test',
+      model: 'test-model',
+      runId: 'run-i29',
+      operationId: 'op-i29',
+      replayed: false,
+    }));
+    const service = new TodaySuggestionAgentService({
+      runBackgroundCoachTask,
+    } as never);
+    await service.run({ projection, triggerReason: 'ACTIVITY_SYNCED' });
+
+    const { instructions } = runBackgroundCoachTask.mock.calls[0][0];
+    const [rules] = instructions.split('TODAY_SUGGESTION_SEED_CONTEXT_BEGIN');
+    expect(rules).toContain('intensityFacts');
+    expect(rules).toContain('zoneMinutes');
+    expect(rules).toContain('peaks.*.windowMin');
+    expect(rules).toContain('recoveryHours');
+    expect(rules).not.toMatch(
+      /\p{Script=Han}|\p{Script=Hangul}|\p{Script=Hiragana}|\p{Script=Katakana}/u,
+    );
   });
 });

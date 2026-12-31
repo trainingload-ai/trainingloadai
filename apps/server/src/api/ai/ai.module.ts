@@ -64,6 +64,7 @@ import { ProviderWebEvidenceAdapter } from './infrastructure/provider-web-eviden
 import { AiOperationsController } from './ai-operations.controller';
 import { ImportingJobModule } from '@/importing/importing-job.module';
 import { TrainingDataCoverageQueryService } from './core/training-data-coverage-query.service';
+import { ActivityIntensityEvidenceService } from './core/activity-intensity-evidence.service';
 import { TodaySuggestionConstraintProjector } from './today-suggestion/today-suggestion-constraint.projector';
 import { TodaySuggestionAgentService } from './today-suggestion/today-suggestion-agent.service';
 import { TodaySuggestionDeliveryPolicy } from './today-suggestion/today-suggestion-delivery-policy';
@@ -112,6 +113,7 @@ import { TodaySuggestionWorkoutGeneratorService } from './today-suggestion/today
     },
     CoachRunStore,
     TrainingDataCoverageQueryService,
+    ActivityIntensityEvidenceService,
     AiService,
     PlanStartAssessmentService,
     TrainingCoachAgent,

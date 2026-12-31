@@ -20,6 +20,7 @@ import {
   TrainingDataCoverageQueryService,
   toAgentTrainingDataCoverageSnapshot,
 } from '../core/training-data-coverage-query.service';
+import { ActivityIntensityEvidenceService } from '../core/activity-intensity-evidence.service';
 import { WeatherContextService } from '@/weather/weather-context.service';
 import type { TodayWeatherLocation } from '@/weather/weather.types';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
@@ -311,6 +312,8 @@ export class TodaySuggestionConstraintProjector {
     @Optional() private readonly prisma?: PrismaService,
     @Optional() private readonly calendarDrafts?: PlanCalendarDraftService,
     @Optional() private readonly userQuery?: UserQueryService,
+    @Optional()
+    private readonly intensityEvidence?: ActivityIntensityEvidenceService,
   ) {}
 
   private async readRecentChatDigest(
@@ -901,12 +904,35 @@ export class TodaySuggestionConstraintProjector {
     if (!allowAi) constraints.push('AI_DISABLED');
     if (!featureAllowedForUser) constraints.push('ACCESS_DENIED');
 
-    const dayActivities = [
+    const rawDayActivities = [
       ...execution.day.linkedActivities,
       ...execution.day.unlinkedActivities,
     ].sort((left, right) =>
       String(right.startTime ?? '').localeCompare(String(left.startTime ?? '')),
     );
+    const intensityFactsByHash =
+      allowAi &&
+      featureAllowedForUser &&
+      this.intensityEvidence &&
+      (rawDayActivities.length > 0 || recentActivities.length > 0)
+        ? await this.intensityEvidence.loadFactsForActivities(
+            args.userId,
+            [...rawDayActivities, ...recentActivities],
+            3,
+          )
+        : new Map();
+    const dayActivities = rawDayActivities.map((activity) => {
+      const intensityFacts = activity.hashId
+        ? intensityFactsByHash.get(activity.hashId)
+        : undefined;
+      return intensityFacts ? { ...activity, intensityFacts } : activity;
+    });
+    const enrichedRecentActivities = recentActivities.map((activity) => {
+      const intensityFacts = activity.hashId
+        ? intensityFactsByHash.get(activity.hashId)
+        : undefined;
+      return intensityFacts ? { ...activity, intensityFacts } : activity;
+    });
     const latestActivity = dayActivities[0] ?? null;
     const activeDecision = relevantDecisions.find(
       (decision) => decision.stateRole === 'ACTIVE_PROPOSAL',
@@ -1198,7 +1224,7 @@ export class TodaySuggestionConstraintProjector {
         load: sanitizedLoad,
         recentActivity: latestActivity,
         todayActivities: dayActivities,
-        recentActivities,
+        recentActivities: enrichedRecentActivities,
         coverageDiagnosis,
         activityCoverage: {
           readyCount: coverage.activities.readyCount,

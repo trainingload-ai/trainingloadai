@@ -5,6 +5,7 @@ import { PlanWorkoutRepository } from '@/api/plan/persistence/plan-workout.repos
 import { UserQueryService } from '@/api/user/user-query.service';
 import { parseLoadSourcesCsv } from '@/api/user/composed-user-profile';
 import { TrainingDataCoverageQueryService } from './training-data-coverage-query.service';
+import { ActivityIntensityEvidenceService } from './activity-intensity-evidence.service';
 import { coachingSemanticValue } from './coach-fact-semantic';
 import { dayOfWeekLabel, relativeDayAnchor } from './calendar-facts.util';
 
@@ -101,6 +102,8 @@ export class CoachTrainingFactContextService {
     private readonly coverage: TrainingDataCoverageQueryService,
     private readonly workouts: PlanWorkoutRepository,
     @Optional() private readonly users?: UserQueryService,
+    @Optional()
+    private readonly intensityEvidence?: ActivityIntensityEvidenceService,
   ) {}
 
   async build(userId: string, date: string, timezone: string) {
@@ -171,6 +174,23 @@ export class CoachTrainingFactContextService {
       };
     });
     const activitiesScope = buildActivitiesScope(activities);
+    const previewActivities = activities.slice(
+      0,
+      RECENT_ACTIVITY_PREVIEW_LIMIT,
+    );
+    const intensityFactsByHash = this.intensityEvidence
+      ? await this.intensityEvidence.loadFactsForActivities(
+          userId,
+          previewActivities,
+          3,
+        )
+      : new Map();
+    const enrichedActivities = previewActivities.map((activity) => {
+      const intensityFacts = activity.hashId
+        ? intensityFactsByHash.get(activity.hashId)
+        : undefined;
+      return intensityFacts ? { ...activity, intensityFacts } : activity;
+    });
     return {
       truncated: independent.length > 100 || activities.length > 1_000,
       activityRevision: sha256Hex(
@@ -200,7 +220,7 @@ export class CoachTrainingFactContextService {
           : {}),
         workoutMatching: execution.workoutMatching,
         activitiesScope,
-        activities: activities.slice(0, RECENT_ACTIVITY_PREVIEW_LIMIT),
+        activities: enrichedActivities,
         independent: normalizedIndependent,
         competitions: {
           upcoming: execution.competitionContext?.upcomingEvents,

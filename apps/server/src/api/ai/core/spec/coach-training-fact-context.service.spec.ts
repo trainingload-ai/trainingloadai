@@ -257,3 +257,72 @@ it('emits activitiesScope with 90d per-sport load stats and inline weekday on in
     relativeDay: 'in_3_days',
   });
 });
+
+it('attaches shared SSOT intensityFacts to the latest <=3 preview activities when ActivityIntensityEvidenceService is provided', async () => {
+  const rows = Array.from({ length: 5 }, (_, i) => ({
+    hashId: `run-${i + 1}`,
+    activityName: `Run ${i + 1}`,
+    sportType: 'RUN',
+    timerTime: 3600,
+    distance: 12000,
+    avgHeartRate: 146,
+    avgPower: null,
+    sessionRpe: 6,
+    startTime: new Date(Date.UTC(2026, 11, 30 - i)),
+    updatedAt: new Date(),
+    readyAt: new Date(),
+  }));
+  const coverage = new TrainingDataCoverageQueryService(
+    { findMany: async () => rows } as never,
+    {} as never,
+    {} as never,
+  );
+  const loadFactsForActivities = jest.fn(
+    async () =>
+      new Map([
+        [
+          'run-1',
+          {
+            avgPacePerKm: '5:00/km',
+            maxHr: 167,
+            lthr: 166,
+            intensityFactor: 0.95,
+            recoveryHours: 49,
+            zoneMinutes: { hrZ4Plus: 21, hrZ4PlusPct: 33 },
+          },
+        ],
+      ]),
+  );
+  const service = new CoachTrainingFactContextService(
+    {
+      buildContext: async () => ({
+        plan: null,
+        day: {},
+        tomorrow: {},
+        nextWorkouts: [],
+        recentLoad: { atl: 40 },
+        workoutMatching: [],
+      }),
+    } as never,
+    coverage,
+    { findMany: async () => [] } as never,
+    undefined,
+    { loadFactsForActivities } as never,
+  );
+
+  const result = await service.build('u_4d8525db78c4', '2026-12-30', 'UTC');
+  expect(loadFactsForActivities).toHaveBeenCalledWith(
+    'u_4d8525db78c4',
+    expect.any(Array),
+    3,
+  );
+  const factsActivities = (
+    result.facts as { activities: Array<Record<string, unknown>> }
+  ).activities;
+  expect(factsActivities[0]?.intensityFacts).toMatchObject({
+    maxHr: 167,
+    lthr: 166,
+    intensityFactor: 0.95,
+  });
+  expect(factsActivities[3]).not.toHaveProperty('intensityFacts');
+});

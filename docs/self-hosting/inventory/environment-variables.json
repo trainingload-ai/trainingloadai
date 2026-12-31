@@ -2585,7 +2585,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 1069
+          "line": 1095
         },
         {
           "file": "apps/server/src/app.module.ts",

@@ -29,6 +29,7 @@ import {
   type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from '../core/ai-activity-sport.util';
+import type { ActivityIntensityFacts } from '../core/activity-intensity-facts';
 import type {
   TodaySuggestionAgentRun,
   TodaySuggestionConstraintProjection,
@@ -134,6 +135,11 @@ function compactActivity(
     typeof raw.actualLoad === 'number' && Number.isFinite(raw.actualLoad)
       ? Math.round(raw.actualLoad * 10) / 10
       : undefined;
+  const rawIntensityFacts = asRecord(raw.intensityFacts);
+  const intensityFacts =
+    rawIntensityFacts && Object.keys(rawIntensityFacts).length > 0
+      ? (rawIntensityFacts as ActivityIntensityFacts)
+      : undefined;
   const rawSportType =
     typeof raw.sportType === 'string' && raw.sportType ? raw.sportType : null;
   const rawSportDefinitionCode =
@@ -232,6 +238,7 @@ function compactActivity(
     ...(avgPower !== undefined ? { avgPower } : {}),
     ...(sessionRpe !== undefined ? { sessionRpe } : {}),
     ...(actualLoad !== undefined ? { actualLoad } : {}),
+    ...(intensityFacts ? { intensityFacts } : {}),
     ...(linkedWorkoutName ? { linkedWorkoutName } : {}),
   };
 }
@@ -808,6 +815,7 @@ export function buildTodaySuggestionSeedContext(
       projection,
       daysSinceLatestActivity,
     );
+    const latestActivities = collectLatestActivities(projection, 3);
     triggerEvent = {
       reason: 'DAY_ROLLOVER',
       todayScheduleState,
@@ -818,6 +826,7 @@ export function buildTodaySuggestionSeedContext(
         ? { tomorrowWorkouts: compactTomorrowWorkouts }
         : {}),
       ...(recentSchedule ? { recentSchedule } : {}),
+      ...(latestActivities.length ? { latestActivities } : {}),
       ...(explicitGoal ? { trainingGoal: explicitGoal } : {}),
     };
   }
@@ -859,6 +868,7 @@ function buildTodaySuggestionTaskInstructions(
     '- For upcoming workouts, ALWAYS read server-computed `dayOffset`, `relativeDay`, and `dayOfWeek` directly—only `dayOffset === 1` is tomorrow, only `dayOffset === 2` is the day after tomorrow, and `dayOffset >= 3` MUST state the exact weekday or calendar date instead of "day after tomorrow" (or its locale equivalent).',
     '- When `baseContext.timeOfDay === "predawn"` (00:00–04:59, e.g., an early-morning rollover brief for the new day ahead), treat it as the start of the day—refer to the day as "today" in the athlete’s locale, and NEVER refer to the newly started day as "tonight" or "this evening".',
     '- Respect exact sport and environment semantics: always read `sportDefinitionCode`, `sportType`, and `environment` (`INDOOR`/`VIRTUAL`). NEVER describe `WALKING` or `HIKING` sessions as running/runs, and NEVER describe `INDOOR_CYCLING` / `VIRTUAL` / `INDOOR` sessions (e.g., Zwift or treadmill) as outdoor rides or runs.',
+    '- When a recent activity includes `intensityFacts`, NEVER judge it from whole-session average pace or average HR alone: combine `zoneMinutes` (e.g., `hrZ4Plus`, `powerZ4Plus`), peak windows and their timing (`peaks.*.windowMin`), `maxHr` vs `lthr`, `distribution`, and `intensityFactor`/`recoveryHours` to reflect its actual internal structure (such as a late progression finish, threshold stimulus, or hard surges) and recovery demand—and when those numbers stay low and steady, treat it as genuinely easy aerobic work without overstating fatigue.',
     hasWeather
       ? '- Weather is available in `baseContext.weather`: use concise qualitative cues only (never invent exact numbers not present), never make weather primary for indoor/strength/completed sessions, treat `LOW` confidence as light background only, and always let safety constraints override weather.'
       : '- No weather data is available: do not mention, imply, or speculate about weather.',
