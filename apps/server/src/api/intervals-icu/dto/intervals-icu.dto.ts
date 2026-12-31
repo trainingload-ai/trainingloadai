@@ -72,7 +72,7 @@ export class UpdateIntervalsIcuSettingsDto implements ThirdPartySettingsPatch {
 
 /** 手动立即同步参数。 */
 export class SyncIntervalsIcuDto {
-  /** 活动同步窗口终点日期（YYYY-MM-DD）；默认今天，向前 60 天。 */
+  /** Activity sync window end date (YYYY-MM-DD); defaults to today, 30 days back. */
   newest?: string;
   /** 计划课同步窗口起点；不传则按 trigger 规则推算。 */
   plannedWorkoutWeekStart?: string;

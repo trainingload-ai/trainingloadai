@@ -75,6 +75,17 @@ export function clearThirdPartyOAuthResult(url: URL) {
   url.searchParams.delete("error_description");
 }
 
+export function resolveEffectiveThirdPartyOAuthProvider(
+  parsedProvider: string | null | undefined,
+  explicitProvider: string | null | undefined,
+): string {
+  const normalizedExplicit = explicitProvider?.trim().toLowerCase();
+  if (parsedProvider === "garmin" && normalizedExplicit === "garmin_china") {
+    return "garmin_china";
+  }
+  return parsedProvider || explicitProvider?.trim() || "";
+}
+
 export function clearPendingThirdPartyOAuthState(
   provider: ThirdPartyOAuthProvider,
 ) {

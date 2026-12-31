@@ -1577,15 +1577,15 @@
     "intervalsIcu": {
       "apiKeyLabel": "API Key",
       "apiKeyPlaceholder": "API Key を貼り付け",
-      "apiKeyHelp": "保存後、直近 60 日間のアクティビティ記録を同期します。それ以前の履歴はまだ自動同期されません。",
+      "apiKeyHelp": "保存後、直近 30 日間のアクティビティ記録を同期します。それ以前の履歴はまだ自動同期されません。",
       "apiKeyHelpConnected": "保存済み API Key を維持する場合は空欄のままにしてください。新しい key を入力すると、置き換え前に検証します。",
       "apiKeyHelpOAuthConnected": "Enter an API key to replace the current OAuth authorization.",
       "apiKeyRequired": "API Key を入力してください",
       "authTypeLabel": "Current authorization:",
       "oauthTab": "OAuth",
       "apiKeyTab": "API Key",
-      "oauthTitle": "Authorize with Intervals.icu OAuth",
-      "oauthHelp": "You will be redirected to Intervals.icu to authorize access. After success, the sync settings below will be used.",
+      "oauthTitle": "Intervals.icu OAuth で認証",
+      "oauthHelp": "接続をクリックして Intervals.icu の認証を完了すると、以下の設定で自動同期が始まります。",
       "oauthReplaceApiKeyHint": "This account is currently connected with an API key. OAuth authorization will replace the saved API key.",
       "oauthAuthMode": "OAuth",
       "apiKeyAuthMode": "API Key",
@@ -1597,22 +1597,22 @@
       "oauthConnectSuccess": "Intervals.icu OAuth connected",
       "oauthConnectFailed": "Intervals.icu OAuth authorization failed",
       "accountAlreadyConnected": "この Intervals.icu アカウントは別の Trainingload.ai アカウントに連携されています。先に元のアカウントから連携を解除してください。",
-      "syncActivities": "Sync now",
-      "syncActivitiesHelp": "Immediately sync the last 60 days of activity records from Intervals.icu to Trainingload.ai.",
-      "syncScheduledActivities": "Daily automatic sync",
-      "syncScheduledActivitiesHelp": "Automatically sync yesterday's activity records to Trainingload.ai before dawn.",
-      "syncWellness": "Sync wellness records",
-      "syncWellnessHelp": "Includes daily records such as weight, resting heart rate, sleep, and fatigue. Enable as needed.",
+      "syncActivities": "直近 30 日間の履歴をインポート",
+      "syncActivitiesHelp": "連携直後に直近 30 日間の完了済みアクティビティを 1 回だけインポートします。",
+      "syncScheduledActivities": "新しいアクティビティを自動インポート",
+      "syncScheduledActivitiesHelp": "Intervals.icu に追加された完了済みアクティビティを自動でインポートします。",
+      "syncWellness": "健康・リカバリーデータをインポート",
+      "syncWellnessHelp": "Intervals.icu から体重、安静時心拍数、睡眠、疲労感などの健康データをインポートします。",
       "exportActivities": "Automatically upload activity records",
       "exportActivitiesHelp": "Activity records in Trainingload.ai will be automatically synced to Intervals.icu.",
-      "syncSportSettings": "Sync athlete profile and zones",
-      "syncSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Intervals.icu to Trainingload.ai.",
+      "syncSportSettings": "アスリートプロフィールとゾーンをインポート",
+      "syncSportSettingsHelp": "Intervals.icu から基本プロフィール、パワーゾーン、心拍ゾーンをインポートします。",
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
-      "syncPlannedWorkouts": "予定ワークアウトを同期（読み取り専用）",
-      "syncPlannedWorkoutsHelp": "Intervals.icu の過去7日間・今後7日間の予定ワークアウトを読み取り専用で Trainingload.ai に同期します。",
-      "exportPlannedWorkouts": "Upload planned workouts",
-      "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
+      "syncPlannedWorkouts": "予定ワークアウトをインポート（読み取り専用）",
+      "syncPlannedWorkoutsHelp": "Intervals.icu の前後 7 日間の予定ワークアウトを読み取り専用でインポートします。",
+      "exportPlannedWorkouts": "予定ワークアウトを Intervals.icu に送信",
+      "exportPlannedWorkoutsHelp": "TrainingLoad.ai の今後の予定ワークアウトを既存メニューを上書きせず Intervals.icu に自動同期します。",
       "connectWithApiKey": "API Key を保存",
       "saveSettings": "設定を保存",
       "savingSettings": "保存中...",
@@ -1620,7 +1620,7 @@
       "disconnectApiKey": "API Key を解除",
       "connectSuccess": "Intervals.icu に接続しました",
       "settingsSaved": "Intervals.icu 設定を保存しました",
-      "connectAndSyncStarted": "Intervals.icu に接続しました。直近 60 日間の同期を開始しました。完了時に通知します。",
+      "connectAndSyncStarted": "Intervals.icu に接続しました。直近 30 日間の同期を開始しました。完了時に通知します。",
       "initialSyncFailed": "Intervals.icu には接続しましたが、初回同期を開始できませんでした。後で設定から再試行してください。",
       "openSettings": "設定",
       "settingsTitle": "Intervals.icu を設定",
@@ -1650,7 +1650,9 @@
       "syncPlannedWorkoutsNow": "予定ワークアウトを今すぐ同期",
       "syncPlannedWorkoutsSuccess": "予定ワークアウトを同期しました",
       "inboundPermissionMissingHint": "予定ワークアウトを同期するには、Intervals.icu を再認可してカレンダー読み取り権限を付与してください。",
-      "syncPlannedWorkoutsPartialFailure": "一部の予定ワークアウトを同期できませんでした。しばらくしてからもう一度お試しください。"
+      "syncPlannedWorkoutsPartialFailure": "一部の予定ワークアウトを同期できませんでした。しばらくしてからもう一度お試しください。",
+      "rollingWindowNotice": "今後 7 日間の予定ワークアウトを自動同期します。8 日目以降のメニューは実施 7 日前に自動で配信されます。",
+      "rollingWindowGuideLink": "同期ガイドを見る"
     }
   },
   "UserProfile": {
@@ -4183,7 +4185,7 @@
         "description": "手元にワークアウトファイルがある場合に使います。"
       },
       "platforms": {
-        "title": "プラットフォームを連携",
+        "title": "プラットフォーム",
         "description": "よく使うトレーニングプラットフォームを連携します。新しいアクティビティを自動同期できます。",
         "empty": "接続できるサービスはまだありません。後で設定から接続できます。"
       },
@@ -4279,6 +4281,129 @@
       "notSet": "未設定",
       "year": "年",
       "month": "月"
+    },
+    "v2": {
+      "progressNavLabel": "初期設定の進行状況",
+      "progressLabel": "ステップ {current} / {total}",
+      "stepLabels": {
+        "data_source": "データ連携",
+        "profile": "基本プロフィール",
+        "goal_and_finish": "目標と AI"
+      },
+      "oauthConnectedToast": "{provider} を連携しました。",
+      "step1": {
+        "title": "トレーニングデータを連携",
+        "subtitle": "運動プラットフォームを連携するか、FIT / TCX / GPX ファイルをアップロード",
+        "noDeviceHint": "スポーツウォッチやトレーニングファイルがまだありませんか？",
+        "noDeviceAction": "デバイスなしでまず体験する",
+        "continueWithData": "次へ進む",
+        "uploadQueuedToast": "ファイルをアップロードしました。バックグラウンドでアクティビティを解析しています。",
+        "connect": "連携"
+      },
+      "step2": {
+        "title": "基本プロフィールを確認",
+        "subtitle": "連携アカウントから取得できた情報を自動入力しました。メインのスポーツと単位だけ確認してください。",
+        "syncBanner": "{providers} と連携しました。残りの設定を進めている間に、直近 30 日間のアクティビティをバックグラウンドで同期しています。",
+        "garminNoticeTitle": "今後のアクティビティ用に Garmin を連携しました",
+        "garminNoticeBody": "Garmin は連携後の新しいワークアウトを自動同期しますが、API による過去履歴の遡及インポートには対応していません。最近の FIT ファイルを今アップロードするか、そのまま次へ進めます。",
+        "garminQuickUploadButton": "最近の FIT ファイルをアップロード（任意）",
+        "prefillBadge": "連携アカウントから自動入力済み",
+        "sportsLabel": "主な種目",
+        "unitLabel": "表示単位",
+        "units": {
+          "metric": {
+            "label": "メートル法",
+            "desc": "km, kg, cm"
+          },
+          "imperial": {
+            "label": "ヤード・ポンド法",
+            "desc": "マイル、ポンド、インチ"
+          }
+        },
+        "optionalPhysiologyTitle": "生理指標（任意）",
+        "weightLabel": "体重（{unit}）",
+        "heightLabel": "身長（{unit}）",
+        "birthMonthLabel": "生年月",
+        "maxHrLabel": "最大心拍数（bpm）",
+        "restHrLabel": "安静時心拍数（bpm）",
+        "runFtpLabel": "ラン FTP（W）",
+        "cyclingFtpLabel": "バイク FTP（W）",
+        "errors": {
+          "sportRequired": "続行するには主な種目を少なくとも 1 つ選択してください。"
+        },
+        "editPhysiology": "編集",
+        "physiologySummary": {
+          "weight": "体重 {value} {unit}",
+          "height": "身長 {value} {unit}",
+          "maxHr": "最大心拍 {value}",
+          "restHr": "安静時心拍 {value}",
+          "ftp": "FTP {value} W"
+        }
+      },
+      "step3": {
+        "title": "トレーニング目標を設定",
+        "subtitle": "トレーニング目標はいつでも編集できる「アスリートメモリ」に保存され、初日からあなたに合った提案が届きます。",
+        "goalsLabel": "主な目標（最大 2 つ）",
+        "goalsHint": "任意 — いま最も重視している方向性を選んでください。",
+        "goals": {
+          "fat_loss": {
+            "label": "脂肪燃焼・シェイプアップ",
+            "desc": "継続的な消費カロリーと習慣づくり"
+          },
+          "endurance_pace": {
+            "label": "持久力・ペース向上",
+            "desc": "より速く走る、またはより長く走る"
+          },
+          "upcoming_race": {
+            "label": "目標レースに向けた準備",
+            "desc": "大会日程に合わせてピークをつくる"
+          },
+          "strength_muscle": {
+            "label": "筋力・筋肥大",
+            "desc": "段階的なレジスタンストレーニング"
+          },
+          "health_recovery": {
+            "label": "健康維持・リカバリー",
+            "desc": "無理なくアクティブな習慣を維持"
+          }
+        },
+        "targetRace": {
+          "title": "目標レース（任意）",
+          "hint": "レースを登録するとカレンダーに公式イベントが作成され、計画と AI コーチが連動します。",
+          "nameLabel": "レース名",
+          "namePlaceholder": "例：秋のハーフマラソン",
+          "dateLabel": "レース開催日",
+          "sportLabel": "種目",
+          "distanceLabel": "距離（km）",
+          "targetTimeLabel": "目標タイム",
+          "sports": {
+            "RUN": "ランニング",
+            "CYCLING": "サイクリング",
+            "SWIM": "スイム",
+            "TRIATHLON": "トライアスロン",
+            "OTHER": "その他"
+          },
+          "validationError": "レース名と有効な開催日の両方を入力するか、両方空欄のままにしてください。",
+          "distanceError": "0.1〜1,000 km の範囲で有効な距離を入力してください。",
+          "targetTimeError": "目標タイムは MM:SS または H:MM:SS 形式で入力してください（例：1:45:00）。",
+          "datePlaceholder": "レース日を選択",
+          "clearDate": "日付をクリア"
+        },
+        "noteLabel": "AI コーチに伝えておきたいことはありますか？（任意）",
+        "notePlaceholder": "例：早朝のトレーニングが合っています。3 週間の休養明けから再開中。",
+        "memoryNotice": "この内容はアスリートメモリに保存され、設定からいつでも確認・編集・消去できます。",
+        "cloudConsentSummary": "AI リクエストは {recipient} を通じて処理されます。展開してデータ詳細を確認できます。",
+        "declineAiFinish": "AI を使わずに続ける",
+        "selfHostFinish": "設定を完了",
+        "enableAiFinish": "AI を有効にして設定を完了"
+      },
+      "oauthPopup": {
+        "successTitle": "認証が完了しました",
+        "successDescription": "元の画面へ戻っています。自動で閉じない場合はこのウィンドウを閉じてください。",
+        "errorTitle": "認証が完了しませんでした",
+        "errorDescription": "このウィンドウを閉じて、元の画面からもう一度お試しください。",
+        "closeWindow": "ウィンドウを閉じる"
+      }
     }
   },
   "WelcomeDialog": {
@@ -8494,6 +8619,29 @@
       "notRelevant": "このレースはまだ先なので、今は通常のペースで有酸素ベースを着実に積み上げましょう。",
       "window": "準備・リカバリー期間",
       "prepRecoveryRange": "準備・リカバリー期間：{start} – {end}"
+    }
+  },
+  "HomeOnboardingHandoff": {
+    "syncingProviders": "{providers} から直近 30 日間のトレーニングを同期しています。処理が完了するとグラフと分析が自動で表示されます。",
+    "syncingUpload": "アップロードされたトレーニングファイルを解析しています。完了後、グラフと AI 分析が自動で更新されます。",
+    "syncReadyTitle": "最新のトレーニングの AI レビュー準備ができました。",
+    "viewFirstActivityReview": "AI レビューを見る",
+    "refresh": "更新",
+    "dismiss": "閉じる",
+    "starterTitle": "AI コーチの準備が整いました",
+    "starterDescription": "まだアクティビティはありません。目標に合わせて最初の入門プランを作成できます。",
+    "generateFirstPlanCta": "AI コーチで入門プランを作成",
+    "editMemoryCta": "AI メモリを編集",
+    "connectBannerText": "ウォッチやデバイスに記録がありますか？プラットフォーム連携や FIT ファイルのアップロードができます。",
+    "connectBannerAction": "データを連携",
+    "defaultGoalSummary": "バランスの取れたフィットネス",
+    "starterCoachPrompt": "アスリートメモリ（目標：{goalSummary}）をもとに最初の入門トレーニングプランを作成してください。",
+    "goals": {
+      "fat_loss": "脂肪燃焼",
+      "endurance_pace": "持久力・ペース",
+      "upcoming_race": "レース準備",
+      "strength_muscle": "筋力",
+      "health_recovery": "健康・リカバリー"
     }
   }
 }

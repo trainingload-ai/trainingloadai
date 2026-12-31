@@ -122,6 +122,7 @@ export type V2HomeActivePlanStatus = "ok" | "empty" | "error";
 export type V2HomeSectionErrors = {
   activePlan?: boolean;
   scheduledWorkouts?: boolean;
+  recentActivity?: boolean;
   fitnessStatus?: boolean;
   pmcExtremes?: boolean;
   profile?: boolean;

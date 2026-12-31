@@ -51,6 +51,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PlanCreateLauncher } from "@/components/plan/plan-create-launcher";
+import {
+  HomeOnboardingHandoff,
+  HomeOnboardingStarterSlot,
+  shouldShowHomeZeroActivityStarter,
+} from "./components/HomeOnboardingHandoff";
 import dayjs from "dayjs";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
@@ -1644,6 +1649,8 @@ function EmptyHomePage({
   homeData,
   timeFormat,
   workbench,
+  hasZeroActivityStarter = false,
+  starterSlotCard,
   isTodayAdviceLoading = false,
   isTodayAdviceConsentRequired = false,
   isTodayAdviceAiNotConfigured = false,
@@ -1658,6 +1665,8 @@ function EmptyHomePage({
   homeData: ReturnType<typeof buildHomeData>;
   timeFormat: TimeFormat;
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
+  hasZeroActivityStarter?: boolean;
+  starterSlotCard?: ReactNode;
   isTodayAdviceLoading?: boolean;
   isTodayAdviceConsentRequired?: boolean;
   isTodayAdviceAiNotConfigured?: boolean;
@@ -1675,6 +1684,7 @@ function EmptyHomePage({
         <section className="relative">
           <HomeEditModeContentGuard isEditing={workbench.isEditing}>
             <HomeSuggestionCardStack
+              replacementCard={starterSlotCard}
               accessState={todayAdviceAccessState}
               refreshState={todayAdviceRefreshState}
               isLoading={isTodayAdviceLoading}
@@ -1697,7 +1707,7 @@ function EmptyHomePage({
               suggestionLeadingActions={
                 <>
                   <PlanCreateLauncher
-                    variant="default"
+                    variant={hasZeroActivityStarter ? "secondary" : "default"}
                     size="sm"
                     className="w-8 px-0 pc:w-auto pc:px-3"
                   >
@@ -1956,12 +1966,19 @@ export default function V2HomePageClient({
   const baseHomeData = useMemo(() => buildHomeData(t), [t]);
   const shouldVerifyEmptyInitialData =
     initialData.activePlanStatus === "error" ||
+    initialData.sectionErrors?.recentActivity === true ||
     (!initialData.activePlan &&
       !initialData.recentActivity &&
       !initialData.fitnessStatus &&
       !initialData.profile);
   const initialDataUpdatedAt = useRef(Date.now()).current;
-  const { data: latestHomeData, dataUpdatedAt: homeDataUpdatedAt } = useQuery({
+  const {
+    data: latestHomeData,
+    dataUpdatedAt: homeDataUpdatedAt,
+    isFetching: isFetchingHome,
+    isError: isHomeError,
+    isFetchedAfterMount,
+  } = useQuery({
     queryKey: [...queryKeys.home.v2(), locale] as const,
     queryFn: () => getV2Home(locale),
     initialData,
@@ -2302,7 +2319,22 @@ export default function V2HomePageClient({
     [queryClient],
   );
 
+  const isHomeEmptyUnverified =
+    shouldVerifyEmptyInitialData && (!isFetchedAfterMount || isFetchingHome);
   const isActivePlanError = sourceData.activePlanStatus === "error";
+  const isRecentActivityError = Boolean(sourceData.sectionErrors?.recentActivity);
+  const isHomeVerificationError = isHomeError && shouldVerifyEmptyInitialData;
+  const hasTrainingPlan =
+    Boolean(activePlan) || (sourceData.todayWorkouts?.length ?? 0) > 0;
+  const showZeroActivityStarterSlot = shouldShowHomeZeroActivityStarter({
+    publicDemoActive: publicDemo.active,
+    recentActivity: sourceData.recentActivity,
+    hasTrainingPlan,
+    isActivePlanError,
+    isRecentActivityError,
+    isHomeVerificationError,
+    isVerifyingEmptyInitialData: isHomeEmptyUnverified,
+  });
 
   if (!activePlan && !isActivePlanError) {
     return (
@@ -2310,15 +2342,31 @@ export default function V2HomePageClient({
         <V2HomeDialogs workbench={workbench} />
         <div className="mx-auto w-full max-w-6xl empty:hidden">
           <AiDataConsentReminder className="mb-3 sm:mb-4" />
+          <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+            <HomeOnboardingHandoff recentActivity={sourceData.recentActivity} />
+          </HomeEditModeContentGuard>
         </div>
         <EmptyHomePage
           t={t}
           homeData={displayedHomeData}
           timeFormat={timeFormat}
           workbench={workbench}
+          hasZeroActivityStarter={showZeroActivityStarterSlot}
+          starterSlotCard={
+            showZeroActivityStarterSlot ? (
+              <HomeOnboardingStarterSlot
+                recentActivity={sourceData.recentActivity}
+                hasTrainingPlan={hasTrainingPlan}
+                isRecentActivityError={isRecentActivityError}
+                isHomeVerificationError={isHomeVerificationError}
+                isVerifyingEmptyInitialData={isHomeEmptyUnverified}
+                onRefresh={refreshHome}
+              />
+            ) : undefined
+          }
           todayAdviceAccessState={todayAdviceAccessState}
           todayAdviceRefreshState={todayAdviceRefreshState}
-          isTodayAdviceLoading={isTodayAdviceLoading}
+          isTodayAdviceLoading={isTodayAdviceLoading || isHomeEmptyUnverified}
           isTodayAdviceConsentRequired={isTodayAdviceConsentRequired}
           isTodayAdviceAiNotConfigured={isTodayAdviceAiNotConfigured}
           isTodayAdviceAccessDenied={isTodayAdviceAccessDenied}
@@ -2335,6 +2383,13 @@ export default function V2HomePageClient({
       <V2HomeDialogs workbench={workbench} />
       <div className="mx-auto flex w-full max-w-6xl flex-col pb-2">
         <AiDataConsentReminder className="mb-3 sm:mb-4" />
+        <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+          <HomeOnboardingHandoff
+            recentActivity={sourceData.recentActivity}
+            hasActivePlan={Boolean(activePlan)}
+            onRefresh={refreshHome}
+          />
+        </HomeEditModeContentGuard>
         {isActivePlanError ? (
           <div
             data-testid="home-active-plan-error-banner"

@@ -1577,15 +1577,15 @@
     "intervalsIcu": {
       "apiKeyLabel": "API 키",
       "apiKeyPlaceholder": "API 키 붙여넣기",
-      "apiKeyHelp": "저장 후 최근 60일간의 활동 기록이 동기화됩니다. 이전 기록은 아직 자동으로 동기화되지 않습니다.",
+      "apiKeyHelp": "저장 후 최근 30일간의 활동 기록이 동기화됩니다. 이전 기록은 아직 자동으로 동기화되지 않습니다.",
       "apiKeyHelpConnected": "저장된 API 키를 유지하려면 비워 두세요. 새 키를 입력하면 교체하기 전에 유효성을 검사하고 확인합니다.",
       "apiKeyHelpOAuthConnected": "Enter an API key to replace the current OAuth authorization.",
       "apiKeyRequired": "API 키를 입력하세요",
       "authTypeLabel": "Current authorization:",
       "oauthTab": "OAuth",
       "apiKeyTab": "API Key",
-      "oauthTitle": "Authorize with Intervals.icu OAuth",
-      "oauthHelp": "You will be redirected to Intervals.icu to authorize access. After success, the sync settings below will be used.",
+      "oauthTitle": "Intervals.icu OAuth 인증",
+      "oauthHelp": "연결을 클릭해 Intervals.icu 인증을 완료하면 아래 설정에 따라 자동 동기화가 시작됩니다.",
       "oauthReplaceApiKeyHint": "This account is currently connected with an API key. OAuth authorization will replace the saved API key.",
       "oauthAuthMode": "OAuth",
       "apiKeyAuthMode": "API Key",
@@ -1597,22 +1597,22 @@
       "oauthConnectSuccess": "Intervals.icu OAuth connected",
       "oauthConnectFailed": "Intervals.icu OAuth authorization failed",
       "accountAlreadyConnected": "이 Intervals.icu 계정은 이미 다른 Trainingload.ai 계정에 연결되어 있습니다. 먼저 기존 계정에서 연결을 해제하세요.",
-      "syncActivities": "Sync now",
-      "syncActivitiesHelp": "Immediately sync the last 60 days of activity records from Intervals.icu to Trainingload.ai.",
-      "syncScheduledActivities": "Daily automatic sync",
-      "syncScheduledActivitiesHelp": "Automatically sync yesterday's activity records to Trainingload.ai before dawn.",
-      "syncWellness": "Sync wellness records",
-      "syncWellnessHelp": "Includes daily records such as weight, resting heart rate, sleep, and fatigue. Enable as needed.",
+      "syncActivities": "최근 30일 활동 기록 가져오기",
+      "syncActivitiesHelp": "연결 직후 최근 30일간의 완료 활동을 1회 가져옵니다.",
+      "syncScheduledActivities": "새 활동 자동 가져오기",
+      "syncScheduledActivitiesHelp": "Intervals.icu에 추가된 완료 활동을 자동으로 가져옵니다.",
+      "syncWellness": "건강 및 회복 데이터 가져오기",
+      "syncWellnessHelp": "Intervals.icu에서 체중, 안정시 심박수, 수면, 피로도 등 건강 데이터를 가져옵니다.",
       "exportActivities": "Automatically upload activity records",
       "exportActivitiesHelp": "Activity records in Trainingload.ai will be automatically synced to Intervals.icu.",
-      "syncSportSettings": "Sync athlete profile and zones",
-      "syncSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Intervals.icu to Trainingload.ai.",
+      "syncSportSettings": "선수 프로필 및 존 가져오기",
+      "syncSportSettingsHelp": "Intervals.icu에서 기본 프로필, 파워 존, 심박 존을 가져옵니다.",
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
-      "syncPlannedWorkouts": "계획된 워크아웃 동기화(읽기 전용)",
-      "syncPlannedWorkoutsHelp": "Intervals.icu의 지난 7일 및 향후 7일 계획 워크아웃을 읽기 전용으로 Trainingload.ai에 동기화합니다.",
-      "exportPlannedWorkouts": "Upload planned workouts",
-      "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
+      "syncPlannedWorkouts": "계획된 운동 가져오기(읽기 전용)",
+      "syncPlannedWorkoutsHelp": "Intervals.icu의 지난 7일 및 향후 7일 계획 운동을 읽기 전용으로 가져옵니다.",
+      "exportPlannedWorkouts": "계획된 운동을 Intervals.icu로 전송",
+      "exportPlannedWorkoutsHelp": "기존 운동을 덮어쓰지 않고 TrainingLoad.ai의 예정 운동을 Intervals.icu에 자동 동기화합니다.",
       "connectWithApiKey": "API 키 저장",
       "saveSettings": "설정 저장",
       "savingSettings": "저장 중...",
@@ -1620,7 +1620,7 @@
       "disconnectApiKey": "API 키 연결 끊기",
       "connectSuccess": "Intervals.icu가 연결됨",
       "settingsSaved": "Intervals.icu 설정이 저장되었습니다.",
-      "connectAndSyncStarted": "Intervals.icu가 연결되었습니다. 최근 60일 동기화가 시작되었습니다. 완료되면 알림을 받게 됩니다.",
+      "connectAndSyncStarted": "Intervals.icu가 연결되었습니다. 최근 30일 동기화가 시작되었습니다. 완료되면 알림을 받게 됩니다.",
       "initialSyncFailed": "Intervals.icu가 연결되었지만 첫 번째 동기화를 시작할 수 없습니다. 나중에 설정에서 다시 시도해 보세요.",
       "openSettings": "설정",
       "settingsTitle": "Intervals.icu 설정",
@@ -1650,7 +1650,9 @@
       "syncPlannedWorkoutsNow": "지금 계획 워크아웃 동기화",
       "syncPlannedWorkoutsSuccess": "계획 워크아웃이 동기화되었습니다",
       "inboundPermissionMissingHint": "계획 워크아웃을 동기화하려면 Intervals.icu를 다시 인증하여 캘린더 읽기 권한을 부여하세요.",
-      "syncPlannedWorkoutsPartialFailure": "일부 계획 워크아웃을 동기화하지 못했습니다. 잠시 후 다시 시도해 주세요."
+      "syncPlannedWorkoutsPartialFailure": "일부 계획 워크아웃을 동기화하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "rollingWindowNotice": "향후 7일간의 계획된 운동을 자동 동기화하며, 이후 일정은 예정일 7일 전에 자동으로 전송됩니다.",
+      "rollingWindowGuideLink": "동기화 가이드 보기"
     }
   },
   "UserProfile": {
@@ -4183,7 +4185,7 @@
         "description": "이미 운동 파일이 있는 경우 이 방법을 사용하세요."
       },
       "platforms": {
-        "title": "플랫폼 연결",
+        "title": "플랫폼",
         "description": "가장 많이 사용하는 교육 플랫폼을 연결하세요. 새로운 활동은 자동으로 동기화될 수 있습니다.",
         "empty": "현재 연결할 수 있는 플랫폼이 없습니다. 나중에 설정에서 연결할 수 있습니다."
       },
@@ -4279,6 +4281,129 @@
       "notSet": "미설정",
       "year": "년",
       "month": "월"
+    },
+    "v2": {
+      "progressNavLabel": "초기 설정 진행률",
+      "progressLabel": "{total}단계 중 {current}단계",
+      "stepLabels": {
+        "data_source": "데이터 연결",
+        "profile": "간편 프로필",
+        "goal_and_finish": "목표 및 AI"
+      },
+      "oauthConnectedToast": "{provider} 연결 완료.",
+      "step1": {
+        "title": "훈련 데이터 연결",
+        "subtitle": "운동 플랫폼을 연결하거나 FIT / TCX / GPX 파일을 업로드하세요",
+        "noDeviceHint": "아직 스포츠 워치나 훈련 파일이 없으신가요?",
+        "noDeviceAction": "기기 없이 먼저 둘러보기",
+        "continueWithData": "계속하기",
+        "uploadQueuedToast": "파일이 업로드되었습니다. 백그라운드에서 활동을 처리 중입니다.",
+        "connect": "연결"
+      },
+      "step2": {
+        "title": "간편 프로필 확인",
+        "subtitle": "연결된 계정에서 가져온 정보를 자동으로 채웠습니다. 주요 스포츠와 단위만 확인하세요.",
+        "syncBanner": "{providers} 연결됨 — 설정을 마치는 동안 최근 30일 활동을 백그라운드에서 동기화하고 있습니다.",
+        "garminNoticeTitle": "앞으로의 활동을 위해 Garmin 연결됨",
+        "garminNoticeBody": "Garmin은 연결 이후 새 운동을 자동으로 전송하지만 API를 통한 과거 기록 일괄 가져오기는 지원하지 않습니다. 지금 최근 FIT 파일을 업로드하거나 바로 계속할 수 있습니다.",
+        "garminQuickUploadButton": "최근 FIT 파일 업로드(선택)",
+        "prefillBadge": "연결된 계정에서 자동 입력됨",
+        "sportsLabel": "주요 종목",
+        "unitLabel": "선호 단위",
+        "units": {
+          "metric": {
+            "label": "미터법",
+            "desc": "km, kg, cm"
+          },
+          "imperial": {
+            "label": "야드파운드법",
+            "desc": "마일, 파운드, 인치"
+          }
+        },
+        "optionalPhysiologyTitle": "생리 지표(선택)",
+        "weightLabel": "체중 ({unit})",
+        "heightLabel": "신장 ({unit})",
+        "birthMonthLabel": "출생 연월",
+        "maxHrLabel": "최대 심박수 (bpm)",
+        "restHrLabel": "안정시 심박수 (bpm)",
+        "runFtpLabel": "러닝 FTP (W)",
+        "cyclingFtpLabel": "사이클링 FTP (W)",
+        "errors": {
+          "sportRequired": "계속하려면 주요 종목을 하나 이상 선택하세요."
+        },
+        "editPhysiology": "편집",
+        "physiologySummary": {
+          "weight": "체중 {value} {unit}",
+          "height": "신장 {value} {unit}",
+          "maxHr": "최대 심박 {value}",
+          "restHr": "안정 심박 {value}",
+          "ftp": "FTP {value} W"
+        }
+      },
+      "step3": {
+        "title": "훈련 목표 설정",
+        "subtitle": "훈련 목표가 언제든 수정할 수 있는 선수 메모리에 저장되어 첫날부터 나에게 맞는 제안을 받을 수 있습니다.",
+        "goalsLabel": "핵심 목표 (최대 2개 선택)",
+        "goalsHint": "선택 사항 — 지금 가장 중요한 방향을 골라주세요.",
+        "goals": {
+          "fat_loss": {
+            "label": "체지방 감량 및 체력",
+            "desc": "지속 가능한 에너지 소비와 꾸준함"
+          },
+          "endurance_pace": {
+            "label": "지구력 및 페이스",
+            "desc": "더 빠르게 달리고 더 멀리 라이딩"
+          },
+          "upcoming_race": {
+            "label": "다가오는 대회 준비",
+            "desc": "목표 대회 날짜에 맞춘 피킹"
+          },
+          "strength_muscle": {
+            "label": "근력 및 근육 증가",
+            "desc": "점진적 근력 트레이닝"
+          },
+          "health_recovery": {
+            "label": "건강 및 회복",
+            "desc": "무리 없이 활동적인 습관 유지"
+          }
+        },
+        "targetRace": {
+          "title": "목표 대회 (선택)",
+          "hint": "대회를 추가하면 캘린더에 공식 일정이 등록되어 훈련 계획과 AI 코치가 함께 맞춰집니다.",
+          "nameLabel": "대회명",
+          "namePlaceholder": "예: 가을 하프 마라톤",
+          "dateLabel": "대회 날짜",
+          "sportLabel": "종목",
+          "distanceLabel": "거리 (km)",
+          "targetTimeLabel": "목표 기록",
+          "sports": {
+            "RUN": "러닝",
+            "CYCLING": "사이클링",
+            "SWIM": "수영",
+            "TRIATHLON": "트라이애슬론",
+            "OTHER": "기타"
+          },
+          "validationError": "대회명과 올바른 날짜를 모두 입력하거나 둘 다 비워 두세요.",
+          "distanceError": "0.1~1,000 km 사이의 올바른 거리를 입력하세요.",
+          "targetTimeError": "목표 기록은 MM:SS 또는 H:MM:SS 형식으로 입력하세요 (예: 1:45:00).",
+          "datePlaceholder": "대회 날짜 선택",
+          "clearDate": "날짜 지우기"
+        },
+        "noteLabel": "AI 코치에게 추가로 전할 내용이 있나요? (선택)",
+        "notePlaceholder": "예: 아침 운동이 가장 잘 맞습니다. 3주 휴식 후 회복 중입니다.",
+        "memoryNotice": "이 내용은 선수 메모리에 저장되며 설정에서 언제든 확인, 수정 또는 삭제할 수 있습니다.",
+        "cloudConsentSummary": "AI 요청은 {recipient}을(를) 통해 처리됩니다. 펼쳐서 데이터 세부 정보를 확인하세요.",
+        "declineAiFinish": "AI 없이 계속하기",
+        "selfHostFinish": "설정 완료",
+        "enableAiFinish": "AI 활성화 및 설정 완료"
+      },
+      "oauthPopup": {
+        "successTitle": "인증이 완료되었습니다",
+        "successDescription": "이전 창으로 돌아가고 있습니다. 자동으로 닫히지 않으면 이 창을 닫아 주세요.",
+        "errorTitle": "인증이 완료되지 않았습니다",
+        "errorDescription": "이 창을 닫고 이전 페이지에서 다시 시도해 주세요.",
+        "closeWindow": "창 닫기"
+      }
     }
   },
   "WelcomeDialog": {
@@ -8494,6 +8619,29 @@
       "notRelevant": "아직 대회까지 여유가 있어 지금은 평소 리듬대로 유산소 기초를 차분히 쌓아가면 됩니다.",
       "window": "준비 및 회복 기간",
       "prepRecoveryRange": "준비 및 회복 기간: {start} – {end}"
+    }
+  },
+  "HomeOnboardingHandoff": {
+    "syncingProviders": "{providers}에서 최근 30일 훈련 기록을 동기화하는 중입니다. 처리가 완료되면 차트와 분석이 자동으로 표시됩니다.",
+    "syncingUpload": "업로드한 훈련 파일을 처리 중입니다. 완료되면 차트와 AI 분석이 자동으로 새로고침됩니다.",
+    "syncReadyTitle": "최근 훈련 활동의 AI 리뷰가 준비되었습니다.",
+    "viewFirstActivityReview": "AI 리뷰 보기",
+    "refresh": "새로고침",
+    "dismiss": "닫기",
+    "starterTitle": "AI 코치가 준비되었습니다",
+    "starterDescription": "아직 활동 기록이 없습니다. 목표에 맞는 입문 훈련 계획을 바로 만들어 보세요.",
+    "generateFirstPlanCta": "AI 코치로 입문 계획 만들기",
+    "editMemoryCta": "AI 메모리 편집",
+    "connectBannerText": "워치나 기기에 기존 기록이 있나요? 플랫폼을 연결하거나 FIT 파일을 업로드하세요.",
+    "connectBannerAction": "데이터 연결",
+    "defaultGoalSummary": "균형 잡힌 피트니스",
+    "starterCoachPrompt": "선수 메모리(목표: {goalSummary})를 바탕으로 첫 입문 훈련 계획을 만들어 주세요.",
+    "goals": {
+      "fat_loss": "체지방 감량",
+      "endurance_pace": "지구력 및 페이스",
+      "upcoming_race": "대회 준비",
+      "strength_muscle": "근력",
+      "health_recovery": "건강 및 회복"
     }
   }
 }

@@ -468,7 +468,7 @@
     },
     "intervalsIcu": {
       "titleSyncCompleted": "Intervals.icu sync completed",
-      "bodyNoNewActivitiesRecent60Days": "No new Intervals.icu activities to sync in the last 60 days.",
+      "bodyNoNewActivitiesRecent60Days": "No new Intervals.icu activities to sync in the last 30 days.",
       "bodyNoNewActivitiesYesterday": "No new Intervals.icu activities to sync for yesterday.",
       "titleSyncCompletedWithFailures": "Intervals.icu sync completed with failures",
       "bodyBatchSummary": "Processed {totalCount} Intervals.icu activities.\n\n- Success: {successCount}\n- Failed: {failedCount}\n- Skipped: {skippedCount}"

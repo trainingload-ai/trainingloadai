@@ -66,6 +66,11 @@ export const ONBOARDING_INTL_PATHS = withDeploymentPaths("onboarding", [
   "dashboard.overview",
 ]);
 
+export const OAUTH_POPUP_COMPLETE_INTL_PATHS = withDeploymentPaths(
+  "oauthPopupComplete",
+  ["OnboardingPage"],
+);
+
 export const MAIN_SHELL_INTL_PATHS = withDeploymentPaths("main", [
   // Global AI Coach side panel + chat runtime available from any (main) page
   "AiCoachPage",
@@ -137,6 +142,7 @@ export const MAIN_SHELL_INTL_PATHS = withDeploymentPaths("main", [
 export const HOME_INTL_PATHS = withDeploymentPaths("home", [
   "MobileAnalytics.tabs.navigationLabel",
   "V2HomePage",
+  "HomeOnboardingHandoff",
   "V2ActivitiesStatsPage",
   "PowerProfile.levels",
 ]);

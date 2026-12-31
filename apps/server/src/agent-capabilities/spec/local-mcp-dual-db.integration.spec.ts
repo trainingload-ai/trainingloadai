@@ -60,6 +60,7 @@ import { SelfHostAccessModule } from '@/deployment/self-host-access.module';
 import { SelfHostAiOperationPersistenceModule } from '@/deployment/self-host-ai-operation-persistence.module';
 import { DisabledExternalProgramImportModule } from '@/deployment/disabled-external-program-import.module';
 import { LocalOnboardingCompletionModule } from '@/onboarding/local-onboarding-completion.module';
+import { OnboardingOrchestratorModule } from '@/onboarding/onboarding-orchestrator.module';
 import { LocalAccountProviderLifecycleModule } from '@/api/user/local-account-provider-lifecycle.module';
 import { RuntimeCapabilityModule } from '@/runtime-capabilities/runtime-capability.module';
 import { ACCOUNT_DELETION_LOCAL_DATA } from '@/account-lifecycle/account-deletion-local-data.port';
@@ -228,6 +229,7 @@ async function runLocalMcpEndToEndSuite(args: {
         SelfHostAiOperationPersistenceModule,
         DisabledExternalProgramImportModule,
         LocalOnboardingCompletionModule,
+        OnboardingOrchestratorModule,
         LocalAccountProviderLifecycleModule,
         AgentCapabilitiesCoreModule.forRoot({
           providers: [{ provide: MCP_DEPLOYMENT_MODE, useValue: 'local' }],

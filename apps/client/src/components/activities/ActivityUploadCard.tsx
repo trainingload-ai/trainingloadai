@@ -8,10 +8,13 @@ import { useTranslations } from "next-intl";
 import { LazyFileUploadDialog } from "./LazyFileUploadDialog";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
+import { cn } from "@/lib/utils";
+
 type ActivityUploadCardProps = {
   cardTitle: string;
   description: string;
   buttonLabel: string;
+  buttonVariant?: "default" | "secondary";
   maxFiles?: number;
   onUploaded?: () => void;
   skipProgressAfterUpload?: boolean;
@@ -21,6 +24,7 @@ export function ActivityUploadCard({
   cardTitle,
   description,
   buttonLabel,
+  buttonVariant = "default",
   maxFiles,
   onUploaded,
   skipProgressAfterUpload,
@@ -45,7 +49,12 @@ export function ActivityUploadCard({
             type="button"
             disabled={publicDemo.active}
             title={publicDemo.active ? demoText("readOnlyAction") : undefined}
-            className="mt-3 inline-flex h-8 w-full max-w-[220px] items-center justify-center rounded-control bg-primary px-3 text-mobile-caption font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45 pc:text-xs"
+            className={cn(
+              "mt-3 inline-flex h-8 w-full max-w-[220px] items-center justify-center rounded-control px-3 text-mobile-caption font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45 pc:text-xs",
+              buttonVariant === "secondary"
+                ? "bg-secondary text-secondary-foreground hover:bg-muted"
+                : "bg-primary text-primary-foreground hover:opacity-90",
+            )}
           >
             {buttonLabel}
           </button>

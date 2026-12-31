@@ -9,6 +9,6 @@ function fixture(){
  return {service,jobs};
 }
 describe('personal history defaults remain provider scoped',()=>{
- it('queues 60 local days for Garmin, including the supplied end day, without fetching vendor data',async()=>{const f=fixture();await f.service.enqueue('owner','garmin',{endDate:'2026-11-01'});expect(f.jobs[0].payload).toMatchObject({startDate:'2026-09-03',endDate:'2026-11-01',trigger:'manual',settings:{timezone:'Asia/Shanghai',wellness:false}});expect(dateRange(f.jobs[0].payload.startDate,f.jobs[0].payload.endDate)).toHaveLength(60);});
+ it('queues 30 local days for Garmin, including the supplied end day, without fetching vendor data',async()=>{const f=fixture();await f.service.enqueue('owner','garmin',{endDate:'2026-11-01'});expect(f.jobs[0].payload).toMatchObject({startDate:'2026-10-03',endDate:'2026-11-01',trigger:'manual',settings:{timezone:'Asia/Shanghai',wellness:false}});expect(dateRange(f.jobs[0].payload.startDate,f.jobs[0].payload.endDate)).toHaveLength(30);});
  it('preserves an explicit range and the other existing provider default',async()=>{const f=fixture();await f.service.enqueue('owner','garmin',{startDate:'2026-10-31',endDate:'2026-11-01'});await f.service.enqueue('owner','coros',{endDate:'2026-11-01'});expect(f.jobs[0].payload.startDate).toBe('2026-10-31');expect(dateRange(f.jobs[1].payload.startDate,f.jobs[1].payload.endDate)).toHaveLength(30);});
 });

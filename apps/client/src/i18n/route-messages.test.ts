@@ -643,6 +643,33 @@ describe("route-level i18n zero MISSING_MESSAGE coverage", () => {
     expect(failures).toEqual([]);
   }, 30_000);
 
+  it("includes OnboardingPage in OAUTH_POPUP_COMPLETE_INTL_PATHS for /oauth/popup-complete", () => {
+    expect(routeMessages.OAUTH_POPUP_COMPLETE_INTL_PATHS).toContain(
+      "OnboardingPage",
+    );
+    const fullCatalog = loadCoreMessages();
+    const popupCatalog = pickMessages(
+      fullCatalog as AbstractIntlMessages,
+      routeMessages.OAUTH_POPUP_COMPLETE_INTL_PATHS,
+    ) as Record<string, unknown>;
+    expect(hasPathInMessages(popupCatalog, "OnboardingPage.v2.oauthPopup")).toBe(
+      true,
+    );
+    const pageFile = path.join(
+      APP_LOCALE_ROOT,
+      "oauth",
+      "popup-complete",
+      "page.tsx",
+    );
+    const parsed = parseSourceImportsAndUsage(
+      pageFile,
+      new Set(Object.keys(fullCatalog)),
+    );
+    expect(parsed.providedRoutePathLists).toContain(
+      "OAUTH_POPUP_COMPLETE_INTL_PATHS",
+    );
+  });
+
   it("reduces root layout dictionary size dramatically compared to full catalog", () => {
     const fullCatalog = loadCoreMessages();
     const rootCatalog = pickMessages(

@@ -1667,7 +1667,7 @@
     "intervalsIcu": {
       "apiKeyLabel": "API Key",
       "apiKeyPlaceholder": "貼上 API Key",
-      "apiKeyHelp": "儲存後會同步最近 60 天的活動記錄。更早的歷史目前尚未自動同步。",
+      "apiKeyHelp": "儲存後會同步最近 30 天的活動記錄。更早的歷史目前尚未自動同步。",
       "apiKeyHelpConnected": "留空即可保留已儲存的 API Key。如輸入新 key，系統會先驗證並確認後再替換。",
       "apiKeyHelpOAuthConnected": "輸入 API Key 後會替換目前 OAuth 授權綁定。",
       "getApiKey": "取得 API Key",
@@ -1677,7 +1677,7 @@
       "oauthTab": "OAuth 授權",
       "apiKeyTab": "API Key",
       "oauthTitle": "使用 Intervals.icu OAuth 授權",
-      "oauthHelp": "將跳轉到 Intervals.icu 完成授權。授權成功後會繼續使用下面的同步設定。",
+      "oauthHelp": "點擊連接後完成 Intervals.icu 授權，授權成功後將依以下設定自動同步。",
       "oauthReplaceApiKeyHint": "目前帳號正在使用 API Key；完成 OAuth 授權後，新授權會取代舊 API Key。",
       "oauthAuthMode": "OAuth",
       "apiKeyAuthMode": "API Key",
@@ -1689,22 +1689,22 @@
       "oauthConnectSuccess": "Intervals.icu OAuth 已連接",
       "oauthConnectFailed": "Intervals.icu OAuth 授權失敗",
       "accountAlreadyConnected": "此 Intervals.icu 帳號已綁定到其他 Trainingload.ai 帳號，請先在原帳號中解除綁定",
-      "syncActivities": "立即同步",
-      "syncActivitiesHelp": "立即同步 Intervals.icu 平台近 60 天的活動記錄到 Trainingload.ai。",
-      "syncScheduledActivities": "每日自動同步",
-      "syncScheduledActivitiesHelp": "在凌晨自動同步前一天的運動記錄到 Trainingload.ai。",
-      "syncWellness": "同步健康記錄",
-      "syncWellnessHelp": "包括體重、靜息心率、睡眠和疲勞感等日常記錄，可按需要開啟。",
+      "syncActivities": "匯入近 30 天歷史活動",
+      "syncActivitiesHelp": "授權後立即匯入近 30 天已完成活動（僅執行一次）。",
+      "syncScheduledActivities": "自動匯入新活動",
+      "syncScheduledActivitiesHelp": "授權後自動匯入 Intervals.icu 新增的已完成活動。",
+      "syncWellness": "匯入健康與恢復資料",
+      "syncWellnessHelp": "從 Intervals.icu 匯入體重、靜息心率、睡眠與疲勞感等日常健康資料。",
       "exportActivities": "自動上傳運動記錄",
       "exportActivitiesHelp": "Trainingload.ai 平台中的運動記錄會自動同步到 Intervals.icu 平台。",
-      "syncSportSettings": "同步運動員資料和區間",
-      "syncSportSettingsHelp": "將 Intervals.icu 中的運動員資料、功率區間、心率區間等同步到 Trainingload.ai。",
+      "syncSportSettings": "匯入運動員資料與區間",
+      "syncSportSettingsHelp": "從 Intervals.icu 匯入基本資料、功率區間與心率區間。",
       "exportSportSettings": "上傳運動員資料和區間",
       "exportSportSettingsHelp": "將 Trainingload.ai 中的運動員資料、功率區間、心率區間等同步到 Intervals.icu。",
-      "syncPlannedWorkouts": "同步計畫課表（唯讀）",
-      "syncPlannedWorkoutsHelp": "將 Intervals.icu 過去 7 天與未來 7 天的計畫課表以唯讀形式同步到 Trainingload.ai，不會回推至其他平台。",
-      "exportPlannedWorkouts": "上傳計畫中的課程",
-      "exportPlannedWorkoutsHelp": "將 Trainingload.ai 計畫中的課程同步到 Intervals.icu。",
+      "syncPlannedWorkouts": "匯入計畫課表（唯讀）",
+      "syncPlannedWorkoutsHelp": "從 Intervals.icu 匯入過去 7 天與未來 7 天的計畫課表（唯讀），不會回推至其他平台。",
+      "exportPlannedWorkouts": "將計畫訓練傳送到 Intervals.icu",
+      "exportPlannedWorkoutsHelp": "將 TrainingLoad.ai 的未來計畫訓練自動同步到 Intervals.icu，不覆蓋原有訓練。",
       "connectWithApiKey": "儲存 API Key",
       "saveSettings": "儲存設定",
       "savingSettings": "儲存中...",
@@ -1712,7 +1712,7 @@
       "disconnectApiKey": "斷開 API Key",
       "connectSuccess": "Intervals.icu 已連接",
       "settingsSaved": "Intervals.icu 設定已儲存",
-      "connectAndSyncStarted": "Intervals.icu 已連接。最近 60 天同步已開始；完成後會通知你。",
+      "connectAndSyncStarted": "Intervals.icu 已連接。最近 30 天同步已開始；完成後會通知你。",
       "initialSyncFailed": "Intervals.icu 已連接，但首次同步未能開始。稍後可在設定中重試。",
       "openSettings": "設定",
       "settingsTitle": "設定 Intervals.icu",
@@ -1743,7 +1743,9 @@
       "syncPlannedWorkoutsNow": "立即同步計畫課表",
       "syncPlannedWorkoutsSuccess": "計畫課表已同步",
       "inboundPermissionMissingHint": "目前授權缺少行事曆讀取權限，請重新授權 Intervals.icu 後再同步計畫課表。",
-      "syncPlannedWorkoutsPartialFailure": "部分計畫課表同步失敗，請稍後重試。"
+      "syncPlannedWorkoutsPartialFailure": "部分計畫課表同步失敗，請稍後重試。",
+      "rollingWindowNotice": "自動同步未來 7 天內的計畫訓練，超出 7 天的遠期課表將在開練前 7 天自動滾動送達。",
+      "rollingWindowGuideLink": "查看同步說明"
     }
   },
   "UserProfile": {
@@ -4276,7 +4278,7 @@
         "description": "適合手上已經有訓練文件嘅情況。"
       },
       "platforms": {
-        "title": "連接平台",
+        "title": "平台",
         "description": "連接你常用嘅訓練平台，後續活動可以自動同步。",
         "empty": "目前暫無可連接的平台，可以稍後在設定中配置。"
       },
@@ -4373,6 +4375,129 @@
       "notSet": "未填寫",
       "year": "年",
       "month": "月"
+    },
+    "v2": {
+      "progressNavLabel": "新手引導進度",
+      "progressLabel": "第 {current} 步，共 {total} 步",
+      "stepLabels": {
+        "data_source": "連接資料",
+        "profile": "快速檔案",
+        "goal_and_finish": "目標與 AI"
+      },
+      "oauthConnectedToast": "已連接 {provider}。",
+      "step1": {
+        "title": "連接訓練資料",
+        "subtitle": "連接常用運動平台或上傳 FIT / TCX / GPX 檔案",
+        "noDeviceHint": "暫時沒有運動手錶或訓練檔案？",
+        "noDeviceAction": "暫無裝置，先體驗",
+        "continueWithData": "繼續下一步",
+        "uploadQueuedToast": "檔案已上傳，正在背景解析訓練紀錄。",
+        "connect": "連接"
+      },
+      "step2": {
+        "title": "確認你的輕量運動檔案",
+        "subtitle": "已依連接帳號自動帶入可用資料；快速確認主要運動與單位即可。",
+        "syncBanner": "已連接 {providers}，正在背景同步近 30 天訓練紀錄，可先完成剩餘設定。",
+        "garminNoticeTitle": "Garmin 已連接（未來新活動自動同步）",
+        "garminNoticeBody": "受 Garmin 介面限制，歷史紀錄不會自動回填。你可先上傳 1 個近期 .fit 檔案立即體驗分析，或直接繼續。",
+        "garminQuickUploadButton": "上傳 1 個近期 FIT 檔案（選填）",
+        "prefillBadge": "已依連接帳號自動預填",
+        "sportsLabel": "主要運動項目",
+        "unitLabel": "顯示單位",
+        "units": {
+          "metric": {
+            "label": "公制",
+            "desc": "公里、公斤、公分"
+          },
+          "imperial": {
+            "label": "英制",
+            "desc": "英里、磅、英吋"
+          }
+        },
+        "optionalPhysiologyTitle": "生理參數（可選）",
+        "weightLabel": "體重（{unit}）",
+        "heightLabel": "身高（{unit}）",
+        "birthMonthLabel": "出生年月",
+        "maxHrLabel": "最大心率（bpm）",
+        "restHrLabel": "靜息心率（bpm）",
+        "runFtpLabel": "跑步 FTP（W）",
+        "cyclingFtpLabel": "騎乘 FTP（W）",
+        "errors": {
+          "sportRequired": "請至少選擇一項主要運動以繼續。"
+        },
+        "editPhysiology": "編輯",
+        "physiologySummary": {
+          "weight": "體重 {value} {unit}",
+          "height": "身高 {value} {unit}",
+          "maxHr": "最大心率 {value}",
+          "restHr": "靜息心率 {value}",
+          "ftp": "FTP {value} W"
+        }
+      },
+      "step3": {
+        "title": "告訴 AI 教練你的訓練目標",
+        "subtitle": "你的訓練目標將寫入可隨時編輯的「運動員記憶」，讓第一天的建議就貼合你的真實情況。",
+        "goalsLabel": "目前核心目標（最多選 2 項）",
+        "goalsHint": "選填，挑選目前最重視的方向。",
+        "goals": {
+          "fat_loss": {
+            "label": "減脂塑形",
+            "desc": "穩定消耗與長期規律"
+          },
+          "endurance_pace": {
+            "label": "提升耐力與配速",
+            "desc": "跑得更快或騎得更遠"
+          },
+          "upcoming_race": {
+            "label": "備戰目標賽事",
+            "desc": "圍繞比賽日安排週期與減量"
+          },
+          "strength_muscle": {
+            "label": "增肌與力量",
+            "desc": "漸進阻力訓練與打底"
+          },
+          "health_recovery": {
+            "label": "健康與恢復",
+            "desc": "維持活力、避免過度疲勞"
+          }
+        },
+        "targetRace": {
+          "title": "目標賽事（選填）",
+          "hint": "填寫後將建立正式行事曆賽事，計畫與 AI 教練自動同步。",
+          "nameLabel": "賽事名稱",
+          "namePlaceholder": "例如：台北半程馬拉松",
+          "dateLabel": "比賽日期",
+          "sportLabel": "項目",
+          "distanceLabel": "距離（公里）",
+          "targetTimeLabel": "目標完賽時間",
+          "sports": {
+            "RUN": "跑步",
+            "CYCLING": "騎乘",
+            "SWIM": "游泳",
+            "TRIATHLON": "鐵人三項",
+            "OTHER": "其他"
+          },
+          "validationError": "請同時填寫賽事名稱與有效日期，或留空略過。",
+          "distanceError": "請輸入 0.1 到 1,000 公里之間的有效距離。",
+          "targetTimeError": "請按 分:秒 或 時:分:秒 格式輸入（如 1:45:00）。",
+          "datePlaceholder": "選擇比賽日期",
+          "clearDate": "清除日期"
+        },
+        "noteLabel": "還有什麼想告訴 AI 教練的？（選填）",
+        "notePlaceholder": "例如：習慣早晨訓練；剛休息兩週準備恢復。",
+        "memoryNotice": "這些資訊會寫入你的運動員記憶，可隨時在設定中查看、編輯或清空。",
+        "cloudConsentSummary": "AI 請求將透過 {recipient} 處理，展開可查看詳細資料說明。",
+        "declineAiFinish": "暫不啟用 AI，先進入首頁",
+        "selfHostFinish": "完成設定",
+        "enableAiFinish": "啟用 AI 教練並完成設定"
+      },
+      "oauthPopup": {
+        "successTitle": "授權已完成",
+        "successDescription": "正在返回原頁面，若視窗未自動關閉，你可以直接關閉此視窗。",
+        "errorTitle": "授權未完成",
+        "errorDescription": "你可以關閉此視窗並返回原頁面重試。",
+        "closeWindow": "關閉視窗"
+      }
     }
   },
   "WelcomeDialog": {
@@ -8592,6 +8717,29 @@
       "notRelevant": "這場比賽距離現在還比較遠，眼下按日常節奏穩步打好有氧基礎即可。",
       "window": "備賽與恢復週期",
       "prepRecoveryRange": "備賽與恢復週期：{start} – {end}"
+    }
+  },
+  "HomeOnboardingHandoff": {
+    "syncingProviders": "正在背景同步來自 {providers} 的近 30 天訓練紀錄，完成後將自動更新圖表與 AI 分析。",
+    "syncingUpload": "正在背景解析你上傳的訓練檔案，完成後將自動更新圖表與分析。",
+    "syncReadyTitle": "你的最近一次訓練已就緒，可立即查看 AI 解讀。",
+    "viewFirstActivityReview": "查看 AI 解讀",
+    "refresh": "重新整理",
+    "dismiss": "關閉",
+    "starterTitle": "你的 AI 教練已就緒",
+    "starterDescription": "還沒有活動紀錄，可以先依你的目標生成一份入門計畫。",
+    "generateFirstPlanCta": "讓 AI 教練建立入門計畫",
+    "editMemoryCta": "編輯 AI 記憶",
+    "connectBannerText": "已有運動手錶或歷史紀錄？隨時連接訓練平台或上傳 FIT 檔案。",
+    "connectBannerAction": "連接資料",
+    "defaultGoalSummary": "循序漸進提升體能",
+    "starterCoachPrompt": "請根據我的運動員記憶（目標：{goalSummary}）幫我制定第一份入門訓練計畫。",
+    "goals": {
+      "fat_loss": "減脂塑形",
+      "endurance_pace": "耐力與配速",
+      "upcoming_race": "目標備賽",
+      "strength_muscle": "力量增肌",
+      "health_recovery": "健康恢復"
     }
   }
 }

@@ -12,7 +12,13 @@ import {
 } from '@/integrations/intervals-icu/intervals-icu-oauth-diagnostics';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ImportSourceKind, ThirdPartyProvider, HealthDataProvider, type ExternalProviderConnection } from '@prisma/client';
+import {
+  ImportSourceKind,
+  MetricSource,
+  ThirdPartyProvider,
+  HealthDataProvider,
+  type ExternalProviderConnection,
+} from '@prisma/client';
 import { NotificationKind, Prisma } from '@prisma/client';
 import { I18nContext, I18nService } from 'nestjs-i18n';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -21,6 +27,8 @@ import { ImportBatchService } from '@/importing/import-batch.service';
 import { HealthDataIngestService } from '@/health-data/health-data-ingest.service';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
 import { UserService } from '@/api/user/user.service';
+import { extractIntervalsIcuOnboardingPrefill } from './intervals-icu-onboarding-prefill';
+import { applyIntervalsIcuSportSettingsMetrics } from './intervals-icu-sport-settings.mapper';
 import { normalizeIanaTimezone } from '@/timezone/user-timezone-initializer.service';
 import dayjs = require('dayjs');
 import utc = require('dayjs/plugin/utc');
@@ -28,6 +36,7 @@ import timezone = require('dayjs/plugin/timezone');
 import {
   IntervalsIcuApiError,
   IntervalsIcuClient,
+  type IntervalsIcuAthlete,
   type IntervalsIcuAthleteProfile,
   type IntervalsIcuOAuthTokenResponse,
 } from '@/integrations/intervals-icu/intervals-icu.client';
@@ -94,14 +103,14 @@ function isoDate(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-/** 手动/首同步窗口：newest（默认今天）往前 60 天。 */
-function latest60DayWindow(newest?: string) {
+/** Manual/initial sync window: 30 days back from newest (defaults to today). */
+function latest30DayWindow(newest?: string) {
   const end = newest ? new Date(newest) : new Date();
   if (Number.isNaN(end.getTime())) {
     throw thirdPartyError(THIRD_PARTY_ERRORS.INTERVALS_ICU.INVALID_NEWEST_DATE);
   }
   const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - 60);
+  start.setUTCDate(start.getUTCDate() - 30);
   return {
     oldest: isoDate(start),
     newest: isoDate(end),
@@ -598,6 +607,7 @@ export class IntervalsIcuService {
         clientId,
         clientSecret,
         code: query.code,
+        redirectUri: this.oauthRedirectUri(),
       });
       // 拿到 token 后，创建/更新连接
       stage = 'save_connection';
@@ -768,7 +778,32 @@ export class IntervalsIcuService {
       },
     });
 
-    // 如果需要同步活动，排队首同步
+    if (syncSportSettings) {
+      const sportSettingsResult = await this.syncSportSettingsForConnection({
+        userId,
+        connection,
+        credential,
+        reason: 'initial',
+      }).catch((error) => {
+        this.logger.warn(
+          `[Intervals.icu][OAuth] Initial sport settings sync failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+        return null;
+      });
+      await this.prefillOnboardingProfileIfEmpty(userId, credential, {
+        preloadedAthlete: sportSettingsResult?.athlete,
+      }).catch((error) => {
+        this.logger.warn(
+          `[Intervals.icu][OAuth] Onboarding profile prefill failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+    }
+
+    // Queue initial activity sync when enabled
     if (syncActivities) {
       await this.queueLatestActivitiesForConnection({
         userId,
@@ -777,7 +812,21 @@ export class IntervalsIcuService {
         reason: 'initial',
       }).catch((error) => {
         this.logger.warn(
-          `[Intervals.icu][OAuth] 首次活动同步启动失败：${
+          `[Intervals.icu][OAuth] Initial activity sync start failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+    }
+    if (syncWellness && this.healthDataIngest) {
+      await this.syncWellnessForConnection({
+        userId,
+        connection,
+        credential,
+        reason: 'initial',
+      }).catch((error) => {
+        this.logger.warn(
+          `[Intervals.icu][OAuth] Initial wellness sync failed: ${
             error instanceof Error ? error.message : String(error)
           }`,
         );
@@ -965,10 +1014,45 @@ export class IntervalsIcuService {
       },
     });
 
+    const shouldRunInitialBackfill = !existingConnection || credentialChanged;
+    if (
+      syncSportSettings &&
+      (shouldRunInitialBackfill || dto.syncSportSettings === true)
+    ) {
+      const sportSettingsResult = await this.syncSportSettingsForConnection({
+        userId,
+        connection,
+        apiKey: apiKeyForInitialSync,
+        reason: 'initial',
+      }).catch((error) => {
+        this.logger.warn(
+          `[Intervals.icu] Initial sport settings sync failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+        return null;
+      });
+      if (apiKeyForInitialSync) {
+        await this.prefillOnboardingProfileIfEmpty(
+          userId,
+          apiKeyForInitialSync,
+          {
+            preloadedAthlete: sportSettingsResult?.athlete,
+          },
+        ).catch((error) => {
+          this.logger.warn(
+            `[Intervals.icu] Onboarding profile prefill failed: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+      }
+    }
+
     let initialSync: Record<string, unknown> | null = null;
     const shouldQueueInitialSync =
       syncActivities &&
-      (!existingConnection || credentialChanged || dto.syncActivities === true);
+      (shouldRunInitialBackfill || dto.syncActivities === true);
     if (shouldQueueInitialSync) {
       try {
         const syncResult = await this.queueLatestActivitiesForConnection({
@@ -991,6 +1075,25 @@ export class IntervalsIcuService {
           error: message,
         };
       }
+    }
+
+    if (
+      syncWellness &&
+      this.healthDataIngest &&
+      (shouldRunInitialBackfill || dto.syncWellness === true)
+    ) {
+      await this.syncWellnessForConnection({
+        userId,
+        connection,
+        apiKey: apiKeyForInitialSync,
+        reason: 'initial',
+      }).catch((error) => {
+        this.logger.warn(
+          `[Intervals.icu] Initial wellness sync failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
     }
 
     let plannedWorkoutSync: Record<string, unknown> | null = null;
@@ -1163,7 +1266,7 @@ export class IntervalsIcuService {
     apiKey?: string;
     credential?: IntervalsIcuApiCredential;
     newest?: string;
-    reason: 'manual' | 'scheduled';
+    reason: 'initial' | 'manual' | 'scheduled';
     timezone?: string;
   }) {
     const connection = args.connection;
@@ -1182,19 +1285,22 @@ export class IntervalsIcuService {
     const window =
       args.reason === 'scheduled'
         ? yesterdayWindow(args.timezone)
-        : latest60DayWindow(args.newest);
+        : latest30DayWindow(args.newest);
     const startedAt = new Date();
-    await this.providerConnections.model().updateMany({
-      where: {
-        id: connection.id,
-        status: 'ACTIVE',
-        credentialCiphertext: connection.credentialCiphertext,
-      },
-      data: {
-        lastSyncStartedAt: startedAt,
-        lastError: null,
-      },
-    });
+    const isInitial = args.reason === 'initial';
+    if (!isInitial) {
+      await this.providerConnections.model().updateMany({
+        where: {
+          id: connection.id,
+          status: 'ACTIVE',
+          credentialCiphertext: connection.credentialCiphertext,
+        },
+        data: {
+          lastSyncStartedAt: startedAt,
+          lastError: null,
+        },
+      });
+    }
 
     try {
       const credential = this.resolveCredential(
@@ -1270,6 +1376,8 @@ export class IntervalsIcuService {
               lastStartedAt: startedAt.toISOString(),
               lastCompletedAt: completedAt.toISOString(),
               lastWindow: window,
+              lastError: null,
+              permissionError: null,
               lastResult: {
                 totalFetched: wellnessRecords.length,
                 totalSamples: ingestResult.sampleCount,
@@ -1293,29 +1401,67 @@ export class IntervalsIcuService {
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`[Intervals.icu] wellness 同步失败：${message}`);
-      await this.providerConnections.model().updateMany({
-        where: {
-          id: connection.id,
-          status: 'ACTIVE',
-          credentialCiphertext: connection.credentialCiphertext,
-        },
-        data: {
-          status:
-            error instanceof IntervalsIcuApiError &&
-            (error.status === 401 || error.status === 403)
-              ? 'INVALID'
-              : connection.status,
+      this.logger.error(`[Intervals.icu] Wellness sync failed: ${message}`);
+      const isForbidden =
+        error instanceof IntervalsIcuApiError && error.status === 403;
+      const isUnauthorized =
+        error instanceof IntervalsIcuApiError && error.status === 401;
+      const latestConnection = await this.providerConnections
+        .model()
+        .findUnique({
+          where: {
+            id: connection.id,
+            status: 'ACTIVE',
+            credentialCiphertext: connection.credentialCiphertext,
+          },
+          select: { metadata: true },
+        });
+      const existingMetadata = intervalsIcuMetadataOf(latestConnection);
+      const nextWellnessSyncMetadata = {
+        ...existingMetadata,
+        wellnessSync: {
+          ...existingMetadata.wellnessSync,
+          lastStartedAt: startedAt.toISOString(),
+          lastWindow: window,
           lastError: message,
+          permissionError: isForbidden
+            ? message
+            : (existingMetadata.wellnessSync?.permissionError ?? null),
         },
-      });
+      };
+
+      if (isInitial || isForbidden) {
+        await this.providerConnections.model().updateMany({
+          where: {
+            id: connection.id,
+            status: 'ACTIVE',
+            credentialCiphertext: connection.credentialCiphertext,
+          },
+          data: {
+            metadata: intervalsIcuMetadataJson(nextWellnessSyncMetadata),
+          },
+        });
+      } else {
+        await this.providerConnections.model().updateMany({
+          where: {
+            id: connection.id,
+            status: 'ACTIVE',
+            credentialCiphertext: connection.credentialCiphertext,
+          },
+          data: {
+            status: isUnauthorized ? 'INVALID' : connection.status,
+            lastError: message,
+            metadata: intervalsIcuMetadataJson(nextWellnessSyncMetadata),
+          },
+        });
+      }
       throw error;
     }
   }
 
   /**
-   * 用户手动立即同步：活动（近 60 天）+ 可选计划课 + 可选 wellness。
-   * 可关活动同步、只刷计划课。
+   * Manual immediate sync: activities (past 30 days) + optional planned workouts + optional wellness.
+   * Can disable activity sync and only refresh planned workouts.
    */
   async syncLatest(userId: string, dto?: SyncIntervalsIcuDto) {
     const connection = await this.providerConnections.model().findUnique({
@@ -1470,8 +1616,153 @@ export class IntervalsIcuService {
   }
 
   /**
-   * 拉活动列表并创建 import batch（只排队，不直接写 Activity）。
-   * scheduled → 昨天；manual/initial → 近 60 天。
+   * Syncs formal sport settings and thresholds (FTP/LTHR/MAX_HR/RESTING_HR/TP/CS/P_MAX/W_PRIME)
+   * plus explicit zone settings, sharing the exact write path used by SPORT_SETTINGS_UPDATED webhook.
+   */
+  private async syncSportSettingsForConnection(args: {
+    userId: string;
+    connection: IntervalsIcuSyncConnection;
+    apiKey?: string;
+    credential?: IntervalsIcuApiCredential;
+    reason: 'initial' | 'manual';
+  }) {
+    if (
+      !this.userService ||
+      typeof this.userService.upsertImportedFitnessMetric !== 'function'
+    ) {
+      return null;
+    }
+    const credential = this.resolveCredential(
+      args.connection,
+      args.credential ?? args.apiKey,
+    );
+    const athlete = await this.intervalsIcuClient.getAthlete(credential);
+    const { totalMapped, written, zonesTotalMapped, zonesWritten } =
+      await applyIntervalsIcuSportSettingsMetrics({
+        userService: this.userService,
+        userId: args.userId,
+        athlete,
+        rawPayload: {
+          source: 'intervals_icu_sport_settings_sync',
+          reason: args.reason,
+        },
+        onZoneError: (entry, error) => {
+          this.logger.warn(
+            `[Intervals.icu] Skipped zone sync sport=${entry.sport} zoneType=${entry.zoneType}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        },
+      });
+    return {
+      enabled: true,
+      totalMapped,
+      written,
+      zonesTotalMapped,
+      zonesWritten,
+      athlete,
+    };
+  }
+
+  /**
+   * One-time safe onboarding prefill for new users connecting Intervals.icu.
+   * Only fills empty fields and never overwrites user-provided values.
+   */
+  async prefillOnboardingProfileIfEmpty(
+    userId: string,
+    credential: IntervalsIcuApiCredential,
+    options?: { preloadedAthlete?: IntervalsIcuAthlete },
+  ): Promise<boolean> {
+    if (!this.userService) return false;
+    const isNew = await this.userService.isNewUser?.(userId);
+    if (!isNew) return false;
+
+    const athlete =
+      options?.preloadedAthlete ??
+      (await this.intervalsIcuClient.getAthlete(credential));
+    const prefill = extractIntervalsIcuOnboardingPrefill(athlete);
+    const profile = await this.userService.getComposedUserProfile?.(userId);
+    let wroteAny = false;
+
+    if (prefill.weightKg != null && profile?.weight == null) {
+      await this.userService.upsertImportedBodyMetrics(userId, {
+        provider: ThirdPartyProvider.intervals_icu,
+        weight: prefill.weightKg,
+        externalId: `onboarding-prefill:${athlete.id ?? '0'}`,
+        rawPayload: { source: 'intervals_icu_onboarding_prefill' },
+      });
+      wroteAny = true;
+    }
+
+    const supportedPreferred = prefill.preferredSports.filter(
+      (sport): sport is 'RUN' | 'CYCLING' | 'SWIM' | 'STRENGTH' =>
+        sport === 'RUN' ||
+        sport === 'CYCLING' ||
+        sport === 'SWIM' ||
+        sport === 'STRENGTH',
+    );
+    const profilePatch: {
+      timezone?: string;
+      preferredSports?: Array<'RUN' | 'CYCLING' | 'SWIM' | 'STRENGTH'>;
+    } = {};
+    if (prefill.timezone && !profile?.timezone) {
+      profilePatch.timezone = prefill.timezone;
+    }
+    if (
+      supportedPreferred.length > 0 &&
+      (!Array.isArray(profile?.preferredSports) ||
+        profile.preferredSports.length === 0)
+    ) {
+      profilePatch.preferredSports = supportedPreferred;
+    }
+    if (
+      (profilePatch.timezone || profilePatch.preferredSports) &&
+      typeof this.userService.updateUserProfile === 'function'
+    ) {
+      await this.userService.updateUserProfile(userId, profilePatch);
+      wroteAny = true;
+    }
+
+    if (prefill.fitnessMetrics.length > 0) {
+      const seenKeys = new Set<string>();
+      const recordedAt = new Date();
+      for (const write of prefill.fitnessMetrics) {
+        const key = `${write.type}:${write.sport}`;
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        const existing =
+          typeof this.userService.getUserFitnessMetric === 'function'
+            ? await this.userService.getUserFitnessMetric(
+                userId,
+                write.type,
+                undefined,
+                write.sport,
+                MetricSource.MANUAL,
+                true,
+              )
+            : null;
+        if (existing != null) continue;
+        await this.userService.upsertImportedFitnessMetric({
+          userId,
+          provider: ThirdPartyProvider.intervals_icu,
+          type: write.type,
+          value: write.value,
+          sportType: write.sport,
+          value2: write.value2,
+          recordedAt,
+          externalId: `onboarding-prefill:${write.type}:${write.sport}`,
+          rawPayload: { source: 'intervals_icu_onboarding_prefill' },
+        });
+        wroteAny = true;
+      }
+    }
+
+    return wroteAny;
+  }
+
+  /**
+   * Fetches activities and queues an import batch (never writes Activity directly).
+   * scheduled -> yesterday; manual/initial -> past 30 days.
    */
   private async queueLatestActivitiesForConnection(args: {
     userId: string;
@@ -1503,7 +1794,7 @@ export class IntervalsIcuService {
     const window =
       args.reason === 'scheduled'
         ? yesterdayWindow(args.timezone)
-        : latest60DayWindow(args.newest);
+        : latest30DayWindow(args.newest);
     await this.providerConnections.model().updateMany({
       where: {
         id: connection.id,

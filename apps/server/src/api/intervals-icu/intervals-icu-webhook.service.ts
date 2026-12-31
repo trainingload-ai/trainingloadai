@@ -30,7 +30,7 @@ import { intervalsIcuMetadataOf } from '@/integrations/intervals-icu/intervals-i
 import { normalizeIanaTimezone } from '@/timezone/user-timezone-initializer.service';
 import { UserService } from '@/api/user/user.service';
 import { mapIntervalsIcuWellnessRecordsToDailyPatches } from './intervals-icu-health.mapper';
-import { mapIntervalsIcuAthleteToSportSettingsMetrics } from './intervals-icu-sport-settings.mapper';
+import { applyIntervalsIcuSportSettingsMetrics } from './intervals-icu-sport-settings.mapper';
 import { IntervalsIcuPlanSyncService } from './intervals-icu-plan-sync.service';
 import {
   ExternalProviderWebhookInboxService,
@@ -493,42 +493,37 @@ export class IntervalsIcuWebhookService {
       const credential =
         this.intervalsIcuCredentials.resolveConnectionCredential(connection);
       const athlete = await this.intervalsIcuClient.getAthlete(credential);
-      const writes = mapIntervalsIcuAthleteToSportSettingsMetrics(athlete);
-      if (!writes.length) {
+      const { totalMapped, written, zonesTotalMapped, zonesWritten } =
+        await applyIntervalsIcuSportSettingsMetrics({
+          userService: this.userService,
+          userId: connection.userId,
+          athlete,
+          rawPayload: {
+            ...INTERVALS_ICU_WEBHOOK_ORIGIN,
+            eventType: IntervalsIcuEventType.SPORT_SETTINGS_UPDATED,
+          },
+          onZoneError: (entry, error) => {
+            this.logger.warn(
+              `[intervals_icu sport settings] Skipped zone sync userId=${connection.userId} sport=${entry.sport} zoneType=${entry.zoneType}: ${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            );
+          },
+        });
+      if (!totalMapped && !zonesTotalMapped) {
         this.logger.log(
-          `[intervals_icu sport settings] 远端 athlete 无可同步的运动设置 userId=${connection.userId}`,
+          `[intervals_icu sport settings] No syncable sport settings found for userId=${connection.userId}`,
         );
         return 'IGNORED' as const;
       }
 
-      const recordedAt = new Date();
-      let written = 0;
-      for (const write of writes) {
-        const saved = await this.userService.upsertImportedFitnessMetric({
-          userId: connection.userId,
-          provider: ThirdPartyProvider.intervals_icu,
-          type: write.type,
-          value: write.value,
-          sportType: write.sport,
-          value2: write.value2,
-          recordedAt,
-          externalId: `sport-settings:${write.type}:${write.sport}`,
-          rawPayload: {
-            ...INTERVALS_ICU_WEBHOOK_ORIGIN,
-            eventType: IntervalsIcuEventType.SPORT_SETTINGS_UPDATED,
-            athlete,
-          },
-        });
-        if (saved) written += 1;
-      }
-
       this.logger.log(
-        `[intervals_icu sport settings] 已同步运动设置 userId=${connection.userId} athlete_id=${event.athlete_id ?? 'unknown'} metrics=${written}`,
+        `[intervals_icu sport settings] Synced sport settings userId=${connection.userId} athlete_id=${event.athlete_id ?? 'unknown'} metrics=${written} zones=${zonesWritten}`,
       );
       return 'DONE' as const;
     } catch (error) {
       this.logger.error(
-        `[intervals_icu sport settings] 同步运动设置失败 userId=${connection.userId}：${
+        `[intervals_icu sport settings] Failed to sync sport settings userId=${connection.userId}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );

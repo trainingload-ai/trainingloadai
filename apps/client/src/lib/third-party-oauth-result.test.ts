@@ -3,6 +3,7 @@ import {
   buildThirdPartyOAuthReturnUrl,
   clearThirdPartyOAuthResult,
   parseThirdPartyOAuthResult,
+  resolveEffectiveThirdPartyOAuthProvider,
   thirdPartyOAuthProviderParam,
 } from "./third-party-oauth-result";
 
@@ -65,5 +66,17 @@ describe("third-party OAuth return URLs", () => {
     );
     clearThirdPartyOAuthResult(url);
     expect(url.toString()).toBe("http://localhost/zh/account?tab=profile");
+  });
+
+  it("preserves garmin_china when backend callback param resolves to garmin", () => {
+    expect(
+      resolveEffectiveThirdPartyOAuthProvider("garmin", "garmin_china"),
+    ).toBe("garmin_china");
+    expect(resolveEffectiveThirdPartyOAuthProvider("garmin", "garmin")).toBe(
+      "garmin",
+    );
+    expect(resolveEffectiveThirdPartyOAuthProvider(null, "garmin_china")).toBe(
+      "garmin_china",
+    );
   });
 });

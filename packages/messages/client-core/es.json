@@ -1578,15 +1578,15 @@
     "intervalsIcu": {
       "apiKeyLabel": "Clave API",
       "apiKeyPlaceholder": "Pegar clave API",
-      "apiKeyHelp": "Después de guardar, se sincronizarán los registros de actividad recientes de 60 días. El historial anterior aún no se sincroniza automáticamente.",
+      "apiKeyHelp": "Después de guardar, se sincronizarán los registros de actividad recientes de 30 días. El historial anterior aún no se sincroniza automáticamente.",
       "apiKeyHelpConnected": "Déjelo en blanco para conservar la clave API guardada. Si ingresa una nueva clave, será validada y confirmada antes del reemplazo.",
       "apiKeyHelpOAuthConnected": "Enter an API key to replace the current OAuth authorization.",
       "apiKeyRequired": "Ingrese su clave API",
       "authTypeLabel": "Current authorization:",
       "oauthTab": "OAuth",
       "apiKeyTab": "API Key",
-      "oauthTitle": "Authorize with Intervals.icu OAuth",
-      "oauthHelp": "You will be redirected to Intervals.icu to authorize access. After success, the sync settings below will be used.",
+      "oauthTitle": "Autorizar con OAuth de Intervals.icu",
+      "oauthHelp": "Haz clic en Conectar para autorizar Intervals.icu. Al finalizar, la sincronización seguirá los ajustes de abajo.",
       "oauthReplaceApiKeyHint": "This account is currently connected with an API key. OAuth authorization will replace the saved API key.",
       "oauthAuthMode": "OAuth",
       "apiKeyAuthMode": "API Key",
@@ -1598,22 +1598,22 @@
       "oauthConnectSuccess": "Intervals.icu OAuth connected",
       "oauthConnectFailed": "Intervals.icu OAuth authorization failed",
       "accountAlreadyConnected": "Esta cuenta de Intervals.icu ya está vinculada a otra cuenta de Trainingload.ai. Desvincúlala primero de la cuenta original.",
-      "syncActivities": "Sync now",
-      "syncActivitiesHelp": "Immediately sync the last 60 days of activity records from Intervals.icu to Trainingload.ai.",
-      "syncScheduledActivities": "Daily automatic sync",
-      "syncScheduledActivitiesHelp": "Automatically sync yesterday's activity records to Trainingload.ai before dawn.",
-      "syncWellness": "Sync wellness records",
-      "syncWellnessHelp": "Includes daily records such as weight, resting heart rate, sleep, and fatigue. Enable as needed.",
+      "syncActivities": "Importar actividades de los últimos 30 días",
+      "syncActivitiesHelp": "Importa de inmediato las actividades completadas de los últimos 30 días (una sola vez).",
+      "syncScheduledActivities": "Importar nuevas actividades automáticamente",
+      "syncScheduledActivitiesHelp": "Importa automáticamente las nuevas actividades completadas desde Intervals.icu.",
+      "syncWellness": "Importar datos de salud y recuperación",
+      "syncWellnessHelp": "Importa datos diarios de peso, frecuencia cardíaca en reposo, sueño y fatiga desde Intervals.icu.",
       "exportActivities": "Automatically upload activity records",
       "exportActivitiesHelp": "Activity records in Trainingload.ai will be automatically synced to Intervals.icu.",
-      "syncSportSettings": "Sync athlete profile and zones",
-      "syncSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Intervals.icu to Trainingload.ai.",
+      "syncSportSettings": "Importar perfil de atleta y zonas",
+      "syncSportSettingsHelp": "Importa el perfil de atleta, las zonas de potencia y las zonas de frecuencia cardíaca desde Intervals.icu.",
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
-      "syncPlannedWorkouts": "Sincronizar entrenamientos planificados (solo lectura)",
-      "syncPlannedWorkoutsHelp": "Importa como solo lectura los entrenamientos planificados de los últimos 7 días y próximos 7 días desde Intervals.icu a Trainingload.ai.",
-      "exportPlannedWorkouts": "Upload planned workouts",
-      "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
+      "syncPlannedWorkouts": "Importar entrenamientos planificados (solo lectura)",
+      "syncPlannedWorkoutsHelp": "Importa en modo solo lectura los entrenamientos de Intervals.icu de los últimos y próximos 7 días.",
+      "exportPlannedWorkouts": "Enviar entrenamientos planificados a Intervals.icu",
+      "exportPlannedWorkoutsHelp": "Sincroniza automáticamente los próximos entrenamientos de TrainingLoad.ai con Intervals.icu sin sobrescribir los existentes.",
       "connectWithApiKey": "Guardar clave API",
       "saveSettings": "Guardar configuración",
       "savingSettings": "Guardando...",
@@ -1621,7 +1621,7 @@
       "disconnectApiKey": "Desconectar clave API",
       "connectSuccess": "Intervalos.icu conectado",
       "settingsSaved": "Configuración de Intervals.icu guardada",
-      "connectAndSyncStarted": "Intervalos.icu conectado. Se inició la reciente sincronización de 60 días; Se le notificará cuando finalice.",
+      "connectAndSyncStarted": "Intervalos.icu conectado. Se inició la reciente sincronización de 30 días; Se le notificará cuando finalice.",
       "initialSyncFailed": "Intervals.icu se conectó, pero no se pudo iniciar la primera sincronización. Vuelve a intentarlo desde la configuración más tarde.",
       "openSettings": "Ajustes",
       "settingsTitle": "Configurar Intervals.icu",
@@ -1651,7 +1651,9 @@
       "syncPlannedWorkoutsNow": "Sincronizar entrenamientos ahora",
       "syncPlannedWorkoutsSuccess": "Entrenamientos planificados sincronizados",
       "inboundPermissionMissingHint": "Vuelve a autorizar Intervals.icu para conceder permiso de lectura del calendario y sincronizar los entrenamientos planificados.",
-      "syncPlannedWorkoutsPartialFailure": "Algunos entrenamientos planificados no pudieron sincronizarse. Inténtalo de nuevo más tarde."
+      "syncPlannedWorkoutsPartialFailure": "Algunos entrenamientos planificados no pudieron sincronizarse. Inténtalo de nuevo más tarde.",
+      "rollingWindowNotice": "Sincroniza automáticamente los entrenamientos de los próximos 7 días; los posteriores se enviarán 7 días antes de su fecha.",
+      "rollingWindowGuideLink": "Ver guía de sincronización"
     }
   },
   "UserProfile": {
@@ -4184,7 +4186,7 @@
         "description": "Úselo si ya tiene un archivo de entrenamiento."
       },
       "platforms": {
-        "title": "Conectar una plataforma",
+        "title": "Plataformas",
         "description": "Conecta la plataforma de formación que más utilizas. Las nuevas actividades se pueden sincronizar automáticamente.",
         "empty": "Todavía no hay plataformas disponibles. Puedes conectar una más tarde en los ajustes."
       },
@@ -4280,6 +4282,129 @@
       "notSet": "Sin definir",
       "year": "Año",
       "month": "Mes"
+    },
+    "v2": {
+      "progressNavLabel": "Progreso de configuración",
+      "progressLabel": "Paso {current} de {total}",
+      "stepLabels": {
+        "data_source": "Conectar datos",
+        "profile": "Perfil rápido",
+        "goal_and_finish": "Objetivos e IA"
+      },
+      "oauthConnectedToast": "{provider} conectado.",
+      "step1": {
+        "title": "Conectar datos de entrenamiento",
+        "subtitle": "Conecta una plataforma deportiva o sube archivos FIT / TCX / GPX",
+        "noDeviceHint": "¿Aún no tienes reloj deportivo ni archivos de entrenamiento?",
+        "noDeviceAction": "Sin dispositivo por ahora, explorar primero",
+        "continueWithData": "Continuar",
+        "uploadQueuedToast": "Archivos subidos. Procesando tus actividades en segundo plano.",
+        "connect": "Conectar"
+      },
+      "step2": {
+        "title": "Confirma tu perfil rápido",
+        "subtitle": "Completamos automáticamente lo que pudimos; solo confirma tus deportes principales y unidades.",
+        "syncBanner": "{providers} conectado: sincronizando tus actividades de los últimos 30 días en segundo plano mientras terminas la configuración.",
+        "garminNoticeTitle": "Garmin conectado para futuras actividades",
+        "garminNoticeBody": "Garmin envía automáticamente los nuevos entrenamientos tras la conexión, pero no importa el historial previo por API. Puedes subir un archivo FIT reciente ahora o continuar directamente.",
+        "garminQuickUploadButton": "Subir un archivo FIT reciente (opcional)",
+        "prefillBadge": "Rellenado automáticamente desde tu cuenta conectada",
+        "sportsLabel": "Deportes principales",
+        "unitLabel": "Unidades preferidas",
+        "units": {
+          "metric": {
+            "label": "Métrico",
+            "desc": "km, kg, cm"
+          },
+          "imperial": {
+            "label": "Imperial",
+            "desc": "mi, lb, pulg."
+          }
+        },
+        "optionalPhysiologyTitle": "Fisiología (opcional)",
+        "weightLabel": "Peso ({unit})",
+        "heightLabel": "Altura ({unit})",
+        "birthMonthLabel": "Mes de nacimiento",
+        "maxHrLabel": "FC máx. (bpm)",
+        "restHrLabel": "FC en reposo (bpm)",
+        "runFtpLabel": "FTP de carrera (W)",
+        "cyclingFtpLabel": "FTP de ciclismo (W)",
+        "errors": {
+          "sportRequired": "Selecciona al menos un deporte principal para continuar."
+        },
+        "editPhysiology": "Editar",
+        "physiologySummary": {
+          "weight": "Peso {value} {unit}",
+          "height": "Altura {value} {unit}",
+          "maxHr": "FC máx. {value}",
+          "restHr": "FC reposo {value}",
+          "ftp": "FTP {value} W"
+        }
+      },
+      "step3": {
+        "title": "Define tu objetivo de entrenamiento",
+        "subtitle": "Tus objetivos de entrenamiento se guardan en una Memoria de Atleta editable para que los consejos encajen contigo desde el primer día.",
+        "goalsLabel": "Enfoque principal (elige hasta 2)",
+        "goalsHint": "Opcional: elige lo que más te importa en este momento.",
+        "goals": {
+          "fat_loss": {
+            "label": "Pérdida de grasa y forma física",
+            "desc": "Gasto energético sostenible y constancia"
+          },
+          "endurance_pace": {
+            "label": "Resistencia y ritmo",
+            "desc": "Correr más rápido o pedalear más lejos"
+          },
+          "upcoming_race": {
+            "label": "Próxima carrera",
+            "desc": "Llegar en tu mejor forma a la fecha objetivo"
+          },
+          "strength_muscle": {
+            "label": "Fuerza y masa muscular",
+            "desc": "Entrenamiento de fuerza progresivo"
+          },
+          "health_recovery": {
+            "label": "Salud y recuperación",
+            "desc": "Mantenerte activo sin sobrecarga"
+          }
+        },
+        "targetRace": {
+          "title": "Carrera objetivo (opcional)",
+          "hint": "Añadir una carrera crea un evento oficial en tu calendario para mantener alineados tus planes y al Entrenador IA.",
+          "nameLabel": "Nombre de la carrera",
+          "namePlaceholder": "p. ej., Medio Maratón de Otoño",
+          "dateLabel": "Fecha de la carrera",
+          "sportLabel": "Deporte",
+          "distanceLabel": "Distancia (km)",
+          "targetTimeLabel": "Tiempo objetivo",
+          "sports": {
+            "RUN": "Carrera",
+            "CYCLING": "Ciclismo",
+            "SWIM": "Natación",
+            "TRIATHLON": "Triatlón",
+            "OTHER": "Otro"
+          },
+          "validationError": "Introduce tanto el nombre como una fecha válida de la carrera, o deja ambos campos en blanco.",
+          "distanceError": "Introduce una distancia válida entre 0,1 y 1.000 km.",
+          "targetTimeError": "Introduce el tiempo objetivo en formato MM:SS o H:MM:SS (p. ej., 1:45:00).",
+          "datePlaceholder": "Elegir fecha",
+          "clearDate": "Borrar fecha"
+        },
+        "noteLabel": "¿Algo más que deba saber tu Entrenador IA? (opcional)",
+        "notePlaceholder": "p. ej., Entreno mejor por la mañana; retomando tras 3 semanas de pausa.",
+        "memoryNotice": "Esta información se guarda en tu Memoria de Atleta; puedes verla, editarla o borrarla cuando quieras en Ajustes.",
+        "cloudConsentSummary": "Las solicitudes de IA se procesan a través de {recipient}. Despliega para revisar los detalles de datos.",
+        "declineAiFinish": "Continuar sin IA",
+        "selfHostFinish": "Finalizar configuración",
+        "enableAiFinish": "Activar IA y finalizar configuración"
+      },
+      "oauthPopup": {
+        "successTitle": "Autorización completada",
+        "successDescription": "Volviendo a la ventana anterior. Puedes cerrar esta ventana si no se cierra automáticamente.",
+        "errorTitle": "La autorización no se completó",
+        "errorDescription": "Puedes cerrar esta ventana e intentarlo de nuevo en la página anterior.",
+        "closeWindow": "Cerrar ventana"
+      }
     }
   },
   "WelcomeDialog": {
@@ -8495,6 +8620,29 @@
       "notRelevant": "Esta carrera aún queda lo bastante lejos como para seguir entrenando con normalidad por ahora.",
       "window": "Período de preparación y recuperación",
       "prepRecoveryRange": "Período de preparación y recuperación: {start} – {end}"
+    }
+  },
+  "HomeOnboardingHandoff": {
+    "syncingProviders": "Sincronizando tus últimos 30 días de entrenamiento desde {providers}. Los gráficos y análisis aparecerán en cuanto finalice.",
+    "syncingUpload": "Procesando tus archivos de entrenamiento subidos. Los gráficos y análisis de IA se actualizarán automáticamente.",
+    "syncReadyTitle": "Tu última actividad ya está lista para la revisión con IA.",
+    "viewFirstActivityReview": "Ver revisión con IA",
+    "refresh": "Actualizar",
+    "dismiss": "Cerrar",
+    "starterTitle": "Tu Entrenador IA está listo",
+    "starterDescription": "Aún no hay actividades: genera un plan inicial según tus objetivos.",
+    "generateFirstPlanCta": "Crear plan inicial con el Entrenador IA",
+    "editMemoryCta": "Editar memoria de IA",
+    "connectBannerText": "¿Ya tienes entrenamientos en un reloj o dispositivo? Conecta una plataforma o sube archivos FIT.",
+    "connectBannerAction": "Conectar datos",
+    "defaultGoalSummary": "forma física equilibrada",
+    "starterCoachPrompt": "Crea un plan de entrenamiento inicial basado en mi Memoria de Atleta (enfoque: {goalSummary}).",
+    "goals": {
+      "fat_loss": "Pérdida de grasa",
+      "endurance_pace": "Resistencia y ritmo",
+      "upcoming_race": "Preparación de carrera",
+      "strength_muscle": "Fuerza",
+      "health_recovery": "Salud y recuperación"
     }
   }
 }

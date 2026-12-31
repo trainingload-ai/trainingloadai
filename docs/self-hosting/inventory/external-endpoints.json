@@ -288,7 +288,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/settings/component/SelfHostAiSettings.tsx",
-          "line": 466
+          "line": 487
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1604,7 +1604,7 @@
         },
         {
           "file": "apps/server/src/integrations/intervals-icu/intervals-icu.client.ts",
-          "line": 323
+          "line": 330
         }
       ],
       "capability": "third-party-sync",
@@ -1622,7 +1622,7 @@
         },
         {
           "file": "apps/server/src/integrations/intervals-icu/intervals-icu.client.ts",
-          "line": 318
+          "line": 325
         }
       ],
       "capability": "third-party-sync",
@@ -1664,7 +1664,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 370
+          "line": 379
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -1682,7 +1682,7 @@
       "references": [
         {
           "file": "apps/client/src/components/third-party/intervals-icu-connection-dialog.tsx",
-          "line": 46
+          "line": 55
         }
       ],
       "capability": "third-party-sync",
@@ -1828,7 +1828,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/user.controller.ts",
-          "line": 1268
+          "line": 1270
         }
       ],
       "capability": "product-internal",
@@ -1876,7 +1876,7 @@
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 357
+          "line": 366
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
@@ -1894,7 +1894,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 379
+          "line": 388
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
@@ -3777,6 +3777,10 @@
       "host": "www.trainingload.ai",
       "url": "https://www.trainingload.ai",
       "references": [
+        {
+          "file": "apps/client/src/components/third-party/third-party-connection-dialog-ui.tsx",
+          "line": 10
+        },
         {
           "file": "apps/client/src/lib/config.ts",
           "line": 13

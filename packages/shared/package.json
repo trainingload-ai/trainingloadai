@@ -95,6 +95,7 @@
     "./swim-pool": "./swim-pool.ts",
     "./zone-validation": "./zone-validation.ts",
     "./mcp-permissions": "./mcp-permissions.ts",
+    "./onboarding-contract": "./onboarding-contract.ts",
     "./dsh-setup": "./dsh-setup.ts"
   }
 }
