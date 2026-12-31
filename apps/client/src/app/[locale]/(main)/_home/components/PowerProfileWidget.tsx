@@ -364,6 +364,8 @@ export function PowerProfileWidget({
           <>
             <CurveGrid
               unit="W"
+              dimension="duration"
+              caption={title}
               slots={durations.map(label => ({ key: label, label }))}
               selected={selected}
               select={select}

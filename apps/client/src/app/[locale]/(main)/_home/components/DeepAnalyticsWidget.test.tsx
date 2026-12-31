@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enMessages from "../../../../../../../../packages/messages/client-core/en.json";
@@ -584,12 +584,21 @@ describe("Curve summary plots and expanded comparison grids", () => {
     expect(screen.getByText("300 W")).toBeInTheDocument();
     expect(screen.getByText("-5.0%")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /骑行 功率曲线/ }));
-    expect(screen.getAllByText("本期")).toHaveLength(7);
-    expect(screen.getByText("1050")).toBeInTheDocument();
-    expect(screen.getByText("1200")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog");
+    const table = within(dialog).getByRole("table");
+    const cardGrid = within(dialog).getByTestId("curve-card-grid");
+    expect(within(cardGrid).getAllByText("本期")).toHaveLength(7);
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((th) => th.textContent),
+    ).toEqual(["时长", "本期 (W)", "全部"]);
+    const row5s = within(table).getByRole("row", { name: /5s/ });
+    expect(within(row5s).getByText("1050")).toBeInTheDocument();
+    expect(within(row5s).getByText("1200")).toBeInTheDocument();
   });
 
-  it("shows the heart rate plot without an inline table and supports the PB toggle", () => {
+  it("shows the heart rate plot without an inline table and renders a 6-row table in details", () => {
     dataMocks.useHeartRateDurationCurve.mockImplementation(
       (ranges: unknown) => {
         if (ranges == null)
@@ -642,19 +651,45 @@ describe("Curve summary plots and expanded comparison grids", () => {
     expect(container.querySelector("[data-curve-annotation]")).toBeNull();
     expect(screen.queryByText("本期")).toBeNull();
     fireEvent.click(screen.getByText("跑步 心率曲线"));
+    const dialog = screen.getByRole("dialog");
+    const table = within(dialog).getByRole("table");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((th) => th.textContent),
+    ).toEqual(["时长", "本期 (bpm)", "全部"]);
+    expect(
+      table.querySelectorAll("tbody th[scope='row']"),
+    ).toHaveLength(6);
+    expect(
+      Array.from(table.querySelectorAll("tbody th[scope='row']")).map(
+        (th) => th.textContent,
+      ),
+    ).toEqual(["5s", "30s", "1m", "5m", "20m", "60m"]);
+
     fireEvent.click(screen.getByTestId("compare-pb-toggle"));
     expect(dataMocks.useHeartRateDurationCurve).toHaveBeenLastCalledWith(
       null,
       "RUN",
     );
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((th) => th.textContent),
+    ).toEqual(["时长", "本期 (bpm)"]);
     fireEvent.click(screen.getByTestId("compare-pb-toggle"));
     expect(dataMocks.useHeartRateDurationCurve).toHaveBeenCalledWith(
       [{ mode: "all-time" }],
       "RUN",
     );
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((th) => th.textContent),
+    ).toEqual(["时长", "本期 (bpm)", "全部"]);
   });
 
-  it("keeps all pace tables inside details for RUN and SWIM", () => {
+  it("renders responsive semantic table on desktop and preserves card grid on mobile for RUN and SWIM pace curves", () => {
     dataMocks.usePaceDistanceCurve.mockImplementation(
       (ranges: unknown, sport: string) => {
         if (ranges == null)
@@ -715,13 +750,47 @@ describe("Curve summary plots and expanded comparison grids", () => {
     expect(container.querySelector("[data-curve-annotation]")).toBeNull();
     expect(screen.queryByText("本期")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /跑步 配速曲线/ }));
+    const runDialog = screen.getByRole("dialog");
+    const runTableWrapper = within(runDialog).getByTestId("curve-table");
+    const runCardGrid = within(runDialog).getByTestId("curve-card-grid");
+    expect(runTableWrapper).toHaveClass("hidden", "md:block");
+    expect(runCardGrid).toHaveClass("grid-cols-3", "md:hidden");
+
+    const runTable = within(runTableWrapper).getByRole("table", {
+      name: "跑步 配速曲线",
+    });
     expect(
-      screen.getByRole("dialog").querySelector(".grid-cols-3"),
-    ).toBeTruthy();
-    expect(screen.getAllByText("3:38").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("4:00").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("4:12").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("4:25").length).toBeGreaterThan(0);
+      within(runTable)
+        .getAllByRole("columnheader")
+        .map((th) => th.textContent),
+    ).toEqual(["距离", "本期 (/km)", "全部"]);
+    expect(
+      Array.from(runTable.querySelectorAll("tbody th[scope='row']")).map(
+        (th) => th.textContent,
+      ),
+    ).toEqual(["400m", "800m", "1k", "3k", "5k", "10k", "半马"]);
+    expect(within(runTable).getAllByText("3:38").length).toBeGreaterThan(0);
+    expect(within(runTable).getAllByText("4:00").length).toBeGreaterThan(0);
+    expect(within(runTable).getAllByText("4:12").length).toBeGreaterThan(0);
+    expect(within(runTable).getAllByText("4:25").length).toBeGreaterThan(0);
+
+    // Selecting a row highlights the linked chart point and toggles off cleanly
+    const btn5k = within(runTable).getByRole("button", { name: "5k" });
+    fireEvent.click(btn5k);
+    expect(btn5k).toHaveAttribute("aria-pressed", "true");
+    expect(btn5k.closest("tr")).toHaveAttribute("data-state", "selected");
+    expect(
+      runDialog.querySelector('[data-chart-kind="curve-profile"]'),
+    ).toHaveAttribute("data-active-key", "5k");
+    fireEvent.click(btn5k);
+    expect(btn5k).toHaveAttribute("aria-pressed", "false");
+    expect(btn5k.closest("tr")).not.toHaveAttribute("data-state");
+
+    // Switching range clears any selected row
+    fireEvent.click(btn5k);
+    expect(btn5k).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(runDialog).getByRole("button", { name: "30天" }));
+    expect(btn5k).toHaveAttribute("aria-pressed", "false");
     unmount();
 
     const swimRendered = render(
@@ -738,15 +807,122 @@ describe("Curve summary plots and expanded comparison grids", () => {
     ).toBeNull();
     expect(screen.queryByText("本期")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /游泳 配速曲线/ }));
-    expect(
-      screen.getByRole("dialog").querySelector(".grid-cols-3"),
-    ).toBeTruthy();
-    expect(screen.getByRole("dialog")).toHaveAccessibleName(
-      "游泳 配速曲线 (/100m)",
+    const swimDialog = screen.getByRole("dialog");
+    expect(swimDialog).toHaveAccessibleName("游泳 配速曲线 (/100m)");
+    expect(within(swimDialog).getByTestId("curve-table")).toHaveClass(
+      "hidden",
+      "md:block",
     );
-    expect(screen.getAllByText("1:28").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("1:38").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("1:48").length).toBeGreaterThan(0);
+    expect(within(swimDialog).getByTestId("curve-card-grid")).toHaveClass(
+      "grid-cols-3",
+      "md:hidden",
+    );
+    const swimTable = within(swimDialog).getByRole("table", {
+      name: "游泳 配速曲线",
+    });
+    expect(
+      within(swimTable)
+        .getAllByRole("columnheader")
+        .map((th) => th.textContent),
+    ).toEqual(["距离", "本期 (/100m)", "全部"]);
+    expect(within(swimTable).getAllByText("1:28").length).toBeGreaterThan(0);
+    expect(within(swimTable).getAllByText("1:38").length).toBeGreaterThan(0);
+    expect(within(swimTable).getAllByText("1:48").length).toBeGreaterThan(0);
+  });
+
+  it("renders em-dash empty slots as disabled rows and adapts table headers to imperial units", () => {
+    dataMocks.usePaceDistanceCurve.mockReturnValue({
+      data: [
+        {
+          "400m": 205,
+          "800m": 212,
+          "1k": 218,
+          "1mi": 225,
+          "3k": 232,
+          "5k": 240,
+          "10k": 252,
+        },
+      ],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+
+    const { unmount } = render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <DeepAnalyticsWidget
+          metricKey="paceCurve"
+          sportType="RUN"
+          title="跑步 配速曲线"
+        />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /跑步 配速曲线/ }));
+    const zhTable = within(screen.getByRole("dialog")).getByRole("table");
+    const halfMarathonBtn = within(zhTable).getByRole("button", {
+      name: "半马",
+    });
+    expect(halfMarathonBtn).toBeDisabled();
+    expect(within(halfMarathonBtn.closest("tr")!).getAllByText("—")).toHaveLength(
+      2,
+    );
+    unmount();
+
+    dataMocks.systemUnit = "imperial";
+    const { unmount: unmountEnRun } = render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <DeepAnalyticsWidget
+          metricKey="paceCurve"
+          sportType="RUN"
+          title="Running Pace Curve"
+        />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Running Pace Curve/ }));
+    const enRunTable = within(screen.getByRole("dialog")).getByRole("table");
+    expect(
+      within(enRunTable)
+        .getAllByRole("columnheader")
+        .map((th) => th.textContent),
+    ).toEqual(["Distance", "Period (/mi)", "All"]);
+    expect(
+      within(enRunTable).getByRole("button", { name: "1mi" }),
+    ).toBeInTheDocument();
+    unmountEnRun();
+
+    dataMocks.usePaceDistanceCurve.mockReturnValue({
+      data: [
+        {
+          "50m": 78,
+          "100m": 88,
+          "200m": 94,
+          "400m_swim": 98,
+          "800m_swim": 103,
+          "1500m_swim": 108,
+        },
+      ],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <DeepAnalyticsWidget
+          metricKey="paceCurve"
+          sportType="SWIM"
+          title="Swimming Pace Curve"
+        />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Swimming Pace Curve/ }),
+    );
+    const enSwimTable = within(screen.getByRole("dialog")).getByRole("table");
+    expect(
+      within(enSwimTable)
+        .getAllByRole("columnheader")
+        .map((th) => th.textContent),
+    ).toEqual(["Distance", "Period (/100yd)", "All"]);
   });
 });
 

@@ -299,6 +299,8 @@ export function CurveGrid({
   slots,
   unit,
   compare = true,
+  dimension = "duration",
+  caption,
   selected,
   select,
 }: {
@@ -311,56 +313,164 @@ export function CurveGrid({
   }[];
   unit: string;
   compare?: boolean;
+  dimension?: "distance" | "duration";
+  caption?: string;
   selected?: string | null;
   select: (key: string | null) => void;
 }) {
   const t = useTranslations("V2HomePage.overviewChart");
+  const tAnalytics = useTranslations("V2HomePage.deepAnalytics");
+  const dimensionLabel = tAnalytics(dimension);
+  const periodHeader = unit ? `${t("chartPeriod")} (${unit})` : t("chartPeriod");
   // Keep missing durations in their own slot so neither a new period nor
   // a partial response reflows the comparison grid or moves the controls.
   const cells = slots?.map(slot => items.find(item => item.key === slot.key) ?? {
     ...slot, current: "—", best: null,
   }) ?? items;
   return (
-    <div
-      className={cn(
-        "grid gap-3 tabular-nums sm:gap-4",
-        cells.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3",
-      )}
-    >
-      {cells.map((item) => (
-        <button
-          key={item.key}
-          type="button"
-          disabled={item.current === "—"}
-          aria-pressed={item.key === selected}
-          onClick={() => select(selected === item.key ? null : item.key)}
-          className="flex min-w-0 flex-col gap-2 rounded-control bg-muted/50 px-3 py-3 text-mobile-caption leading-5 dark:bg-card/70 hover:bg-muted aria-pressed:ring-2 aria-pressed:ring-primary sm:p-4 sm:text-sm"
-        >
-          <span className="flex flex-wrap items-baseline justify-between gap-x-1">
-            <strong className="text-base">{item.label}</strong>
-            <span
-              className={cn(
-                "text-muted-foreground",
-                unit.length > 4 && "sr-only sm:not-sr-only",
+    <>
+      <div
+        data-testid="curve-table"
+        className="hidden overflow-x-auto rounded-control bg-surface/50 dark:bg-card/70 md:block"
+      >
+        <table className="w-full border-collapse text-body tabular-nums">
+          <caption className="sr-only">{caption ?? dimensionLabel}</caption>
+          <thead className="border-b border-divider bg-surface/80 dark:bg-surface/60">
+            <tr>
+              <th
+                scope="col"
+                className="whitespace-nowrap px-4 py-2 text-left text-caption font-medium text-muted-foreground"
+              >
+                {dimensionLabel}
+              </th>
+              <th
+                scope="col"
+                className="whitespace-nowrap px-4 py-2 text-right text-caption font-medium text-muted-foreground"
+              >
+                {periodHeader}
+              </th>
+              {compare && (
+                <th
+                  scope="col"
+                  className="whitespace-nowrap px-4 py-2 text-right text-caption font-medium text-muted-foreground"
+                >
+                  {t("all")}
+                </th>
               )}
-            >
-              {unit}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-divider">
+            {cells.map((item) => {
+              const isEmpty = item.current === "—";
+              const isSelected = !isEmpty && item.key === selected;
+              const toggle = () =>
+                select(selected === item.key ? null : item.key);
+              return (
+                <tr
+                  key={item.key}
+                  data-state={isSelected ? "selected" : undefined}
+                  onClick={isEmpty ? undefined : toggle}
+                  className={cn(
+                    "transition-colors",
+                    !isEmpty && "cursor-pointer hover:bg-muted/70",
+                    "data-[state=selected]:bg-surface-pressed/70 data-[state=selected]:hover:bg-surface-pressed/80",
+                  )}
+                >
+                  <th
+                    scope="row"
+                    className={cn(
+                      "whitespace-nowrap px-4 py-2 text-left font-medium",
+                      isSelected && "shadow-[inset_3px_0_0_var(--primary)]",
+                    )}
+                  >
+                    <button
+                      type="button"
+                      disabled={isEmpty}
+                      aria-pressed={isSelected}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        toggle();
+                      }}
+                      className={cn(
+                        "inline-flex items-center rounded-xs text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                        isEmpty
+                          ? "cursor-default text-muted-foreground"
+                          : "text-foreground",
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  </th>
+                  <td
+                    className={cn(
+                      "whitespace-nowrap px-4 py-2 text-right tabular-nums",
+                      isEmpty
+                        ? "font-normal text-muted-foreground/50"
+                        : "font-semibold text-foreground",
+                    )}
+                  >
+                    {item.current}
+                  </td>
+                  {compare && (
+                    <td
+                      className={cn(
+                        "whitespace-nowrap px-4 py-2 text-right tabular-nums",
+                        item.best
+                          ? "font-medium text-muted-foreground"
+                          : "text-muted-foreground/50",
+                      )}
+                    >
+                      {item.best ?? "—"}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div
+        data-testid="curve-card-grid"
+        className={cn(
+          "grid gap-3 tabular-nums sm:gap-4 md:hidden",
+          cells.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3",
+        )}
+      >
+        {cells.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            disabled={item.current === "—"}
+            aria-pressed={item.key === selected}
+            onClick={() => select(selected === item.key ? null : item.key)}
+            className="flex min-w-0 flex-col gap-2 rounded-control bg-muted/50 px-3 py-3 text-mobile-caption leading-5 dark:bg-card/70 hover:bg-muted aria-pressed:ring-2 aria-pressed:ring-primary sm:p-4 sm:text-sm"
+          >
+            <span className="flex flex-wrap items-baseline justify-between gap-x-1">
+              <strong className="text-base">{item.label}</strong>
+              <span
+                className={cn(
+                  "text-muted-foreground",
+                  unit.length > 4 && "sr-only sm:not-sr-only",
+                )}
+              >
+                {unit}
+              </span>
             </span>
-          </span>
-          <span className="flex flex-wrap items-baseline justify-between gap-x-1">
-            {t("chartPeriod")}
-            <strong className="text-lg font-semibold leading-tight sm:text-xl">
-              {item.current}
-            </strong>
-          </span>
-          {compare && (
-            <span className="flex flex-wrap items-baseline justify-between gap-x-1 text-muted-foreground">
-              {t("all")}
-              <span>{item.best ?? "—"}</span>
+            <span className="flex flex-wrap items-baseline justify-between gap-x-1">
+              {t("chartPeriod")}
+              <strong className="text-lg font-semibold leading-tight sm:text-xl">
+                {item.current}
+              </strong>
             </span>
-          )}
-        </button>
-      ))}
-    </div>
+            {compare && (
+              <span className="flex flex-wrap items-baseline justify-between gap-x-1 text-muted-foreground">
+                {t("all")}
+                <span>{item.best ?? "—"}</span>
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
