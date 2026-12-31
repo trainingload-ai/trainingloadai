@@ -4184,7 +4184,7 @@
         "description": "Use isto se você já tiver um arquivo de treino."
       },
       "platforms": {
-        "title": "Conecte uma plataforma",
+        "title": "Plataformas",
         "description": "Conecte a plataforma de treinamento que você mais usa. Novas atividades podem ser sincronizadas automaticamente.",
         "empty": "Nenhuma plataforma disponível no momento. Você pode conectar uma depois nas configurações."
       },
@@ -4291,8 +4291,8 @@
       },
       "oauthConnectedToast": "{provider} connected.",
       "step1": {
-        "title": "Connect your training data",
-        "subtitle": "Link a platform or upload FIT / TCX / GPX files to auto-fill your profile and import your last 30 days of training.",
+        "title": "Conectar dados de treino",
+        "subtitle": "Conecte uma plataforma esportiva ou envie arquivos FIT / TCX / GPX",
         "noDeviceHint": "No sports watch or training files yet?",
         "noDeviceAction": "No device yet, explore first",
         "continueWithData": "Continue",

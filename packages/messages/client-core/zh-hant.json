@@ -4276,7 +4276,7 @@
         "description": "適合手上已經有訓練文件嘅情況。"
       },
       "platforms": {
-        "title": "連接平台",
+        "title": "平台",
         "description": "連接你常用嘅訓練平台，後續活動可以自動同步。",
         "empty": "目前暫無可連接的平台，可以稍後在設定中配置。"
       },
@@ -4384,8 +4384,8 @@
       },
       "oauthConnectedToast": "已連接 {provider}。",
       "step1": {
-        "title": "先連接你的訓練資料",
-        "subtitle": "連接常用運動平台或上傳 FIT / TCX / GPX 檔案，系統將自動預填資料並同步近 30 天紀錄。",
+        "title": "連接訓練資料",
+        "subtitle": "連接常用運動平台或上傳 FIT / TCX / GPX 檔案",
         "noDeviceHint": "暫時沒有運動手錶或訓練檔案？",
         "noDeviceAction": "暫無裝置，先體驗",
         "continueWithData": "繼續下一步",

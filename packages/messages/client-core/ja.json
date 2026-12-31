@@ -4183,7 +4183,7 @@
         "description": "手元にワークアウトファイルがある場合に使います。"
       },
       "platforms": {
-        "title": "プラットフォームを連携",
+        "title": "プラットフォーム",
         "description": "よく使うトレーニングプラットフォームを連携します。新しいアクティビティを自動同期できます。",
         "empty": "接続できるサービスはまだありません。後で設定から接続できます。"
       },
@@ -4290,8 +4290,8 @@
       },
       "oauthConnectedToast": "{provider} connected.",
       "step1": {
-        "title": "Connect your training data",
-        "subtitle": "Link a platform or upload FIT / TCX / GPX files to auto-fill your profile and import your last 30 days of training.",
+        "title": "トレーニングデータを連携",
+        "subtitle": "運動プラットフォームを連携するか、FIT / TCX / GPX ファイルをアップロード",
         "noDeviceHint": "No sports watch or training files yet?",
         "noDeviceAction": "No device yet, explore first",
         "continueWithData": "Continue",

@@ -185,14 +185,9 @@ export function OnboardingImportStep({
     <StepShell onSkipDataSource={onSkipDataSource}>
       {platformsAvailable ? (
         <div className="space-y-3 sm:rounded-card sm:bg-muted/45 sm:p-5">
-          <div>
-            <h2 className="text-subheading font-semibold text-foreground">
-              {t("step5.platforms.title")}
-            </h2>
-            <p className="mt-1 text-caption text-muted-foreground">
-              {t("step5.platforms.description")}
-            </p>
-          </div>
+          <h2 className="text-subheading font-semibold text-foreground">
+            {t("step5.platforms.title")}
+          </h2>
           <OnboardingProviderList items={items} />
         </div>
       ) : null}

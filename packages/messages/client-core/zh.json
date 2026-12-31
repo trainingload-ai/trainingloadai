@@ -4570,7 +4570,7 @@
         "description": "适合手上已经有训练文件的情况。"
       },
       "platforms": {
-        "title": "连接平台",
+        "title": "平台",
         "description": "连接你常用的训练平台，后续活动可以自动同步。",
         "empty": "当前暂无可连接的平台，可以稍后在设置中配置。"
       },
@@ -4678,8 +4678,8 @@
       },
       "oauthConnectedToast": "已连接 {provider}。",
       "step1": {
-        "title": "先连接你的训练数据",
-        "subtitle": "连接常用运动平台或上传 FIT / TCX / GPX 文件，我们将自动预填你的资料并同步近 30 天记录。",
+        "title": "连接训练数据",
+        "subtitle": "连接常用运动平台或上传 FIT / TCX / GPX 文件",
         "noDeviceHint": "暂时没有运动手表或训练文件？",
         "noDeviceAction": "暂无设备，先体验",
         "continueWithData": "继续下一步",
