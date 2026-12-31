@@ -183,6 +183,26 @@ describe("TopBar account presentation", () => {
     expect(screen.getByText("Example User")).toBeInTheDocument();
   });
 
+  it("aligns workspace sidebar account avatar and plan badge columns with the footer action row", () => {
+    render(<TopBar placement="workspace" />);
+
+    const trigger = screen.getByRole("button", { name: "account: victor" });
+    expect(trigger).toHaveClass("gap-0", "pl-0", "pr-2");
+
+    const avatarSlot = trigger.querySelector('[data-slot="avatar"]')?.parentElement;
+    expect(avatarSlot).toHaveClass("w-8", "items-center", "justify-center");
+
+    const badgeSlot = screen.getByTestId("desktop-plan-badge").parentElement;
+    expect(badgeSlot).toHaveClass(
+      "hidden",
+      "w-17",
+      "items-center",
+      "justify-center",
+      "empty:hidden",
+      "pc:flex",
+    );
+  });
+
   it("keeps appearance and language in settings when the account menu moves to the sidebar", async () => {
     const user = userEvent.setup();
     mocks.canSignOut = false;
