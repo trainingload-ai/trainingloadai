@@ -221,4 +221,91 @@ describe('TrainingDataCoverageQueryService', () => {
 
     expect(result.signals.syncInProgress).toBe(false);
   });
+
+  it('unconditionally emits actualLoad, actualLoadSource, localDate and dayOfWeek for full-record activities (I-28)', async () => {
+    const findMany = jest.fn(async () => [
+      {
+        id: 101,
+        hashId: 'ride-dec05',
+        activityName: 'Uetliberg + Antennentrail',
+        sportType: 'CYCLING',
+        sportDefinitionCode: 'MOUNTAIN_BIKING',
+        startTime: new Date('2026-12-05T10:00:00Z'),
+        timezone: 'Europe/Zurich',
+        timerTime: 5772,
+        elapsedTime: 6100,
+        calories: 780,
+        distance: 24500,
+        avgHeartRate: 115,
+        avgPower: null,
+        sessionRpe: null,
+        updatedAt: new Date('2026-12-05T12:00:00Z'),
+        readyAt: new Date('2026-12-05T12:00:00Z'),
+        activitySources: [{ metadata: {} }],
+        fitnessMetricsSnapshot: {
+          resolutionVersion: 4,
+          actualLoad: 118.43,
+          actualLoadSource: 'TRIMP',
+        },
+      },
+      {
+        id: 102,
+        hashId: 'legacy-run',
+        activityName: 'Legacy Z2 Run',
+        sportType: 'RUN',
+        sportDefinitionCode: 'RUNNING',
+        startTime: new Date('2026-12-20T08:00:00Z'),
+        timezone: 'Europe/Zurich',
+        timerTime: 3300,
+        elapsedTime: 3360,
+        calories: 520,
+        distance: 9500,
+        avgHeartRate: 138,
+        avgPower: null,
+        sessionRpe: null,
+        updatedAt: new Date('2026-12-20T09:00:00Z'),
+        readyAt: new Date('2026-12-20T09:00:00Z'),
+        activitySources: [{ metadata: {} }],
+        fitnessMetricsSnapshot: null,
+      },
+    ]);
+    const batchGetActualLoad = jest.fn(
+      async () =>
+        new Map([
+          [102, { actualLoad: 64.26, actualLoadSource: 'TRIMP' as const }],
+        ]),
+    );
+    const service = new TrainingDataCoverageQueryService(
+      { findMany } as never,
+      {} as never,
+      {} as never,
+      { batchGetActualLoad } as never,
+    );
+
+    const facts = await service.recentActivityFacts(
+      'u_633debbed630',
+      new Date('2026-10-01T00:00:00Z'),
+      12,
+      'Europe/Zurich',
+    );
+
+    expect(batchGetActualLoad).toHaveBeenCalledWith([102]);
+    expect(facts[0]).toMatchObject({
+      hashId: 'ride-dec05',
+      sportType: 'CYCLING',
+      actualLoad: 118.4,
+      actualLoadSource: 'TRIMP',
+      localDate: '2026-12-05',
+      dayOfWeek: 'Saturday',
+    });
+    expect(facts[0]).not.toHaveProperty('dataAvailability');
+    expect(facts[1]).toMatchObject({
+      hashId: 'legacy-run',
+      sportType: 'RUN',
+      actualLoad: 64.3,
+      actualLoadSource: 'TRIMP',
+      localDate: '2026-12-20',
+      dayOfWeek: 'Sunday',
+    });
+  });
 });

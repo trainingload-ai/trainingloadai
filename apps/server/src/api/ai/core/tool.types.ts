@@ -243,9 +243,13 @@ export type AiToolContext = {
    */
   branchId?: string | null;
   /**
-   * 语言偏好（zh/en）
+   * Resolved conversation/UI locale (e.g. zh/en/it)
    */
   lang: string;
+  /**
+   * How `lang` was determined for interactive turns (controls prompt language flexibility).
+   */
+  replyLanguageSource?: import('@shared/coach-reply-language').CoachReplyLanguageSource;
   /**
    * 中断信号（客户端断开 SSE 时会 abort）
    */

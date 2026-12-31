@@ -56,14 +56,15 @@ type Output = {
     if?: number;
     ef?: number;
     snapshotFtp?: number;
-    load?: number;
+    load?: number | null;
+    loadSource?: string | null;
   }>;
 };
 
 export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'activity.search',
   description:
-    'Search and rank logged activities using their recorded local dates (or athlete timezone). Supports weekdays and minDurationMin filters and returns compact per-session metrics (avgHr, avgPower, pwHr/paHr aerobic decoupling %, np, if, ef W/bpm, snapshotFtp) for up to 20 workouts so multi-session drift or intensity trends finish in 1 call without looping activity.byHashId or extra chart calls unless explicitly asked.',
+    'Search and rank logged activities across full history using recorded local dates (or athlete timezone). Use for past/typical sessions, named routes (text), sport-specific lookups, and cross-sport load comparisons. Supports weekdays and minDurationMin filters and returns compact per-session metrics (load, loadSource, avgHr, avgPower, pwHr/paHr aerobic decoupling %, np, if, ef W/bpm, snapshotFtp) for up to 20 workouts in 1 call without looping activity.byHashId.',
   cost: 'low',
   searchHint: 'find workout by date',
   maxResultChars: 8_000,
@@ -174,6 +175,7 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
             ? { snapshotFtp: item.snapshotFtp }
             : {}),
           load: item.load,
+          ...(item.loadSource != null ? { loadSource: item.loadSource } : {}),
         };
       }),
     };

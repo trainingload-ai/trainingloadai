@@ -14,7 +14,10 @@ import {
   METRIC_FORECAST_PROMPT_LINES,
   PMC_PROJECTION_PROMPT_LINES,
 } from './prompt-contracts/metric-interpretation.contract';
-import { coachReplyLanguageInstruction } from '@shared/coach-reply-language';
+import {
+  coachReplyLanguageInstruction,
+  type CoachReplyLanguageSource,
+} from '@shared/coach-reply-language';
 
 const UNIFIED_CARD_PRESENTATION_GUIDANCE = [
   `- Card restraint: omit \`presentCard\` on opt-in read tools (day/recent/PMC/compare/bests/metric/week/readiness/strength/zones/events); set \`presentCard:true\` ONLY when asked (aim 1–2, cap 3/turn). Match \`downsampled\`/\`truncationNote\`; on \`RANGE_EXCEEDS_VISUAL_LIMIT\` (>365d PMC/metrics, >90d health), answer in prose from the macro summary without claiming a chart rendered.`,
@@ -44,7 +47,7 @@ function buildAvailableSkillsBlock(
       ``,
       `# Available skills`,
       `One skill is active at a time; skill.activate loads its guidance and tools on the next step. Route by outcome:`,
-      `- Stable concept -> answer directly; product load/metric methodology, personal accuracy, or test advice -> verify \`profile.current\`/\`metric.current\`/\`plan.schedule_view\` first (never blind-answer; use \`docs.search\` only if policy detail is missing); single lookup/card -> direct tool; multi-step judgment/plan/review -> activate that skill first, then continue the same request in this turn.`,
+      `- Stable concept -> answer directly; product load/metric/accuracy/test advice -> verify \`profile.current\`/\`metric.current\`/\`plan.schedule_view\` first (\`docs.search\` if policy detail is missing); past/typical activities, routes, or cross-sport load -> \`activity.search\`/\`training.aggregate\` first (\`memory.propose_update\` never replaces reads); single lookup/card -> direct tool; multi-step plan/review -> activate that skill first, then continue the same request in this turn.`,
       `- ${NEW_PLAN_ENTRY_RULE}`,
       SKILLS_ARE_INTERNAL,
       `Catalog:`,
@@ -126,9 +129,22 @@ export function buildCoachSystemPrompt(
   lang: string,
   activeSkill?: ActiveCoachSkill | null,
   clock?: CoachPromptClock | null,
-  options?: { publicReasoningSummary?: boolean; serverOwnedTask?: boolean },
+  options?: {
+    publicReasoningSummary?: boolean;
+    serverOwnedTask?: boolean;
+    replyLanguageSource?: CoachReplyLanguageSource;
+  },
 ) {
-  const replyLanguageContract = coachReplyLanguageInstruction(lang);
+  const replyLanguageContract = coachReplyLanguageInstruction(lang, {
+    mode: options?.serverOwnedTask ? 'strict' : 'conversation',
+    source: options?.replyLanguageSource,
+  });
+  const localeLine = options?.serverOwnedTask
+    ? `- Resolved locale: ${JSON.stringify(lang)} unless asked otherwise. VO2_MAX = 最大摄氧量 / 最大攝氧量 / VO2max (never VDOT).`
+    : options?.replyLanguageSource &&
+        options.replyLanguageSource !== 'ui_fallback'
+      ? `- Turn locale: ${JSON.stringify(lang)} (${options.replyLanguageSource}). VO2_MAX = 最大摄氧量 / 最大攝氧量 / VO2max (never VDOT).`
+      : `- UI fallback locale: ${JSON.stringify(lang)} (no-signal fallback only). VO2_MAX = 最大摄氧量 / 最大攝氧量 / VO2max (never VDOT).`;
   const lines = [
     `# Role`,
     `You are the athlete's personal endurance coach at Trainingload.ai — guiding beginners to competitive athletes with science-backed training-load advice.`,
@@ -197,7 +213,7 @@ export function buildCoachSystemPrompt(
     ``,
     `# Communication`,
     ...replyLanguageContract.map((line) => `- ${line}`),
-    `- Resolved locale: ${JSON.stringify(lang)} unless asked otherwise. VO2_MAX = 最大摄氧量 / 最大攝氧量 / VO2max (never VDOT).`,
+    localeLine,
     `- Pace zones: quote tool-formatted ranges (\`displayRange\`, \`paceRangePerKm\`, \`paceRangePerMi\`, \`displayPace\`). Never invert pace (\`1/x\`); lower time is faster (Z1 slowest, Z5 fastest).`,
     `- Lead with coaching judgment in concise prose (light bullets for schedules) and clear units (45 min, 10 km, 250 W); no raw JSON/codes/filler. Render at most ONE day-by-day schedule per reply; on draft refinements, state only this turn's delta without repeating prior closing boilerplate.`,
     ``,

@@ -166,9 +166,10 @@ import { WorkoutDefinitionService } from '../workout/workout-definition.service'
 import { PlanLoadEstimatorService } from '../plan/plan-load-estimator.service';
 import {
   coachSafetyConcern,
-  resolveCoachReplyLanguage,
+  resolveCoachTurnLanguage,
   urgentCoachSafetyReply,
   withCoachSafetyReminder,
+  type CoachTurnLanguageResolution,
 } from './core/coach-safety-policy';
 import {
   currentDecisionConfirmation,
@@ -1234,9 +1235,10 @@ export class AiService {
     const { session, sid, prompt, intent, signal } = params;
     const currentTurnStartedAt = new Date();
     const background = params.executionMode === 'background';
-    const lang = background
-      ? resolveSupportedLocale(params.lang)
-      : resolveCoachReplyLanguage(prompt, params.lang);
+    let langResolution: CoachTurnLanguageResolution = background
+      ? { locale: resolveSupportedLocale(params.lang), source: 'ui_fallback' }
+      : (params.langResolution ?? resolveCoachTurnLanguage(prompt, params.lang));
+    let lang: string = langResolution.locale;
     const userId = session?.user?.id ?? '';
     if (!params.allowWithoutConsent) {
       await this.aiDataConsent.assertGranted(userId);
@@ -1358,6 +1360,39 @@ export class AiService {
       questionRows = ctx.questionRows;
       summary = ctx.summary;
       reviewEvidence = ctx.reviewEvidence;
+      if (
+        !background &&
+        langResolution.source === 'ui_fallback' &&
+        !langResolution.detectedNonUiLanguage &&
+        historyRows.length > 0
+      ) {
+        const recentUserPrompts: string[] = [];
+        let skippedCurrent = false;
+        const trimmedPrompt = prompt.trim();
+        for (
+          let i = historyRows.length - 1;
+          i >= 0 && recentUserPrompts.length < 3;
+          i -= 1
+        ) {
+          const row = historyRows[i];
+          if (String(row.role).toUpperCase() !== 'USER') continue;
+          const text = String(row.content ?? '').trim();
+          if (!text) continue;
+          if (!skippedCurrent && text === trimmedPrompt) {
+            skippedCurrent = true;
+            continue;
+          }
+          recentUserPrompts.push(text);
+        }
+        if (recentUserPrompts.length > 0) {
+          langResolution = resolveCoachTurnLanguage(
+            prompt,
+            params.lang,
+            recentUserPrompts,
+          );
+          lang = langResolution.locale;
+        }
+      }
     }
     const assessmentContext = {
       userId,
@@ -1682,6 +1717,7 @@ export class AiService {
         : (params.operationId ?? null),
       aiUsageKind: params.usageKind ?? AiUsageKind.COACH_CHAT,
       lang,
+      ...(!background ? { replyLanguageSource: langResolution.source } : {}),
       signal,
     };
     if (scheduleResume && toolCtx.planScheduling) {

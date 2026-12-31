@@ -2,6 +2,7 @@ import type { AiUsageKind } from '@prisma/client';
 import type { CoachActivityEvent } from '@shared/ai-coach-run-contract';
 import type { PlanCalendarCoachSession } from '@shared/plan-proposal';
 import type { CoachUserMessageBody } from './coach-query-yield';
+import type { CoachTurnLanguageResolution } from './coach-safety-policy';
 import type { AiToolContext } from './tool.types';
 
 export const COACH_RUN_ATTEMPT_LEASE_MS = 60_000;
@@ -12,6 +13,7 @@ export type CoachTurnInput = {
   branchId?: string | null;
   caseId?: string | null;
   lang: string;
+  langResolution?: CoachTurnLanguageResolution;
   prompt: string;
   message?: CoachUserMessageBody | null;
   intent?: string;

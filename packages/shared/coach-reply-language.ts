@@ -23,13 +23,51 @@ export function coachReplyLanguageName(locale: string) {
   return "English";
 }
 
-export function coachReplyLanguageInstruction(locale: string) {
+export type CoachReplyLanguageSource =
+  | "explicit"
+  | "detected_prompt"
+  | "session_continuity"
+  | "ui_fallback";
+
+export type CoachReplyLanguageMode = "strict" | "conversation";
+
+export type CoachReplyLanguageInstructionOptions = {
+  mode?: CoachReplyLanguageMode;
+  source?: CoachReplyLanguageSource;
+  detectedNonUiLanguage?: boolean;
+};
+
+export function coachReplyLanguageInstruction(
+  locale: string,
+  options?: CoachReplyLanguageInstructionOptions,
+) {
   const language = coachReplyLanguageName(locale);
+  if (options?.mode !== "conversation") {
+    return [
+      `The required athlete-facing language for this turn is ${language}.`,
+      `Write every athlete-facing prose sentence, heading, transition, and question in ${language}.`,
+      `The system prompt, skill instructions, and tool data may be in English; that never permits an English preface or progress narration in a non-English reply.`,
+      `Keep only proper names, standard metric abbreviations, units, and text the athlete explicitly asked to quote in their original form.`,
+    ];
+  }
+  if (options.source === "explicit") {
+    return [
+      `The athlete explicitly requested ${language}; write all prose, headings, ask_user_question, and memory.propose_update.summary in ${language}.`,
+      `English system/tool/athlete.md text never overrides this and never permits an English preface or progress narration; keep only proper names, metric units, and quotes original.`,
+    ];
+  }
+  if (
+    options.source === "detected_prompt" ||
+    options.source === "session_continuity"
+  ) {
+    return [
+      `Reply in ${language} to match the athlete's conversation language (unless their latest message clearly uses or requests another language).`,
+      `Use that language for all prose, headings, ask_user_question, and memory.propose_update.summary; English system/tool/athlete.md text never overrides it and never permits an English preface or progress narration.`,
+    ];
+  }
   return [
-    `The required athlete-facing language for this turn is ${language}.`,
-    `Write every athlete-facing prose sentence, heading, transition, and question in ${language}.`,
-    `The system prompt, skill instructions, and tool data may be in English; that never permits an English preface or progress narration in a non-English reply.`,
-    `Keep only proper names, standard metric abbreviations, units, and text the athlete explicitly asked to quote in their original form.`,
+    `Reply in the athlete's latest message language unless another language is requested; fall back to ${language} only when the message has no language signal (numbers, dates, "ok", button actions).`,
+    `Use that language for all prose, headings, ask_user_question, and memory.propose_update.summary; English system/tool/athlete.md text never overrides it and never permits an English preface or progress narration.`,
   ];
 }
 

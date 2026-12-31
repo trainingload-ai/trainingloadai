@@ -69,7 +69,7 @@ import {
   resolveCoachDsmlLeakFallbackCopy,
   stripCoachDsmlLeak,
 } from './core/coach-dsml-leak-guard';
-import { resolveCoachReplyLanguage } from './core/coach-safety-policy';
+import { resolveCoachTurnLanguage } from './core/coach-safety-policy';
 import { resolveCoachUsageKind } from './core/coach-usage-kind';
 import { APIError as UpstreamApiError } from 'openai';
 import {
@@ -531,7 +531,8 @@ export class CoachTurnOrchestrator {
         `[AI][教练][${reqId}] 请求体未带 sid，落库将使用会话键 default，易与地址栏 UUID 会话不一致`,
       );
     }
-    const lang = resolveCoachReplyLanguage(prompt, requestLocale);
+    const langResolution = resolveCoachTurnLanguage(prompt, requestLocale);
+    const lang = langResolution.locale;
     replyLang = lang;
     let intent = String(body?.intent ?? '').trim();
     const requestedPurpose = parseRequestedModelPurpose(body?.purpose);
@@ -1169,6 +1170,7 @@ export class CoachTurnOrchestrator {
         session,
         sid: coachSessionKey,
         lang,
+        langResolution,
         prompt,
         message: coachUserMessage,
         intent: intent || undefined,

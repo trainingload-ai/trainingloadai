@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import {
   coachSafetyConcern,
   resolveCoachReplyLanguage,
+  resolveCoachTurnLanguage,
   urgentCoachSafetyReply,
   withCoachSafetyReminder,
 } from '../coach-safety-policy';
@@ -133,5 +134,115 @@ describe('coach safety and current language', () => {
         urgentCoachSafetyReply({ t: () => '中文提醒' } as never, 'zh'),
       ),
     ).toHaveLength(2);
+  });
+
+  it('detects all 10 supported locales including real Italian turns when UI locale is en (I-27A)', () => {
+    expect(
+      resolveCoachTurnLanguage(
+        'Comunque vivo a Sassari, fa ancora caldo qui e di solito corro la mattina presto.',
+        'en',
+      ),
+    ).toEqual({ locale: 'it', source: 'detected_prompt' });
+    expect(
+      resolveCoachTurnLanguage(
+        'A luglio 2025 sono passato alla corsa dopo anni di bici.',
+        'en',
+      ),
+    ).toEqual({ locale: 'it', source: 'detected_prompt' });
+    expect(
+      resolveCoachTurnLanguage('Sto benissimo, grazie mille!', 'en'),
+    ).toEqual({ locale: 'it', source: 'detected_prompt' });
+    expect(
+      resolveCoachTurnLanguage(
+        'Hola, quiero entrenar mejor esta semana para mi carrera.',
+        'en',
+      ),
+    ).toEqual({ locale: 'es', source: 'detected_prompt' });
+    expect(
+      resolveCoachTurnLanguage(
+        'Bonjour, je suis fatigué après ma séance de course hier.',
+        'en',
+      ),
+    ).toEqual({ locale: 'fr', source: 'detected_prompt' });
+    expect(
+      resolveCoachTurnLanguage(
+        'Hallo, ich bin heute müde und möchte mein Training für morgen anpassen.',
+        'en',
+      ),
+    ).toEqual({ locale: 'de', source: 'detected_prompt' });
+    expect(
+      resolveCoachTurnLanguage(
+        'Olá, não sei se devo fazer treino de corrida amanhã, obrigado!',
+        'en',
+      ),
+    ).toEqual({ locale: 'pt-BR', source: 'detected_prompt' });
+    expect(
+      resolveCoachTurnLanguage(
+        '明日のトレーニングメニューを調整してください。',
+        'en',
+      ),
+    ).toEqual({ locale: 'ja', source: 'detected_prompt' });
+    expect(
+      resolveCoachTurnLanguage('오늘 훈련 강도를 조절해야 할까요?', 'en'),
+    ).toEqual({ locale: 'ko', source: 'detected_prompt' });
+    expect(
+      resolveCoachTurnLanguage('幫我看看這週的訓練負荷和比賽計劃', 'en'),
+    ).toEqual({ locale: 'zh-hant', source: 'detected_prompt' });
+  });
+
+  it('does not misclassify English messages containing foreign route/city names', () => {
+    expect(
+      resolveCoachTurnLanguage(
+        "If you check my past activities you'll see that I typically ride up to uetliberg and then go down the antennentrail.",
+        'en',
+      ),
+    ).toEqual({ locale: 'en', source: 'detected_prompt' });
+    expect(
+      resolveCoachTurnLanguage(
+        'I live in Sassari and want to adjust my running schedule for next week.',
+        'it',
+      ),
+    ).toEqual({ locale: 'en', source: 'detected_prompt' });
+  });
+
+  it('honors explicit language requests across all locales and preserves session continuity on short replies', () => {
+    expect(
+      resolveCoachTurnLanguage('Sto benissimo, reply in English please.', 'it'),
+    ).toEqual({ locale: 'en', source: 'explicit' });
+    expect(
+      resolveCoachTurnLanguage('Rispondi in italiano per favore.', 'en'),
+    ).toEqual({ locale: 'it', source: 'explicit' });
+    expect(resolveCoachTurnLanguage('日本語で答えてください', 'en')).toEqual({
+      locale: 'ja',
+      source: 'explicit',
+    });
+
+    // Short ambiguous replies inherit recent conversation language.
+    expect(
+      resolveCoachTurnLanguage('10km', 'en', [
+        'Comunque vivo a Sassari e corro la mattina presto.',
+      ]),
+    ).toEqual({ locale: 'it', source: 'session_continuity' });
+    expect(
+      resolveCoachTurnLanguage('ok', 'en', [
+        'A luglio 2025 sono passato alla corsa.',
+      ]),
+    ).toEqual({ locale: 'it', source: 'session_continuity' });
+  });
+
+  it('marks non-UI languages as ui_fallback with detectedNonUiLanguage without locking to English', () => {
+    const dutch = resolveCoachTurnLanguage(
+      'Kun je mijn trainingsschema van deze week bekijken en aanpassen voor zondag?',
+      'en',
+    );
+    expect(dutch.source).toBe('ui_fallback');
+    expect(dutch.detectedNonUiLanguage).toBe(true);
+
+    const russian = resolveCoachTurnLanguage(
+      'Проверь пожалуйста мои прошлые тренировки по велоспорту',
+      'en',
+    );
+    expect(russian.source).toBe('ui_fallback');
+    expect(russian.detectedNonUiLanguage).toBe(true);
   });
 });
