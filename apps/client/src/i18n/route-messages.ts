@@ -66,6 +66,11 @@ export const ONBOARDING_INTL_PATHS = withDeploymentPaths("onboarding", [
   "dashboard.overview",
 ]);
 
+export const OAUTH_POPUP_COMPLETE_INTL_PATHS = withDeploymentPaths(
+  "oauthPopupComplete",
+  ["OnboardingPage"],
+);
+
 export const MAIN_SHELL_INTL_PATHS = withDeploymentPaths("main", [
   // Global AI Coach side panel + chat runtime available from any (main) page
   "AiCoachPage",
