@@ -1,9 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ArrowUpRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -34,7 +33,6 @@ export function CoachPreviewBottomSheetView({
     },
     BELOW_PC_MEDIA_QUERY,
   );
-  const openFullPageLabel = t("AiCoachPage.workspace.openFullPage");
   const sheetTitle = tab?.label?.trim() || t("AiCoachPage.workspace.preview");
 
   return (
@@ -61,34 +59,6 @@ export function CoachPreviewBottomSheetView({
             {sheetTitle}
           </DrawerDescription>
           <div className="flex shrink-0 items-center gap-1">
-            {tab?.fullPageHref ? (
-              <Button
-                asChild
-                type="button"
-                variant="ghost"
-                size="sm"
-                data-vaul-no-drag
-                className="h-8 shrink-0 gap-2 rounded-control px-2 text-caption text-muted-foreground hover:text-foreground"
-              >
-                <Link
-                  href={tab.fullPageHref}
-                  title={openFullPageLabel}
-                  aria-label={openFullPageLabel}
-                  data-coach-preview-open-full-page=""
-                  onClick={() => {
-                    tab.onFullPageClick?.();
-                    onClose();
-                  }}
-                >
-                  <HugeIcon
-                    icon={ArrowUpRight01Icon}
-                    className="size-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{openFullPageLabel}</span>
-                </Link>
-              </Button>
-            ) : null}
             <Button
               type="button"
               variant="ghost"

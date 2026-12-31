@@ -7,6 +7,7 @@ import {
   isValidElement,
   cloneElement,
   type ComponentProps,
+  type ReactElement,
   useEffect,
   useMemo,
   useRef,
@@ -31,6 +32,7 @@ import { usePowerDurationCurve, usePowerMmpHistory } from "@/api/use-power";
 import { usePaceDistanceCurve } from "@/api/use-pace";
 import { useHeartRateDurationCurve } from "@/api/use-heart-rate";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useChartPalette } from "@/hooks/useChartPalette";
 import { MinimalTooltipCard } from "@/components/metric-cards/MetricCardShell";
 import { PurePmcDualPanelChart } from "@/components/metric-cards/PurePmcDualPanelChart";
@@ -49,6 +51,7 @@ import {
 } from "@/components/charts/ChartSkeleton";
 import { cn } from "@/lib/utils";
 import { ChartTitle, CurveGrid, HomeChartDialog } from "./HomeChartControls";
+import { HomeComparisonFrame, HomeMetricValue } from "./HomeComparisonPlot";
 import { PeriodTabs } from "./HomePeriodTrend";
 import { PowerProfileWidget } from "./PowerProfileWidget";
 import { BestDistanceWidget } from "./BestDistanceWidget";
@@ -478,6 +481,62 @@ function comparisonRetry(
   };
 }
 
+type CurveChartProps = ComponentProps<typeof PureCurveProfileChart>;
+
+function MobileOverviewCurve({
+  chart,
+}: {
+  chart: ReactElement<CurveChartProps>;
+}) {
+  const t = useTranslations("V2HomePage.deepAnalytics");
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const { segments, valueUnit, valueFormat, comparisonLabel } =
+    chart.props.body;
+  const valid = segments.filter(
+    ({ value }) => value != null && Number.isFinite(value) && value > 0,
+  );
+  const point = valid.find(({ key }) => key === selectedKey) ?? valid[0];
+  if (!point) return chart;
+
+  const pace = valueFormat === "pace_sec";
+  const format = pace ? formatPaceSec : String;
+  const hasComparison = segments.some(
+    ({ comparisonValue }) =>
+      comparisonValue != null &&
+      Number.isFinite(comparisonValue) &&
+      comparisonValue > 0,
+  );
+
+  return (
+    <HomeComparisonFrame
+      summary={
+        <>
+          <div className="min-w-0">
+            <HomeMetricValue
+              value={point.value}
+              format={format}
+              primary={(value) => ({ value: format(value), unit: valueUnit })}
+            />
+            <div className="text-caption text-muted-foreground">
+              {pace ? t("distance") : t("duration")} {point.label}
+            </div>
+          </div>
+          {hasComparison && (
+            <span className="text-caption text-muted-foreground">
+              ┄ {comparisonLabel}
+            </span>
+          )}
+        </>
+      }
+    >
+      {cloneElement(chart, {
+        highlightedKey: point.key,
+        onPointSelect: setSelectedKey,
+      })}
+    </HomeComparisonFrame>
+  );
+}
+
 function AnalyticsCardShell<T extends string = AnalyticsRange>({
   title,
   range,
@@ -513,7 +572,7 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
   curve?: Pick<
     React.ComponentProps<typeof CurveGrid>,
     "unit" | "items" | "compare" | "slots" | "dimension"
-  >;
+  > & { sportType: SportType };
   customRangeLabel?: string;
   highlighted?: boolean;
   onDismissFocus?: () => void;
@@ -535,6 +594,7 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
 }) {
   const t = useTranslations("V2HomePage.deepAnalytics");
   const tError = useTranslations("ErrorBoundary");
+  const mobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const isInitialLoading = Boolean(isLoading) && !hasLoadedOnce;
@@ -636,7 +696,7 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
 
       {summary}
 
-      <div className="mt-2 flex min-h-0 flex-1 flex-col">
+      <div className={cn("mt-2 flex min-h-0 flex-1 flex-col", mobile && curve && "flex-auto")}>
         <SmoothChartFrame
           className="flex-1"
           isInitialLoading={isInitialLoading}
@@ -658,7 +718,12 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
             )
           }
         >
-          {children}
+          {mobile && curve && isValidElement<CurveChartProps>(children) ? (
+            <MobileOverviewCurve
+              key={`${curve.sportType}:${customRangeLabel ?? range}:${curve.unit}`}
+              chart={children}
+            />
+          ) : children}
           {footer}
           {comparisonError}
         </SmoothChartFrame>
@@ -705,7 +770,7 @@ function AnalyticsCardShell<T extends string = AnalyticsRange>({
           ) : isEmpty ? (
             <p className="place-self-center text-caption text-muted-foreground">{t("noDataInRange")}</p>
           ) : !curve ? children : (
-            isValidElement<ComponentProps<typeof PureCurveProfileChart>>(children) &&
+            isValidElement<CurveChartProps>(children) &&
               cloneElement(children, { heightPx: 256, highlightedKey: selected })
           )}
         </div>
@@ -922,6 +987,7 @@ function PowerCurveWidget({
     <AnalyticsCardShell
       {...comparisonRetry(comparePb, pbQuery)}
       curve={{
+        sportType,
         unit: "W",
         dimension: "duration",
         compare: comparePb,
@@ -1198,7 +1264,7 @@ function PaceCurveWidget({
           pbPaceSec: pbConverted,
         };
       })
-      .filter((d) => d.paceSec > 0);
+      .filter((d) => Number.isFinite(d.paceSec) && d.paceSec > 0);
   }, [comparePb, keys, pbRow, resolvedSport, row, systemUnit]);
   const chartData = useRetainedData(
     rawChartData,
@@ -1209,6 +1275,7 @@ function PaceCurveWidget({
     <AnalyticsCardShell
       {...comparisonRetry(comparePb, pbQuery)}
       curve={{
+        sportType,
         unit: unit,
         dimension: "distance",
         compare: comparePb,
@@ -1346,6 +1413,7 @@ function HeartRateCurveWidget({
     <AnalyticsCardShell
       {...comparisonRetry(comparePb, pbQuery)}
       curve={{
+        sportType,
         unit: "bpm",
         dimension: "duration",
         compare: comparePb,

@@ -170,7 +170,11 @@ function TriggerButtons() {
       <button
         type="button"
         onClick={() =>
-          schedule?.openPublishedCalendar?.("active:plan-1", "2026-12-08", "plan-1")
+          schedule?.openPublishedCalendar?.(
+            "msg-calendar:tool:cal-1",
+            "2026-12-08",
+            "plan-1",
+          )
         }
       >
         Open published calendar
@@ -205,7 +209,31 @@ function renderWithProviders(node: React.ReactNode) {
 
 beforeEach(() => {
   viewportState.isPc = false;
-  threadState.messages = [];
+  threadState.messages = [
+    {
+      id: "msg-calendar",
+      role: "assistant",
+      content: [],
+      ui: {
+        id: "msg-calendar",
+        role: "assistant",
+        parts: [
+          {
+            type: "data-coach-tool",
+            data: {
+              toolCallId: "cal-1",
+              name: "PlanCalendarView",
+              input: {
+                planId: "plan-1",
+                title: "春季 10K 科学提速计划",
+                initialDate: "2026-12-08",
+              },
+            },
+          },
+        ],
+      },
+    },
+  ];
   threadState.isRunning = false;
   linkClicks.hrefs = [];
 });
@@ -225,13 +253,7 @@ describe("Item 154: Mobile BottomSheet unification and PC split preservation", (
       </CoachConversationWorkspace>,
     );
 
-    // Wait for active plan query to settle.
-    const calendarHeaderBtn = await screen.findByRole("button", {
-      name: zh.AiCoachPage.workspace.calendar,
-    });
-    // Header calendar toggle wrapper is hidden below pc.
-    expect(calendarHeaderBtn.parentElement?.className).toContain("hidden");
-    expect(calendarHeaderBtn.parentElement?.className).toContain("pc:flex");
+    expect(screen.queryByRole("button", { name: zh.AiCoachPage.workspace.calendar })).toBeNull();
 
     // No top "对话 | 日历" switcher and no auto-opened BottomSheet on mobile.
     expect(
@@ -247,10 +269,11 @@ describe("Item 154: Mobile BottomSheet unification and PC split preservation", (
     expect(screen.getByTestId("mock-calendar-editor")).toHaveTextContent(
       "plan-1:2026-12-08",
     );
-    const fullPageLink = screen.getByRole("link", {
-      name: zh.AiCoachPage.workspace.openFullPage,
-    });
-    expect(fullPageLink).toHaveAttribute("href", "/calendar?date=2026-12-08");
+    expect(
+      screen.queryByRole("link", {
+        name: zh.AiCoachPage.workspace.openFullPage,
+      }),
+    ).toBeNull();
 
     // Closing BottomSheet returns cleanly to the conversation without unmounting it.
     fireEvent.click(
@@ -270,8 +293,10 @@ describe("Item 154: Mobile BottomSheet unification and PC split preservation", (
       "act-154",
     );
     expect(
-      screen.getByRole("link", { name: zh.AiCoachPage.workspace.openFullPage }),
-    ).toHaveAttribute("href", "/activities/act-154");
+      screen.queryByRole("link", {
+        name: zh.AiCoachPage.workspace.openFullPage,
+      }),
+    ).toBeNull();
   });
 
   it("preserves desktop right-hand split panel and multi-tab chrome on PC viewports", async () => {
@@ -283,10 +308,8 @@ describe("Item 154: Mobile BottomSheet unification and PC split preservation", (
       </CoachConversationWorkspace>,
     );
 
-    const calendarHeaderBtn = await screen.findByRole("button", {
-      name: zh.AiCoachPage.workspace.calendar,
-    });
-    fireEvent.click(calendarHeaderBtn);
+    expect(screen.queryByRole("button", { name: zh.AiCoachPage.workspace.calendar })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open published calendar" }));
 
     expect(await screen.findByRole("tablist")).toBeInTheDocument();
     expect(await screen.findByTestId("mock-calendar-editor")).toBeInTheDocument();
@@ -342,7 +365,7 @@ describe("Item 154: Mobile BottomSheet unification and PC split preservation", (
             }}
             onOpen={(date) =>
               schedule?.openPublishedCalendar?.(
-                "active:plan-1",
+                "msg-calendar:tool:cal-1",
                 date ?? "2026-12-11",
                 "plan-1",
               )
@@ -379,9 +402,6 @@ describe("Item 154: Mobile BottomSheet unification and PC split preservation", (
       </CoachConversationWorkspace>,
     );
 
-    // Wait for active plan query to populate published calendar target.
-    await screen.findByRole("button", { name: zh.AiCoachPage.workspace.calendar });
-
     // 1. Calendar card header stretched button protects after:inset-0 from pointer:coarse scale/filter.
     const calendarHeaderTrigger = screen.getByRole("button", {
       name: /春季 10K 科学提速计划/,
@@ -412,36 +432,21 @@ describe("Item 154: Mobile BottomSheet unification and PC split preservation", (
       "plan-1:2026-12-09",
     );
     expect(
-      screen.getByRole("link", { name: zh.AiCoachPage.workspace.openFullPage }),
-    ).toHaveAttribute("href", "/calendar?date=2026-12-09");
+      screen.queryByRole("link", {
+        name: zh.AiCoachPage.workspace.openFullPage,
+      }),
+    ).toBeNull();
     fireEvent.click(
       screen.getByRole("button", { name: zh.AiCoachPage.workspace.closePreview }),
     );
 
-    // 3. CompetitionEvents header stretched link and individual event rows all route to /competitions?year=2026.
-    const competitionHeaderLink = screen.getByRole("link", {
-      name: zh.AiCoachPage.readCards.competitionEvents.title,
-    });
-    expect(competitionHeaderLink).toHaveAttribute("data-tap-feedback", "false");
-    expect(competitionHeaderLink).toHaveAttribute("href", "/competitions?year=2026");
-    fireEvent.click(competitionHeaderLink);
-
-    const firstEventLink = screen.getByRole("link", {
-      name: /上海冬季 10K 精英赛/,
-    });
-    expect(firstEventLink).toHaveAttribute("href", "/competitions?year=2026");
-    fireEvent.click(firstEventLink);
-
-    const secondEventLink = screen.getByRole("link", {
-      name: /苏州年终半程马拉松/,
-    });
-    expect(secondEventLink).toHaveAttribute("href", "/competitions?year=2026");
-    fireEvent.click(secondEventLink);
-
-    expect(linkClicks.hrefs).toEqual([
-      "/competitions?year=2026",
-      "/competitions?year=2026",
-      "/competitions?year=2026",
-    ]);
+    // 3. Retired CompetitionEvents card silently renders null.
+    expect(
+      screen.queryByRole("link", {
+        name: zh.AiCoachPage.readCards.competitionEvents.title,
+      }),
+    ).toBeNull();
+    expect(screen.queryByText(/上海冬季 10K 精英赛/)).toBeNull();
+    expect(linkClicks.hrefs).toEqual([]);
   });
 });

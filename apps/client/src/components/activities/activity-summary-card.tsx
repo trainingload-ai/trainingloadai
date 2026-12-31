@@ -36,6 +36,7 @@ type ActivitySummaryCardProps = {
   loadLabel?: string;
   headerAction?: React.ReactNode;
   footer?: React.ReactNode;
+  compact?: boolean;
   className?: string;
 } & ({ href: string; onOpen?: never } | { href?: never; onOpen?: () => void });
 
@@ -69,22 +70,39 @@ function ActivityThumbnail({
   mapThumbnailDarkUrl,
   mapThumbnailUrl,
   priority = false,
+  compact = false,
 }: {
   sportType: ActivitySummaryCardSport;
   subSportType?: string | null;
   mapThumbnailDarkUrl?: string | null;
   mapThumbnailUrl?: string | null;
   priority?: boolean;
+  compact?: boolean;
 }) {
   const sportVisual = getActivitySportVisual(sportType, subSportType);
+  const hasMapThumbnail = Boolean(mapThumbnailUrl || mapThumbnailDarkUrl);
+
+  if (compact && !hasMapThumbnail) {
+    return (
+      <span
+        data-activity-compact-icon=""
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-control bg-secondary",
+          getActivitySummarySportClassName(sportType, subSportType),
+        )}
+      >
+        <ActivitySportIcon visual={sportVisual} className="h-5 w-5" />
+      </span>
+    );
+  }
 
   return (
     <MapThumbnail
       lightUrl={mapThumbnailUrl}
       darkUrl={mapThumbnailDarkUrl}
       priority={priority}
-      sizes="96px"
-      className="h-20 w-24"
+      sizes={compact ? "64px" : "96px"}
+      className={compact ? "h-14 w-16" : "h-20 w-24"}
       fallback={
         <div
           className={cn(
@@ -120,6 +138,7 @@ export function ActivitySummaryCard({
   onOpen,
   headerAction,
   footer,
+  compact = false,
   className,
 }: ActivitySummaryCardProps) {
   const distanceLabel =
@@ -139,6 +158,7 @@ export function ActivitySummaryCard({
     .filter(Boolean);
   const clickable = Boolean(href || onOpen);
   const showChevron = clickable && !headerAction;
+  const centerCompactRow = compact && !note && !footer;
   const openContent = (
     <>
       <span className="block truncate">{title}</span>
@@ -146,7 +166,10 @@ export function ActivitySummaryCard({
         <HugeIcon
           icon={ArrowRight01Icon}
           aria-hidden
-          className="absolute end-3 top-3 size-5 text-muted-foreground rtl:rotate-180"
+          className={cn(
+            "absolute end-3 size-5 text-muted-foreground rtl:rotate-180",
+            centerCompactRow ? "top-1/2 -translate-y-1/2" : "top-3",
+          )}
         />
       ) : null}
     </>
@@ -155,23 +178,30 @@ export function ActivitySummaryCard({
   return (
     <article
       className={cn(
-        "relative rounded-card bg-card p-4 shadow-card transition-colors",
+        "relative rounded-card bg-card shadow-card transition-colors",
+        compact ? "p-3" : "p-4",
         clickable && "tap-feedback hover:bg-muted/60",
         className,
       )}
     >
-      <div className="flex items-start gap-3">
+      <div
+        className={cn(
+          "flex gap-3",
+          centerCompactRow ? "items-center" : "items-start",
+        )}
+      >
         <ActivityThumbnail
           sportType={sportType}
           subSportType={subSportType}
           mapThumbnailDarkUrl={mapThumbnailDarkUrl}
           mapThumbnailUrl={mapThumbnailUrl}
           priority={thumbnailPriority}
+          compact={compact}
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className={cn("min-w-0 flex-1", showChevron && "pe-6")}>
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-semibold leading-5 text-foreground">
                 {/* Keep tap feedback on the card so the hit area stays positioned relative to it. */}
                 {href ? (
                   <Link href={href} prefetch={false} data-tap-feedback="false" className={openClassName}>
@@ -186,7 +216,7 @@ export function ActivitySummaryCard({
                 )}
               </h2>
               {subtitle ? (
-                <p className="mt-0.5 truncate text-mobile-caption text-muted-foreground pc:text-caption">
+                <p className="mt-1 truncate text-mobile-caption text-muted-foreground pc:text-caption">
                   {subtitle}
                 </p>
               ) : null}
@@ -207,7 +237,16 @@ export function ActivitySummaryCard({
               {note}
             </p>
           ) : null}
-          {footer ? <footer className={cn("mt-3", clickable && secondaryActionClassName)}>{footer}</footer> : null}
+          {footer ? (
+            <footer
+              className={cn(
+                compact ? "mt-2" : "mt-3",
+                clickable && secondaryActionClassName,
+              )}
+            >
+              {footer}
+            </footer>
+          ) : null}
         </div>
       </div>
     </article>

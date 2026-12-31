@@ -6,7 +6,6 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
-import { projectTrainingWeekSummaryCard } from '../coach-metric-card-projector';
 import {
   formatActivityTemporalFactsFromRow,
   weekdayFromYmd,
@@ -124,12 +123,12 @@ export const trainingWeekSummaryTool: AiToolDef<Input, Output> = buildAiTool({
       presentCard: {
         type: 'boolean',
         description:
-          'Set true ONLY when the athlete asks to view a weekly training summary comparison card.',
+          'Deprecated no-op. Weekly comparison JSON cards are retired; present week-over-week comparisons in prose and a Markdown table.',
       },
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ ctx, input, output }) => {
+  summarizeForModel: ({ ctx, output }) => {
     const athleteTz = ctx?.currentTurnCalendar?.timezone ?? 'UTC';
     const anchorDate =
       ctx?.currentTurnCalendar?.date ?? output.anchorDate ?? null;
@@ -186,17 +185,10 @@ export const trainingWeekSummaryTool: AiToolDef<Input, Output> = buildAiTool({
             : {}),
         };
       }),
-      cardPresented: Boolean(input.presentCard === true && output.metricCard),
+      cardPresented: false,
     };
   },
   execute: async (ctx, input) => {
-    const data = await ctx.coachTools.trainingWeekSummary(ctx, input);
-    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
-    const metricCard = projectTrainingWeekSummaryCard({
-      output: data,
-      lang: ctx.lang,
-      observedAt,
-    });
-    return { ...data, metricCard };
+    return ctx.coachTools.trainingWeekSummary(ctx, input);
   },
 });

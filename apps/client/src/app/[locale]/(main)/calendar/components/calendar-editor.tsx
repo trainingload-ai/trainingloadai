@@ -533,6 +533,7 @@ export function CalendarEditor(
   props: Parameters<typeof VersionedCalendarEditor>[0] & {
     showStatus?: boolean;
     hideConfirmActions?: boolean;
+    hideCompactUndo?: boolean;
     onSaveDraft?: (
       draft: import("@shared/plan-calendar-draft").CalendarWorkingDraft,
     ) => Promise<void>;

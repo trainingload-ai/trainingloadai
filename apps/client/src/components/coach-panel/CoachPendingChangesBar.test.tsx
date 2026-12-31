@@ -222,6 +222,72 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     });
   });
 
+  it("keeps the new workout and its rest-day conflict visible without after snapshots", async () => {
+    const draft = {
+      id: "draft-partial",
+      planId: "plan-1",
+      title: "Primary Plan",
+      stage: "READY",
+      revision: 2,
+      updatedAt: "2026-12-11T10:00:00.000Z",
+    };
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([draft]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue({
+      ...draft,
+      review: { revision: 2, adjustmentId: draft.id, versionId: "v2" },
+      progress: { completed: 2, total: 2 },
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [
+          { date: "2026-12-15", kind: "REST", title: "Recovery day" },
+        ],
+      },
+      workouts: {
+        run: {
+          id: "run",
+          name: "Original run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-18",
+        },
+      },
+      edits: [
+        {
+          kind: "ADD",
+          candidateKey: "mobility",
+          targetDate: "2026-12-15",
+          workout: {
+            name: "Calf mobility",
+            sportType: "STRETCHING",
+            definition: { kind: "FREEFORM", text: "Stretch" },
+          },
+        },
+        {
+          kind: "UPDATE",
+          workoutId: "run",
+          expectedRevision: 1,
+          targetDate: "2026-12-18",
+          workout: {
+            name: "Shorter run",
+            sportType: "RUN",
+            definition: { kind: "FREEFORM", text: "Easy" },
+          },
+        },
+      ],
+    });
+
+    renderBar();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Pending changes \(2\)/i }),
+    );
+    const conflict = screen.getByText(/Recovery day/);
+    expect(conflict.closest("li")).toHaveTextContent("Calf mobility");
+    expect(screen.getByText("Shorter run").closest("li")).not.toHaveTextContent(
+      "Recovery day",
+    );
+  });
+
   it("renders draft loadPreview summary and soft loadGuardrailWarnings without disabling confirmation", async () => {
     mocks.fetchPendingEntityProposals.mockResolvedValue([]);
     mocks.listCalendarWorkingDrafts.mockResolvedValue([

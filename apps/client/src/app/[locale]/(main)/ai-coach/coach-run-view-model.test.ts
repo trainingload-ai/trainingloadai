@@ -96,16 +96,13 @@ describe("Coach run transcript", () => {
       }),
     ).toBe(false);
   });
-  it("does not hijack the 7 opt-in presentCard read cards into collapsed timeline evidence", () => {
+  it("does not hijack active opt-in presentCard read cards into collapsed timeline evidence", () => {
     const message = assistant("a1");
     const optInReadCards = [
       "PlanDayView",
       "ActivityRecent",
       "ActivityDayView",
       "PmcRange",
-      "ProfileZones",
-      "ProfileZoneRanges",
-      "CompetitionEvents",
     ];
     message.parts = [
       {

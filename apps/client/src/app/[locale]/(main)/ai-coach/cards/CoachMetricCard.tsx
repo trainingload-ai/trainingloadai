@@ -21,11 +21,26 @@ import { PureZoneDistributionList } from "@/components/metric-cards/PureZoneDist
 import { PureKpiSnapshotCard } from "@/components/metric-cards/PureKpiSnapshotCard";
 import { PureCurveProfileChart } from "@/components/metric-cards/PureCurveProfileChart";
 import { usePowerProfileCopy } from "@/components/metric-cards/PurePowerProfileChart";
-import { PurePeriodComparisonChart } from "@/components/metric-cards/PurePeriodComparisonChart";
 import { resolveMetricColorToken } from "@/components/metric-cards/metric-card-color";
 import { cn } from "@/lib/utils";
 import { CoachConversationVariantContext } from "../coach-preview-panel";
 import { CoachInvalidStructuredCard } from "../coach-invalid-structured-card";
+
+export function isRetiredCoachMetricCard(card: CoachMetricCardPayload): boolean {
+  if (card.archetype === "period_comparison") {
+    return true;
+  }
+  if (
+    card.archetype === "kpi_snapshot" &&
+    (card.body.snapshotVariant === "gauge" ||
+      card.body.snapshotVariant === "threshold_bar" ||
+      card.body.snapshotVariant === "event_list" ||
+      card.body.snapshotVariant === "readiness_strip")
+  ) {
+    return true;
+  }
+  return false;
+}
 
 function formatGranularityLabel(
   granularity: CoachMetricCardPayload["granularity"],
@@ -142,8 +157,8 @@ function CoachMetricCardBody({
         <PureCurveProfileChart
           body={card.body}
           density={density}
-          heightPx={heightOverride}
-          autoAnnotate
+          heightPx={heightOverride ?? (density === "page" ? 218 : undefined)}
+          inlineRightAxis
           powerProfileCopy={powerProfileCopy}
           labels={{
             profile: t("curve.profile"),
@@ -156,14 +171,7 @@ function CoachMetricCardBody({
         />
       );
     case "period_comparison":
-      return (
-        <PurePeriodComparisonChart
-          body={card.body}
-          density={density}
-          heightPx={heightOverride}
-          effectiveBadgeLabel={t("comparison.effective")}
-        />
-      );
+      return null;
     case "kpi_snapshot":
       return (
         <PureKpiSnapshotCard
@@ -183,21 +191,16 @@ export function CoachMetricCard({
   densityOverride?: "page" | "embedded";
 }) {
   const t = useTranslations("AiCoachPage.metricCard");
-  const tAnalytics = useTranslations("V2HomePage.deepAnalytics");
-  const powerProfileCopy = usePowerProfileCopy();
   const locale = useLocale();
   const variant = useContext(CoachConversationVariantContext);
   const palette = useChartPalette();
 
-  if (!isCoachMetricCardPayload(payload)) {
-    return <CoachInvalidStructuredCard />;
-  }
-
-  const card = payload;
+  const card = isCoachMetricCardPayload(payload) ? payload : null;
   const density = densityOverride ?? variant;
   const isEmbedded = density === "embedded";
 
   const shellKpis = useMemo<MetricShellKpi[]>(() => {
+    if (!card) return [];
     const ordered = [
       ...card.kpis.filter((k) => k.priority === "primary"),
       ...card.kpis.filter((k) => k.priority === "secondary"),
@@ -214,21 +217,28 @@ export function CoachMetricCard({
       deltaTone: k.deltaTone,
       priority: k.priority,
     }));
-  }, [card.kpis, locale, palette]);
+  }, [card, locale, palette]);
+
+  if (!card) {
+    return <CoachInvalidStructuredCard />;
+  }
+  if (isRetiredCoachMetricCard(card)) {
+    return null;
+  }
 
   const metaLabel = buildMetaLabel(card, density, t);
   const isWideChart = card.archetype !== "kpi_snapshot";
+  const hideHeaderKpis =
+    card.archetype === "curve_profile" ||
+    card.archetype === "zone_distribution" ||
+    (card.archetype === "kpi_snapshot" &&
+      card.body.snapshotVariant === "readiness_strip");
 
   return (
     <MetricCardShell
       title={card.title}
       metaLabel={metaLabel}
-      kpis={
-        card.archetype === "kpi_snapshot" &&
-        card.body.snapshotVariant === "readiness_strip"
-          ? undefined
-          : shellKpis
-      }
+      kpis={hideHeaderKpis ? undefined : shellKpis}
       footnote={card.truncationNote}
       density={density}
       className={cn(isWideChart && !isEmbedded && "col-span-full")}

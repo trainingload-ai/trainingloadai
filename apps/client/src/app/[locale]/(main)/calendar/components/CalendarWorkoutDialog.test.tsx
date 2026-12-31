@@ -467,6 +467,75 @@ describe("Item 264: Unified centered workout detail, manual editor, and create d
     expect(monthView).not.toHaveClass("hidden");
   });
 
+  it("hides the compact card undo button when hideCompactUndo is set while keeping default undo behavior", () => {
+    const undo = vi.fn();
+    const draftValue = {
+      batchId: "batch-undo",
+      entries: {
+        [sampleWorkout.id]: {
+          kind: "UPDATE" as const,
+          before: sampleWorkout,
+          after: {
+            ...sampleWorkout,
+            name: "减量轻松跑 35 分钟",
+          },
+        },
+      },
+    };
+    const { unmount } = renderWithProviders(
+      <CalendarMovePreviewCalendar
+        planId="plan-1"
+        initialDate="2026-12-10"
+        presentation={null}
+        schedule={{ "2026-12-10": [sampleWorkout] }}
+        canEdit={() => true}
+        draft={{
+          value: draftValue,
+          disabled: false,
+          move: vi.fn(),
+          undo,
+        }}
+      />,
+    );
+
+    const compactSection = document.querySelector<HTMLElement>(
+      "[data-calendar-proposal] section[aria-label]",
+    )!;
+    expect(
+      within(compactSection).getByRole("button", {
+        name: zh.CalendarMove.workingDraft.undo,
+      }),
+    ).toBeInTheDocument();
+
+    unmount();
+
+    renderWithProviders(
+      <CalendarMovePreviewCalendar
+        planId="plan-1"
+        initialDate="2026-12-10"
+        presentation={null}
+        schedule={{ "2026-12-10": [sampleWorkout] }}
+        canEdit={() => true}
+        hideCompactUndo
+        draft={{
+          value: draftValue,
+          disabled: false,
+          move: vi.fn(),
+          undo,
+        }}
+      />,
+    );
+
+    const compactSectionAfter = document.querySelector<HTMLElement>(
+      "[data-calendar-proposal] section[aria-label]",
+    )!;
+    expect(
+      within(compactSectionAfter).queryByRole("button", {
+        name: zh.CalendarMove.workingDraft.undo,
+      }),
+    ).toBeNull();
+  });
+
   it("switches to single-column editor with a Back to details button on narrow viewports (< 1024px)", async () => {
     state.pc = false;
     state.isMobile = true;

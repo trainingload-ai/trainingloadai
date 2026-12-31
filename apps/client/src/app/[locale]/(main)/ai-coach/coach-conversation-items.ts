@@ -18,9 +18,6 @@ export const COACH_READ_TOOL_CARD_NAMES = new Set([
   "TrainingVisualization",
   "CoachHealthVisualization",
   "CoachDetailView",
-  "ProfileZones",
-  "ProfileZoneRanges",
-  "CompetitionEvents",
 ]);
 
 export const COACH_ARTIFACT_TOOL_CARD_NAMES = new Set([
@@ -59,9 +56,6 @@ const CANONICAL_TO_RENDERABLE_TOOL_NAME: Record<string, string> = {
   "strength.summary": "CoachMetricCard",
   present_training_visualization: "TrainingVisualization",
   present_coach_health: "CoachHealthVisualization",
-  "profile.zones": "ProfileZones",
-  "profile.zone_ranges": "ProfileZoneRanges",
-  "competition.events.list": "CompetitionEvents",
   ask_user_question: "AskUserQuestion",
   present_coach_plan_draft: "PresentCoachPlanDraft",
   present_plan_workout_adjustment_draft: "PresentPlanWorkoutAdjustmentDraft",

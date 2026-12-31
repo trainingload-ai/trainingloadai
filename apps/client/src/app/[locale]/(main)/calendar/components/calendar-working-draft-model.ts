@@ -57,32 +57,45 @@ export function calendarWorkingProjection(
   return { batchId: draft.id, entries };
 }
 
+export type CalendarWorkingChangeRow = PlanProposalPresentationRow & {
+  hasWorkoutPreview: boolean;
+};
+
 export function calendarWorkingChangeRows(
   draft: CalendarWorkingDraft,
-): PlanProposalPresentationRow[] {
-  const projection = calendarWorkingProjection(draft);
-  return Object.entries(projection?.entries ?? {}).map(([id, entry]) => {
-    const before = entry.kind === "ADD" ? undefined : entry.before;
-    const after =
-      entry.kind === "DELETE" || entry.kind === "SKIP"
+): CalendarWorkingChangeRow[] {
+  if (draft.stage === "DISCARDED" || draft.stage === "APPLIED") return [];
+  // Confirmation must include every edit, even without a renderable calendar snapshot.
+  return draft.edits.map((edit) => {
+    const id = edit.kind === "ADD" ? edit.candidateKey : edit.workoutId;
+    const before =
+      edit.kind === "ADD"
         ? undefined
-        : entry.after;
-    const workout = after ?? before!;
+        : (draft.workouts[id] as PlanWorkout | undefined);
+    const scheduled = edit.kind === "ADD" || edit.kind === "UPDATE";
+    const preview = scheduled
+      ? (draft.afterWorkouts?.[id] as PlanWorkout | undefined)
+      : undefined;
+    const proposed = scheduled ? edit.workout : undefined;
+    const after = preview ?? (scheduled && !proposed ? before : undefined);
     return {
-      workoutId: before?.id,
+      workoutId: edit.kind === "ADD" ? undefined : edit.workoutId,
       candidateKey: id,
-      name: workout.name ?? "",
-      scheduledDate: after?.scheduledDate,
-      sportType: workout.sportType,
+      hasWorkoutPreview: Boolean(scheduled ? after : before),
+      name: preview?.name ?? proposed?.name ?? before?.name ?? "",
+      scheduledDate: scheduled ? edit.targetDate : undefined,
+      sportType:
+        preview?.sportType ?? proposed?.sportType ?? before?.sportType ?? "",
       beforeName: before?.name ?? undefined,
       beforeScheduledDate: before?.scheduledDate ?? undefined,
       beforeSportType: before?.sportType,
       changeKind:
-        entry.kind === "ADD" ? "ADDED" : after ? "CHANGED" : "DELETED",
+        edit.kind === "ADD" ? "ADDED" : scheduled ? "CHANGED" : "DELETED",
       disposition: "APPLY",
-      before: before
-        ? formatWorkoutDuration(before.summary?.durationSeconds)
-        : "",
+      before:
+        before && (!proposed || preview)
+          ? formatWorkoutDuration(before.summary?.durationSeconds)
+          : "",
       after: after ? formatWorkoutDuration(after.summary?.durationSeconds) : "",
       rationale: "",
     };

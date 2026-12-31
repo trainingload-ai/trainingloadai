@@ -252,7 +252,7 @@ describe("Item 135 Web regressions (P0 + P1)", () => {
     );
   });
 
-  it("P0-2: CoachConversationWorkspace exposes top-bar calendar toggle to reopen after closing", async () => {
+  it("P0-2: reopens the calendar from the message card without a persistent shortcut", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const message: CoachUiMessage = {
       id: "msg-1",
@@ -278,36 +278,31 @@ describe("Item 135 Web regressions (P0 + P1)", () => {
         <NextIntlClientProvider locale="zh" messages={zh}>
           <CoachChatProvider chat={makeFakeChat([message])} onStopError={vi.fn()}>
             <CoachConversationWorkspace sid="sid-ws">
-              <div>Thread body</div>
+              <CoachMessageProvider id="msg-1">
+                <COACH_MESSAGE_COMPONENTS.AssistantMessage />
+              </CoachMessageProvider>
             </CoachConversationWorkspace>
           </CoachChatProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>,
     );
 
-    const calendarToggle = await screen.findByRole("button", {
-      name: zh.AiCoachPage.workspace.calendar,
-    });
-    expect(calendarToggle).toHaveAttribute("aria-pressed", "false");
+    const card = await screen.findByRole("button", { name: /Primary Marathon Plan/ });
+    expect(screen.queryByRole("button", { name: zh.AiCoachPage.workspace.calendar })).toBeNull();
     expect(screen.queryByTestId("mock-calendar-editor")).toBeNull();
-
-    // Open calendar drawer from top bar
-    fireEvent.click(calendarToggle);
+    fireEvent.click(card);
     expect(await screen.findByTestId("mock-calendar-editor")).toHaveAttribute(
       "data-plan-id",
       "plan-primary",
     );
-    expect(calendarToggle).toHaveAttribute("aria-pressed", "true");
 
     // Close preview panel via panel close button
     fireEvent.click(
       screen.getByRole("button", { name: zh.AiCoachPage.workspace.closePreview }),
     );
     expect(screen.queryByTestId("mock-calendar-editor")).toBeNull();
-    expect(calendarToggle).toHaveAttribute("aria-pressed", "false");
 
-    // Reopen again via top-bar button without getting permanently locked out
-    fireEvent.click(calendarToggle);
+    fireEvent.click(card);
     expect(await screen.findByTestId("mock-calendar-editor")).toBeInTheDocument();
   });
 
@@ -342,28 +337,28 @@ describe("Item 135 Web regressions (P0 + P1)", () => {
             attemptId: "att-1",
             toolCallId: "call-events",
             kind: "tool",
-            toolName: "competition.events.list",
+            toolName: "activity.recent",
             status: "completed",
             revision: 1,
             seq: 1,
-            labelKey: "competitionEvents",
+            labelKey: "activityRecent",
           },
         },
         {
           type: "data-coach-tool",
           data: {
-            toolCallId: "call-events",
-            name: "CompetitionEvents",
+            toolCallId: "call-recent",
+            name: "ActivityRecent",
             input: {
-              kind: "competition_events",
-              startDate: "2026-12-01",
-              endDate: "2027-05-01",
-              total: 1,
-              events: [
+              kind: "activity_recent",
+              items: [
                 {
+                  hashId: "act-sh-half",
                   title: "上海半程马拉松",
-                  startDate: "2027-04-18",
-                  endDate: "2027-04-18",
+                  sportType: "RUN",
+                  distanceKm: 21.1,
+                  durationMin: 95,
+                  load: 112,
                 },
               ],
             },
@@ -455,7 +450,16 @@ describe("Item 135 Web regressions (P0 + P1)", () => {
                 source: "PMC",
                 fingerprint: "fp-2",
               },
-              body: { snapshotVariant: "readiness_strip" },
+              body: {
+                snapshotVariant: "activity_list",
+                items: [
+                  {
+                    id: "act-1",
+                    title: "晨间轻松跑",
+                    metrics: [{ label: "负荷", value: "48" }],
+                  },
+                ],
+              },
             },
           },
         },

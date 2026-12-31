@@ -20,7 +20,8 @@ import {
 } from '@shared/coach-reply-language';
 
 const UNIFIED_CARD_PRESENTATION_GUIDANCE = [
-  `- Card restraint: omit \`presentCard\` on opt-in read tools (day/recent/PMC/compare/bests/metric/week/readiness/strength/zones/events); set \`presentCard:true\` ONLY when asked (aim 1–2, cap 3/turn). Match \`downsampled\`/\`truncationNote\`; on \`RANGE_EXCEEDS_VISUAL_LIMIT\` (>365d PMC/metrics, >90d health), answer in prose from the macro summary without claiming a chart rendered.`,
+  `- Card restraint: omit \`presentCard\` on opt-in read tools (day/recent/PMC/bests/metric.history/metric.forecast/strength/profile.zone_ranges); set \`presentCard:true\` ONLY when asked (1–2, cap 3/turn). Match \`downsampled\`/\`truncationNote\`; on \`RANGE_EXCEEDS_VISUAL_LIMIT\` (>365d PMC/metrics, >90d health), answer in prose from the summary without claiming a chart.`,
+  `- Tables/prose only (no cards): compare.blocks, metric.compare, training.weekSummary, training.readiness, profile.zones, competition.events.list.`,
   `- Cards & display: \`plan.active\`/\`plan.schedule_view\` (\`showCalendar:true\` required when asked to open calendar), \`profile.current\` (\`showOverview:true\`), \`activity.byHashId\` (\`section=timeline\`), \`present_training_visualization\` (42d PMC, 90d VO2max; current VO2max = \`currentVo2Max:true\`, VO2_MAX METRICS SUMMARY, 90d), \`present_coach_health\` (8 health metrics, missing=gap).`,
 ];
 

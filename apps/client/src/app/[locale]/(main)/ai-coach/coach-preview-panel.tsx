@@ -31,6 +31,7 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import { cn } from "@/lib/utils";
+import { WorkspaceToolbarOutlet } from "@/components/layout/workspace-toolbar-outlet";
 import type { CoachCalendarArtifact } from "./coach-calendar-artifact";
 import type { CoachPreviewBottomSheetProps } from "./coach-preview-bottom-sheet";
 import type { CoachPreviewPanelProps } from "./coach-preview-panel-view";
@@ -198,7 +199,6 @@ export function CoachConversationDialogContent({
 
 export function CoachConversationLayout({
   conversation,
-  conversationHeaderAction,
   preview,
   mobileSheet,
   mobileView,
@@ -206,9 +206,9 @@ export function CoachConversationLayout({
   mobilePreviewPresentation = "bottom-sheet",
   previewLabel,
   conversationRef,
+  embedWorkspaceToolbar = false,
 }: {
   conversation: ReactNode;
-  conversationHeaderAction?: ReactNode;
   preview: ReactNode;
   mobileSheet?: ReactNode;
   mobileView: "conversation" | "preview";
@@ -216,6 +216,7 @@ export function CoachConversationLayout({
   mobilePreviewPresentation?: "bottom-sheet" | "tabs";
   previewLabel?: string;
   conversationRef: Ref<HTMLDivElement>;
+  embedWorkspaceToolbar?: boolean;
 }) {
   const id = useId();
   const t = useTranslations("AiCoachPage.workspace");
@@ -264,11 +265,7 @@ export function CoachConversationLayout({
             data-coach-surface=""
             className="flex h-full min-h-0 min-w-0 flex-1 flex-col"
           >
-            {conversationHeaderAction ? (
-              <div className="hidden shrink-0 items-center justify-end px-3 pt-2 pc:flex sm:px-5">
-                {conversationHeaderAction}
-              </div>
-            ) : null}
+            {embedWorkspaceToolbar ? <WorkspaceToolbarOutlet /> : null}
             {conversation}
           </div>
         </ResizablePanel>
@@ -305,8 +302,6 @@ export type PreviewTab = {
   kind?: CoachCalendarArtifact["kind"];
   content: ReactNode;
   footer?: ReactNode;
-  fullPageHref?: string;
-  onFullPageClick?: () => void;
   lazy?: boolean;
   fillHeight?: boolean;
 };

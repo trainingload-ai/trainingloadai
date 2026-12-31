@@ -12,11 +12,7 @@ import {
   resolveMutationEntityLink,
   type MutationAppliedToolResult,
 } from "./MutationAppliedCard";
-import {
-  CoachActivityPreviewContext,
-  CoachConversationVariantContext,
-  CoachSidePanelDismissContext,
-} from "../coach-preview-panel";
+import { CoachSidePanelDismissContext } from "../coach-preview-panel";
 
 afterEach(cleanup);
 
@@ -91,7 +87,7 @@ describe("localized lifecycle receipt", () => {
     expect(screen.getByText("秋季合成骑行测试赛")).toBeVisible();
   });
 
-  it("renders a direct entity navigation link for activity, health, and competition receipts without shell tabs", () => {
+  it("omits view-detail links on lightweight receipts (weight, RPE, threshold, activity meta/link/delete) while keeping undo and keeping navigation for plan/competition receipts", () => {
     const dismiss = vi.fn();
     const { rerender } = render(
       <NextIntlClientProvider locale="zh" messages={zh}>
@@ -110,13 +106,11 @@ describe("localized lifecycle receipt", () => {
       </NextIntlClientProvider>,
     );
 
-    const link = screen.getByRole("link", { name: "查看详情" });
-    expect(link).toHaveAttribute("href", "/zh/activities/act-999");
+    expect(screen.queryByRole("link", { name: "查看详情" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "查看详情" })).toBeNull();
     expect(screen.getByText("已更新「上午跑步」的活动备注")).toBeVisible();
     expect(screen.queryByText('Updated notes on "Morning Run".')).toBeNull();
     expect(screen.getByRole("button", { name: "撤销" })).toBeVisible();
-    fireEvent.click(link);
-    expect(dismiss).toHaveBeenCalledTimes(1);
 
     rerender(
       <NextIntlClientProvider locale="zh" messages={zh}>
@@ -126,7 +120,7 @@ describe("localized lifecycle receipt", () => {
             type: "USER_BODY_METRIC_UPDATE",
             riskTier: "LOW",
             summary: "Recorded weight 68.5 kg",
-            undoUntil: null,
+            undoUntil: new Date(Date.now() + 30_000).toISOString(),
             payload: { valueKg: 68.5, effectiveDate: "2026-12-10" },
           }}
         />
@@ -134,17 +128,33 @@ describe("localized lifecycle receipt", () => {
     );
     expect(screen.getByText("已记录 2026-12-10 的体重：68.5 kg")).toBeVisible();
     expect(screen.queryByText("Recorded weight 68.5 kg")).toBeNull();
-    expect(screen.getByRole("link", { name: "查看详情" })).toHaveAttribute(
-      "href",
-      "/zh",
-    );
+    expect(screen.queryByRole("link", { name: "查看详情" })).toBeNull();
+    expect(screen.getByRole("button", { name: "撤销" })).toBeVisible();
 
+    expect(
+      resolveMutationEntityLink({
+        type: "ACTIVITY_SESSION_RPE",
+        payload: { hashId: "act-123", sessionRpe: 7 },
+      }),
+    ).toBeNull();
     expect(
       resolveMutationEntityLink({
         type: "USER_THRESHOLD_UPDATE",
         payload: { metricType: "FTP", value: 265 },
       }),
-    ).toEqual({ href: "/account#zones" });
+    ).toBeNull();
+    expect(
+      resolveMutationEntityLink({
+        type: "ACTIVITY_LINK",
+        payload: { hashId: "act-split-1", workoutId: "wk-1" },
+      }),
+    ).toBeNull();
+    expect(
+      resolveMutationEntityLink({
+        type: "ACTIVITY_UNLINK",
+        payload: { hashId: "act-split-1", workoutId: "wk-1" },
+      }),
+    ).toBeNull();
 
     expect(
       resolveMutationEntityLink({
@@ -155,6 +165,44 @@ describe("localized lifecycle receipt", () => {
         },
       }),
     ).toEqual({ href: "/competitions?eventId=ev-7&year=2027" });
+    expect(
+      resolveMutationEntityLink({
+        type: "PLAN_WORKOUT_UPDATE",
+        payload: { planId: "plan-1", scheduledDate: "2026-12-18" },
+      }),
+    ).toEqual({ href: "/calendar?date=2026-12-18", focusDate: "2026-12-18" });
+
+    // Competition receipt retains clickable view-detail link and dismisses side panel on click
+    rerender(
+      <NextIntlClientProvider locale="zh" messages={zh}>
+        <CoachSidePanelDismissContext.Provider value={dismiss}>
+          <MutationAppliedCard
+            result={{
+              ...result,
+              type: "COMPETITION_EVENT_MUTATION",
+              riskTier: "HIGH",
+              summary: "create competition event Spring Half",
+              undoUntil: null,
+              payload: {
+                action: "CREATE",
+                event: {
+                  id: "ev-7",
+                  startDate: "2027-04-18",
+                  title: "Spring Half",
+                },
+              },
+            }}
+          />
+        </CoachSidePanelDismissContext.Provider>
+      </NextIntlClientProvider>,
+    );
+    const compLink = screen.getByRole("link", { name: "查看详情" });
+    expect(compLink).toHaveAttribute(
+      "href",
+      "/zh/competitions?eventId=ev-7&year=2027",
+    );
+    fireEvent.click(compLink);
+    expect(dismiss).toHaveBeenCalledTimes(1);
   });
 
   it("hides the entity link once the receipt is undone", () => {
@@ -164,11 +212,11 @@ describe("localized lifecycle receipt", () => {
           undone
           result={{
             ...result,
-            type: "ACTIVITY_SESSION_RPE",
+            type: "PLAN_WORKOUT_UPDATE",
             riskTier: "LOW",
-            summary: "Saved session RPE 6",
+            summary: "Updated workout",
             undoUntil: null,
-            payload: { hashId: "act-123", sessionRpe: 6 },
+            payload: { planId: "plan-1", scheduledDate: "2026-12-18" },
           }}
         />
       </NextIntlClientProvider>,
@@ -186,53 +234,6 @@ describe("localized lifecycle receipt", () => {
     expect(card).not.toBeNull();
     expect(card?.className).toContain("bg-card");
     expect(card?.className).toContain("shadow-card");
-  });
-
-  it("opens activity receipts in the /ai-coach split preview panel instead of navigating away, while embedded side panel links directly", () => {
-    const openActivity = vi.fn();
-    const dismiss = vi.fn();
-    const activityReceipt: MutationAppliedToolResult = {
-      ...result,
-      type: "ACTIVITY_LINK",
-      riskTier: "LOW",
-      summary: "已将阈值巡航间歇关联至 2026-12-08 计划课表",
-      undoUntil: new Date(Date.now() + 30_000).toISOString(),
-      payload: { hashId: "act-split-1", workoutId: "wk-1" },
-    };
-
-    const { rerender } = render(
-      <NextIntlClientProvider locale="zh" messages={zh}>
-        <CoachConversationVariantContext.Provider value="page">
-          <CoachActivityPreviewContext.Provider value={openActivity}>
-            <MutationAppliedCard result={activityReceipt} />
-          </CoachActivityPreviewContext.Provider>
-        </CoachConversationVariantContext.Provider>
-      </NextIntlClientProvider>,
-    );
-
-    const viewBtn = screen.getByRole("button", { name: "查看详情" });
-    expect(screen.queryByRole("link", { name: "查看详情" })).toBeNull();
-    fireEvent.click(viewBtn);
-    expect(openActivity).toHaveBeenCalledWith(
-      { kind: "activity_detail", hashId: "act-split-1", section: "overview" },
-      "已将阈值巡航间歇关联至 2026-12-08 计划课表",
-    );
-
-    rerender(
-      <NextIntlClientProvider locale="zh" messages={zh}>
-        <CoachConversationVariantContext.Provider value="embedded">
-          <CoachSidePanelDismissContext.Provider value={dismiss}>
-            <CoachActivityPreviewContext.Provider value={openActivity}>
-              <MutationAppliedCard result={activityReceipt} />
-            </CoachActivityPreviewContext.Provider>
-          </CoachSidePanelDismissContext.Provider>
-        </CoachConversationVariantContext.Provider>
-      </NextIntlClientProvider>,
-    );
-    const link = screen.getByRole("link", { name: "查看详情" });
-    expect(link).toHaveAttribute("href", "/zh/activities/act-split-1");
-    fireEvent.click(link);
-    expect(dismiss).toHaveBeenCalledTimes(1);
   });
 
   it("invalidates both activity and plan/calendar queries when undoing ACTIVITY_LINK or ACTIVITY_UNLINK", async () => {

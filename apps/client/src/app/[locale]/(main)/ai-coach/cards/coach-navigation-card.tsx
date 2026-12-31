@@ -34,7 +34,7 @@ export function CoachNavigationCard({
     </>
   );
   const className =
-    "min-h-14 w-full max-w-sm justify-start gap-3 rounded-card bg-surface px-4 py-3 text-start hover:bg-muted";
+    "min-h-14 w-full justify-start gap-3 rounded-card bg-surface px-4 py-3 text-start hover:bg-muted";
 
   return href ? (
     <Button asChild variant="ghost" size="auto" className={className}>

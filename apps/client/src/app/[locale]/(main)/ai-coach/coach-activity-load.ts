@@ -1,5 +1,6 @@
 type ActivityLoadFields = {
   load?: unknown;
+  trainingLoad?: unknown;
   tss?: unknown;
   trimp?: unknown;
 };
@@ -18,7 +19,7 @@ function finiteNumber(value: unknown): number | undefined {
 export function resolveCoachActivityLoad(
   item: ActivityLoadFields,
 ): number | undefined {
-  const resolvedLoad = finiteNumber(item.load);
+  const resolvedLoad = finiteNumber(item.load) ?? finiteNumber(item.trainingLoad);
   if (resolvedLoad !== undefined) return Math.round(resolvedLoad);
 
   const legacyLoads = [finiteNumber(item.tss), finiteNumber(item.trimp)];

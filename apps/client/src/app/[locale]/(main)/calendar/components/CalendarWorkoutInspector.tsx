@@ -278,6 +278,7 @@ export function CalendarWorkoutInspector({
       (resolvedWorkout.calendarTodayYmd ?? calendarToday()),
   );
   const isReadOnlyOrigin = isReadOnlyWorkoutOrigin(resolvedWorkout);
+  const showSyncIcons = fetchPublishedDetails && resolvedWorkout.origin !== "THIRD_PARTY";
   const thirdPartyProviderName =
     resolvedWorkout.origin === "THIRD_PARTY"
       ? getExternalWorkoutProviderVisual(resolvedWorkout.sourceProvider)
@@ -511,26 +512,30 @@ export function CalendarWorkoutInspector({
           ) : null}
 
           {showHeader ? (
-            <div className="flex min-w-0 items-start gap-3">
+            <div
+              className={cn(
+                "@container/workout-heading flex min-w-0 items-start gap-3",
+                reserveCloseSpace && "me-10",
+              )}
+            >
               <div
                 className={cn(
-                  "mt-1 flex size-9 shrink-0 items-center justify-center rounded-control",
+                  "mt-1 size-9 shrink-0 items-center justify-center rounded-control",
+                  showSyncIcons ? "hidden @min-[20rem]/workout-heading:flex" : "flex",
                   sportMeta.pillBg,
                 )}
               >
-                <HugeIcon icon={sportMeta.icon} className={cn("size-4.5", sportMeta.iconClass)} />
+                <HugeIcon
+                  icon={sportMeta.icon}
+                  className={cn("size-4.5", sportMeta.iconClass)}
+                />
               </div>
               <div className="min-w-0 flex-1">
-                <h2
-                  className={cn(
-                    "truncate text-subheading font-semibold tracking-tight text-foreground",
-                    reserveCloseSpace && "me-10",
-                  )}
-                >
+                <h2 className="line-clamp-2 break-words text-subheading font-semibold tracking-tight text-foreground">
                   {title}
                 </h2>
                 <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <p className="min-w-[8rem] max-w-full flex-1 truncate text-caption text-muted-foreground">
+                  <p className="min-w-0 text-pretty text-caption text-muted-foreground">
                     {sportMeta.label}
                     {workout.scheduledDate
                       ? ` · ${new Intl.DateTimeFormat(locale, {
@@ -564,12 +569,11 @@ export function CalendarWorkoutInspector({
                       </span>
                     </span>
                   ) : null}
-                  {fetchPublishedDetails &&
-                  resolvedWorkout.origin !== "THIRD_PARTY" ? (
-                    <CalendarWorkoutExternalSyncIcons workoutId={workout.id} />
-                  ) : null}
                 </div>
               </div>
+              {showSyncIcons ? (
+                <CalendarWorkoutExternalSyncIcons workoutId={workout.id} />
+              ) : null}
             </div>
           ) : null}
 

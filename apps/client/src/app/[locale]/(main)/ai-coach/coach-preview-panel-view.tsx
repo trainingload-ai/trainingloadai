@@ -2,9 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -63,10 +62,6 @@ export function CoachPreviewPanelView({
       );
   };
 
-  const activeOrderedTab =
-    ordered.find((tab) => tab.id === value) ?? ordered[0];
-  const openFullPageLabel = t("AiCoachPage.workspace.openFullPage");
-
   useEffect(() => {
     const scroller = viewport.current;
     const tab = triggers.current.get(value);
@@ -86,7 +81,7 @@ export function CoachPreviewPanelView({
       onValueChange={onValueChange}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="flex shrink-0 items-end gap-1 bg-surface pe-2 pt-2">
+      <div className="flex h-10 shrink-0 items-end gap-1 bg-surface pe-2 pt-1">
         <div
           ref={viewport}
           className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain"
@@ -147,35 +142,11 @@ export function CoachPreviewPanelView({
             ))}
           </div>
         </div>
-        {activeOrderedTab?.fullPageHref ? (
-          <Button
-            asChild
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="mb-1 h-8 shrink-0 gap-2 rounded-control px-2 text-caption text-muted-foreground hover:text-foreground"
-          >
-            <Link
-              href={activeOrderedTab.fullPageHref}
-              title={openFullPageLabel}
-              aria-label={openFullPageLabel}
-              data-coach-preview-open-full-page=""
-              onClick={activeOrderedTab.onFullPageClick}
-            >
-              <HugeIcon
-                icon={ArrowUpRight01Icon}
-                className="size-3.5 shrink-0"
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">{openFullPageLabel}</span>
-            </Link>
-          </Button>
-        ) : null}
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="mb-1 shrink-0"
+          className="mb-1 shrink-0 text-muted-foreground hover:text-foreground"
           aria-label={t("AiCoachPage.workspace.closePreview")}
           title={t("AiCoachPage.workspace.closePreview")}
           onClick={onClose}

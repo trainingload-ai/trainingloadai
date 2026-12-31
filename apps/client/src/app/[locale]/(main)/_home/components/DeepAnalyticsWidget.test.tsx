@@ -519,6 +519,226 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
   );
 });
 
+describe("Mobile overview curve readouts", () => {
+  beforeEach(() => vi.stubGlobal("innerWidth", 390));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    {
+      metric: "paceCurve",
+      sport: "RUN",
+      mock: dataMocks.usePaceDistanceCurve,
+      row: { "400m": 0, "800m": 237, "1k": 218 },
+      value: "3:57",
+      unit: "/km",
+      caption: "距离 800m",
+    },
+    {
+      metric: "paceCurve",
+      sport: "SWIM",
+      mock: dataMocks.usePaceDistanceCurve,
+      row: { "50m": 78, "100m": 88 },
+      value: "1:11",
+      unit: "/100yd",
+      caption: "距离 50m",
+    },
+    {
+      metric: "heartRateCurve",
+      sport: "RUN",
+      mock: dataMocks.useHeartRateDurationCurve,
+      row: { "5s": NaN, "30s": -1, "1m": 177.7, "5m": 185 },
+      value: "178",
+      unit: "bpm",
+      caption: "时长 1m",
+    },
+    {
+      metric: "powerCurve",
+      sport: "CYCLING",
+      mock: dataMocks.usePowerDurationCurve,
+      row: { "5s": Infinity, "30s": 0, "1m": 417.3, "5m": 370 },
+      value: "417",
+      unit: "W",
+      caption: "时长 1m",
+    },
+  ] as const)(
+    "uses the first valid current $sport $metric point",
+    ({ metric, sport, mock, row, value, unit, caption }) => {
+      if (sport === "SWIM") dataMocks.systemUnit = "imperial";
+      mock.mockImplementation((ranges) => ({
+        data: [
+          ranges[0].mode === "all-time"
+            ? { "400m": 180, "800m": 190, "50m": 60, "5s": 220, "1m": 200 }
+            : row,
+        ],
+      }));
+      render(
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <DeepAnalyticsWidget
+            metricKey={metric}
+            sportType={sport}
+            title={metric}
+          />
+        </NextIntlClientProvider>,
+      );
+      expect(
+        screen.getByTestId("summary-metric-primary-value").textContent,
+      ).toBe(value);
+      expect(screen.getByTestId("summary-metric-unit").textContent).toBe(unit);
+      expect(screen.getByText(caption)).toBeInTheDocument();
+      expect(screen.getByRole("slider")).toHaveStyle({ height: "218px" });
+      expect(document.querySelector("[data-chart-tooltip]")).toBeNull();
+    },
+  );
+
+  it("ignores synthetic mouse movement on scroll and selects only during a local press", () => {
+    dataMocks.useHeartRateDurationCurve.mockReturnValue({
+      data: [
+        { "5s": 183, "30s": 179, "1m": 175, "5m": 171, "20m": 162, "60m": 156 },
+      ],
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <DeepAnalyticsWidget metricKey="heartRateCurve" title="心率曲线" />
+      </NextIntlClientProvider>,
+    );
+    const plot = screen.getByRole("slider");
+    vi.spyOn(plot, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(20, 0, 340, 218),
+    );
+    const mouse = (type: string, clientX: number, buttons: number) =>
+      fireEvent(
+        plot,
+        Object.assign(
+          new MouseEvent(type, { bubbles: true, clientX, clientY: 74, buttons }),
+          { isPrimary: true, pointerType: "mouse", pointerId: 1 },
+        ),
+      );
+
+    expect(plot).toHaveAttribute("aria-valuetext", "5s · 183 bpm");
+    mouse("pointermove", 251, 0);
+    expect(plot).toHaveAttribute("aria-valuetext", "5s · 183 bpm");
+    mouse("pointermove", 251, 1);
+    expect(plot).toHaveAttribute("aria-valuetext", "5s · 183 bpm");
+    mouse("pointerdown", 251, 1);
+    expect(plot).toHaveAttribute("aria-valuetext", "20m · 162 bpm");
+    mouse("pointermove", 330, 0);
+    expect(plot).toHaveAttribute("aria-valuetext", "20m · 162 bpm");
+    mouse("pointermove", 330, 1);
+    mouse("pointerup", 330, 0);
+    mouse("pointermove", 251, 0);
+    expect(plot).toHaveAttribute("aria-valuetext", "60m · 156 bpm");
+  });
+
+  it("tracks presses, slides and keyboard selection, leaving vertical scroll and details available", () => {
+    dataMocks.systemUnit = "imperial";
+    dataMocks.usePaceDistanceCurve.mockReturnValue({
+      data: [{ "400m": 200, "800m": 220, "1mi": 240 }],
+    });
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <DeepAnalyticsWidget
+          metricKey="paceCurve"
+          sportType="RUN"
+          title="Run pace"
+        />
+      </NextIntlClientProvider>,
+    );
+    const plot = screen.getByRole("slider");
+    vi.spyOn(plot, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(20, 0, 340, 218),
+    );
+    const pointer = (type: string, clientX: number) =>
+      fireEvent(
+        plot,
+        Object.assign(
+          new MouseEvent(type, { bubbles: true, cancelable: true, clientX }),
+          { isPrimary: true, pointerType: "touch" },
+        ),
+      );
+    expect(plot).toHaveClass("touch-pan-y");
+    expect(screen.getByTestId("summary-metric-unit")).toHaveTextContent("/mi");
+    const hits = plot.querySelectorAll('rect[fill="transparent"]');
+    fireEvent.click(hits[2]);
+    expect(screen.getByText("Distance 1mi")).toBeInTheDocument();
+    expect(pointer("pointerdown", 185)).toBe(true);
+    expect(screen.getByText("Distance 800m")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("summary-metric-primary-value"),
+    ).toHaveTextContent("5:54");
+    expect(pointer("pointermove", 330)).toBe(true);
+    pointer("pointerup", 330);
+    fireEvent.click(hits[1], { detail: 1 });
+    expect(screen.getByText("Distance 1mi")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("summary-metric-primary-value"),
+    ).toHaveTextContent("6:26");
+    pointer("pointerdown", 25);
+    pointer("pointercancel", 25);
+    expect(plot).toHaveAttribute("aria-valuetext", "1mi · 6:26 /mi");
+    fireEvent.keyDown(plot, { key: "ArrowLeft" });
+    expect(screen.getByText("Distance 800m")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Run pace" }));
+    const detail = within(screen.getByRole("dialog"));
+    expect(detail.queryByRole("slider")).toBeNull();
+    expect(detail.queryByTestId("summary-metric-primary-value")).toBeNull();
+    expect(detail.getByRole("img")).toHaveAttribute("height", "256");
+    expect(detail.getByTestId("compare-pb-toggle")).toBeInTheDocument();
+  });
+
+  it("resets to the first duration on range and sport changes even when keys match", () => {
+    dataMocks.useHeartRateDurationCurve.mockReturnValue({
+      data: [{ "5s": 188, "1m": 179 }],
+    });
+    const view = (sport: "RUN" | "CYCLING") => (
+      <NextIntlClientProvider locale="ja" messages={jaMessages}>
+        <DeepAnalyticsWidget
+          metricKey="heartRateCurve"
+          sportType={sport}
+          title="心拍"
+        />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(view("RUN"));
+    fireEvent.keyDown(screen.getByRole("slider"), { key: "End" });
+    expect(screen.getByText("時間 1m")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "30日" }));
+    expect(screen.getByText("時間 5s")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("slider"), { key: "End" });
+    rerender(view("CYCLING"));
+    expect(screen.getByText("時間 5s")).toBeInTheDocument();
+  });
+
+  it("never fills an empty or loading period with history or retained data", () => {
+    let current = { data: [{ "5s": 440 }], isPlaceholderData: false };
+    dataMocks.usePowerDurationCurve.mockImplementation((ranges) =>
+      ranges[0].mode === "all-time" ? { data: [{ "5s": 900 }] } : current,
+    );
+    const view = () => (
+      <NextIntlClientProvider locale="zh-Hant" messages={zhHantMessages}>
+        <DeepAnalyticsWidget
+          metricKey="powerCurve"
+          sportType="RUN"
+          title="功率"
+        />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(view());
+    expect(
+      screen.getByTestId("summary-metric-primary-value"),
+    ).toHaveTextContent("440");
+    current = { ...current, isPlaceholderData: true };
+    fireEvent.click(screen.getByRole("button", { name: "30天" }));
+    expect(screen.queryByTestId("summary-metric-primary-value")).toBeNull();
+    current = { data: [{ "5s": 0 }], isPlaceholderData: false };
+    rerender(view());
+    expect(screen.queryByTestId("summary-metric-primary-value")).toBeNull();
+    expect(
+      screen.getByText(zhHantMessages.V2HomePage.deepAnalytics.noDataInRange),
+    ).toBeVisible();
+  });
+});
+
 describe("Curve summary plots and expanded comparison grids", () => {
   it("compares power to all-time by default, shows delta on hover and the grid only in details", () => {
     dataMocks.usePowerDurationCurve.mockImplementation((ranges: unknown) => {
@@ -572,6 +792,8 @@ describe("Curve summary plots and expanded comparison grids", () => {
     );
 
     expect(container.querySelector("[data-curve-annotation]")).toBeNull();
+    expect(screen.queryByTestId("summary-metric-primary-value")).toBeNull();
+    expect(screen.queryByRole("slider")).toBeNull();
     expect(screen.queryByText("本期")).toBeNull();
     expect(dataMocks.usePowerDurationCurve).toHaveBeenCalledWith(
       [{ mode: "all-time" }],
