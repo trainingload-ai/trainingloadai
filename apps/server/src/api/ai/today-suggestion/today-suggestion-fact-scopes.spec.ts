@@ -80,9 +80,50 @@ it('decouples today scope revision from soft memory, pending calendar drafts, an
     totalEditCount: 2,
     affectingTodayOrTomorrow: [],
   };
-  projection.userFeedback = { feedback: 'LATER', createdAt: '2026-12-11T08:00:00Z' };
+  projection.userFeedback = {
+    feedback: 'LATER',
+    createdAt: '2026-12-11T08:00:00Z',
+  };
   const after = todayCoachingFactScopes(projection).find(
     (scope) => scope.topic === 'today:2026-12-11',
   );
   expect(after).toEqual(before);
+});
+
+it('reflects activity intensityFacts changes inside the today coaching fact scope', () => {
+  const projection: any = {
+    date: '2026-12-30',
+    timezone: 'Asia/Shanghai',
+    allowAi: true,
+    featureAllowed: true,
+    todayWorkouts: [],
+    tomorrowWorkouts: [],
+    dayMarkers: [],
+    lightContext: {
+      sharedFacts: { revision: 'r1', status: 'AVAILABLE' },
+      workoutMatching: [],
+      recentActivities: [
+        {
+          hashId: 'act-1',
+          durationMinutes: 65,
+          avgHeartRate: 146,
+        },
+      ],
+    },
+  };
+  const before = todayCoachingFactScopes(projection).find(
+    (scope) => scope.topic === 'today:2026-12-30',
+  );
+  projection.lightContext.recentActivities[0].intensityFacts = {
+    maxHr: 167,
+    lthr: 166,
+    intensityFactor: 0.95,
+    recoveryHours: 49,
+    zoneMinutes: { hrZ4Plus: 21, hrZ4PlusPct: 33 },
+    peaks: { hr10m: { value: 164, windowMin: '54-64m' } },
+  };
+  const after = todayCoachingFactScopes(projection).find(
+    (scope) => scope.topic === 'today:2026-12-30',
+  );
+  expect(after).not.toEqual(before);
 });

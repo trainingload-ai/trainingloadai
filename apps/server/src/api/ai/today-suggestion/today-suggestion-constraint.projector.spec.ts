@@ -1061,4 +1061,134 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
       ).accessState,
     ).toBe('ENABLED');
   });
+
+  it('attaches objective intensityFacts to at most the latest 3 activities without churning whitelistTriggerHash', async () => {
+    const recentActivities = Array.from({ length: 6 }, (_, i) => ({
+      hashId: `act-${i + 1}`,
+      title: `Run ${i + 1}`,
+      sportType: 'RUN',
+      durationMinutes: 60,
+      startTime: new Date(Date.UTC(2026, 11, 30 - i, 1, 0, 0)).toISOString(),
+    }));
+    const factsMap = new Map([
+      [
+        'act-1',
+        {
+          avgPacePerKm: '5:00/km',
+          maxHr: 167,
+          lthr: 166,
+          intensityFactor: 0.95,
+          recoveryHours: 49,
+          zoneMinutes: { hrZ4Plus: 21, hrZ4PlusPct: 33 },
+        },
+      ],
+      ['act-2', { avgPacePerKm: '5:40/km', maxHr: 144, intensityFactor: 0.72 }],
+      ['act-3', { avgPacePerKm: '5:30/km', maxHr: 148, intensityFactor: 0.76 }],
+    ]);
+    const loadFactsForActivities = jest.fn(async () => factsMap);
+
+    const makeProjector = (withEvidence: boolean) =>
+      new TodaySuggestionConstraintProjector(
+        {
+          buildContext: jest.fn(async () => ({
+            factHash: 'exec-hash',
+            contextId: null,
+            recentEvents: [],
+            plan: null,
+            anchor: { anchorDate: '2026-12-30', timezone: 'Asia/Shanghai' },
+            day: {
+              plannedWorkouts: [],
+              linkedActivities: [
+                {
+                  id: 1,
+                  hashId: 'act-1',
+                  title: 'Run 1',
+                  sportType: 'RUN',
+                  startTime: recentActivities[0].startTime,
+                  durationMinutes: 60,
+                },
+              ],
+              unlinkedActivities: [],
+              completionState: 'EXTRA_ACTIVITY',
+            },
+            tomorrow: { plannedWorkouts: [] },
+            recentLoad: {},
+            competitionContext: {},
+          })),
+          preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+        } as never,
+        {
+          build: jest.fn(async () => ({
+            decisions: [],
+            athleteState: null,
+            decisionReadStatus: 'AVAILABLE',
+            recentReviews: [],
+          })),
+        } as never,
+        { pendingInquiry: jest.fn(async () => null) } as never,
+        {
+          activityEvidence: jest.fn(async () => ({
+            activities: {
+              latestReadyAt: recentActivities[0].startTime,
+              readyCount: 6,
+              processing: [],
+            },
+          })),
+          recentActivityFacts: jest.fn(async () => recentActivities),
+        } as never,
+        {} as never,
+        {
+          snapshot: () => ({
+            capabilities: { ai: { state: 'enabled', provider: 'test' } },
+          }),
+        } as never,
+        {
+          evaluate: async () => ({
+            features: { 'ai.todaySuggestion': { allowed: true } },
+          }),
+        } as never,
+        { feedbackForDate: jest.fn(async () => null) } as never,
+        { findMany: jest.fn(async () => []) } as never,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        withEvidence ? ({ loadFactsForActivities } as never) : undefined,
+      );
+
+    const withoutFacts = await makeProjector(false).project({
+      userId: 'u_4d8525db78c4',
+      locale: 'zh',
+      allowAi: true,
+    });
+    const withFacts = await makeProjector(true).project({
+      userId: 'u_4d8525db78c4',
+      locale: 'zh',
+      allowAi: true,
+    });
+
+    expect(loadFactsForActivities).toHaveBeenCalledTimes(1);
+    expect(loadFactsForActivities).toHaveBeenCalledWith(
+      'u_4d8525db78c4',
+      expect.any(Array),
+      3,
+    );
+    expect(withFacts.whitelistTriggerHash).toBe(
+      withoutFacts.whitelistTriggerHash,
+    );
+
+    const projectedRecent = withFacts.lightContext.recentActivities as Array<
+      Record<string, unknown>
+    >;
+    const projectedToday = withFacts.lightContext.todayActivities as Array<
+      Record<string, unknown>
+    >;
+    expect(projectedToday[0]?.intensityFacts).toEqual(factsMap.get('act-1'));
+    expect(projectedRecent[0]?.intensityFacts).toEqual(factsMap.get('act-1'));
+    expect(projectedRecent[1]?.intensityFacts).toEqual(factsMap.get('act-2'));
+    expect(projectedRecent[2]?.intensityFacts).toEqual(factsMap.get('act-3'));
+    expect(projectedRecent[3]).not.toHaveProperty('intensityFacts');
+    expect(projectedRecent[4]).not.toHaveProperty('intensityFacts');
+    expect(projectedRecent[5]).not.toHaveProperty('intensityFacts');
+  });
 });
