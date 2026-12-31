@@ -152,6 +152,7 @@ export function HomeSuggestionCardStack({
   refreshState = "IDLE",
   suggestionLeadingActions,
   suggestionPreviewLeading,
+  replacementCard,
   isLoading = false,
   isConsentRequired = false,
   isAiNotConfigured = false,
@@ -166,6 +167,7 @@ export function HomeSuggestionCardStack({
   refreshState?: TodaySuggestionRefreshState;
   suggestionLeadingActions?: ReactNode;
   suggestionPreviewLeading?: ReactNode;
+  replacementCard?: ReactNode;
   isLoading?: boolean;
   isConsentRequired?: boolean;
   isAiNotConfigured?: boolean;
@@ -816,7 +818,9 @@ export function HomeSuggestionCardStack({
       </div>
       <div className="flex min-w-0 flex-1 items-stretch gap-2">
         {suggestionPreviewLeading}
-        <div className="flex min-w-0 flex-1">{renderCardBody()}</div>
+        <div className="flex min-w-0 flex-1">
+          {replacementCard ?? renderCardBody()}
+        </div>
       </div>
 
       <AdaptiveDialog open={detailOpen} onOpenChange={setDetailOpen}>
