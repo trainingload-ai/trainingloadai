@@ -80,6 +80,17 @@ describe("Home Zero-Activity Starter Slot & Eligibility", () => {
     ).toBe(false);
   });
 
+  it("eligibility: suppresses Starter Card while verifying transient empty SSR initial data (zero flash)", () => {
+    expect(
+      shouldShowHomeZeroActivityStarter({
+        publicDemoActive: false,
+        recentActivity: null,
+        hasTrainingPlan: false,
+        isVerifyingEmptyInitialData: true,
+      }),
+    ).toBe(false);
+  });
+
   it("renders zero-activity starter card directly in slot echoing seeded goals with AI Coach CTA and dismissible connect strip", () => {
     writeOnboardingHomeHandoff(mocks.userId, {
       completedAt: new Date().toISOString(),

@@ -8,7 +8,10 @@ import {
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { parseThirdPartyOAuthResult } from "@/lib/third-party-oauth-result";
+import {
+  parseThirdPartyOAuthResult,
+  resolveEffectiveThirdPartyOAuthProvider,
+} from "@/lib/third-party-oauth-result";
 import { notifyOAuthPopupCompletion } from "@/lib/oauth-popup";
 
 export function OAuthPopupCompleteClient() {
@@ -19,7 +22,10 @@ export function OAuthPopupCompleteClient() {
     const params = new URLSearchParams(window.location.search);
     const parsed = parseThirdPartyOAuthResult(window.location.search);
     const provider =
-      parsed?.provider ?? params.get("provider")?.trim() ?? "third-party";
+      resolveEffectiveThirdPartyOAuthProvider(
+        parsed?.provider,
+        params.get("provider"),
+      ) || "third-party";
     const explicitStatus = params.get("status")?.trim();
     const resolvedStatus: "connected" | "error" =
       parsed?.status ??

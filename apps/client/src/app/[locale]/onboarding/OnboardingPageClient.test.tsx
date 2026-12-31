@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   updateAiConsentMutateAsync: vi.fn(),
   routerReplace: vi.fn(),
   track: vi.fn(),
+  invalidateQueries: vi.fn(),
+  clearPendingThirdPartyOAuthState: vi.fn(),
 }));
 
 vi.mock("next/dynamic", () => ({
@@ -69,9 +71,20 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({
     cancelQueries: vi.fn(),
     clear: vi.fn(),
-    invalidateQueries: vi.fn(),
+    invalidateQueries: mocks.invalidateQueries,
   }),
 }));
+
+vi.mock("@/lib/third-party-oauth-result", async (importOriginal) => {
+  const actual = await importOriginal<
+    typeof import("@/lib/third-party-oauth-result")
+  >();
+  return {
+    ...actual,
+    clearPendingThirdPartyOAuthState: (provider: string) =>
+      mocks.clearPendingThirdPartyOAuthState(provider),
+  };
+});
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
@@ -293,12 +306,82 @@ describe("OnboardingPageClient (Unified 3-step)", () => {
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalled();
+      expect(mocks.clearPendingThirdPartyOAuthState).toHaveBeenCalledWith("wahoo");
       expect(mocks.track).toHaveBeenCalledWith(
         "onboarding_provider_connection_failed",
         { provider: "wahoo" },
       );
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("preserves garmin_china identity on popup & same-tab callbacks and refreshes provider state on training_connection_setup_failed", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/zh/onboarding?step=profile&connected=garmin_china&garmin_oauth=connected",
+    );
+
+    const { unmount } = render(<OnboardingPageClient />);
+
+    await waitFor(() => {
+      expect(mocks.track).toHaveBeenCalledWith(
+        "onboarding_provider_connection_succeeded",
+        { provider: "garmin-china" },
+      );
+    });
+
+    unmount();
+    vi.clearAllMocks();
+    window.history.replaceState({}, "", "/zh/onboarding");
+
+    render(<OnboardingPageClient />);
+    expect(await screen.findByTestId("onboarding-import-step")).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: window.location.origin,
+          data: {
+            type: OAUTH_POPUP_MESSAGE_TYPE,
+            provider: "garmin_china",
+            status: "connected",
+            source: "onboarding",
+            eventId: "popup-garmin-cn-ok",
+          },
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(mocks.track).toHaveBeenCalledWith(
+        "onboarding_provider_connection_succeeded",
+        { provider: "garmin-china" },
+      );
+    });
+
+    mocks.invalidateQueries.mockClear();
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: window.location.origin,
+          data: {
+            type: OAUTH_POPUP_MESSAGE_TYPE,
+            provider: "strava",
+            status: "error",
+            reason: "training_connection_setup_failed",
+            source: "onboarding",
+            eventId: "popup-strava-setup-err",
+          },
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalled();
+      expect(mocks.clearPendingThirdPartyOAuthState).toHaveBeenCalledWith("strava");
+      expect(mocks.invalidateQueries).toHaveBeenCalled();
+    });
   });
 
   it("omits experience level in Step 2 and submits Step 3 goals without experienceLevel", async () => {

@@ -126,6 +126,24 @@ export function watchOAuthPopupClosed(
 }
 
 /**
+ * Returns true when the current window is an OAuth popup opened by our app
+ * (either via window name or an intact same-origin opener).
+ */
+export function isRunningInsideOAuthPopup(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.name === OAUTH_POPUP_WINDOW_NAME) return true;
+  try {
+    return Boolean(
+      window.opener &&
+        window.opener !== window &&
+        window.opener.location?.origin === window.location.origin,
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Notifies the parent window via BOTH `window.opener.postMessage` and
  * `BroadcastChannel` so completion still arrives even when a third-party
  * provider's COOP header severs `window.opener`.

@@ -56,9 +56,12 @@ import type { PreferredSport } from "@/app/[locale]/(main)/_home/components/new-
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { getOnboardingNextPathFromLocation } from "@/lib/auth-callback";
 import {
+  clearPendingThirdPartyOAuthState,
   clearThirdPartyOAuthResult,
   parseThirdPartyOAuthResult,
+  resolveEffectiveThirdPartyOAuthProvider,
 } from "@/lib/third-party-oauth-result";
+import { resolveThirdPartyOAuthErrorMessage } from "@deployment/provider-presentation";
 import { subscribeOAuthPopupCompletion } from "@/lib/oauth-popup";
 import type { SelfHostAiConfigurationResult } from "@/app/[locale]/(main)/settings/component/SelfHostAiSettings";
 import { OnboardingCompletionExtension } from "@deployment/managed-ui";
@@ -522,16 +525,13 @@ export function OnboardingPageClient() {
   const showOAuthErrorToast = useCallback(
     (rawProvider: string, reason: string | null | undefined) => {
       const displayName = formatOAuthProviderDisplayName(rawProvider);
-      toast.error(
-        reason === "account_already_connected" ||
-          reason === "account_already_linked_to_different_user"
-          ? thirdPartyT("oauthAccountAlreadyConnected", {
-              provider: displayName,
-            })
-          : reason === "access_denied"
-            ? thirdPartyT("oauthAccessDenied", { provider: displayName })
-            : t("step5.error"),
-      );
+      const message = resolveThirdPartyOAuthErrorMessage({
+        provider: rawProvider,
+        providerName: displayName,
+        reason,
+        t: thirdPartyT,
+      });
+      toast.error(message || t("step5.error"));
     },
     [formatOAuthProviderDisplayName, t, thirdPartyT],
   );
@@ -558,6 +558,13 @@ export function OnboardingPageClient() {
         );
         invalidateAfterProviderConnect();
       } else if (message.status === "error") {
+        clearPendingThirdPartyOAuthState(rawProvider);
+        if (
+          message.reason?.trim().toLowerCase() ===
+          "training_connection_setup_failed"
+        ) {
+          invalidateAfterProviderConnect();
+        }
         track("onboarding_provider_connection_failed", {
           provider: analyticsProvider,
         });
@@ -583,7 +590,10 @@ export function OnboardingPageClient() {
     if (!oauthResult && !connectedParam) return;
     oauthHandledRef.current = true;
 
-    const rawProvider = oauthResult?.provider ?? connectedParam ?? "";
+    const rawProvider = resolveEffectiveThirdPartyOAuthProvider(
+      oauthResult?.provider,
+      connectedParam,
+    );
     const analyticsProvider =
       normalizeOnboardingAnalyticsProvider(rawProvider) ?? rawProvider;
     const status = oauthResult?.status ?? "connected";
@@ -605,6 +615,13 @@ export function OnboardingPageClient() {
       setStep(2);
       url.searchParams.set("step", "profile");
     } else if (oauthResult?.status === "error") {
+      clearPendingThirdPartyOAuthState(rawProvider);
+      if (
+        oauthResult.reason?.trim().toLowerCase() ===
+        "training_connection_setup_failed"
+      ) {
+        invalidateAfterProviderConnect();
+      }
       track("onboarding_provider_connection_failed", {
         provider: analyticsProvider,
       });

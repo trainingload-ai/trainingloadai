@@ -17,6 +17,50 @@ export const THIRD_PARTY_OAUTH_RESULT_PARAMS: Record<string, string> = {
 export const THIRD_PARTY_OAUTH_PENDING_STORAGE_KEYS: Record<string, string> =
   {};
 
+export type ThirdPartyOAuthTranslator = {
+  (key: string, values?: Record<string, string>): string;
+  has?: (key: string) => boolean;
+};
+
+export function resolveThirdPartyOAuthErrorMessage({
+  provider,
+  providerName,
+  reason,
+  t,
+}: {
+  provider: string;
+  providerName: string;
+  reason?: string | null;
+  t: ThirdPartyOAuthTranslator;
+}): string {
+  const normalizedReason = reason?.trim().toLowerCase();
+
+  if (
+    normalizedReason === "account_already_connected" ||
+    normalizedReason === "account_already_linked_to_different_user"
+  ) {
+    if (provider === "intervals_icu" && (!t.has || t.has("intervalsIcu.accountAlreadyConnected"))) {
+      return t("intervalsIcu.accountAlreadyConnected");
+    }
+    if (!t.has || t.has("oauthAccountAlreadyConnected")) {
+      return t("oauthAccountAlreadyConnected", { provider: providerName });
+    }
+  }
+
+  if (
+    normalizedReason === "access_denied" &&
+    (!t.has || t.has("oauthAccessDenied"))
+  ) {
+    return t("oauthAccessDenied", { provider: providerName });
+  }
+
+  if (provider === "intervals_icu") {
+    return t("intervalsIcu.oauthConnectFailed");
+  }
+
+  return `${providerName}: ${t("connectError")}`;
+}
+
 export function getThirdPartyProviderName(providerId: string) {
   const normalized = providerId
     .trim()

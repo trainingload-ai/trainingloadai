@@ -1971,7 +1971,11 @@ export default function V2HomePageClient({
       !initialData.fitnessStatus &&
       !initialData.profile);
   const initialDataUpdatedAt = useRef(Date.now()).current;
-  const { data: latestHomeData, dataUpdatedAt: homeDataUpdatedAt } = useQuery({
+  const {
+    data: latestHomeData,
+    dataUpdatedAt: homeDataUpdatedAt,
+    isFetching: isFetchingHome,
+  } = useQuery({
     queryKey: [...queryKeys.home.v2(), locale] as const,
     queryFn: () => getV2Home(locale),
     initialData,
@@ -2312,6 +2316,8 @@ export default function V2HomePageClient({
     [queryClient],
   );
 
+  const isVerifyingEmptyInitialData =
+    shouldVerifyEmptyInitialData && isFetchingHome;
   const isActivePlanError = sourceData.activePlanStatus === "error";
   const hasTrainingPlan =
     Boolean(activePlan) || (sourceData.todayWorkouts?.length ?? 0) > 0;
@@ -2320,6 +2326,7 @@ export default function V2HomePageClient({
     recentActivity: sourceData.recentActivity,
     hasTrainingPlan,
     isActivePlanError,
+    isVerifyingEmptyInitialData,
   });
 
   if (!activePlan && !isActivePlanError) {
@@ -2343,6 +2350,7 @@ export default function V2HomePageClient({
               <HomeOnboardingStarterSlot
                 recentActivity={sourceData.recentActivity}
                 hasTrainingPlan={hasTrainingPlan}
+                isVerifyingEmptyInitialData={isVerifyingEmptyInitialData}
                 onRefresh={refreshHome}
               />
             ) : undefined
