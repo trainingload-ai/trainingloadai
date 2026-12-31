@@ -16,7 +16,6 @@ import {
   HttpStatus,
   ConflictException,
   Inject,
-  Optional as NestOptional,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -190,7 +189,6 @@ export class UsersController {
     private readonly users: UserQueryService,
     private readonly capabilities?: RuntimeCapabilityService,
     private readonly userLocationContext?: UserLocationContextService,
-    @NestOptional()
     private readonly onboardingOrchestrator?: OnboardingCompletionOrchestrator,
   ) {}
 
