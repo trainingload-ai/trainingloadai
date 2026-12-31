@@ -30,11 +30,10 @@ import {
 } from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from '../core/ai-activity-sport.util';
 import type { ActivityIntensityFacts } from '../core/activity-intensity-facts';
+import { compactRecentChatDigest } from './today-suggestion-recent-chat.util';
 import type {
   TodaySuggestionAgentRun,
   TodaySuggestionConstraintProjection,
-  TodaySuggestionRecentChatDigest,
-  TodaySuggestionRecentChatTurn,
   TodaySuggestionWorkoutFact,
 } from './today-suggestion.types';
 
@@ -70,90 +69,6 @@ const INTERNAL_OR_NOISE_CONSTRAINTS = new Set([
 ]);
 
 const NORMAL_ATHLETE_STATES = new Set(['READY', 'BALANCED', 'NORMAL', 'FRESH']);
-const SEED_RECENT_CHAT_MAX_SESSIONS = 2;
-const SEED_RECENT_CHAT_MAX_TURNS_PER_SESSION = 4;
-const SEED_RECENT_CHAT_MAX_TURN_CHARS = 180;
-const SEED_RECENT_CHAT_TOTAL_TURNS_CHAR_BUDGET = 800;
-const SEED_RECENT_CHAT_MIN_PARTIAL_TURN_CHARS = 40;
-
-function truncateBoundedText(raw: string, maxChars: number): string {
-  const normalized = raw.replace(/\s+/g, ' ').trim();
-  if (normalized.length <= maxChars) return normalized;
-  if (maxChars <= 1) return normalized.slice(0, Math.max(0, maxChars));
-  return `${normalized.slice(0, maxChars - 1).trimEnd()}…`;
-}
-
-function compactRecentChatDigest(
-  digest: TodaySuggestionRecentChatDigest[] | undefined,
-): TodaySuggestionRecentChatDigest[] {
-  if (!Array.isArray(digest) || digest.length === 0) return [];
-  let remainingTurnBudget = SEED_RECENT_CHAT_TOTAL_TURNS_CHAR_BUDGET;
-  const compacted: TodaySuggestionRecentChatDigest[] = [];
-
-  for (const item of digest.slice(0, SEED_RECENT_CHAT_MAX_SESSIONS)) {
-    const title = item.title?.trim().slice(0, 80) || undefined;
-    const summary = item.summary?.trim().slice(0, 240) || undefined;
-    const rawTurns = Array.isArray(item.recentTurns) ? item.recentTurns : [];
-
-    const keptNewestFirst: TodaySuggestionRecentChatTurn[] = [];
-    if (rawTurns.length > 0 && remainingTurnBudget > 0) {
-      // Preserve the newest tail turns first within the total budget.
-      for (let i = rawTurns.length - 1; i >= 0; i -= 1) {
-        if (keptNewestFirst.length >= SEED_RECENT_CHAT_MAX_TURNS_PER_SESSION) {
-          break;
-        }
-        const turn = rawTurns[i];
-        if (!turn || (turn.role !== 'USER' && turn.role !== 'ASSISTANT')) {
-          continue;
-        }
-        const boundedText = truncateBoundedText(
-          String(turn.text ?? ''),
-          SEED_RECENT_CHAT_MAX_TURN_CHARS,
-        );
-        if (!boundedText) continue;
-        const createdAt = String(turn.createdAt ?? '').trim();
-        if (boundedText.length <= remainingTurnBudget) {
-          keptNewestFirst.push({
-            role: turn.role,
-            text: boundedText,
-            createdAt,
-          });
-          remainingTurnBudget -= boundedText.length;
-          continue;
-        }
-        if (remainingTurnBudget >= SEED_RECENT_CHAT_MIN_PARTIAL_TURN_CHARS) {
-          const partialText = truncateBoundedText(
-            boundedText,
-            remainingTurnBudget,
-          );
-          if (partialText) {
-            keptNewestFirst.push({
-              role: turn.role,
-              text: partialText,
-              createdAt,
-            });
-            remainingTurnBudget -= partialText.length;
-          }
-        }
-        break;
-      }
-    }
-
-    const recentTurns = keptNewestFirst.length
-      ? keptNewestFirst.reverse()
-      : undefined;
-    if (!title && !summary && !recentTurns?.length) continue;
-
-    compacted.push({
-      ...(title ? { title } : {}),
-      ...(summary ? { summary } : {}),
-      updatedAt: String(item.updatedAt ?? ''),
-      ...(recentTurns?.length ? { recentTurns } : {}),
-    });
-  }
-
-  return compacted;
-}
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)

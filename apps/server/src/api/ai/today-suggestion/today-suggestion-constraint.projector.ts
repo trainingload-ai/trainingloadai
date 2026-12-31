@@ -42,6 +42,14 @@ import type {
   TodaySuggestionWorkoutFact,
 } from './today-suggestion.types';
 
+import {
+  compactRecentChatDigest,
+  RECENT_CHAT_DIGEST_WINDOW_DAYS,
+  RECENT_CHAT_MAX_TURNS_PER_SESSION,
+  RECENT_CHAT_MESSAGES_PER_SESSION_QUERY_LIMIT,
+  RECENT_CHAT_SESSION_CANDIDATE_LIMIT,
+  RECENT_CHAT_TURNS_WINDOW_HOURS,
+} from './today-suggestion-recent-chat.util';
 import { nextDate, todaySuggestionTimeContext } from './today-suggestion-time';
 import { calendarDateInTimezone } from '@/timezone/athlete-timezone';
 export {
@@ -53,21 +61,6 @@ const LOW_BASE_PREVIOUS_WEEK_LOAD_THRESHOLD = 50;
 const ABSURD_WEEKLY_LOAD_PERCENT_THRESHOLD = 150;
 const SPARSE_READY_ACTIVITY_COUNT = 3;
 const FRESH_UNCONFIRMED_DRAFT_MAX_AGE_HOURS = 48;
-const RECENT_CHAT_DIGEST_WINDOW_DAYS = 7;
-const RECENT_CHAT_TURNS_WINDOW_HOURS = 72;
-const RECENT_CHAT_DIGEST_MAX_SESSIONS = 2;
-const RECENT_CHAT_MESSAGE_QUERY_LIMIT = 40;
-const RECENT_CHAT_MAX_TURNS_PER_SESSION = 4;
-const RECENT_CHAT_MAX_TURN_CHARS = 180;
-const RECENT_CHAT_TOTAL_TURNS_CHAR_BUDGET = 800;
-const RECENT_CHAT_MIN_PARTIAL_TURN_CHARS = 40;
-
-function truncateRecentChatTurnText(raw: string, maxChars: number): string {
-  const normalized = raw.replace(/\s+/g, ' ').trim();
-  if (normalized.length <= maxChars) return normalized;
-  if (maxChars <= 1) return normalized.slice(0, Math.max(0, maxChars));
-  return `${normalized.slice(0, maxChars - 1).trimEnd()}…`;
-}
 
 function toIsoTimestamp(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : String(value);
@@ -370,7 +363,7 @@ export class TodaySuggestionConstraintProjector {
           ],
         },
         orderBy: { updatedAt: 'desc' },
-        take: RECENT_CHAT_DIGEST_MAX_SESSIONS,
+        take: RECENT_CHAT_SESSION_CANDIDATE_LIMIT,
         select: {
           id: true,
           title: true,
@@ -398,121 +391,88 @@ export class TodaySuggestionConstraintProjector {
         recentSessionIds.length > 0 &&
         typeof this.prisma.aiCoachMessage?.findMany === 'function'
       ) {
-        const messageRows = await this.prisma.aiCoachMessage.findMany({
-          where: {
-            userId,
-            sessionId: { in: recentSessionIds },
-            role: { in: ['USER', 'ASSISTANT'] },
-          },
-          orderBy: [{ createdAt: 'desc' }, { sequence: 'desc' }],
-          take: RECENT_CHAT_MESSAGE_QUERY_LIMIT,
-          select: {
-            sessionId: true,
-            role: true,
-            content: true,
-            message: true,
-            sequence: true,
-            createdAt: true,
-          },
-        });
+        const perSessionResults = await Promise.all(
+          recentSessionIds.map(async (sessionId) => {
+            const messageRows = await this.prisma!.aiCoachMessage.findMany({
+              where: {
+                userId,
+                sessionId,
+                role: { in: ['USER', 'ASSISTANT'] },
+              },
+              orderBy: { sequence: 'desc' },
+              take: RECENT_CHAT_MESSAGES_PER_SESSION_QUERY_LIMIT,
+              select: {
+                sessionId: true,
+                role: true,
+                content: true,
+                message: true,
+                sequence: true,
+                createdAt: true,
+              },
+            });
+            return { sessionId, messageRows: messageRows ?? [] };
+          }),
+        );
 
-        const grouped = new Map<
-          string,
-          Array<{
+        for (const { sessionId, messageRows } of perSessionResults) {
+          const visibleRows: Array<{
             role: 'USER' | 'ASSISTANT';
             text: string;
             sequence: number;
             createdAt: Date | string;
-          }>
-        >();
-        for (const msg of messageRows ?? []) {
-          if (msg.role !== 'USER' && msg.role !== 'ASSISTANT') continue;
-          const visibleText = extractVisibleCoachMessageText(msg);
-          if (!visibleText) continue;
-          const list = grouped.get(msg.sessionId) ?? [];
-          list.push({
-            role: msg.role,
-            text: visibleText,
-            sequence:
-              typeof msg.sequence === 'number' && Number.isFinite(msg.sequence)
-                ? msg.sequence
-                : 0,
-            createdAt: msg.createdAt,
-          });
-          grouped.set(msg.sessionId, list);
-        }
+          }> = [];
+          for (const msg of messageRows) {
+            if (msg.sessionId && msg.sessionId !== sessionId) continue;
+            if (msg.role !== 'USER' && msg.role !== 'ASSISTANT') continue;
+            const visibleText = extractVisibleCoachMessageText(msg);
+            if (!visibleText) continue;
+            visibleRows.push({
+              role: msg.role,
+              text: visibleText,
+              sequence:
+                typeof msg.sequence === 'number' &&
+                Number.isFinite(msg.sequence)
+                  ? msg.sequence
+                  : 0,
+              createdAt: msg.createdAt,
+            });
+          }
+          if (visibleRows.length === 0) continue;
 
-        let remainingBudget = RECENT_CHAT_TOTAL_TURNS_CHAR_BUDGET;
-        for (const sessionId of recentSessionIds) {
-          if (remainingBudget <= 0) break;
-          const candidates = grouped.get(sessionId);
-          if (!candidates?.length) continue;
-
-          // Pick newest turns first within each session, then restore chronological order.
-          candidates.sort((a, b) => {
+          // Sort newest first to select the tail turns, then restore chronological order.
+          visibleRows.sort((a, b) => {
             if (b.sequence !== a.sequence) return b.sequence - a.sequence;
             return toEpochMs(b.createdAt) - toEpochMs(a.createdAt);
           });
-
-          const keptNewestFirst: TodaySuggestionRecentChatTurn[] = [];
-          for (const turn of candidates) {
-            if (keptNewestFirst.length >= RECENT_CHAT_MAX_TURNS_PER_SESSION) {
-              break;
-            }
-            const boundedText = truncateRecentChatTurnText(
-              turn.text,
-              RECENT_CHAT_MAX_TURN_CHARS,
-            );
-            if (!boundedText) continue;
-            if (boundedText.length <= remainingBudget) {
-              keptNewestFirst.push({
+          const chronologicalTurns: TodaySuggestionRecentChatTurn[] =
+            visibleRows
+              .slice(0, RECENT_CHAT_MAX_TURNS_PER_SESSION)
+              .reverse()
+              .map((turn) => ({
                 role: turn.role,
-                text: boundedText,
+                text: turn.text,
                 createdAt: toIsoTimestamp(turn.createdAt),
-              });
-              remainingBudget -= boundedText.length;
-              continue;
-            }
-            if (remainingBudget >= RECENT_CHAT_MIN_PARTIAL_TURN_CHARS) {
-              const partialText = truncateRecentChatTurnText(
-                boundedText,
-                remainingBudget,
-              );
-              if (partialText) {
-                keptNewestFirst.push({
-                  role: turn.role,
-                  text: partialText,
-                  createdAt: toIsoTimestamp(turn.createdAt),
-                });
-                remainingBudget -= partialText.length;
-              }
-            }
-            break;
-          }
-
-          if (keptNewestFirst.length > 0) {
-            turnsBySession.set(sessionId, keptNewestFirst.reverse());
-          }
+              }));
+          turnsBySession.set(sessionId, chronologicalTurns);
         }
       }
 
-      return sessions
-        .map((row) => {
-          const title = row.title?.trim().slice(0, 80) || undefined;
-          const summary = row.summary?.trim().slice(0, 240) || undefined;
+      const candidateDigests: TodaySuggestionRecentChatDigest[] = sessions.map(
+        (row) => {
+          const title = row.title?.trim() || undefined;
+          const summary = row.summary?.trim() || undefined;
           const recentTurns =
             typeof row.id === 'string' ? turnsBySession.get(row.id) : undefined;
-          if (!title && !summary && !recentTurns?.length) return null;
           return {
             ...(title ? { title } : {}),
             ...(summary ? { summary } : {}),
             updatedAt: toIsoTimestamp(row.updatedAt),
             ...(recentTurns?.length ? { recentTurns } : {}),
           };
-        })
-        .filter((item): item is TodaySuggestionRecentChatDigest =>
-          Boolean(item),
-        );
+        },
+      );
+
+      return compactRecentChatDigest(candidateDigests);
     } catch {
       return [];
     }

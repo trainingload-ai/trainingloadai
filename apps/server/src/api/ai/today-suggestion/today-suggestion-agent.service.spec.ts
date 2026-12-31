@@ -760,6 +760,56 @@ describe('TodaySuggestionAgentService', () => {
     for (const turn of allTurns) {
       expect(turn.text.length).toBeLessThanOrEqual(180);
     }
+    // Session #2 retains a complete USER + ASSISTANT pair under balanced budget + rollover
+    expect(digest?.[1]?.recentTurns?.length).toBeGreaterThanOrEqual(2);
+    expect(digest?.[1]?.recentTurns?.slice(-2).map((t) => t.role)).toEqual([
+      'USER',
+      'ASSISTANT',
+    ]);
+
+    // Dedicated balanced 4x180 vs 4x180 verification in agent seed context
+    const balancedSeed = buildTodaySuggestionSeedContext(
+      makeBaseProjection({
+        recentChatDigest: [
+          {
+            title: 'Session 1',
+            updatedAt: '2026-12-30T10:00:00.000Z',
+            recentTurns: [1, 2, 3, 4].map((seq) => ({
+              role: seq % 2 === 1 ? 'USER' : 'ASSISTANT',
+              text: `S1-${seq}: ` + 'x'.repeat(220),
+              createdAt: `2026-12-30T10:0${seq}:00.000Z`,
+            })),
+          },
+          {
+            title: 'Session 2',
+            updatedAt: '2026-12-29T10:00:00.000Z',
+            recentTurns: [1, 2, 3, 4].map((seq) => ({
+              role: seq % 2 === 1 ? 'USER' : 'ASSISTANT',
+              text: `S2-${seq}: ` + 'y'.repeat(220),
+              createdAt: `2026-12-29T10:0${seq}:00.000Z`,
+            })),
+          },
+        ],
+      }),
+      'DAY_ROLLOVER',
+    );
+    const balancedDigest = balancedSeed.baseContext.recentChatDigest;
+    expect(balancedDigest).toHaveLength(2);
+    const balancedS1Chars = (balancedDigest?.[0]?.recentTurns ?? []).reduce(
+      (sum, turn) => sum + turn.text.length,
+      0,
+    );
+    const balancedS2Chars = (balancedDigest?.[1]?.recentTurns ?? []).reduce(
+      (sum, turn) => sum + turn.text.length,
+      0,
+    );
+    expect(balancedS1Chars).toBeLessThanOrEqual(400);
+    expect(balancedS2Chars).toBeLessThanOrEqual(400);
+    expect(balancedS1Chars + balancedS2Chars).toBeLessThanOrEqual(800);
+    expect(balancedDigest?.[1]?.recentTurns?.map((t) => t.role)).toEqual([
+      'USER',
+      'ASSISTANT',
+    ]);
 
     const runBackgroundCoachTask = jest.fn(async (_input) => ({
       result: {},
