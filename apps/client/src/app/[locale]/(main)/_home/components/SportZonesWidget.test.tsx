@@ -481,7 +481,9 @@ describe("SportZonesWidget period comparisons and 3-band intensity", () => {
     expect(strip).toHaveTextContent("75%");
     expect(strip).toHaveTextContent("22%");
     expect(strip).toHaveTextContent("3%");
-    expect(screen.queryByText(/AeT|LTHR/)).toBeNull();
+    expect(screen.getByTestId("zone-intensity-basis")).toHaveTextContent(
+      "zoneIntensityEstimated · AeT / LTHR · 140 / 170 bpm",
+    );
     fireEvent.click(screen.getByRole("button", { name: "rangeSixMonths" }));
     expect(mockHrDist.mock.lastCall?.[0]).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "rangeOneYear" }));
@@ -506,6 +508,95 @@ describe("SportZonesWidget period comparisons and 3-band intensity", () => {
 
     render(<SportZonesWidget metricKey="hrZonesRun" />);
     expect(screen.queryByTestId("zone-polarization-strip")).toBeNull();
+  });
+
+  it("shows VDOT and TP basis captions for running pace zones and variable copy when basis is null", () => {
+    const expectedUpper = (29.54 + 5.000663 * 50 - 0.007546 * 2500) / 60 * 0.9;
+    mockPaceDist.mockReturnValue({
+      data: [
+        {
+          intensity: {
+            low: 530,
+            mid: 320,
+            high: 150,
+            basis: {
+              metric: "PACE",
+              sport: "RUN",
+              method: "VDOT",
+              lower: expectedUpper * 0.87,
+              upper: expectedUpper,
+            },
+          },
+          zones: [
+            { name: "Z1", min: 330, max: 390, duration: 530, percent: 53 },
+            { name: "Z2", min: 290, max: 330, duration: 320, percent: 32 },
+            { name: "Z3", min: 255, max: 290, duration: 150, percent: 15 },
+          ],
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+
+    const { rerender } = render(<SportZonesWidget metricKey="paceZonesRun" />);
+    fireEvent.click(screen.getByRole("button", { name: "跑步配速区间" }));
+    expect(screen.getByTestId("zone-polarization-strip")).toBeInTheDocument();
+    expect(screen.getByTestId("zone-intensity-basis")).toHaveTextContent(
+      "zoneIntensityEstimated · VDOT · 4:54 / 4:16 /km",
+    );
+
+    mockPaceDist.mockReturnValue({
+      data: [
+        {
+          intensity: {
+            low: 800,
+            mid: 150,
+            high: 50,
+            basis: null,
+          },
+          zones: [
+            { name: "Z1", min: 330, max: 390, duration: 800, percent: 80 },
+            { name: "Z2", min: 290, max: 330, duration: 150, percent: 15 },
+            { name: "Z3", min: 255, max: 290, duration: 50, percent: 5 },
+          ],
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+    rerender(<SportZonesWidget metricKey="paceZonesRun" />);
+    expect(screen.getByTestId("zone-intensity-basis")).toHaveTextContent(
+      "zoneIntensityEstimated · zoneIntensityVariable",
+    );
+  });
+
+  it("removes the blank polarization spacer when settled without intensity but keeps it during initial loading", () => {
+    mockPaceDist.mockReturnValue({
+      data: [
+        {
+          zones: [
+            { name: "Z1", min: 20, max: 25, duration: 600, percent: 60 },
+            { name: "Z2", min: 25, max: 30, duration: 400, percent: 40 },
+          ],
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+
+    const { rerender } = render(<SportZonesWidget metricKey="paceZonesCycling" />);
+    fireEvent.click(screen.getByRole("button", { name: "骑行配速区间" }));
+    const dialog = screen.getByRole("dialog");
+    expect(screen.queryByTestId("zone-polarization-strip")).toBeNull();
+    expect(dialog.querySelector(".min-h-15")).toBeNull();
+
+    mockPaceDist.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isSuccess: false,
+    });
+    rerender(<SportZonesWidget metricKey="paceZonesCycling" />);
+    expect(dialog.querySelector(".min-h-15")).not.toBeNull();
   });
 });
 

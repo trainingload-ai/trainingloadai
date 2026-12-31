@@ -86,7 +86,10 @@ describe('metric-specific cutoffs', () => {
   it('uses HR proxies only if needed and fails closed on invalid, partial or contradictory data', () => {
     expect(
       intensityThresholds('HEART_RATE', 'RUN', { MAX_HR: 190 }),
-    ).toMatchObject({ method: 'MHR', lower: 133, upper: 152 });
+    ).toMatchObject({ method: 'MHR', lower: 150, upper: 167 });
+    expect(
+      intensityThresholds('HEART_RATE', 'RUN', { MAX_HR: 190, AET_HR: 145 }),
+    ).toMatchObject({ method: 'AeT / MHR', lower: 145, upper: 167 });
     expect(
       intensityThresholds('HEART_RATE', 'RUN', { AET_HR: 175, LTHR: 170 }),
     ).toBeNull();
@@ -106,6 +109,112 @@ describe('metric-specific cutoffs', () => {
       ).toBeUndefined();
     }
   });
+
+  it('derives running pace cutoffs from Daniels VO2_MAX only when TP and CS are absent', () => {
+    const expectedUpper = (29.54 + 5.000663 * 50 - 0.007546 * 2500) / 60 * 0.9;
+    const vdotOnly = intensityThresholds('PACE', 'RUN', { VO2_MAX: 50 });
+    expect(vdotOnly).toMatchObject({
+      metric: 'PACE',
+      sport: 'RUN',
+      method: 'VDOT',
+    });
+    expect(vdotOnly?.upper).toBeCloseTo(expectedUpper, 6);
+    expect(vdotOnly?.lower).toBeCloseTo(expectedUpper * 0.87, 6);
+    expect(
+      formatZoneIntensity({ low: 100, mid: 0, high: 0, basis: vdotOnly }, 100)
+        ?.basis,
+    ).toBe('VDOT · 4:54 / 4:16 /km');
+
+    const withAet = intensityThresholds('PACE', 'RUN', {
+      VO2_MAX: 50,
+      AET_PACE: 320,
+    });
+    expect(withAet).toMatchObject({ method: 'AeT / VDOT' });
+    expect(withAet?.lower).toBeCloseTo(1000 / 320, 6);
+    expect(withAet?.upper).toBeCloseTo(expectedUpper, 6);
+
+    const contradictoryAet = intensityThresholds('PACE', 'RUN', {
+      VO2_MAX: 50,
+      AET_PACE: 220,
+    });
+    expect(contradictoryAet).toMatchObject({ method: 'VDOT' });
+    expect(contradictoryAet?.lower).toBeCloseTo(expectedUpper * 0.87, 6);
+
+    const contradictoryTpAet = intensityThresholds('PACE', 'RUN', {
+      TP: 4,
+      AET_PACE: 220,
+    });
+    expect(contradictoryTpAet).toMatchObject({
+      method: 'TP',
+      lower: 4 * 0.87,
+      upper: 4,
+    });
+
+    expect(
+      intensityThresholds('PACE', 'RUN', { TP: 4.1, CS: 4.0, VO2_MAX: 50 }),
+    ).toMatchObject({ method: 'TP', upper: 4.1 });
+    expect(
+      intensityThresholds('PACE', 'RUN', { CS: 4.0, VO2_MAX: 50 }),
+    ).toMatchObject({ method: 'CS', upper: 4.0 });
+    expect(intensityThresholds('PACE', 'SWIM', { VO2_MAX: 50 })).toBeNull();
+    expect(
+      intensityThresholds('PACE', 'CYCLING', { TP: 4, VO2_MAX: 50 }),
+    ).toBeNull();
+  });
+
+  it('tolerates rare unclassifiable rows when classified coverage is at least 90%', () => {
+    const basis = intensityThresholds('HEART_RATE', 'RUN', { LTHR: 170 });
+    const partial = summarizeZoneIntensity(
+      [
+        { avg: 130, duration: 950 },
+        { min: 130, max: 190, duration: 30 },
+        { min: 150, max: 140, duration: 20 },
+      ],
+      () => basis,
+    );
+    expect(partial).toEqual({
+      low: 950,
+      mid: 0,
+      high: 0,
+      unclassified: 50,
+      basis,
+    });
+    expect(
+      formatZoneIntensity(partial, 1000)?.bands.map((band) => band.percent),
+    ).toEqual([100, 0, 0]);
+
+    expect(
+      summarizeZoneIntensity(
+        [
+          { avg: 130, duration: 850 },
+          { min: 130, max: 190, duration: 150 },
+        ],
+        () => basis,
+      ),
+    ).toBeUndefined();
+
+    const exact = summarizeZoneIntensity([{ avg: 130, duration: 100 }], () => basis);
+    expect(exact).not.toHaveProperty('unclassified');
+
+    expect(
+      summarizeZoneIntensity(
+        [
+          { avg: 130, duration: 950 },
+          { avg: 130, duration: Number.NaN },
+        ],
+        () => basis,
+      ),
+    ).toBeUndefined();
+    expect(
+      summarizeZoneIntensity(
+        [
+          { avg: 130, duration: 950 },
+          { avg: 130, duration: -1 },
+        ],
+        () => basis,
+      ),
+    ).toBeUndefined();
+  });
 });
 
 it('keeps displayed shares at 100% and rejects a partial or invalid breakdown', () => {
@@ -114,6 +223,18 @@ it('keeps displayed shares at 100% and rejects a partial or invalid breakdown', 
   expect(view?.bands.map((band) => band.percent)).toEqual([34, 33, 33]);
   expect(view?.bands[0].width).toBeCloseTo(100 / 3);
   expect(formatZoneIntensity(report, 5)).toBeNull();
+  expect(
+    formatZoneIntensity(
+      { low: 850, mid: 0, high: 0, unclassified: 150, basis: null },
+      1000,
+    ),
+  ).toBeNull();
+  expect(
+    formatZoneIntensity(
+      { low: 950, mid: 0, high: 0, unclassified: 40, basis: null },
+      1000,
+    ),
+  ).toBeNull();
   expect(formatZoneIntensity(undefined, 3)).toBeNull();
   expect(formatZoneIntensity({ ...report, high: -1 }, 1)).toBeNull();
   expect(
@@ -122,6 +243,34 @@ it('keeps displayed shares at 100% and rejects a partial or invalid breakdown', 
       3,
     )?.basis,
   ).toBe('CSS · 1:32 / 1:20 /100m');
+});
+
+it('accepts IEEE-754 floating-point drift when conserving fractional seconds while rejecting real mismatches', () => {
+  expect(
+    formatZoneIntensity(
+      { low: 0.1 + 0.2, mid: 0.3, high: 0.4, basis: null },
+      1.0,
+    )?.bands.map((band) => band.percent),
+  ).toEqual([30, 30, 40]);
+  expect(
+    formatZoneIntensity({ low: 0.1, mid: 0.2, high: 0.3, basis: null }, 0.6)
+      ?.bands.map((band) => band.percent),
+  ).toEqual([17, 33, 50]);
+  expect(
+    formatZoneIntensity(
+      { low: 9.1, mid: 0.2, high: 0.3, unclassified: 0.4, basis: null },
+      10.0,
+    )?.bands.map((band) => band.percent),
+  ).toEqual([95, 2, 3]);
+  expect(
+    formatZoneIntensity({ low: 0.1, mid: 0.2, high: 0.3, basis: null }, 0.6001),
+  ).toBeNull();
+  expect(
+    formatZoneIntensity(
+      { low: 950, mid: 0, high: 0, unclassified: 40, basis: null },
+      1000,
+    ),
+  ).toBeNull();
 });
 
 it('uses HR reserve when available, independent of the presentation zone scheme', () => {

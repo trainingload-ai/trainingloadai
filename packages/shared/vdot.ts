@@ -58,6 +58,26 @@ export function danielsVo2Demand(speedMetersPerMinute: number) {
  * pace-equivalent VDOT used by the plan resolver. This is an internal pace
  * model conversion, not a measured VO2max value.
  */
+export function vVo2MaxFromVdot(vdot: number): number {
+  if (!Number.isFinite(vdot) || vdot <= 0) return 0;
+  return 29.54 + 5.000663 * vdot - 0.007546 * vdot * vdot;
+}
+
+/**
+ * Returns the Daniels threshold running speed (m/s) for a given VDOT value.
+ */
+export function thresholdSpeedFromVdot(vdot: number): number | null {
+  const speedMetersPerMinute = vVo2MaxFromVdot(vdot);
+  if (!Number.isFinite(speedMetersPerMinute) || speedMetersPerMinute <= 0) {
+    return null;
+  }
+  const speedMetersPerSecond =
+    (speedMetersPerMinute / 60) * RUNNING_THRESHOLD_VVO2MAX_RATIO;
+  return Number.isFinite(speedMetersPerSecond) && speedMetersPerSecond > 0
+    ? speedMetersPerSecond
+    : null;
+}
+
 export function estimateVdotFromThresholdSpeed(speedMetersPerSecond: number) {
   if (!Number.isFinite(speedMetersPerSecond) || speedMetersPerSecond <= 0) {
     return null;
