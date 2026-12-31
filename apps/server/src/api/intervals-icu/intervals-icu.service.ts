@@ -1636,11 +1636,8 @@ export class IntervalsIcuService {
     options?: { preloadedAthlete?: IntervalsIcuAthlete },
   ): Promise<boolean> {
     if (!this.userService) return false;
-    const userRow = await this.prisma.t_user?.findUnique?.({
-      where: { id: userId },
-      select: { isNewUser: true },
-    });
-    if (!userRow?.isNewUser) return false;
+    const isNew = await this.userService.isNewUser?.(userId);
+    if (!isNew) return false;
 
     const athlete =
       options?.preloadedAthlete ??

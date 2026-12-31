@@ -260,6 +260,12 @@ export function SelfHostAiSettings({
     onPendingChange?.(busy);
   }, [busy, onPendingChange]);
 
+  useEffect(() => {
+    if (isOnboarding && configuration.isError) {
+      toast.error(t("loadFailed"));
+    }
+  }, [configuration.isError, isOnboarding, t]);
+
   if (!isSelfHost || capabilities.isLoading || configuration.isLoading) {
     return null;
   }
@@ -341,12 +347,6 @@ export function SelfHostAiSettings({
       setForm(formFromConfiguration(configuration.data));
     }
   };
-
-  useEffect(() => {
-    if (isOnboarding && configuration.isError) {
-      toast.error(t("loadFailed"));
-    }
-  }, [configuration.isError, isOnboarding, t]);
 
   const editor = configuration.isError ? (
     isOnboarding ? (

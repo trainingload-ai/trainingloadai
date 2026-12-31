@@ -239,6 +239,16 @@ export class UserService {
     return this.analysisConfigs;
   }
 
+  async isNewUser(userId: string): Promise<boolean> {
+    const delegate = this.users?.users?.();
+    if (typeof delegate?.findUnique !== 'function') return false;
+    const row = await delegate.findUnique({
+      where: { id: userId },
+      select: { isNewUser: true },
+    });
+    return row?.isNewUser === true;
+  }
+
   async getBaseProfileForReplay(userId: string) {
     const delegate = this.users?.profiles?.();
     if (typeof delegate?.findUnique !== 'function') return null;

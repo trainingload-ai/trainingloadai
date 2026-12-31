@@ -95,6 +95,7 @@ describe('IntervalsIcuService', () => {
       }),
     };
     const userService = {
+      isNewUser: jest.fn(async () => false),
       getPreferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
       getPreferredLocale: jest.fn(async () => 'en'),
       upsertImportedFitnessMetric: jest.fn(async () => ({ id: 'metric-1' })),
@@ -1131,9 +1132,7 @@ describe('IntervalsIcuService', () => {
 
   it('runs initial 30-day wellness and sport-settings sync on OAuth connect when checked, and skips both when unchecked', async () => {
     const h = createService();
-    (h.prisma as Record<string, unknown>).t_user = {
-      findUnique: jest.fn(async () => ({ isNewUser: true })),
-    };
+    h.userService.isNewUser.mockResolvedValue(true);
     const startEnabled = await h.service.startOAuth('user-1', {
       syncActivities: false,
       syncWellness: true,
@@ -1269,9 +1268,7 @@ describe('IntervalsIcuService', () => {
     h.intervalsIcuClient.listWellness.mockClear();
     h.userService.upsertImportedFitnessMetric.mockClear();
     h.userService.upsertZoneSetting.mockClear();
-    (h.prisma as Record<string, unknown>).t_user = {
-      findUnique: jest.fn(async () => ({ isNewUser: false })),
-    };
+    h.userService.isNewUser.mockResolvedValue(false);
 
     const startDisabled = await h.service.startOAuth('user-1', {
       syncActivities: false,
@@ -1305,9 +1302,7 @@ describe('IntervalsIcuService', () => {
 
   it('runs initial 30-day wellness and sport-settings sync on API Key connect when checked, and fails open on upstream errors', async () => {
     const h = createService();
-    (h.prisma as Record<string, unknown>).t_user = {
-      findUnique: jest.fn(async () => ({ isNewUser: false })),
-    };
+    h.userService.isNewUser.mockResolvedValue(false);
     h.prisma.externalProviderConnection.findUnique
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null)
