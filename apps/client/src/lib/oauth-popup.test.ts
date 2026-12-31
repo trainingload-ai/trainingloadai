@@ -191,4 +191,113 @@ describe("oauth-popup", () => {
     expect(onClosed).toHaveBeenCalledTimes(1);
     stop();
   });
+
+  it("returns null from openCenteredOAuthPopup when returned handle is already closed", () => {
+    const blockedPopup = { focus: vi.fn(), closed: true } as unknown as Window;
+    vi.spyOn(window, "open").mockReturnValueOnce(blockedPopup);
+    expect(openCenteredOAuthPopup()).toBeNull();
+    expect(blockedPopup.focus).not.toHaveBeenCalled();
+  });
+
+  it("disables popup in PWA standalone/fullscreen, iOS standalone, in-app WebViews, and large touch-only tablets", () => {
+    const mockMatchMedia = (matchesMap: Record<string, boolean>) => {
+      vi.spyOn(window, "matchMedia").mockImplementation(
+        (query: string) =>
+          ({
+            matches: Boolean(matchesMap[query]),
+            media: query,
+            onchange: null,
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+          }) as unknown as MediaQueryList,
+      );
+    };
+
+    // Desktop default -> true
+    mockMatchMedia({});
+    expect(shouldUseOAuthPopup()).toBe(true);
+
+    // PWA standalone -> false
+    mockMatchMedia({ "(display-mode: standalone)": true });
+    expect(shouldUseOAuthPopup()).toBe(false);
+
+    // PWA fullscreen -> false
+    mockMatchMedia({ "(display-mode: fullscreen)": true });
+    expect(shouldUseOAuthPopup()).toBe(false);
+
+    // Large iPad landscape (>= 1024px) with (hover: none) and (pointer: coarse) -> false
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 1366,
+    });
+    mockMatchMedia({ "(hover: none) and (pointer: coarse)": true });
+    expect(shouldUseOAuthPopup()).toBe(false);
+
+    // iOS Safari navigator.standalone === true -> false
+    mockMatchMedia({});
+    Object.defineProperty(navigator, "standalone", {
+      configurable: true,
+      value: true,
+    });
+    expect(shouldUseOAuthPopup()).toBe(false);
+    Object.defineProperty(navigator, "standalone", {
+      configurable: true,
+      value: false,
+    });
+
+    // In-app WebView (WeChat / Instagram / Android wv) -> false
+    const originalUA = navigator.userAgent;
+    for (const ua of [
+      "Mozilla/5.0 MicroMessenger/8.0",
+      "Mozilla/5.0 (Linux; Android 14; wv)",
+      "Mozilla/5.0 FBAN/FBIOS",
+      "Mozilla/5.0 Instagram 300.0",
+      "Mozilla/5.0 Line/14.0",
+    ]) {
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value: ua,
+      });
+      expect(shouldUseOAuthPopup()).toBe(false);
+    }
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value: originalUA,
+    });
+  });
+
+  it("filters popup completion messages by expectedSource to prevent multi-tab crosstalk", () => {
+    const received: unknown[] = [];
+    const unsubscribe = subscribeOAuthPopupCompletion(
+      (msg) => received.push(msg),
+      { expectedSource: "onboarding" },
+    );
+
+    const sender = new FakeBroadcastChannel(OAUTH_POPUP_BROADCAST_CHANNEL);
+    sender.postMessage({
+      type: OAUTH_POPUP_MESSAGE_TYPE,
+      provider: "strava",
+      status: "connected",
+      source: "account",
+      eventId: "evt-other-tab",
+    });
+    sender.postMessage({
+      type: OAUTH_POPUP_MESSAGE_TYPE,
+      provider: "strava",
+      status: "connected",
+      source: "onboarding",
+      eventId: "evt-onboarding-tab",
+    });
+    sender.close();
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      eventId: "evt-onboarding-tab",
+      source: "onboarding",
+    });
+    unsubscribe();
+  });
 });

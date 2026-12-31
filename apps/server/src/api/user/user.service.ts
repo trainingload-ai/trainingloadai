@@ -125,6 +125,7 @@ type TrainingSettingOrigin = {
   originChecksum?: string | null;
   originPayload?: unknown;
   originSyncedAt?: Date | null;
+  preserveUserManual?: boolean;
 };
 
 type FitnessMetricPersistOrigin = TrainingSettingOrigin;
@@ -1849,6 +1850,7 @@ export class UserService {
       options.recordedAt ?? dayjs().startOf('day').toDate(),
       {
         changeSource: ChangeSource.SYSTEM_IMPORTED,
+        preserveUserManual: true,
         originProvider: options.provider,
         originExternalId: options.externalId,
         originPayload: options.rawPayload ?? {
@@ -2528,6 +2530,13 @@ export class UserService {
           zones: { orderBy: { order: 'asc' } },
         },
       });
+      if (
+        origin?.preserveUserManual &&
+        existing &&
+        existing.changeSource === ChangeSource.USER_MANUAL
+      ) {
+        return { setting: null, changed: false, changedAt: null };
+      }
       const snapshotPayload = {
         sportType,
         zoneType,
@@ -2662,6 +2671,7 @@ export class UserService {
       options.benchmark,
       {
         changeSource: ChangeSource.SYSTEM_IMPORTED,
+        preserveUserManual: true,
         originProvider: options.provider,
         originExternalId: options.externalId,
         originPayload: options.rawPayload ?? {

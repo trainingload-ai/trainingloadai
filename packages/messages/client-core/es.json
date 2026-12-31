@@ -4284,53 +4284,53 @@
       "month": "Mes"
     },
     "v2": {
-      "progressNavLabel": "Onboarding progress",
-      "progressLabel": "Step {current} of {total}",
+      "progressNavLabel": "Progreso de configuración",
+      "progressLabel": "Paso {current} de {total}",
       "stepLabels": {
-        "data_source": "Connect data",
-        "profile": "Quick profile",
-        "goal_and_finish": "Goals & AI"
+        "data_source": "Conectar datos",
+        "profile": "Perfil rápido",
+        "goal_and_finish": "Objetivos e IA"
       },
-      "oauthConnectedToast": "{provider} connected.",
+      "oauthConnectedToast": "{provider} conectado.",
       "step1": {
         "title": "Conectar datos de entrenamiento",
         "subtitle": "Conecta una plataforma deportiva o sube archivos FIT / TCX / GPX",
-        "noDeviceHint": "No sports watch or training files yet?",
-        "noDeviceAction": "No device yet, explore first",
-        "continueWithData": "Continue",
-        "uploadQueuedToast": "Files uploaded. Processing your activities in the background.",
+        "noDeviceHint": "¿Aún no tienes reloj deportivo ni archivos de entrenamiento?",
+        "noDeviceAction": "Sin dispositivo por ahora, explorar primero",
+        "continueWithData": "Continuar",
+        "uploadQueuedToast": "Archivos subidos. Procesando tus actividades en segundo plano.",
         "connect": "Conectar"
       },
       "step2": {
-        "title": "Confirm your quick profile",
+        "title": "Confirma tu perfil rápido",
         "subtitle": "Completamos automáticamente lo que pudimos; solo confirma tus deportes principales y unidades.",
-        "syncBanner": "{providers} connected — syncing your last 30 days of activities in the background while you finish setup.",
-        "garminNoticeTitle": "Garmin connected for future activities",
-        "garminNoticeBody": "Garmin automatically pushes new workouts after connection, but does not backfill past history via API. You can upload a recent FIT file now or continue directly.",
-        "garminQuickUploadButton": "Upload a recent FIT file (optional)",
-        "prefillBadge": "Auto-filled from your connected account",
-        "sportsLabel": "Primary sports",
-        "unitLabel": "Preferred units",
+        "syncBanner": "{providers} conectado: sincronizando tus actividades de los últimos 30 días en segundo plano mientras terminas la configuración.",
+        "garminNoticeTitle": "Garmin conectado para futuras actividades",
+        "garminNoticeBody": "Garmin envía automáticamente los nuevos entrenamientos tras la conexión, pero no importa el historial previo por API. Puedes subir un archivo FIT reciente ahora o continuar directamente.",
+        "garminQuickUploadButton": "Subir un archivo FIT reciente (opcional)",
+        "prefillBadge": "Rellenado automáticamente desde tu cuenta conectada",
+        "sportsLabel": "Deportes principales",
+        "unitLabel": "Unidades preferidas",
         "units": {
           "metric": {
-            "label": "Metric",
+            "label": "Métrico",
             "desc": "km, kg, cm"
           },
           "imperial": {
             "label": "Imperial",
-            "desc": "mi, lb, in"
+            "desc": "mi, lb, pulg."
           }
         },
         "optionalPhysiologyTitle": "Fisiología (opcional)",
-        "weightLabel": "Weight ({unit})",
-        "heightLabel": "Height ({unit})",
-        "birthMonthLabel": "Birth month",
-        "maxHrLabel": "Max HR (bpm)",
-        "restHrLabel": "Resting HR (bpm)",
-        "runFtpLabel": "Run FTP (W)",
-        "cyclingFtpLabel": "Cycling FTP (W)",
+        "weightLabel": "Peso ({unit})",
+        "heightLabel": "Altura ({unit})",
+        "birthMonthLabel": "Mes de nacimiento",
+        "maxHrLabel": "FC máx. (bpm)",
+        "restHrLabel": "FC en reposo (bpm)",
+        "runFtpLabel": "FTP de carrera (W)",
+        "cyclingFtpLabel": "FTP de ciclismo (W)",
         "errors": {
-          "sportRequired": "Select at least one primary sport to continue."
+          "sportRequired": "Selecciona al menos un deporte principal para continuar."
         },
         "editPhysiology": "Editar",
         "physiologySummary": {
@@ -4342,73 +4342,61 @@
         }
       },
       "step3": {
-        "title": "Set your training goal",
+        "title": "Define tu objetivo de entrenamiento",
         "subtitle": "Tus objetivos de entrenamiento se guardan en una Memoria de Atleta editable para que los consejos encajen contigo desde el primer día.",
-        "goalsLabel": "Main focus (choose up to 2)",
-        "goalsHint": "Optional — pick what matters most right now.",
+        "goalsLabel": "Enfoque principal (elige hasta 2)",
+        "goalsHint": "Opcional: elige lo que más te importa en este momento.",
         "goals": {
           "fat_loss": {
-            "label": "Fat loss & fitness",
-            "desc": "Sustainable energy burn & consistency"
+            "label": "Pérdida de grasa y forma física",
+            "desc": "Gasto energético sostenible y constancia"
           },
           "endurance_pace": {
-            "label": "Endurance & pace",
-            "desc": "Run faster or ride further"
+            "label": "Resistencia y ritmo",
+            "desc": "Correr más rápido o pedalear más lejos"
           },
           "upcoming_race": {
-            "label": "Upcoming race",
-            "desc": "Peak for a target event date"
+            "label": "Próxima carrera",
+            "desc": "Llegar en tu mejor forma a la fecha objetivo"
           },
           "strength_muscle": {
-            "label": "Strength & muscle",
-            "desc": "Progressive resistance training"
+            "label": "Fuerza y masa muscular",
+            "desc": "Entrenamiento de fuerza progresivo"
           },
           "health_recovery": {
-            "label": "Health & recovery",
-            "desc": "Stay active without burnout"
+            "label": "Salud y recuperación",
+            "desc": "Mantenerte activo sin sobrecarga"
           }
         },
         "targetRace": {
-          "title": "Target race (optional)",
-          "hint": "Adding a race creates an official event on your calendar so plans and AI Coach stay aligned.",
-          "nameLabel": "Race name",
-          "namePlaceholder": "e.g. Autumn Half Marathon",
-          "dateLabel": "Race date",
-          "sportLabel": "Sport",
-          "distanceLabel": "Distance (km)",
+          "title": "Carrera objetivo (opcional)",
+          "hint": "Añadir una carrera crea un evento oficial en tu calendario para mantener alineados tus planes y al Entrenador IA.",
+          "nameLabel": "Nombre de la carrera",
+          "namePlaceholder": "p. ej., Medio Maratón de Otoño",
+          "dateLabel": "Fecha de la carrera",
+          "sportLabel": "Deporte",
+          "distanceLabel": "Distancia (km)",
           "targetTimeLabel": "Tiempo objetivo",
           "sports": {
-            "RUN": "Running",
-            "CYCLING": "Cycling",
-            "SWIM": "Swimming",
-            "TRIATHLON": "Triathlon",
-            "OTHER": "Other"
+            "RUN": "Carrera",
+            "CYCLING": "Ciclismo",
+            "SWIM": "Natación",
+            "TRIATHLON": "Triatlón",
+            "OTHER": "Otro"
           },
-          "validationError": "Enter both a race name and valid race date, or leave both blank.",
-          "distanceError": "Enter a valid race distance between 0.1 and 1,000 km.",
-          "targetTimeError": "Enter target time as MM:SS or H:MM:SS (e.g. 1:45:00).",
+          "validationError": "Introduce tanto el nombre como una fecha válida de la carrera, o deja ambos campos en blanco.",
+          "distanceError": "Introduce una distancia válida entre 0,1 y 1.000 km.",
+          "targetTimeError": "Introduce el tiempo objetivo en formato MM:SS o H:MM:SS (p. ej., 1:45:00).",
           "datePlaceholder": "Elegir fecha",
           "clearDate": "Borrar fecha"
         },
-        "weeklyDaysLabel": "Typical training days per week",
-        "constraintsLabel": "Constraints or injuries (optional)",
-        "constraints": {
-          "knee_discomfort": "Knee discomfort",
-          "lower_back": "Lower back sensitivity",
-          "achilles_ankle": "Achilles / ankle",
-          "shoulder_discomfort": "Shoulder discomfort",
-          "busy_work_schedule": "Busy work schedule",
-          "travel_frequent": "Frequent travel",
-          "indoor_only": "Indoor only",
-          "no_gym_access": "No gym access"
-        },
-        "noteLabel": "Anything else for your AI Coach? (optional)",
-        "notePlaceholder": "e.g. Morning workouts work best; rebuilding after a 3-week break.",
+        "noteLabel": "¿Algo más que deba saber tu Entrenador IA? (opcional)",
+        "notePlaceholder": "p. ej., Entreno mejor por la mañana; retomando tras 3 semanas de pausa.",
         "memoryNotice": "Esta información se guarda en tu Memoria de Atleta; puedes verla, editarla o borrarla cuando quieras en Ajustes.",
-        "cloudConsentSummary": "AI requests are processed via {recipient}. Expand to review data details.",
-        "declineAiFinish": "Continue without AI",
-        "selfHostFinish": "Finish setup",
-        "enableAiFinish": "Enable AI & finish setup"
+        "cloudConsentSummary": "Las solicitudes de IA se procesan a través de {recipient}. Despliega para revisar los detalles de datos.",
+        "declineAiFinish": "Continuar sin IA",
+        "selfHostFinish": "Finalizar configuración",
+        "enableAiFinish": "Activar IA y finalizar configuración"
       },
       "oauthPopup": {
         "successTitle": "Autorización completada",
@@ -8635,28 +8623,26 @@
     }
   },
   "HomeOnboardingHandoff": {
-    "syncingProviders": "Syncing your last 30 days of training from {providers}. Charts and insights will appear as soon as processing completes.",
-    "syncingUpload": "Processing your uploaded training files. Charts and AI insights will refresh automatically.",
-    "syncReadyTitle": "Your latest training activity is ready for AI review.",
-    "viewFirstActivityReview": "View AI review",
-    "refresh": "Refresh",
-    "dismiss": "Dismiss",
-    "starterTitle": "Your AI Coach is ready",
+    "syncingProviders": "Sincronizando tus últimos 30 días de entrenamiento desde {providers}. Los gráficos y análisis aparecerán en cuanto finalice.",
+    "syncingUpload": "Procesando tus archivos de entrenamiento subidos. Los gráficos y análisis de IA se actualizarán automáticamente.",
+    "syncReadyTitle": "Tu última actividad ya está lista para la revisión con IA.",
+    "viewFirstActivityReview": "Ver revisión con IA",
+    "refresh": "Actualizar",
+    "dismiss": "Cerrar",
+    "starterTitle": "Tu Entrenador IA está listo",
     "starterDescription": "Aún no hay actividades: genera un plan inicial según tus objetivos.",
-    "generateFirstPlanCta": "Create starter plan with AI Coach",
-    "editMemoryCta": "Edit AI memory",
-    "connectBannerText": "Already have workouts on a watch or device? Connect a platform or upload FIT files.",
-    "connectBannerAction": "Connect data",
-    "weeklyDays": "{days} days/wk",
-    "defaultGoalSummary": "balanced fitness",
-    "defaultDaysSummary": "3–4 days per week",
+    "generateFirstPlanCta": "Crear plan inicial con el Entrenador IA",
+    "editMemoryCta": "Editar memoria de IA",
+    "connectBannerText": "¿Ya tienes entrenamientos en un reloj o dispositivo? Conecta una plataforma o sube archivos FIT.",
+    "connectBannerAction": "Conectar datos",
+    "defaultGoalSummary": "forma física equilibrada",
     "starterCoachPrompt": "Crea un plan de entrenamiento inicial basado en mi Memoria de Atleta (enfoque: {goalSummary}).",
     "goals": {
-      "fat_loss": "Fat loss",
-      "endurance_pace": "Endurance & pace",
-      "upcoming_race": "Race prep",
-      "strength_muscle": "Strength",
-      "health_recovery": "Health & recovery"
+      "fat_loss": "Pérdida de grasa",
+      "endurance_pace": "Resistencia y ritmo",
+      "upcoming_race": "Preparación de carrera",
+      "strength_muscle": "Fuerza",
+      "health_recovery": "Salud y recuperación"
     }
   }
 }

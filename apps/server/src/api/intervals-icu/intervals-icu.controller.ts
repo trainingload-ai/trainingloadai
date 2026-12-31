@@ -85,7 +85,7 @@ export class IntervalsIcuController {
     return this.intervalsIcuService.disconnect(userId);
   }
 
-  /** 手动立即同步：活动（近 60 天）+ 可选计划课/wellness。 */
+  /** Manual immediate sync: activities (past 30 days) + optional planned workouts/wellness. */
   @Post('sync')
   async sync(
     @CurrentUserId() userId: string,

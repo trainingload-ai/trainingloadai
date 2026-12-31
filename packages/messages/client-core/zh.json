@@ -4777,18 +4777,6 @@
           "datePlaceholder": "选择比赛日期",
           "clearDate": "清除日期"
         },
-        "weeklyDaysLabel": "每周可训练天数",
-        "constraintsLabel": "限制或伤病情况（可选）",
-        "constraints": {
-          "knee_discomfort": "膝盖不适",
-          "lower_back": "腰背敏感",
-          "achilles_ankle": "跟腱 / 脚踝",
-          "shoulder_discomfort": "肩部不适",
-          "busy_work_schedule": "工作较忙",
-          "travel_frequent": "经常出差",
-          "indoor_only": "仅室内训练",
-          "no_gym_access": "无健身房条件"
-        },
         "noteLabel": "还有什么想告诉 AI 教练的？（可选）",
         "notePlaceholder": "例如：习惯清晨训练；刚休跑两周准备恢复。",
         "memoryNotice": "这些信息会写入你的运动员记忆，可随时在设置中查看、编辑或清空。",
@@ -9217,9 +9205,7 @@
     "editMemoryCta": "编辑 AI 记忆",
     "connectBannerText": "已有运动手表或历史记录？随时连接训练平台或上传 FIT 文件。",
     "connectBannerAction": "去连接数据",
-    "weeklyDays": "每周 {days} 天",
     "defaultGoalSummary": "循序渐进提升体能",
-    "defaultDaysSummary": "每周 3-4 天",
     "starterCoachPrompt": "请根据我的运动员记忆（目标：{goalSummary}）帮我制定第一份入门训练计划。",
     "goals": {
       "fat_loss": "减脂塑形",

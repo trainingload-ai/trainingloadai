@@ -426,6 +426,25 @@ export class CompetitionEventService {
     return this.toResponse(event);
   }
 
+  async findByIdempotencyKey(
+    userId: string,
+    idempotencyKey: string,
+    tx?: CompetitionDb,
+  ) {
+    const normalizedKey = normalizedString(idempotencyKey)?.slice(0, 200);
+    if (!normalizedKey) return null;
+    const existing = await this.competitions.findEventUnique(
+      {
+        where: {
+          userId_idempotencyKey: { userId, idempotencyKey: normalizedKey },
+        },
+        include: eventInclude,
+      },
+      tx,
+    );
+    return existing ? this.toResponse(existing) : null;
+  }
+
   async create(
     userId: string,
     args: CreateCompetitionEventArgs,

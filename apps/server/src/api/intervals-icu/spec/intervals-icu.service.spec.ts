@@ -1375,4 +1375,227 @@ describe('IntervalsIcuService', () => {
     });
     expect(failOpenResult.connected).toBe(true);
   });
+
+  it('does not mark connection INVALID or overwrite top-level lastError on wellness HTTP 403 for OAuth or API Key', async () => {
+    // 1. OAuth initial wellness 403
+    const hOAuth = createService();
+    hOAuth.userService.isNewUser.mockResolvedValue(false);
+    const start = await hOAuth.service.startOAuth('user-1', {
+      syncActivities: false,
+      syncWellness: true,
+      syncSportSettings: false,
+      returnUrl: 'http://localhost:3002/zh/onboarding',
+    });
+    const state = new URL(start.authorizationUrl).searchParams.get('state')!;
+    hOAuth.intervalsIcuClient.exchangeOAuthCode.mockResolvedValueOnce({
+      access_token: 'oauth-token-403',
+      athlete: { id: 'athlete-403', name: 'Athlete 403' },
+    });
+    const activeConn = connection({
+      externalAthleteId: 'athlete-403',
+      syncActivities: false,
+      syncWellness: true,
+      syncSportSettings: false,
+      status: 'ACTIVE',
+      lastError: null,
+      metadata: { authType: 'oauth' },
+    });
+    hOAuth.prisma.externalProviderConnection.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(activeConn);
+    hOAuth.prisma.externalProviderConnection.upsert.mockResolvedValueOnce(
+      activeConn,
+    );
+    hOAuth.intervalsIcuClient.listWellness.mockRejectedValueOnce(
+      new IntervalsIcuApiError(403, 'missing WELLNESS:READ scope'),
+    );
+
+    const redirect = await hOAuth.service.completeOAuthCallback({
+      code: 'code-403',
+      state,
+    });
+    expect(redirect).toContain('intervals_icu_oauth=connected');
+    const oauthUpdates = hOAuth.prisma.externalProviderConnection.updateMany.mock.calls.map(
+      (call) => (call[0] as { data?: Record<string, unknown> })?.data ?? {},
+    );
+    expect(oauthUpdates.some((d) => d.status === 'INVALID')).toBe(false);
+    expect(oauthUpdates.some((d) => 'lastError' in d)).toBe(false);
+    expect(oauthUpdates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          metadata: expect.objectContaining({
+            wellnessSync: expect.objectContaining({
+              permissionError: expect.stringContaining('WELLNESS:READ'),
+            }),
+          }),
+        }),
+      ]),
+    );
+
+    // 2. API Key initial & manual wellness 403 must keep connection ACTIVE without top-level lastError
+    const hKey = createService();
+    const keyConn = connection({
+      externalAthleteId: 'athlete-403-key',
+      syncActivities: false,
+      syncWellness: true,
+      syncSportSettings: false,
+      status: 'ACTIVE',
+      lastError: null,
+      metadata: { authType: 'api_key' },
+    });
+    hKey.prisma.externalProviderConnection.findUnique
+      .mockResolvedValueOnce(keyConn)
+      .mockResolvedValueOnce(keyConn);
+    hKey.intervalsIcuClient.listActivities.mockResolvedValueOnce([]);
+    hKey.importBatchService.createIntervalsIcuImportBatch.mockResolvedValueOnce({
+      batch: { id: 'batch-empty' },
+      queuedCount: 0,
+      skippedCount: 0,
+    });
+    hKey.intervalsIcuClient.listWellness.mockRejectedValueOnce(
+      new IntervalsIcuApiError(403, 'forbidden wellness'),
+    );
+
+    await expect(hKey.service.syncLatest('user-1')).rejects.toThrow(
+      'forbidden wellness',
+    );
+    const keyUpdates = hKey.prisma.externalProviderConnection.updateMany.mock.calls.map(
+      (call) => (call[0] as { data?: Record<string, unknown> })?.data ?? {},
+    );
+    expect(keyUpdates.some((d) => d.status === 'INVALID')).toBe(false);
+    expect(
+      keyUpdates.some(
+        (d) => typeof d.lastError === 'string' && d.lastError.includes('forbidden'),
+      ),
+    ).toBe(false);
+    expect(keyUpdates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          metadata: expect.objectContaining({
+            wellnessSync: expect.objectContaining({
+              permissionError: expect.stringContaining('forbidden wellness'),
+            }),
+          }),
+        }),
+      ]),
+    );
+  });
+
+  it('respects syncSportSettings=false even when isNewUser=true (zero /athlete/0 fetch and zero metric writes)', async () => {
+    const h = createService();
+    h.userService.isNewUser.mockResolvedValue(true);
+
+    // OAuth path with syncSportSettings=false
+    const start = await h.service.startOAuth('user-1', {
+      syncActivities: false,
+      syncWellness: false,
+      syncSportSettings: false,
+      returnUrl: 'http://localhost:3002/zh/onboarding',
+    });
+    const state = new URL(start.authorizationUrl).searchParams.get('state')!;
+    h.intervalsIcuClient.exchangeOAuthCode.mockResolvedValueOnce({
+      access_token: 'oauth-token-new',
+      athlete: { id: 'athlete-new', name: 'New Athlete' },
+    });
+    h.prisma.externalProviderConnection.findUnique.mockResolvedValueOnce(null);
+    h.prisma.externalProviderConnection.upsert.mockResolvedValueOnce(
+      connection({
+        syncActivities: false,
+        syncWellness: false,
+        syncSportSettings: false,
+      }),
+    );
+
+    await h.service.completeOAuthCallback({ code: 'code-new', state });
+    expect(h.intervalsIcuClient.getAthlete).not.toHaveBeenCalled();
+    expect(h.userService.upsertImportedFitnessMetric).not.toHaveBeenCalled();
+    expect(h.userService.upsertZoneSetting).not.toHaveBeenCalled();
+
+    // API Key path with syncSportSettings=false
+    h.prisma.externalProviderConnection.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    h.intervalsIcuClient.getProfile.mockResolvedValueOnce({
+      athlete: { id: 'athlete-new-key' },
+    });
+    h.prisma.externalProviderConnection.upsert.mockResolvedValueOnce(
+      connection({
+        externalAthleteId: 'athlete-new-key',
+        syncActivities: false,
+        syncWellness: false,
+        syncSportSettings: false,
+      }),
+    );
+
+    await h.service.connect('user-1', {
+      apiKey: 'api-key-new-user',
+      syncActivities: false,
+      syncWellness: false,
+      syncSportSettings: false,
+    });
+    expect(h.intervalsIcuClient.getAthlete).not.toHaveBeenCalled();
+    expect(h.userService.upsertImportedFitnessMetric).not.toHaveBeenCalled();
+    expect(h.userService.upsertZoneSetting).not.toHaveBeenCalled();
+  });
+
+  it('uses strict=true when checking empty sport metrics during onboarding prefill and preserves existing non-empty values', async () => {
+    const h = createService();
+    h.userService.isNewUser.mockResolvedValue(true);
+    h.userService.getComposedUserProfile.mockResolvedValue({
+      weight: 70, // already populated -> must NOT be overwritten
+      timezone: 'UTC', // already populated -> must NOT be overwritten
+      preferredSports: ['RUN'], // already populated -> must NOT be overwritten
+    });
+    // Simulate UNKNOWN FTP existing, CYCLING FTP missing, RUN TP existing
+    h.userService.getUserFitnessMetric.mockImplementation(
+      async (_uid, type, _at, sport, _source, strict) => {
+        if (type === 'FTP' && sport === 'CYCLING') {
+          return strict ? null : { value: 200, sport: 'UNKNOWN' };
+        }
+        if (type === 'TP' && sport === 'RUN') {
+          return { value: 4.5, sport: 'RUN' };
+        }
+        return null;
+      },
+    );
+
+    const wrote = await h.service.prefillOnboardingProfileIfEmpty(
+      'user-1',
+      { authType: 'oauth', token: 'tok' },
+      {
+        preloadedAthlete: {
+          id: 'ath-1',
+          icu_weight: 65,
+          timezone: 'Asia/Shanghai',
+          sportSettings: [
+            { types: ['Ride'], ftp: 270 },
+            { types: ['Run'], threshold_pace: 4.1 },
+          ],
+        },
+      },
+    );
+
+    expect(wrote).toBe(true);
+    // Weight, timezone, preferredSports preserved
+    expect(h.userService.upsertImportedBodyMetrics).not.toHaveBeenCalled();
+    expect(h.userService.updateUserProfile).not.toHaveBeenCalled();
+    // strict=true passed when checking CYCLING FTP
+    expect(h.userService.getUserFitnessMetric).toHaveBeenCalledWith(
+      'user-1',
+      'FTP',
+      undefined,
+      'CYCLING',
+      'MANUAL',
+      true,
+    );
+    // CYCLING FTP written because strict lookup returned null; RUN TP skipped because already set
+    expect(h.userService.upsertImportedFitnessMetric).toHaveBeenCalledTimes(1);
+    expect(h.userService.upsertImportedFitnessMetric).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'FTP',
+        sportType: 'CYCLING',
+        value: 270,
+      }),
+    );
+  });
 });

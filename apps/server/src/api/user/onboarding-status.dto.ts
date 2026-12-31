@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   Equals,
@@ -11,10 +11,11 @@ import {
   IsOptional,
   IsString,
   Length,
-  Matches,
   Max,
   Min,
   ValidateNested,
+  registerDecorator,
+  type ValidationOptions,
 } from 'class-validator';
 import {
   ONBOARDING_CONSTRAINT_TAGS,
@@ -30,6 +31,37 @@ import {
 } from '@shared/onboarding-contract';
 
 const YMD_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isValidCalendarYmd(value: unknown): boolean {
+  if (typeof value !== 'string' || !YMD_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+function IsCalendarYmdDate(validationOptions?: ValidationOptions) {
+  return (object: object, propertyName: string) => {
+    registerDecorator({
+      name: 'isCalendarYmdDate',
+      target: object.constructor,
+      propertyName,
+      options: {
+        message: `${propertyName} must be a valid YYYY-MM-DD calendar date`,
+        ...validationOptions,
+      },
+      validator: {
+        validate(value: unknown) {
+          return isValidCalendarYmd(value);
+        },
+      },
+    });
+  };
+}
+
 const TARGET_RACE_SPORTS: readonly OnboardingTargetRaceSportType[] = [
   'RUN',
   'CYCLING',
@@ -46,6 +78,7 @@ const TARGET_RACE_GOALS: readonly OnboardingTargetRaceGoalType[] = [
 ];
 
 export class OnboardingTargetRaceDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @Length(1, 120)
   title!: string;
@@ -54,7 +87,7 @@ export class OnboardingTargetRaceDto {
   sportType!: OnboardingTargetRaceSportType;
 
   @IsString()
-  @Matches(YMD_PATTERN)
+  @IsCalendarYmdDate()
   startDate!: string;
 
   @IsOptional()

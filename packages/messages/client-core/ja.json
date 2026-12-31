@@ -4283,53 +4283,53 @@
       "month": "月"
     },
     "v2": {
-      "progressNavLabel": "Onboarding progress",
-      "progressLabel": "Step {current} of {total}",
+      "progressNavLabel": "初期設定の進行状況",
+      "progressLabel": "ステップ {current} / {total}",
       "stepLabels": {
-        "data_source": "Connect data",
-        "profile": "Quick profile",
-        "goal_and_finish": "Goals & AI"
+        "data_source": "データ連携",
+        "profile": "基本プロフィール",
+        "goal_and_finish": "目標と AI"
       },
-      "oauthConnectedToast": "{provider} connected.",
+      "oauthConnectedToast": "{provider} を連携しました。",
       "step1": {
         "title": "トレーニングデータを連携",
         "subtitle": "運動プラットフォームを連携するか、FIT / TCX / GPX ファイルをアップロード",
-        "noDeviceHint": "No sports watch or training files yet?",
-        "noDeviceAction": "No device yet, explore first",
-        "continueWithData": "Continue",
-        "uploadQueuedToast": "Files uploaded. Processing your activities in the background.",
+        "noDeviceHint": "スポーツウォッチやトレーニングファイルがまだありませんか？",
+        "noDeviceAction": "デバイスなしでまず体験する",
+        "continueWithData": "次へ進む",
+        "uploadQueuedToast": "ファイルをアップロードしました。バックグラウンドでアクティビティを解析しています。",
         "connect": "連携"
       },
       "step2": {
-        "title": "Confirm your quick profile",
+        "title": "基本プロフィールを確認",
         "subtitle": "連携アカウントから取得できた情報を自動入力しました。メインのスポーツと単位だけ確認してください。",
-        "syncBanner": "{providers} connected — syncing your last 30 days of activities in the background while you finish setup.",
-        "garminNoticeTitle": "Garmin connected for future activities",
-        "garminNoticeBody": "Garmin automatically pushes new workouts after connection, but does not backfill past history via API. You can upload a recent FIT file now or continue directly.",
-        "garminQuickUploadButton": "Upload a recent FIT file (optional)",
-        "prefillBadge": "Auto-filled from your connected account",
-        "sportsLabel": "Primary sports",
-        "unitLabel": "Preferred units",
+        "syncBanner": "{providers} と連携しました。残りの設定を進めている間に、直近 30 日間のアクティビティをバックグラウンドで同期しています。",
+        "garminNoticeTitle": "今後のアクティビティ用に Garmin を連携しました",
+        "garminNoticeBody": "Garmin は連携後の新しいワークアウトを自動同期しますが、API による過去履歴の遡及インポートには対応していません。最近の FIT ファイルを今アップロードするか、そのまま次へ進めます。",
+        "garminQuickUploadButton": "最近の FIT ファイルをアップロード（任意）",
+        "prefillBadge": "連携アカウントから自動入力済み",
+        "sportsLabel": "主な種目",
+        "unitLabel": "表示単位",
         "units": {
           "metric": {
-            "label": "Metric",
+            "label": "メートル法",
             "desc": "km, kg, cm"
           },
           "imperial": {
-            "label": "Imperial",
-            "desc": "mi, lb, in"
+            "label": "ヤード・ポンド法",
+            "desc": "マイル、ポンド、インチ"
           }
         },
         "optionalPhysiologyTitle": "生理指標（任意）",
-        "weightLabel": "Weight ({unit})",
-        "heightLabel": "Height ({unit})",
-        "birthMonthLabel": "Birth month",
-        "maxHrLabel": "Max HR (bpm)",
-        "restHrLabel": "Resting HR (bpm)",
-        "runFtpLabel": "Run FTP (W)",
-        "cyclingFtpLabel": "Cycling FTP (W)",
+        "weightLabel": "体重（{unit}）",
+        "heightLabel": "身長（{unit}）",
+        "birthMonthLabel": "生年月",
+        "maxHrLabel": "最大心拍数（bpm）",
+        "restHrLabel": "安静時心拍数（bpm）",
+        "runFtpLabel": "ラン FTP（W）",
+        "cyclingFtpLabel": "バイク FTP（W）",
         "errors": {
-          "sportRequired": "Select at least one primary sport to continue."
+          "sportRequired": "続行するには主な種目を少なくとも 1 つ選択してください。"
         },
         "editPhysiology": "編集",
         "physiologySummary": {
@@ -4341,73 +4341,61 @@
         }
       },
       "step3": {
-        "title": "Set your training goal",
+        "title": "トレーニング目標を設定",
         "subtitle": "トレーニング目標はいつでも編集できる「アスリートメモリ」に保存され、初日からあなたに合った提案が届きます。",
-        "goalsLabel": "Main focus (choose up to 2)",
-        "goalsHint": "Optional — pick what matters most right now.",
+        "goalsLabel": "主な目標（最大 2 つ）",
+        "goalsHint": "任意 — いま最も重視している方向性を選んでください。",
         "goals": {
           "fat_loss": {
-            "label": "Fat loss & fitness",
-            "desc": "Sustainable energy burn & consistency"
+            "label": "脂肪燃焼・シェイプアップ",
+            "desc": "継続的な消費カロリーと習慣づくり"
           },
           "endurance_pace": {
-            "label": "Endurance & pace",
-            "desc": "Run faster or ride further"
+            "label": "持久力・ペース向上",
+            "desc": "より速く走る、またはより長く走る"
           },
           "upcoming_race": {
-            "label": "Upcoming race",
-            "desc": "Peak for a target event date"
+            "label": "目標レースに向けた準備",
+            "desc": "大会日程に合わせてピークをつくる"
           },
           "strength_muscle": {
-            "label": "Strength & muscle",
-            "desc": "Progressive resistance training"
+            "label": "筋力・筋肥大",
+            "desc": "段階的なレジスタンストレーニング"
           },
           "health_recovery": {
-            "label": "Health & recovery",
-            "desc": "Stay active without burnout"
+            "label": "健康維持・リカバリー",
+            "desc": "無理なくアクティブな習慣を維持"
           }
         },
         "targetRace": {
-          "title": "Target race (optional)",
-          "hint": "Adding a race creates an official event on your calendar so plans and AI Coach stay aligned.",
-          "nameLabel": "Race name",
-          "namePlaceholder": "e.g. Autumn Half Marathon",
-          "dateLabel": "Race date",
-          "sportLabel": "Sport",
-          "distanceLabel": "Distance (km)",
+          "title": "目標レース（任意）",
+          "hint": "レースを登録するとカレンダーに公式イベントが作成され、計画と AI コーチが連動します。",
+          "nameLabel": "レース名",
+          "namePlaceholder": "例：秋のハーフマラソン",
+          "dateLabel": "レース開催日",
+          "sportLabel": "種目",
+          "distanceLabel": "距離（km）",
           "targetTimeLabel": "目標タイム",
           "sports": {
-            "RUN": "Running",
-            "CYCLING": "Cycling",
-            "SWIM": "Swimming",
-            "TRIATHLON": "Triathlon",
-            "OTHER": "Other"
+            "RUN": "ランニング",
+            "CYCLING": "サイクリング",
+            "SWIM": "スイム",
+            "TRIATHLON": "トライアスロン",
+            "OTHER": "その他"
           },
-          "validationError": "Enter both a race name and valid race date, or leave both blank.",
-          "distanceError": "Enter a valid race distance between 0.1 and 1,000 km.",
-          "targetTimeError": "Enter target time as MM:SS or H:MM:SS (e.g. 1:45:00).",
+          "validationError": "レース名と有効な開催日の両方を入力するか、両方空欄のままにしてください。",
+          "distanceError": "0.1〜1,000 km の範囲で有効な距離を入力してください。",
+          "targetTimeError": "目標タイムは MM:SS または H:MM:SS 形式で入力してください（例：1:45:00）。",
           "datePlaceholder": "レース日を選択",
           "clearDate": "日付をクリア"
         },
-        "weeklyDaysLabel": "Typical training days per week",
-        "constraintsLabel": "Constraints or injuries (optional)",
-        "constraints": {
-          "knee_discomfort": "Knee discomfort",
-          "lower_back": "Lower back sensitivity",
-          "achilles_ankle": "Achilles / ankle",
-          "shoulder_discomfort": "Shoulder discomfort",
-          "busy_work_schedule": "Busy work schedule",
-          "travel_frequent": "Frequent travel",
-          "indoor_only": "Indoor only",
-          "no_gym_access": "No gym access"
-        },
-        "noteLabel": "Anything else for your AI Coach? (optional)",
-        "notePlaceholder": "e.g. Morning workouts work best; rebuilding after a 3-week break.",
+        "noteLabel": "AI コーチに伝えておきたいことはありますか？（任意）",
+        "notePlaceholder": "例：早朝のトレーニングが合っています。3 週間の休養明けから再開中。",
         "memoryNotice": "この内容はアスリートメモリに保存され、設定からいつでも確認・編集・消去できます。",
-        "cloudConsentSummary": "AI requests are processed via {recipient}. Expand to review data details.",
-        "declineAiFinish": "Continue without AI",
-        "selfHostFinish": "Finish setup",
-        "enableAiFinish": "Enable AI & finish setup"
+        "cloudConsentSummary": "AI リクエストは {recipient} を通じて処理されます。展開してデータ詳細を確認できます。",
+        "declineAiFinish": "AI を使わずに続ける",
+        "selfHostFinish": "設定を完了",
+        "enableAiFinish": "AI を有効にして設定を完了"
       },
       "oauthPopup": {
         "successTitle": "認証が完了しました",
@@ -8634,28 +8622,26 @@
     }
   },
   "HomeOnboardingHandoff": {
-    "syncingProviders": "Syncing your last 30 days of training from {providers}. Charts and insights will appear as soon as processing completes.",
-    "syncingUpload": "Processing your uploaded training files. Charts and AI insights will refresh automatically.",
-    "syncReadyTitle": "Your latest training activity is ready for AI review.",
-    "viewFirstActivityReview": "View AI review",
-    "refresh": "Refresh",
-    "dismiss": "Dismiss",
-    "starterTitle": "Your AI Coach is ready",
+    "syncingProviders": "{providers} から直近 30 日間のトレーニングを同期しています。処理が完了するとグラフと分析が自動で表示されます。",
+    "syncingUpload": "アップロードされたトレーニングファイルを解析しています。完了後、グラフと AI 分析が自動で更新されます。",
+    "syncReadyTitle": "最新のトレーニングの AI レビュー準備ができました。",
+    "viewFirstActivityReview": "AI レビューを見る",
+    "refresh": "更新",
+    "dismiss": "閉じる",
+    "starterTitle": "AI コーチの準備が整いました",
     "starterDescription": "まだアクティビティはありません。目標に合わせて最初の入門プランを作成できます。",
-    "generateFirstPlanCta": "Create starter plan with AI Coach",
-    "editMemoryCta": "Edit AI memory",
-    "connectBannerText": "Already have workouts on a watch or device? Connect a platform or upload FIT files.",
-    "connectBannerAction": "Connect data",
-    "weeklyDays": "{days} days/wk",
-    "defaultGoalSummary": "balanced fitness",
-    "defaultDaysSummary": "3–4 days per week",
+    "generateFirstPlanCta": "AI コーチで入門プランを作成",
+    "editMemoryCta": "AI メモリを編集",
+    "connectBannerText": "ウォッチやデバイスに記録がありますか？プラットフォーム連携や FIT ファイルのアップロードができます。",
+    "connectBannerAction": "データを連携",
+    "defaultGoalSummary": "バランスの取れたフィットネス",
     "starterCoachPrompt": "アスリートメモリ（目標：{goalSummary}）をもとに最初の入門トレーニングプランを作成してください。",
     "goals": {
-      "fat_loss": "Fat loss",
-      "endurance_pace": "Endurance & pace",
-      "upcoming_race": "Race prep",
-      "strength_muscle": "Strength",
-      "health_recovery": "Health & recovery"
+      "fat_loss": "脂肪燃焼",
+      "endurance_pace": "持久力・ペース",
+      "upcoming_race": "レース準備",
+      "strength_muscle": "筋力",
+      "health_recovery": "健康・リカバリー"
     }
   }
 }

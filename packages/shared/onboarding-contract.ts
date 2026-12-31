@@ -145,20 +145,11 @@ export interface OnboardingMemorySeedResult {
   documentVersion?: number;
 }
 
-export interface OnboardingGiftSummary {
-  granted: boolean;
-  reason?: string;
-  plan?: string;
-  accessDays?: number;
-  bonusCredits?: number;
-  expiresAt?: string;
-}
-
 export interface CompleteOnboardingResponse {
   isNewUser: false;
-  onboardingGift?: OnboardingGiftSummary;
   memorySeeded?: OnboardingMemorySeedResult;
   createdCompetitionEventId?: string | null;
+  [deploymentField: string]: unknown;
 }
 
 const ANALYTICS_PROVIDER_MAP: Record<string, OnboardingAnalyticsProvider> = {

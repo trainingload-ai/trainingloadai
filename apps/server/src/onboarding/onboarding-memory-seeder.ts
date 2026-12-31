@@ -6,7 +6,21 @@ import type {
   OnboardingPrimaryGoal,
   OnboardingTargetRaceInput,
 } from '@shared/onboarding-contract';
-import { applyMemoryLinePatch } from '@/athlete-memory/domain/memory-document';
+
+export const ONBOARDING_BLOCK_START = '<!-- onboarding:v1:start -->';
+export const ONBOARDING_BLOCK_END = '<!-- onboarding:v1:end -->';
+
+const DEFAULT_MEMORY_TEMPLATE_LINES = [
+  '# Athlete memory',
+  '',
+  '## Training background',
+  '',
+  '## Preferences and regular constraints',
+  '',
+  '## Current goals',
+  '',
+  '## Recent context',
+] as const;
 
 const EXPERIENCE_LABELS: Record<OnboardingExperienceLevel, string> = {
   beginner: 'Beginner',
@@ -33,7 +47,7 @@ const CONSTRAINT_LABELS: Record<OnboardingConstraintTag, string> = {
   no_gym_access: 'no gym access',
 };
 
-const ONBOARDING_MANAGED_LINE_PREFIXES = [
+const ONBOARDING_LEGACY_LINE_PREFIXES = [
   '- training experience level:',
   '- primary training focus:',
   '- preparing for an upcoming race (date tbd).',
@@ -49,6 +63,9 @@ export function sanitizeOnboardingNote(
   if (typeof raw !== 'string') return null;
   const cleaned = raw
     .replace(/[\r\n\u2028\u2029]+/g, ' ')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .replace(/<!--\s*onboarding:v1:(?:start|end)\s*-->/gi, ' ')
+    .replace(/<!--|-->/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^#+\s*/, '')
@@ -66,6 +83,102 @@ export function buildOnboardingRaceIdempotencyKey(
     .digest('hex')
     .slice(0, 12);
   return `onboarding-race:${userId}:${race.startDate}:${race.sportType}:${titleDigest}`;
+}
+
+export function hasManagedOnboardingMemory(
+  markdown: string | null | undefined,
+): boolean {
+  if (!markdown) return false;
+  if (markdown.includes(ONBOARDING_BLOCK_START)) return true;
+  return markdown.split('\n').some((line) => {
+    const lower = line.trim().toLowerCase();
+    return ONBOARDING_LEGACY_LINE_PREFIXES.some((prefix) =>
+      lower.startsWith(prefix),
+    );
+  });
+}
+
+function stripManagedOnboardingBlocks(beforeMarkdown: string): string {
+  const lines = beforeMarkdown.replace(/\r\n/g, '\n').split('\n');
+  const hasMarkers = lines.some(
+    (line) => line.trim() === ONBOARDING_BLOCK_START,
+  );
+
+  if (hasMarkers) {
+    const kept: string[] = [];
+    let insideBlock = false;
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed === ONBOARDING_BLOCK_START) {
+        insideBlock = true;
+        continue;
+      }
+      if (trimmed === ONBOARDING_BLOCK_END) {
+        insideBlock = false;
+        continue;
+      }
+      if (!insideBlock) {
+        kept.push(line);
+      }
+    }
+    return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  // Legacy migration: strip un-markered deterministic onboarding lines once before writing marker blocks.
+  const kept = lines.filter((line) => {
+    const lower = line.trim().toLowerCase();
+    if (!lower || lower.startsWith('#')) return true;
+    return !ONBOARDING_LEGACY_LINE_PREFIXES.some((prefix) =>
+      lower.startsWith(prefix),
+    );
+  });
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function insertManagedSectionBlock(
+  beforeMarkdown: string,
+  section: string,
+  sectionLines: string[],
+): string {
+  if (sectionLines.length === 0) return beforeMarkdown;
+
+  const lines = beforeMarkdown.trim()
+    ? beforeMarkdown.split('\n')
+    : [...DEFAULT_MEMORY_TEMPLATE_LINES];
+
+  const blockLines = [
+    ONBOARDING_BLOCK_START,
+    ...sectionLines,
+    ONBOARDING_BLOCK_END,
+  ];
+  const heading = `## ${section}`;
+  const headingIdx = lines.findIndex(
+    (line) => line.trim().toLowerCase() === heading.toLowerCase(),
+  );
+
+  if (headingIdx === -1) {
+    const result = [...lines];
+    if (result.length && result[result.length - 1].trim() !== '') {
+      result.push('');
+    }
+    result.push(heading, ...blockLines);
+    return result.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  let insertAt = headingIdx + 1;
+  while (insertAt < lines.length && !lines[insertAt].trim().startsWith('## ')) {
+    insertAt += 1;
+  }
+  while (insertAt > headingIdx + 1 && lines[insertAt - 1].trim() === '') {
+    insertAt -= 1;
+  }
+
+  const next = [
+    ...lines.slice(0, insertAt),
+    ...blockLines,
+    ...lines.slice(insertAt),
+  ];
+  return next.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 export function hasSeedableOnboardingGoalContext(
@@ -97,9 +210,10 @@ export function hasSeedableOnboardingGoalContext(
  * Deterministically merges structured onboarding selections into the standard
  * 4-section English `athlete.md` document without LLM calls.
  *
- * Idempotency guarantee: any prior onboarding-seeded lines matching our known
- * deterministic prefixes are replaced cleanly while preserving all user-edited
- * or coach-extracted lines.
+ * Idempotency guarantee: managed lines live strictly inside explicit
+ * `<!-- onboarding:v1:start -->` ... `<!-- onboarding:v1:end -->` markers so
+ * retries replace or clear managed blocks cleanly without ever touching user
+ * or AI Coach lines outside the markers.
  */
 export function buildOnboardingMemoryDocument(args: {
   beforeMarkdown: string;
@@ -117,27 +231,7 @@ export function buildOnboardingMemoryDocument(args: {
     createdCompetitionEvent,
   } = args;
 
-  // Strip any previous onboarding-seeded lines so retries never create duplicates.
-  const priorOnboardingLines = beforeMarkdown
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => {
-      const lower = line.toLowerCase();
-      return ONBOARDING_MANAGED_LINE_PREFIXES.some((prefix) =>
-        lower.startsWith(prefix),
-      );
-    });
-
-  let markdown = beforeMarkdown;
-  if (priorOnboardingLines.length > 0) {
-    markdown = applyMemoryLinePatch({
-      beforeMarkdown: markdown,
-      section: 'Preferences and regular constraints',
-      addedLines: [],
-      removedLines: priorOnboardingLines,
-    });
-  }
-
+  let markdown = stripManagedOnboardingBlocks(beforeMarkdown);
   const seededLines: string[] = [];
 
   if (goalContext.experienceLevel) {
@@ -145,12 +239,9 @@ export function buildOnboardingMemoryDocument(args: {
     if (label) {
       const line = `- Training experience level: ${label}.`;
       seededLines.push(line);
-      markdown = applyMemoryLinePatch({
-        beforeMarkdown: markdown,
-        section: 'Training background',
-        addedLines: [line],
-        removedLines: [],
-      });
+      markdown = insertManagedSectionBlock(markdown, 'Training background', [
+        line,
+      ]);
     }
   }
 
@@ -167,12 +258,7 @@ export function buildOnboardingMemoryDocument(args: {
             .filter(Boolean)
             .join('; ')}.`;
     seededLines.push(goalLine);
-    markdown = applyMemoryLinePatch({
-      beforeMarkdown: markdown,
-      section: 'Current goals',
-      addedLines: [goalLine],
-      removedLines: [],
-    });
+    markdown = insertManagedSectionBlock(markdown, 'Current goals', [goalLine]);
   }
 
   const constraintLines: string[] = [];
@@ -197,12 +283,11 @@ export function buildOnboardingMemoryDocument(args: {
   }
   if (constraintLines.length > 0) {
     seededLines.push(...constraintLines);
-    markdown = applyMemoryLinePatch({
-      beforeMarkdown: markdown,
-      section: 'Preferences and regular constraints',
-      addedLines: constraintLines,
-      removedLines: [],
-    });
+    markdown = insertManagedSectionBlock(
+      markdown,
+      'Preferences and regular constraints',
+      constraintLines,
+    );
   }
 
   const sanitizedNote = sanitizeOnboardingNote(goalContext.freeTextNote);
@@ -212,12 +297,9 @@ export function buildOnboardingMemoryDocument(args: {
       : new Date().toISOString().slice(0, 10);
     const noteLine = `- Onboarding note (${safeDate}): ${sanitizedNote}`;
     seededLines.push(noteLine);
-    markdown = applyMemoryLinePatch({
-      beforeMarkdown: markdown,
-      section: 'Recent context',
-      addedLines: [noteLine],
-      removedLines: [],
-    });
+    markdown = insertManagedSectionBlock(markdown, 'Recent context', [
+      noteLine,
+    ]);
   }
 
   return {

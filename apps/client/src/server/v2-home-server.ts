@@ -320,13 +320,13 @@ async function executeFetchV2HomeDirect(
     .then((result) => {
       if (!result.ok) {
         if (result.status === 401) throw new UpstreamUnauthorizedError();
-        return null;
+        return { ok: false as const, data: null };
       }
-      return result.data;
+      return { ok: true as const, data: result.data };
     })
     .catch((error) => {
       if (error instanceof UpstreamUnauthorizedError) throw error;
-      return null;
+      return { ok: false as const, data: null };
     });
   const fitnessStatusPromise = fetchServerResult<FitnessStatusData>(
     sourceHeaders,
@@ -377,7 +377,7 @@ async function executeFetchV2HomeDirect(
 
   const [
     activePlanRes,
-    activitiesFeed,
+    activitiesFeedRes,
     fitnessStatusRes,
     pmcExtremesRes,
     cyclingProfileRes,
@@ -402,6 +402,7 @@ async function executeFetchV2HomeDirect(
   ]);
 
   const activePlanData = activePlanRes.ok ? activePlanRes.data : null;
+  const activitiesFeed = activitiesFeedRes.ok ? activitiesFeedRes.data : null;
   const fitnessStatus = fitnessStatusRes.ok ? fitnessStatusRes.data : null;
   const pmcExtremes = pmcExtremesRes.ok ? pmcExtremesRes.data : null;
   const cyclingProfile = cyclingProfileRes.ok ? cyclingProfileRes.data : null;
@@ -472,6 +473,7 @@ async function executeFetchV2HomeDirect(
   const sectionErrors = {
     ...(activePlanRes.ok ? {} : { activePlan: true }),
     ...(scheduledRes.ok ? {} : { scheduledWorkouts: true }),
+    ...(activitiesFeedRes.ok ? {} : { recentActivity: true }),
     ...(fitnessStatusRes.ok ? {} : { fitnessStatus: true }),
     ...(pmcExtremesRes.ok ? {} : { pmcExtremes: true }),
     ...(!cyclingProfileRes.ok && !runProfileRes.ok && !swimProfileRes.ok

@@ -48,7 +48,7 @@ export function ThirdPartyRollingWindowNotice({
   return (
     <div
       data-testid={testId}
-      className="rounded-control bg-surface px-3 py-2.5 text-mobile-caption leading-5 text-muted-foreground pc:text-xs"
+      className="rounded-control bg-surface px-3 py-3 text-mobile-caption leading-5 text-muted-foreground pc:text-xs"
     >
       <p>{notice}</p>
       {guideLinkLabel && guideUrl ? (
@@ -56,7 +56,7 @@ export function ThirdPartyRollingWindowNotice({
           href={guideUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1.5 inline-flex min-h-6 items-center gap-1 font-medium text-foreground underline underline-offset-4 transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="mt-2 inline-flex min-h-6 items-center gap-1 font-medium text-foreground underline underline-offset-4 transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <span>{guideLinkLabel}</span>
           <HugeIcon

@@ -4796,18 +4796,6 @@
           "datePlaceholder": "Pick race date",
           "clearDate": "Clear date"
         },
-        "weeklyDaysLabel": "Typical training days per week",
-        "constraintsLabel": "Constraints or injuries (optional)",
-        "constraints": {
-          "knee_discomfort": "Knee discomfort",
-          "lower_back": "Lower back sensitivity",
-          "achilles_ankle": "Achilles / ankle",
-          "shoulder_discomfort": "Shoulder discomfort",
-          "busy_work_schedule": "Busy work schedule",
-          "travel_frequent": "Frequent travel",
-          "indoor_only": "Indoor only",
-          "no_gym_access": "No gym access"
-        },
         "noteLabel": "Anything else for your AI Coach? (optional)",
         "notePlaceholder": "e.g. Morning workouts work best; rebuilding after a 3-week break.",
         "memoryNotice": "This saves to your Athlete Memory, which you can view, edit, or clear anytime in Settings.",
@@ -9218,9 +9206,7 @@
     "editMemoryCta": "Edit AI memory",
     "connectBannerText": "Already have workouts on a watch or device? Connect a platform or upload FIT files.",
     "connectBannerAction": "Connect data",
-    "weeklyDays": "{days} days/wk",
     "defaultGoalSummary": "balanced fitness",
-    "defaultDaysSummary": "3–4 days per week",
     "starterCoachPrompt": "Create a starter training plan for me based on my Athlete Memory (focus: {goalSummary}).",
     "goals": {
       "fat_loss": "Fat loss",

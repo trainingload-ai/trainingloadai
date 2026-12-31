@@ -504,7 +504,7 @@ export class IntervalsIcuWebhookService {
           },
           onZoneError: (entry, error) => {
             this.logger.warn(
-              `[intervals_icu sport settings] 区间同步跳过 userId=${connection.userId} sport=${entry.sport} zoneType=${entry.zoneType}：${
+              `[intervals_icu sport settings] Skipped zone sync userId=${connection.userId} sport=${entry.sport} zoneType=${entry.zoneType}: ${
                 error instanceof Error ? error.message : String(error)
               }`,
             );
@@ -512,18 +512,18 @@ export class IntervalsIcuWebhookService {
         });
       if (!totalMapped && !zonesTotalMapped) {
         this.logger.log(
-          `[intervals_icu sport settings] 远端 athlete 无可同步的运动设置 userId=${connection.userId}`,
+          `[intervals_icu sport settings] No syncable sport settings found for userId=${connection.userId}`,
         );
         return 'IGNORED' as const;
       }
 
       this.logger.log(
-        `[intervals_icu sport settings] 已同步运动设置 userId=${connection.userId} athlete_id=${event.athlete_id ?? 'unknown'} metrics=${written} zones=${zonesWritten}`,
+        `[intervals_icu sport settings] Synced sport settings userId=${connection.userId} athlete_id=${event.athlete_id ?? 'unknown'} metrics=${written} zones=${zonesWritten}`,
       );
       return 'DONE' as const;
     } catch (error) {
       this.logger.error(
-        `[intervals_icu sport settings] 同步运动设置失败 userId=${connection.userId}：${
+        `[intervals_icu sport settings] Failed to sync sport settings userId=${connection.userId}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );

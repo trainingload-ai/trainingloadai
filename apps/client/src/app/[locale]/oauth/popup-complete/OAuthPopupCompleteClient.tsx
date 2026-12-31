@@ -16,7 +16,7 @@ import { notifyOAuthPopupCompletion } from "@/lib/oauth-popup";
 
 export function OAuthPopupCompleteClient() {
   const t = useTranslations("OnboardingPage");
-  const [status, setStatus] = useState<"connected" | "error">("connected");
+  const [status, setStatus] = useState<"connected" | "error">("error");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -28,8 +28,10 @@ export function OAuthPopupCompleteClient() {
       ) || "third-party";
     const explicitStatus = params.get("status")?.trim();
     const resolvedStatus: "connected" | "error" =
-      parsed?.status ??
-      (explicitStatus === "error" || params.get("error") ? "error" : "connected");
+      parsed?.status === "connected" ||
+      (!parsed && explicitStatus === "connected" && !params.get("error"))
+        ? "connected"
+        : "error";
     const reason = parsed?.reason ?? params.get("reason") ?? params.get("error");
     const description =
       parsed?.description ?? params.get("error_description") ?? null;

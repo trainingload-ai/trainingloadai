@@ -60,6 +60,7 @@ describe('IntervalsIcuWebhookService', () => {
     const userService = {
       getPreferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
       upsertImportedFitnessMetric: jest.fn(),
+      upsertZoneSetting: jest.fn(async () => ({ id: 'zone-1' })),
     } as unknown as jest.Mocked<UserService>;
     const inbox = {
       checksum: jest.fn(() => 'checksum'),
@@ -520,6 +521,81 @@ describe('IntervalsIcuWebhookService', () => {
       expect.objectContaining({
         type: 'FTP',
         value: 255,
+      }),
+    );
+  });
+
+  it('syncs zones with preserveUserManual=true on SPORT_SETTINGS_UPDATED and preserves USER_MANUAL zones', async () => {
+    const {
+      intervalsIcuClient,
+      intervalsIcuCredentials,
+      prisma,
+      service,
+      userService,
+    } = createService();
+    prisma.externalProviderConnection.findFirst.mockResolvedValue({
+      id: 'connection-1',
+      status: 'ACTIVE',
+      credentialFingerprint: 'generation-1',
+      userId: 'user-1',
+      externalAthleteId: '49291',
+      syncSportSettings: true,
+      credentialCiphertext: 'encrypted',
+      metadata: { authType: 'oauth' },
+    } as never);
+    intervalsIcuCredentials.resolveConnectionCredential.mockReturnValueOnce({
+      authType: 'oauth',
+      token: 'access-token',
+    });
+    intervalsIcuClient.getAthlete.mockResolvedValueOnce({
+      sportSettings: [
+        {
+          types: ['Ride'],
+          ftp: 265,
+          power_zones: [55, 75, 90, 105, 120, 150, 999],
+          hr_zones: [147, 163, 171, 182, 190],
+        },
+      ],
+    });
+    userService.upsertImportedFitnessMetric.mockResolvedValue({
+      id: 'metric-1',
+    } as never);
+    // Simulate POWER being USER_MANUAL (skipped -> null) and HEART_RATE being written
+    (userService.upsertZoneSetting as jest.Mock)
+      .mockResolvedValueOnce(null as never)
+      .mockResolvedValueOnce({ id: 'zone-hr' } as never);
+
+    await processEvents(service, {
+      secret: 'test-secret',
+      events: [
+        {
+          athlete_id: '49291',
+          type: 'SPORT_SETTINGS_UPDATED',
+        },
+      ],
+    });
+
+    expect(userService.upsertZoneSetting).toHaveBeenCalledWith(
+      'user-1',
+      'CYCLING',
+      'POWER',
+      expect.any(Array),
+      'FTP',
+      expect.objectContaining({
+        changeSource: 'SYSTEM_IMPORTED',
+        preserveUserManual: true,
+        originProvider: 'intervals_icu',
+      }),
+    );
+    expect(userService.upsertZoneSetting).toHaveBeenCalledWith(
+      'user-1',
+      'CYCLING',
+      'HEART_RATE',
+      expect.any(Array),
+      'CUSTOM',
+      expect.objectContaining({
+        changeSource: 'SYSTEM_IMPORTED',
+        preserveUserManual: true,
       }),
     );
   });

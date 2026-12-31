@@ -14,16 +14,42 @@ export type OAuthPopupCompletionMessage = {
   eventId?: string;
 };
 
+const IN_APP_WEBVIEW_UA_RE =
+  /\b(?:WebView|wv|MicroMessenger|FBAN|FBAV|Instagram)\b|Line\//i;
+
 /**
  * Use a centered popup window on Desktop Web viewports (and non-coarse pointer
- * devices). Mobile browsers cleanly fall back to same-tab OAuth redirects.
+ * devices). PWA standalone/fullscreen shells, in-app WebViews, touch-only tablets
+ * (including iPad landscape >= 1024px), and mobile browsers cleanly fall back to
+ * same-tab OAuth redirects.
  */
 export function shouldUseOAuthPopup(): boolean {
   if (typeof window === "undefined") return false;
-  const coarsePointer =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(pointer: coarse)").matches;
-  if (coarsePointer && window.innerWidth < 1024) {
+  const match = (query: string) =>
+    typeof window.matchMedia === "function" && window.matchMedia(query).matches;
+
+  if (
+    match("(display-mode: standalone)") ||
+    match("(display-mode: fullscreen)") ||
+    (typeof navigator !== "undefined" &&
+      (navigator as Navigator & { standalone?: boolean }).standalone === true)
+  ) {
+    return false;
+  }
+
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.userAgent === "string" &&
+    IN_APP_WEBVIEW_UA_RE.test(navigator.userAgent)
+  ) {
+    return false;
+  }
+
+  if (match("(hover: none) and (pointer: coarse)")) {
+    return false;
+  }
+
+  if (match("(pointer: coarse)") && window.innerWidth < 1024) {
     return false;
   }
   return window.innerWidth >= 768;
@@ -87,7 +113,8 @@ export function openCenteredOAuthPopup(
 
   try {
     const popup = window.open("about:blank", OAUTH_POPUP_WINDOW_NAME, features);
-    popup?.focus?.();
+    if (!popup || popup.closed) return null;
+    popup.focus?.();
     return popup;
   } catch {
     return null;
@@ -198,12 +225,19 @@ function isOAuthPopupCompletionMessage(
  */
 export function subscribeOAuthPopupCompletion(
   handler: (message: OAuthPopupCompletionMessage) => void,
+  options?: { expectedSource?: string },
 ): () => void {
   if (typeof window === "undefined") return () => {};
 
   const seenEventIds = new Set<string>();
   const deliver = (data: unknown) => {
     if (!isOAuthPopupCompletionMessage(data)) return;
+    if (
+      options?.expectedSource !== undefined &&
+      data.source !== options.expectedSource
+    ) {
+      return;
+    }
     const dedupKey =
       data.eventId ??
       `${data.provider}:${data.status}:${data.reason ?? ""}:${data.source ?? ""}`;

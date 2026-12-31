@@ -424,38 +424,54 @@ export function OnboardingPageClient() {
   }, [aiConsent.data, isSelfHost, onboardingActive, step]);
 
   // Hydrate per-userId sessionStorage draft once on load.
+  const [hydratedDraftUserId, setHydratedDraftUserId] = useState<string | null>(
+    null,
+  );
+  const step2SaveInFlightRef = useRef(false);
+  const completeInFlightRef = useRef(false);
+
   useEffect(() => {
     if (!userId || draftLoadedForUserRef.current === userId) return;
     draftLoadedForUserRef.current = userId;
     const saved = readOnboardingDraft(userId);
-    if (!saved) return;
-    if (saved.sourceMode) setSourceMode(saved.sourceMode);
-    if (Array.isArray(saved.connectedProviders)) {
-      setConnectedProviders((prev) =>
-        Array.from(new Set([...prev, ...saved.connectedProviders!])),
-      );
+    if (saved) {
+      if (saved.sourceMode) setSourceMode(saved.sourceMode);
+      if (Array.isArray(saved.connectedProviders)) {
+        setConnectedProviders((prev) =>
+          Array.from(new Set([...prev, ...saved.connectedProviders!])),
+        );
+      }
+      if (saved.hasUploadedImport) setHasUploadedImport(true);
+      if (typeof saved.uploadedFileCount === "number") {
+        setUploadedFileCount(saved.uploadedFileCount);
+      }
+      if (Array.isArray(saved.primaryGoals)) setPrimaryGoals(saved.primaryGoals);
+      if (typeof saved.freeTextNote === "string") {
+        setFreeTextNote(saved.freeTextNote);
+      }
+      if (saved.targetRace) {
+        setTargetRace((prev) => ({
+          ...prev,
+          title: saved.targetRace?.title ?? prev.title,
+          sportType: saved.targetRace?.sportType ?? prev.sportType,
+          startDate: saved.targetRace?.startDate ?? prev.startDate,
+          distanceKm: saved.targetRace?.distanceKm ?? prev.distanceKm,
+          targetTime: saved.targetRace?.targetTime ?? prev.targetTime,
+        }));
+      }
     }
-    if (saved.hasUploadedImport) setHasUploadedImport(true);
-    if (typeof saved.uploadedFileCount === "number") {
-      setUploadedFileCount(saved.uploadedFileCount);
-    }
-    if (Array.isArray(saved.primaryGoals)) setPrimaryGoals(saved.primaryGoals);
-    if (typeof saved.freeTextNote === "string") {
-      setFreeTextNote(saved.freeTextNote);
-    }
-    if (saved.targetRace) {
-      setTargetRace((prev) => ({
-        ...prev,
-        title: saved.targetRace?.title ?? prev.title,
-        sportType: saved.targetRace?.sportType ?? prev.sportType,
-        startDate: saved.targetRace?.startDate ?? prev.startDate,
-      }));
-    }
+    setHydratedDraftUserId(userId);
   }, [userId]);
 
-  // Persist per-userId draft to sessionStorage on changes.
+  // Persist per-userId draft to sessionStorage only after hydration commits.
   useEffect(() => {
-    if (!userId || hasCompletedInSessionRef.current) return;
+    if (
+      !userId ||
+      hydratedDraftUserId !== userId ||
+      hasCompletedInSessionRef.current
+    ) {
+      return;
+    }
     writeOnboardingDraft(userId, {
       sourceMode,
       connectedProviders,
@@ -463,22 +479,31 @@ export function OnboardingPageClient() {
       uploadedFileCount,
       primaryGoals,
       freeTextNote,
-      targetRace: targetRace.title || targetRace.startDate
-        ? {
-            title: targetRace.title,
-            sportType: targetRace.sportType,
-            startDate: targetRace.startDate,
-          }
-        : null,
+      targetRace:
+        targetRace.title ||
+        targetRace.startDate ||
+        targetRace.distanceKm ||
+        targetRace.targetTime
+          ? {
+              title: targetRace.title,
+              sportType: targetRace.sportType,
+              startDate: targetRace.startDate,
+              distanceKm: targetRace.distanceKm,
+              targetTime: targetRace.targetTime,
+            }
+          : null,
     });
   }, [
     connectedProviders,
     freeTextNote,
     hasUploadedImport,
+    hydratedDraftUserId,
     primaryGoals,
     sourceMode,
+    targetRace.distanceKm,
     targetRace.sportType,
     targetRace.startDate,
+    targetRace.targetTime,
     targetRace.title,
     uploadedFileCount,
     userId,
@@ -539,38 +564,41 @@ export function OnboardingPageClient() {
   // Desktop OAuth popup completion listener: updates Step 1 connection status
   // and prefill queries in place with zero page navigation flicker.
   useEffect(() => {
-    return subscribeOAuthPopupCompletion((message) => {
-      const rawProvider = message.provider;
-      const analyticsProvider =
-        normalizeOnboardingAnalyticsProvider(rawProvider) ?? rawProvider;
-      if (message.status === "connected" && rawProvider) {
-        setConnectedProviders((prev) =>
-          Array.from(new Set([...prev, rawProvider])),
-        );
-        setSourceMode("provider");
-        track("onboarding_provider_connection_succeeded", {
-          provider: analyticsProvider,
-        });
-        toast.success(
-          t("v2.oauthConnectedToast", {
-            provider: formatOAuthProviderDisplayName(rawProvider),
-          }),
-        );
-        invalidateAfterProviderConnect();
-      } else if (message.status === "error") {
-        clearPendingThirdPartyOAuthState(rawProvider);
-        if (
-          message.reason?.trim().toLowerCase() ===
-          "training_connection_setup_failed"
-        ) {
+    return subscribeOAuthPopupCompletion(
+      (message) => {
+        const rawProvider = message.provider;
+        const analyticsProvider =
+          normalizeOnboardingAnalyticsProvider(rawProvider) ?? rawProvider;
+        if (message.status === "connected" && rawProvider) {
+          setConnectedProviders((prev) =>
+            Array.from(new Set([...prev, rawProvider])),
+          );
+          setSourceMode("provider");
+          track("onboarding_provider_connection_succeeded", {
+            provider: analyticsProvider,
+          });
+          toast.success(
+            t("v2.oauthConnectedToast", {
+              provider: formatOAuthProviderDisplayName(rawProvider),
+            }),
+          );
           invalidateAfterProviderConnect();
+        } else if (message.status === "error") {
+          clearPendingThirdPartyOAuthState(rawProvider);
+          if (
+            message.reason?.trim().toLowerCase() ===
+            "training_connection_setup_failed"
+          ) {
+            invalidateAfterProviderConnect();
+          }
+          track("onboarding_provider_connection_failed", {
+            provider: analyticsProvider,
+          });
+          showOAuthErrorToast(rawProvider, message.reason);
         }
-        track("onboarding_provider_connection_failed", {
-          provider: analyticsProvider,
-        });
-        showOAuthErrorToast(rawProvider, message.reason);
-      }
-    });
+      },
+      { expectedSource: "onboarding" },
+    );
   }, [
     formatOAuthProviderDisplayName,
     invalidateAfterProviderConnect,
@@ -843,6 +871,7 @@ export function OnboardingPageClient() {
   );
 
   const saveStep2Profile = async () => {
+    if (step2SaveInFlightRef.current) return false;
     if (preferredSports.length === 0) {
       toast.error(t("v2.step2.errors.sportRequired"));
       return false;
@@ -915,6 +944,7 @@ export function OnboardingPageClient() {
       return false;
     }
 
+    step2SaveInFlightRef.current = true;
     setIsSaving(true);
     try {
       const effectiveDate = getLocalTodayDateString(timezone);
@@ -1016,6 +1046,7 @@ export function OnboardingPageClient() {
       });
       return false;
     } finally {
+      step2SaveInFlightRef.current = false;
       setIsSaving(false);
     }
   };
@@ -1084,11 +1115,15 @@ export function OnboardingPageClient() {
     aiEnabled: boolean;
     consentVersion?: string;
   }) => {
+    if (completeInFlightRef.current || hasCompletedInSessionRef.current) {
+      return;
+    }
     const built = buildGoalContextPayload();
     if (!built.ok) {
       toast.error(built.error);
       return;
     }
+    completeInFlightRef.current = true;
     setIsSaving(true);
     try {
       const result = await changeIsNewUser.mutateAsync({
@@ -1121,7 +1156,6 @@ export function OnboardingPageClient() {
         total_steps: ONBOARDING_TOTAL_STEPS,
         completion_method: sourceMode,
         ai_enabled: summary.aiEnabled,
-        gift_granted: Boolean(result?.onboardingGift?.granted),
         memory_seeded: Boolean(result?.memorySeeded?.applied),
       });
 
@@ -1135,12 +1169,20 @@ export function OnboardingPageClient() {
       });
       toast.error(message);
     } finally {
+      completeInFlightRef.current = false;
       setIsSaving(false);
     }
   };
 
   const handleCloudFinish = async (granted: boolean) => {
-    if (aiConsentInFlightRef.current || isSaving) return;
+    if (
+      aiConsentInFlightRef.current ||
+      completeInFlightRef.current ||
+      hasCompletedInSessionRef.current ||
+      isSaving
+    ) {
+      return;
+    }
     const built = buildGoalContextPayload();
     if (!built.ok) {
       toast.error(built.error);
@@ -1178,6 +1220,9 @@ export function OnboardingPageClient() {
   const handleSelfHostFinish = async (
     result?: SelfHostAiConfigurationResult,
   ) => {
+    if (completeInFlightRef.current || hasCompletedInSessionRef.current) {
+      return;
+    }
     await completeOnboardingFlow({
       aiEnabled: result ? result.enabled : selfHostAiEnabled,
     });

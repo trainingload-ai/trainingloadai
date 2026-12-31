@@ -24,9 +24,17 @@ export type IntervalsIcuSportSettingsMetricWrite = {
   value2?: number;
 };
 
-function numberValue(value: unknown) {
-  const parsed = typeof value === 'number' ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
+function numberValue(value: unknown): number | null {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
 }
 
 /** Intervals.icu 运动名/类型字符串 → 我方 SportType。 */
@@ -229,13 +237,13 @@ function hasValidFtp(
 }
 
 /**
- * 将 `/athlete/0`（WithSportSettings）中的 power_zones / hr_zones / pace_zones
- * 映射为本地 `t_user_zone_setting` / `t_user_zones` 标准写入项。
+ * Maps `power_zones`, `hr_zones`, and `pace_zones` from `/athlete/0` (WithSportSettings)
+ * into normalized `t_user_zone_setting` / `t_user_zones` write payloads.
  *
- * Intervals.icu 字段单位约定（已用真实 `/athlete/0` 响应验证）：
- * - `power_zones`: 上界 % of FTP（如 `[55, 75, 90, 105, 120, 150, 999]`），`999` 表示无上限 (`max: null`)
- * - `hr_zones`: 上界绝对心率 BPM（如 `[147, 163, 171, 182, 187, 192, 202]`），以 `ZoneBase.CUSTOM` 原样保留精确 BPM
- * - `pace_zones`: 上界 % of threshold pace（速度百分比），`RUN -> ZoneBase.TP` / `SWIM -> ZoneBase.CS`，首区下界与末区 `999` 保持开放 (`null`)
+ * Intervals.icu unit conventions (verified against real `/athlete/0` payloads):
+ * - `power_zones`: upper bounds as % of FTP (e.g. `[55, 75, 90, 105, 120, 150, 999]`), where `>= 900` means open-ended (`max: null`)
+ * - `hr_zones`: upper bounds in absolute BPM (e.g. `[147, 163, 171, 182, 187, 192, 202]`), stored verbatim via `ZoneBase.CUSTOM`
+ * - `pace_zones`: upper bounds as % of threshold pace (`RUN -> ZoneBase.TP`, `SWIM -> ZoneBase.CS`), keeping first lower bound and sentinel upper bound open (`null`)
  */
 export function mapIntervalsIcuAthleteToZoneSettings(
   athlete: IntervalsIcuAthlete,
@@ -350,6 +358,7 @@ export type IntervalsIcuSportSettingsMetricWriter = {
     benchmark?: ZoneBase,
     origin?: {
       changeSource?: ChangeSource;
+      preserveUserManual?: boolean;
       originProvider?: ThirdPartyProvider;
       originExternalId?: string;
       originPayload?: Record<string, unknown>;
@@ -358,9 +367,9 @@ export type IntervalsIcuSportSettingsMetricWriter = {
 };
 
 /**
- * 将 `/athlete/0` 的正式运动阈值（FTP/LTHR/MAX_HR/RESTING_HR/TP/CS/P_MAX/W_PRIME）
- * 与显式区间配置（POWER/HEART_RATE/PACE）统一写入本地指标表及 `t_user_zone_setting`。
- * 由首次连接与 SPORT_SETTINGS_UPDATED webhook 共用，保证映射与写入口径唯一。
+ * Persists formal sport thresholds (FTP/LTHR/MAX_HR/RESTING_HR/TP/CS/P_MAX/W_PRIME)
+ * and explicit zone settings (POWER/HEART_RATE/PACE) from `/athlete/0`.
+ * Shared by initial connect and the `SPORT_SETTINGS_UPDATED` webhook for a single write path.
  */
 export async function applyIntervalsIcuSportSettingsMetrics(args: {
   userService: IntervalsIcuSportSettingsMetricWriter;
@@ -404,7 +413,7 @@ export async function applyIntervalsIcuSportSettingsMetrics(args: {
   ) {
     for (const entry of zoneWrites) {
       try {
-        await args.userService.upsertZoneSetting(
+        const saved = await args.userService.upsertZoneSetting(
           args.userId,
           entry.sport,
           entry.zoneType,
@@ -412,6 +421,7 @@ export async function applyIntervalsIcuSportSettingsMetrics(args: {
           entry.benchmark,
           {
             changeSource: ChangeSource.SYSTEM_IMPORTED,
+            preserveUserManual: true,
             originProvider: ThirdPartyProvider.intervals_icu,
             originExternalId: `sport-settings:${entry.zoneType}:${entry.sport}`,
             originPayload: {
@@ -423,7 +433,7 @@ export async function applyIntervalsIcuSportSettingsMetrics(args: {
             },
           },
         );
-        zonesWritten += 1;
+        if (saved !== null) zonesWritten += 1;
       } catch (error) {
         args.onZoneError?.(entry, error);
       }

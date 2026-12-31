@@ -17,9 +17,13 @@ import type {
   OnboardingMemorySeedResult,
 } from '@shared/onboarding-contract';
 import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
-import { MemoryIsolationError } from '@/athlete-memory/domain/memory-time';
+import {
+  MemoryIsolationError,
+  MemoryValidationError,
+} from '@/athlete-memory/domain/memory-time';
 import { CompetitionEventService } from '@/api/competition/competition-event.service';
 import { UserQueryService } from '@/api/user/user-query.service';
+import { PrismaService } from '@/prisma/prisma.service';
 import {
   ONBOARDING_COMPLETION,
   type OnboardingCompletion,
@@ -27,7 +31,9 @@ import {
 import {
   buildOnboardingMemoryDocument,
   buildOnboardingRaceIdempotencyKey,
+  hasManagedOnboardingMemory,
   hasSeedableOnboardingGoalContext,
+  sanitizeOnboardingNote,
 } from './onboarding-memory-seeder';
 
 function resolveLocalDate(timezone?: string | null): string {
@@ -54,6 +60,7 @@ function resolveLocalDate(timezone?: string | null): string {
 @Injectable()
 export class OnboardingCompletionOrchestrator {
   private readonly logger = new Logger(OnboardingCompletionOrchestrator.name);
+  private readonly userLocks = new Map<string, Promise<void>>();
 
   constructor(
     @Inject(ONBOARDING_COMPLETION)
@@ -63,9 +70,57 @@ export class OnboardingCompletionOrchestrator {
     private readonly memoryDocuments?: AthleteMemoryDocumentService,
     @Optional()
     private readonly competitionEvents?: CompetitionEventService,
+    @Optional()
+    private readonly prisma?: PrismaService,
   ) {}
 
+  private async withUserLock<T>(
+    userId: string,
+    work: () => Promise<T>,
+  ): Promise<T> {
+    const previous = this.userLocks.get(userId) ?? Promise.resolve();
+    let releaseLocal!: () => void;
+    const current = new Promise<void>((resolve) => {
+      releaseLocal = resolve;
+    });
+    const tail = previous.then(() => current);
+    this.userLocks.set(userId, tail);
+
+    await previous;
+    let dbLockAcquired = false;
+    try {
+      if (typeof this.prisma?.$executeRaw === 'function') {
+        try {
+          await this.prisma.$executeRaw`SELECT pg_advisory_lock(hashtext('onboarding-complete'), hashtext(${userId}))`;
+          dbLockAcquired = true;
+        } catch {
+          // Non-Postgres or mock Prisma client; fall back to in-process lock.
+        }
+      }
+      return await work();
+    } finally {
+      if (dbLockAcquired && typeof this.prisma?.$executeRaw === 'function') {
+        await this.prisma
+          .$executeRaw`SELECT pg_advisory_unlock(hashtext('onboarding-complete'), hashtext(${userId}))`
+          .catch(() => undefined);
+      }
+      releaseLocal();
+      if (this.userLocks.get(userId) === tail) {
+        this.userLocks.delete(userId);
+      }
+    }
+  }
+
   async complete(
+    userId: string,
+    payload?: Partial<CompleteOnboardingRequest>,
+  ): Promise<CompleteOnboardingResponse> {
+    return this.withUserLock(userId, () =>
+      this.completeSerialized(userId, payload),
+    );
+  }
+
+  private async completeSerialized(
     userId: string,
     payload?: Partial<CompleteOnboardingRequest>,
   ): Promise<CompleteOnboardingResponse> {
@@ -84,6 +139,7 @@ export class OnboardingCompletionOrchestrator {
     }
 
     let createdCompetitionEventId: string | null = null;
+    let hasCompetitionEvent = false;
     let memorySeeded: OnboardingMemorySeedResult | undefined;
 
     const goalContext = payload?.goalContext;
@@ -125,10 +181,18 @@ export class OnboardingCompletionOrchestrator {
           idempotencyKey,
         });
         createdCompetitionEventId = created.id;
+        hasCompetitionEvent = true;
       } catch (error) {
         if (error instanceof ConflictException) {
+          hasCompetitionEvent = true;
+          const existing = await this.competitionEvents
+            .findByIdempotencyKey?.(userId, idempotencyKey)
+            .catch(() => null);
+          if (existing?.id) {
+            createdCompetitionEventId = existing.id;
+          }
           this.logger.warn(
-            `[onboarding] Competition event idempotency conflict ignored userId=${userId}`,
+            `[onboarding] Competition event idempotency conflict resolved userId=${userId} existingId=${createdCompetitionEventId ?? 'unknown'}`,
           );
         } else {
           throw error;
@@ -136,37 +200,69 @@ export class OnboardingCompletionOrchestrator {
       }
     }
 
-    if (
-      goalContext &&
-      this.memoryDocuments &&
-      hasSeedableOnboardingGoalContext(goalContext, {
-        createdCompetitionEvent: Boolean(createdCompetitionEventId),
-      })
-    ) {
+    if (goalContext && this.memoryDocuments) {
       try {
         const enabled = await this.memoryDocuments.isEnabled(userId);
         if (enabled) {
           const currentDoc = await this.memoryDocuments.read(userId);
-          const asOfLocalDate = resolveLocalDate();
-          const { afterMarkdown, seededLines } = buildOnboardingMemoryDocument({
-            beforeMarkdown: currentDoc.markdown,
-            goalContext,
-            asOfLocalDate,
-            createdCompetitionEvent: Boolean(createdCompetitionEventId),
+          const hasSeedable = hasSeedableOnboardingGoalContext(goalContext, {
+            createdCompetitionEvent: hasCompetitionEvent,
           });
-          if (seededLines.length > 0) {
-            const directResult = await this.memoryDocuments.applyDirectUpdate({
-              userId,
-              operation: 'UPDATE',
-              summary: 'Seeded athlete memory from onboarding',
-              afterMarkdown,
-              asOfLocalDate,
-            });
-            memorySeeded = {
-              applied: directResult.applied,
-              addedLineCount: directResult.addedLines.length,
-              documentVersion: directResult.document.version,
+          const hasPriorManaged = hasManagedOnboardingMemory(
+            currentDoc.markdown,
+          );
+          if (hasSeedable || hasPriorManaged) {
+            const preferredTimezone = await this.users
+              .getLatestTimezone?.(userId)
+              .catch(() => null);
+            const asOfLocalDate = resolveLocalDate(preferredTimezone);
+
+            const applyWithContext = async (
+              ctx: NonNullable<typeof goalContext>,
+            ) => {
+              const { afterMarkdown } = buildOnboardingMemoryDocument({
+                beforeMarkdown: currentDoc.markdown,
+                goalContext: ctx,
+                asOfLocalDate,
+                createdCompetitionEvent: hasCompetitionEvent,
+              });
+              if (afterMarkdown.trim() === currentDoc.markdown.trim()) {
+                return { applied: false, addedLineCount: 0 };
+              }
+              const directResult = await this.memoryDocuments!.applyDirectUpdate(
+                {
+                  userId,
+                  operation: 'UPDATE',
+                  summary: 'Seeded athlete memory from onboarding',
+                  afterMarkdown,
+                  asOfLocalDate,
+                },
+              );
+              return {
+                applied: directResult.applied,
+                addedLineCount: directResult.addedLines.length,
+                documentVersion: directResult.document.version,
+              };
             };
+
+            try {
+              memorySeeded = await applyWithContext(goalContext);
+            } catch (error) {
+              if (
+                error instanceof MemoryValidationError &&
+                sanitizeOnboardingNote(goalContext.freeTextNote)
+              ) {
+                this.logger.warn(
+                  `[onboarding] Degrading athlete memory seed without freeTextNote after validation error userId=${userId}: ${error.message}`,
+                );
+                memorySeeded = await applyWithContext({
+                  ...goalContext,
+                  freeTextNote: undefined,
+                });
+              } else {
+                throw error;
+              }
+            }
           } else {
             memorySeeded = { applied: false, addedLineCount: 0 };
           }
@@ -187,8 +283,7 @@ export class OnboardingCompletionOrchestrator {
       }
     }
 
-    // Complete onboarding (and grant NEW_USER_GIFT trial in Managed) LAST so
-    // isNewUser=false guarantees all onboarding writes & entitlements finished.
+    // Complete onboarding LAST so isNewUser=false guarantees all onboarding writes finished.
     const deploymentResult = await this.onboardingCompletion.complete(userId);
 
     return {

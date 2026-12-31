@@ -127,13 +127,16 @@ export function OnboardingImportStep({
   const [garminOpen, setGarminOpen] = useState(false);
 
   useEffect(() => {
-    return subscribeOAuthPopupCompletion((message) => {
-      if (message.provider === "intervals_icu") {
-        setDialogOpen(false);
-      } else if (message.provider === "garmin") {
-        setGarminOpen(false);
-      }
-    });
+    return subscribeOAuthPopupCompletion(
+      (message) => {
+        if (message.provider === "intervals_icu") {
+          setDialogOpen(false);
+        } else if (message.provider === "garmin") {
+          setGarminOpen(false);
+        }
+      },
+      { expectedSource: "onboarding" },
+    );
   }, []);
 
   const connectedProviders = useMemo(() => {

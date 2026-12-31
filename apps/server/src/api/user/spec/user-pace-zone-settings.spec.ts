@@ -1,6 +1,13 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { BadRequestException } from '@nestjs/common';
-import { PaceZoneModel, SportType, ZoneBase, ZoneType } from '@prisma/client';
+import {
+  ChangeSource,
+  PaceZoneModel,
+  SportType,
+  ThirdPartyProvider,
+  ZoneBase,
+  ZoneType,
+} from '@prisma/client';
 import type { UserZoneSetting } from '@/utils/zones';
 import { UserService } from '../user.service';
 
@@ -304,5 +311,78 @@ describe('UserService pace zone calculation benchmark', () => {
         ZoneBase.CUSTOM,
       ),
     ).resolves.toBeDefined();
+  });
+
+  it('preserves USER_MANUAL zones when preserveUserManual is set and updates SYSTEM_IMPORTED zones', async () => {
+    const service = createService(null);
+    const manualTx = {
+      userZoneSetting: {
+        findUnique: jest.fn(async () => ({
+          id: 1,
+          changeSource: ChangeSource.USER_MANUAL,
+          benchmark: ZoneBase.FTP,
+          zones: [{ order: 1, min: 0, max: 60, name: 'Custom Z1', color: null }],
+        })),
+        upsert: jest.fn(async () => ({ id: 1, zones: [] })),
+      },
+      userZones: {
+        deleteMany: jest.fn(async () => ({ count: 0 })),
+        createMany: jest.fn(async () => ({ count: 2 })),
+      },
+      userZoneSettingVersion: {
+        create: jest.fn(async () => ({ createdAt: new Date() })),
+      },
+    };
+    (service as any).prisma = {
+      $transaction: jest.fn(async (fn: (tx: typeof manualTx) => Promise<unknown>) =>
+        fn(manualTx),
+      ),
+    };
+    (service as any).events = {
+      emitAsync: jest.fn(async () => undefined),
+    };
+
+    const skipped = await service.upsertZoneSetting(
+      'user-1',
+      SportType.CYCLING,
+      ZoneType.POWER,
+      [
+        { name: 'Z1', min: 0, max: 55 },
+        { name: 'Z2', min: 55, max: null },
+      ],
+      ZoneBase.FTP,
+      {
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        preserveUserManual: true,
+        originProvider: ThirdPartyProvider.intervals_icu,
+      },
+    );
+    expect(skipped).toBeNull();
+    expect(manualTx.userZoneSetting.upsert).not.toHaveBeenCalled();
+    expect(manualTx.userZones.deleteMany).not.toHaveBeenCalled();
+
+    manualTx.userZoneSetting.findUnique.mockResolvedValueOnce({
+      id: 1,
+      changeSource: ChangeSource.SYSTEM_IMPORTED,
+      benchmark: ZoneBase.FTP,
+      zones: [{ order: 1, min: 0, max: 50, name: 'Old Z1', color: null }],
+    });
+    const updated = await service.upsertZoneSetting(
+      'user-1',
+      SportType.CYCLING,
+      ZoneType.POWER,
+      [
+        { name: 'Z1', min: 0, max: 55 },
+        { name: 'Z2', min: 55, max: null },
+      ],
+      ZoneBase.FTP,
+      {
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        preserveUserManual: true,
+        originProvider: ThirdPartyProvider.intervals_icu,
+      },
+    );
+    expect(updated).toBeDefined();
+    expect(manualTx.userZoneSetting.upsert).toHaveBeenCalledTimes(1);
   });
 });

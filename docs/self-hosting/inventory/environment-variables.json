@@ -3066,7 +3066,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 377
+          "line": 378
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -3091,7 +3091,7 @@
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 346
+          "line": 347
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -3112,7 +3112,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 355
+          "line": 356
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -3133,7 +3133,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 364
+          "line": 365
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -3771,7 +3771,7 @@
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 365
+          "line": 366
         },
         {
           "file": "apps/server/src/auth.ts",
@@ -3864,7 +3864,7 @@
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 385
+          "line": 386
         },
         {
           "file": "apps/server/src/auth.ts",
@@ -4539,11 +4539,11 @@
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 386
+          "line": 387
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 437
+          "line": 438
         },
         {
           "file": "apps/server/src/auth.ts",
@@ -5061,7 +5061,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 396
+          "line": 397
         },
         {
           "file": "apps/server/src/integrations/external-provider/external-provider-return-url.ts",
@@ -5086,7 +5086,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 397
+          "line": 398
         },
         {
           "file": "apps/server/src/integrations/external-provider/external-provider-return-url.ts",

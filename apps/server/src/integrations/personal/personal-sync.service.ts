@@ -91,9 +91,7 @@ export class PersonalSyncService {
       timezone: await this.connections.resolveAccountTimezone(userId),
     };
     const endDate = parsed.data.endDate ?? localToday(settings.timezone);
-    const startDate =
-      parsed.data.startDate ??
-      addDays(endDate, provider === 'garmin' ? -59 : -29);
+    const startDate = parsed.data.startDate ?? addDays(endDate, -29);
     dateRange(startDate, endDate);
     if (endDate > localToday(settings.timezone))
       throw new PersonalProviderError(
@@ -172,7 +170,7 @@ export class PersonalSyncService {
     if (!settings.activities && !settings.wellness)
       return { status: 'SKIPPED', jobId: null as string | null };
     const endDate = localToday(timezone);
-    const startDate = addDays(endDate, provider === 'garmin' ? -59 : -29);
+    const startDate = addDays(endDate, -29);
     dateRange(startDate, endDate);
     const requestId = randomUUID();
     const job = await this.prisma.personalProviderJob.create({

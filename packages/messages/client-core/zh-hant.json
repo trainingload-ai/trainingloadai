@@ -4483,18 +4483,6 @@
           "datePlaceholder": "選擇比賽日期",
           "clearDate": "清除日期"
         },
-        "weeklyDaysLabel": "每週可訓練天數",
-        "constraintsLabel": "限制或傷病情況（選填）",
-        "constraints": {
-          "knee_discomfort": "膝蓋不適",
-          "lower_back": "腰背敏感",
-          "achilles_ankle": "跟腱 / 腳踝",
-          "shoulder_discomfort": "肩部不適",
-          "busy_work_schedule": "工作繁忙",
-          "travel_frequent": "經常出差",
-          "indoor_only": "僅室內訓練",
-          "no_gym_access": "無健身房條件"
-        },
         "noteLabel": "還有什麼想告訴 AI 教練的？（選填）",
         "notePlaceholder": "例如：習慣早晨訓練；剛休息兩週準備恢復。",
         "memoryNotice": "這些資訊會寫入你的運動員記憶，可隨時在設定中查看、編輯或清空。",
@@ -8744,9 +8732,7 @@
     "editMemoryCta": "編輯 AI 記憶",
     "connectBannerText": "已有運動手錶或歷史紀錄？隨時連接訓練平台或上傳 FIT 檔案。",
     "connectBannerAction": "連接資料",
-    "weeklyDays": "每週 {days} 天",
     "defaultGoalSummary": "循序漸進提升體能",
-    "defaultDaysSummary": "每週 3-4 天",
     "starterCoachPrompt": "請根據我的運動員記憶（目標：{goalSummary}）幫我制定第一份入門訓練計畫。",
     "goals": {
       "fat_loss": "減脂塑形",

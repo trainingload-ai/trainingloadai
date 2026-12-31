@@ -91,6 +91,50 @@ describe("Home Zero-Activity Starter Slot & Eligibility", () => {
     ).toBe(false);
   });
 
+  it("eligibility: fails safe (hides Starter Card) on SSR recentActivity timeout or client verification error", () => {
+    expect(
+      shouldShowHomeZeroActivityStarter({
+        publicDemoActive: false,
+        recentActivity: null,
+        hasTrainingPlan: false,
+        isRecentActivityError: true,
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldShowHomeZeroActivityStarter({
+        publicDemoActive: false,
+        recentActivity: null,
+        hasTrainingPlan: false,
+        isHomeVerificationError: true,
+      }),
+    ).toBe(false);
+
+    const { rerender } = render(
+      <HomeOnboardingStarterSlot
+        recentActivity={null}
+        hasTrainingPlan={false}
+        isRecentActivityError={true}
+        onRefresh={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+    expect(
+      screen.queryByTestId("home-zero-activity-starter-card"),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <HomeOnboardingStarterSlot
+        recentActivity={null}
+        hasTrainingPlan={false}
+        isHomeVerificationError={true}
+        onRefresh={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+    expect(
+      screen.queryByTestId("home-zero-activity-starter-card"),
+    ).not.toBeInTheDocument();
+  });
+
   it("renders zero-activity starter card directly in slot echoing seeded goals with AI Coach CTA and dismissible connect strip", () => {
     writeOnboardingHomeHandoff(mocks.userId, {
       completedAt: new Date().toISOString(),

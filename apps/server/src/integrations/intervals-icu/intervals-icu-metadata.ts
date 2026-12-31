@@ -52,6 +52,8 @@ export type IntervalsIcuConnectionMetadata = {
     lastCompletedAt?: string | null;
     lastWindow?: { oldest?: string; newest?: string } | null;
     lastResult?: unknown;
+    lastError?: string | null;
+    permissionError?: string | null;
   };
   lastExportedAt?: string;
   lastExportedCount?: number;

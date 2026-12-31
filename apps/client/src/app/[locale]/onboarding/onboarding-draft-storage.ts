@@ -16,7 +16,10 @@ export type OnboardingDraftV2 = {
   weeklyTrainingDays?: number;
   constraints?: OnboardingConstraintTag[];
   freeTextNote?: string;
-  targetRace?: Partial<OnboardingTargetRaceInput> | null;
+  targetRace?: (Partial<OnboardingTargetRaceInput> & {
+    distanceKm?: string;
+    targetTime?: string;
+  }) | null;
 };
 
 export type OnboardingHomeHandoff = {

@@ -1966,6 +1966,7 @@ export default function V2HomePageClient({
   const baseHomeData = useMemo(() => buildHomeData(t), [t]);
   const shouldVerifyEmptyInitialData =
     initialData.activePlanStatus === "error" ||
+    initialData.sectionErrors?.recentActivity === true ||
     (!initialData.activePlan &&
       !initialData.recentActivity &&
       !initialData.fitnessStatus &&
@@ -1975,6 +1976,8 @@ export default function V2HomePageClient({
     data: latestHomeData,
     dataUpdatedAt: homeDataUpdatedAt,
     isFetching: isFetchingHome,
+    isError: isHomeError,
+    isFetchedAfterMount,
   } = useQuery({
     queryKey: [...queryKeys.home.v2(), locale] as const,
     queryFn: () => getV2Home(locale),
@@ -2316,9 +2319,11 @@ export default function V2HomePageClient({
     [queryClient],
   );
 
-  const isVerifyingEmptyInitialData =
-    shouldVerifyEmptyInitialData && isFetchingHome;
+  const isHomeEmptyUnverified =
+    shouldVerifyEmptyInitialData && (!isFetchedAfterMount || isFetchingHome);
   const isActivePlanError = sourceData.activePlanStatus === "error";
+  const isRecentActivityError = Boolean(sourceData.sectionErrors?.recentActivity);
+  const isHomeVerificationError = isHomeError && shouldVerifyEmptyInitialData;
   const hasTrainingPlan =
     Boolean(activePlan) || (sourceData.todayWorkouts?.length ?? 0) > 0;
   const showZeroActivityStarterSlot = shouldShowHomeZeroActivityStarter({
@@ -2326,7 +2331,9 @@ export default function V2HomePageClient({
     recentActivity: sourceData.recentActivity,
     hasTrainingPlan,
     isActivePlanError,
-    isVerifyingEmptyInitialData,
+    isRecentActivityError,
+    isHomeVerificationError,
+    isVerifyingEmptyInitialData: isHomeEmptyUnverified,
   });
 
   if (!activePlan && !isActivePlanError) {
@@ -2350,14 +2357,16 @@ export default function V2HomePageClient({
               <HomeOnboardingStarterSlot
                 recentActivity={sourceData.recentActivity}
                 hasTrainingPlan={hasTrainingPlan}
-                isVerifyingEmptyInitialData={isVerifyingEmptyInitialData}
+                isRecentActivityError={isRecentActivityError}
+                isHomeVerificationError={isHomeVerificationError}
+                isVerifyingEmptyInitialData={isHomeEmptyUnverified}
                 onRefresh={refreshHome}
               />
             ) : undefined
           }
           todayAdviceAccessState={todayAdviceAccessState}
           todayAdviceRefreshState={todayAdviceRefreshState}
-          isTodayAdviceLoading={isTodayAdviceLoading}
+          isTodayAdviceLoading={isTodayAdviceLoading || isHomeEmptyUnverified}
           isTodayAdviceConsentRequired={isTodayAdviceConsentRequired}
           isTodayAdviceAiNotConfigured={isTodayAdviceAiNotConfigured}
           isTodayAdviceAccessDenied={isTodayAdviceAccessDenied}

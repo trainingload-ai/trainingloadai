@@ -244,7 +244,6 @@ describe("OnboardingPageClient (Unified 3-step)", () => {
     });
     mocks.changeIsNewUserMutateAsync.mockResolvedValue({
       isNewUser: false,
-      onboardingGift: { granted: true, accessDays: 14, bonusCredits: 1000 },
       memorySeeded: { applied: true, addedLineCount: 3 },
     });
     window.history.replaceState({}, "", "/zh/onboarding");

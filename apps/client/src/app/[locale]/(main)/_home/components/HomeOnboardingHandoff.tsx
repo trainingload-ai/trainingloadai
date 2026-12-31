@@ -37,16 +37,22 @@ export function shouldShowHomeZeroActivityStarter({
   recentActivity,
   hasTrainingPlan,
   isActivePlanError = false,
+  isRecentActivityError = false,
+  isHomeVerificationError = false,
   isVerifyingEmptyInitialData = false,
 }: {
   publicDemoActive: boolean;
   recentActivity: V2HomeRecentActivity | null;
   hasTrainingPlan: boolean;
   isActivePlanError?: boolean;
+  isRecentActivityError?: boolean;
+  isHomeVerificationError?: boolean;
   isVerifyingEmptyInitialData?: boolean;
 }): boolean {
   if (publicDemoActive) return false;
   if (isActivePlanError) return false;
+  if (isRecentActivityError) return false;
+  if (isHomeVerificationError) return false;
   if (isVerifyingEmptyInitialData) return false;
   if (recentActivity != null) return false;
   if (hasTrainingPlan) return false;
@@ -99,11 +105,15 @@ function hasBackgroundBackfillSource(handoff: OnboardingHomeHandoff): boolean {
 export function HomeOnboardingStarterSlot({
   recentActivity,
   hasTrainingPlan,
+  isRecentActivityError = false,
+  isHomeVerificationError = false,
   isVerifyingEmptyInitialData = false,
   onRefresh,
 }: {
   recentActivity: V2HomeRecentActivity | null;
   hasTrainingPlan: boolean;
+  isRecentActivityError?: boolean;
+  isHomeVerificationError?: boolean;
   isVerifyingEmptyInitialData?: boolean;
   onRefresh: () => Promise<unknown>;
 }) {
@@ -128,6 +138,8 @@ export function HomeOnboardingStarterSlot({
       publicDemoActive: publicDemo.active,
       recentActivity,
       hasTrainingPlan,
+      isRecentActivityError,
+      isHomeVerificationError,
       isVerifyingEmptyInitialData,
     })
   ) {

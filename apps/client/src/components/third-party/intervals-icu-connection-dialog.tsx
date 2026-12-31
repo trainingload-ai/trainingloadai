@@ -353,7 +353,7 @@ export function IntervalsIcuConnectionDialog({
         ...buildConnectPayload(),
         returnUrl: effectiveReturnUrl,
       });
-      if (popup) {
+      if (popup && !popup.closed) {
         popup.location.href = result.authorizationUrl;
         clearPopupWatch();
         stopPopupWatchRef.current = watchOAuthPopupClosed(popup, () => {

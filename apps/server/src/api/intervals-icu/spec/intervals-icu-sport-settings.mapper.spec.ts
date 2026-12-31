@@ -341,5 +341,50 @@ describe('mapIntervalsIcuAthleteToZoneSettings & applyIntervalsIcuSportSettingsM
       zonesWritten: 2,
     });
     expect(upsertZoneSetting).toHaveBeenCalledTimes(2);
+    expect(upsertZoneSetting).toHaveBeenCalledWith(
+      'user-1',
+      'CYCLING',
+      ZoneType.POWER,
+      expect.any(Array),
+      ZoneBase.FTP,
+      expect.objectContaining({
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        preserveUserManual: true,
+      }),
+    );
+
+    // Skipped USER_MANUAL zone (upsertZoneSetting returns null) is not counted as written
+    upsertZoneSetting.mockReset();
+    upsertZoneSetting.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'z-hr' });
+    const preserved = await applyIntervalsIcuSportSettingsMetrics({
+      userService: { upsertImportedFitnessMetric, upsertZoneSetting },
+      userId: 'user-1',
+      athlete,
+    });
+    expect(preserved.zonesTotalMapped).toBe(2);
+    expect(preserved.zonesWritten).toBe(1);
+  });
+
+  it('rejects booleans, arrays, objects, and blank strings in numberValue', () => {
+    const writes = mapIntervalsIcuAthleteToSportSettingsMetrics({
+      icu_resting_hr: true as unknown as number,
+      sportSettings: [
+        {
+          types: ['Ride'],
+          ftp: [260] as unknown as number,
+          indoor_ftp: '   ' as unknown as number,
+          lthr: {} as unknown as number,
+          max_hr: false as unknown as number,
+          p_max: '1150' as unknown as number,
+        },
+      ],
+    });
+    expect(writes).toEqual([
+      {
+        type: 'P_MAX',
+        value: 1150,
+        sport: 'CYCLING',
+      },
+    ]);
   });
 });
