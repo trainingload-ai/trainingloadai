@@ -4349,7 +4349,7 @@
       },
       "step3": {
         "title": "Set your training goal",
-        "subtitle": "Tell your AI Coach what you are working toward. We save this to your editable Athlete Memory so advice fits you from day one.",
+        "subtitle": "Seus objetivos de treino são salvos em uma Memória de Atleta editável para que as recomendações combinem com você desde o primeiro dia.",
         "goalsLabel": "Main focus (choose up to 2)",
         "goalsHint": "Optional — pick what matters most right now.",
         "goals": {
@@ -4382,7 +4382,7 @@
           "dateLabel": "Race date",
           "sportLabel": "Sport",
           "distanceLabel": "Distance (km)",
-          "targetTimeLabel": "Target time (H:MM:SS)",
+          "targetTimeLabel": "Tempo alvo",
           "sports": {
             "RUN": "Running",
             "CYCLING": "Cycling",

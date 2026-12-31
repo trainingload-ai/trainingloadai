@@ -4736,7 +4736,7 @@
       },
       "step3": {
         "title": "告诉 AI 教练你的训练目标",
-        "subtitle": "你的目标与约束将写入可随时编辑的「运动员记忆」，让第一天的建议就贴合你的真实情况。",
+        "subtitle": "你的训练目标将写入可随时编辑的「运动员记忆」，让第一天的建议就贴合你的真实情况。",
         "goalsLabel": "当前核心目标（最多选 2 项）",
         "goalsHint": "选填，选择你目前最看重的方向。",
         "goals": {
@@ -4769,7 +4769,7 @@
           "dateLabel": "比赛日期",
           "sportLabel": "项目",
           "distanceLabel": "距离（公里）",
-          "targetTimeLabel": "目标完赛时间（时:分:秒）",
+          "targetTimeLabel": "目标完赛时间",
           "sports": {
             "RUN": "跑步",
             "CYCLING": "骑行",

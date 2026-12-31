@@ -240,7 +240,7 @@ export function OnboardingGoalStep({
 
                 <div className="grid grid-cols-2 items-end gap-3">
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="onboarding-race-distance" className="truncate">
+                    <Label htmlFor="onboarding-race-distance">
                       {t("v2.step3.targetRace.distanceLabel")}
                     </Label>
                     <Input
@@ -258,7 +258,7 @@ export function OnboardingGoalStep({
                     />
                   </div>
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="onboarding-race-target-time" className="truncate">
+                    <Label htmlFor="onboarding-race-target-time">
                       {t("v2.step3.targetRace.targetTimeLabel")}
                     </Label>
                     <Input

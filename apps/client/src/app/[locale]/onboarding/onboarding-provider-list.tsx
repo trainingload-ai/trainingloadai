@@ -27,7 +27,7 @@ export function OnboardingProviderList({
   return (
     <div
       data-testid="onboarding-provider-grid"
-      className="grid gap-1 rounded-card bg-card p-1 shadow-card sm:grid-cols-2 sm:gap-2 sm:rounded-none sm:bg-transparent sm:p-0 sm:shadow-none"
+      className="grid min-w-0 grid-cols-1 gap-1 overflow-hidden rounded-card bg-card p-1 shadow-card sm:grid-cols-2 sm:gap-2 sm:overflow-visible sm:rounded-none sm:bg-transparent sm:p-0 sm:shadow-none"
     >
       {items.map((item) => (
         <button
@@ -36,7 +36,7 @@ export function OnboardingProviderList({
           data-testid={`provider-${item.provider}`}
           onClick={item.onAction}
           disabled={item.disabled || item.isLoading}
-          className="flex min-h-16 w-full items-center gap-3 rounded-control-lg px-3 py-3 text-left transition-colors hover:bg-muted/60 active:bg-muted/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default sm:hover:bg-card"
+          className="flex min-h-16 w-full min-w-0 items-center gap-3 overflow-hidden rounded-control-lg px-3 py-3 text-left transition-colors hover:bg-muted/60 active:bg-muted/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default sm:hover:bg-card"
         >
           <span
             className={cn(

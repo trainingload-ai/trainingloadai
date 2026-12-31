@@ -4442,7 +4442,7 @@
       },
       "step3": {
         "title": "告訴 AI 教練你的訓練目標",
-        "subtitle": "目標與限制會寫入可隨時編輯的「運動員記憶」，讓第一天的建議就貼合你的需求。",
+        "subtitle": "你的訓練目標將寫入可隨時編輯的「運動員記憶」，讓第一天的建議就貼合你的真實情況。",
         "goalsLabel": "目前核心目標（最多選 2 項）",
         "goalsHint": "選填，挑選目前最重視的方向。",
         "goals": {
@@ -4475,7 +4475,7 @@
           "dateLabel": "比賽日期",
           "sportLabel": "項目",
           "distanceLabel": "距離（公里）",
-          "targetTimeLabel": "目標完賽時間（時:分:秒）",
+          "targetTimeLabel": "目標完賽時間",
           "sports": {
             "RUN": "跑步",
             "CYCLING": "騎乘",

@@ -1297,7 +1297,7 @@ export function OnboardingPageClient() {
         data-onboarding-scroll-region
         className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain tablet:overflow-visible"
       >
-        <div className="mx-auto flex w-full max-w-3xl flex-col px-safe-or-4 pb-6 pt-4 sm:px-safe-or-6">
+        <div className="mx-auto flex w-full max-w-3xl flex-col px-safe-or-4 pb-24 pt-4 sm:px-safe-or-6 tablet:pb-6">
           {step === 1 ? (
             <OnboardingImportStep
               onConnectionStatusChange={handleConnectionStatusChange}

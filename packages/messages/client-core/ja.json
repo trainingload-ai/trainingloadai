@@ -4348,7 +4348,7 @@
       },
       "step3": {
         "title": "Set your training goal",
-        "subtitle": "Tell your AI Coach what you are working toward. We save this to your editable Athlete Memory so advice fits you from day one.",
+        "subtitle": "トレーニング目標はいつでも編集できる「アスリートメモリ」に保存され、初日からあなたに合った提案が届きます。",
         "goalsLabel": "Main focus (choose up to 2)",
         "goalsHint": "Optional — pick what matters most right now.",
         "goals": {
@@ -4381,7 +4381,7 @@
           "dateLabel": "Race date",
           "sportLabel": "Sport",
           "distanceLabel": "Distance (km)",
-          "targetTimeLabel": "Target time (H:MM:SS)",
+          "targetTimeLabel": "目標タイム",
           "sports": {
             "RUN": "Running",
             "CYCLING": "Cycling",
