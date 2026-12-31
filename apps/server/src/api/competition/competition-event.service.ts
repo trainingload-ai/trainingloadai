@@ -38,6 +38,103 @@ type CompetitionEventRow = Prisma.CompetitionEventGetPayload<{
   include: { sportDefinition: { select: { code: true; displayName: true } } };
 }>;
 
+export type CompetitionEventResponse = {
+  id: string;
+  title: string;
+  sportType: SportType;
+  sportDefinitionCode: string | null;
+  sportDefinition: { code: string; displayName: string } | null;
+  distanceMeters: number | null;
+  startDate: string;
+  endDate: string | null;
+  startTimeMinute: number | null;
+  timezone: string | null;
+  importance: CompetitionImportance;
+  goalType: CompetitionGoalType;
+  targetTimeSeconds: number | null;
+  location: string | null;
+  notes: string | null;
+  status: CompetitionStatus;
+  source: CompetitionEventSource;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type NormalizedCompetitionEventWriteData = {
+  title: string;
+  sportType: SportType;
+  sportDefinitionCode: string | null;
+  distanceMeters: number | null;
+  startDate: Date;
+  endDate: Date | null;
+  startTimeMinute: number | null;
+  timezone: string | null;
+  importance: CompetitionImportance;
+  goalType: CompetitionGoalType;
+  targetTimeSeconds: number | null;
+  location: string | null;
+  notes: string | null;
+};
+
+export type CompetitionUpdateMergeSource = {
+  title: string;
+  sportType: SportType;
+  sportDefinitionCode: string | null;
+  distanceMeters: number | null;
+  startDate: string;
+  endDate: string | null;
+  startTimeMinute: number | null;
+  timezone: string | null;
+  importance: CompetitionImportance;
+  goalType: CompetitionGoalType;
+  targetTimeSeconds: number | null;
+  location: string | null;
+  notes: string | null;
+};
+
+export type ValidateProposedCompetitionMutationArgs =
+  | {
+      userId: string;
+      action: 'CREATE';
+      input: CompetitionEventWriteInput;
+      tx?: CompetitionDb;
+    }
+  | {
+      userId: string;
+      action: 'UPDATE';
+      eventId: string;
+      input: UpdateCompetitionEventDto;
+      normalizePatch?: (
+        existing: CompetitionEventResponse,
+      ) => Promise<UpdateCompetitionEventDto> | UpdateCompetitionEventDto;
+      tx?: CompetitionDb;
+    }
+  | {
+      userId: string;
+      action: 'CANCEL' | 'RESTORE' | 'DELETE';
+      eventId: string;
+      expectedVersion: number;
+      tx?: CompetitionDb;
+    };
+
+export type ValidateProposedCompetitionMutationResult =
+  | {
+      action: 'CREATE';
+      existing: null;
+      normalized: NormalizedCompetitionEventWriteData;
+    }
+  | {
+      action: 'UPDATE';
+      existing: CompetitionEventResponse;
+      normalized: NormalizedCompetitionEventWriteData;
+    }
+  | {
+      action: 'CANCEL' | 'RESTORE' | 'DELETE';
+      existing: CompetitionEventResponse;
+      normalized: null;
+    };
+
 const eventInclude = {
   sportDefinition: { select: { code: true, displayName: true } },
 } satisfies Prisma.CompetitionEventInclude;
@@ -46,6 +143,209 @@ function normalizedString(value: string | null | undefined) {
   if (value == null) return null;
   const normalized = value.trim();
   return normalized || null;
+}
+
+export function mergeCompetitionEventUpdateInput(
+  before: CompetitionUpdateMergeSource,
+  patch: Omit<UpdateCompetitionEventDto, 'expectedVersion'>,
+): CompetitionEventWriteInput {
+  const merged: CompetitionEventWriteInput = {
+    title: patch.title !== undefined ? patch.title : before.title,
+    sportType:
+      patch.sportType !== undefined ? patch.sportType : before.sportType,
+    sportDefinitionCode:
+      patch.sportDefinitionCode !== undefined
+        ? patch.sportDefinitionCode
+        : before.sportDefinitionCode,
+    distanceMeters:
+      patch.distanceMeters !== undefined
+        ? patch.distanceMeters
+        : before.distanceMeters,
+    startDate:
+      patch.startDate !== undefined ? patch.startDate : before.startDate,
+    endDate: patch.endDate !== undefined ? patch.endDate : before.endDate,
+    startTimeMinute:
+      patch.startTimeMinute !== undefined
+        ? patch.startTimeMinute
+        : before.startTimeMinute,
+    timezone: patch.timezone !== undefined ? patch.timezone : before.timezone,
+    importance:
+      patch.importance !== undefined ? patch.importance : before.importance,
+    goalType: patch.goalType !== undefined ? patch.goalType : before.goalType,
+    targetTimeSeconds:
+      patch.targetTimeSeconds !== undefined
+        ? patch.targetTimeSeconds
+        : before.targetTimeSeconds,
+    location: patch.location !== undefined ? patch.location : before.location,
+    notes: patch.notes !== undefined ? patch.notes : before.notes,
+  };
+  // Only auto-clear targetTimeSeconds when changing away from TARGET_TIME without
+  // an explicit targetTimeSeconds value in the patch; explicit non-null values on
+  // non-TARGET_TIME goals must be rejected by normalizeWriteInput rather than silently dropped.
+  if (
+    patch.targetTimeSeconds === undefined &&
+    merged.goalType !== CompetitionGoalType.TARGET_TIME
+  ) {
+    merged.targetTimeSeconds = null;
+  }
+  return merged;
+}
+
+export function assertCompetitionStatusTransition(
+  currentStatus: CompetitionStatus,
+  restore: boolean,
+  latest?: CompetitionEventResponse,
+): void {
+  const expectedStatus = restore
+    ? CompetitionStatus.CANCELLED
+    : CompetitionStatus.PLANNED;
+  if (currentStatus !== expectedStatus) {
+    throw new ConflictException({
+      code: 'COMPETITION_EVENT_STATE_CONFLICT',
+      message: restore
+        ? 'Only cancelled competition events can be restored'
+        : 'Only planned competition events can be cancelled',
+      ...(latest ? { data: { latest } } : {}),
+    });
+  }
+}
+
+export function validateCompetitionEventWriteInputCore(
+  input: CompetitionEventWriteInput,
+): NormalizedCompetitionEventWriteData {
+  const title = normalizedString(input.title);
+  if (!title || title.length > 120) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_TITLE',
+      message: 'title must contain between 1 and 120 characters',
+    });
+  }
+  if (!Object.values(SportType).includes(input.sportType)) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_SPORT',
+      message: 'sportType is invalid',
+    });
+  }
+  if (!Object.values(CompetitionImportance).includes(input.importance)) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_IMPORTANCE',
+      message: 'importance is invalid',
+    });
+  }
+  if (!Object.values(CompetitionGoalType).includes(input.goalType)) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_TARGET',
+      message: 'goalType is invalid',
+    });
+  }
+  const distanceMeters = input.distanceMeters ?? null;
+  if (
+    distanceMeters != null &&
+    (!Number.isFinite(distanceMeters) ||
+      distanceMeters <= 0 ||
+      distanceMeters > 1_000_000)
+  ) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_DISTANCE',
+      message: 'distanceMeters must be greater than 0 and no more than 1000000',
+    });
+  }
+  const startDate = parseCompetitionYmd(input.startDate, 'startDate');
+  const endDate = input.endDate
+    ? parseCompetitionYmd(input.endDate, 'endDate')
+    : null;
+  if (endDate && endDate < startDate) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_DATE',
+      message: 'endDate cannot precede startDate',
+    });
+  }
+  if (
+    endDate &&
+    differenceInCompetitionDays(endDate, startDate) > MAX_EVENT_DURATION_DAYS
+  ) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_DATE',
+      message: `competition event cannot span more than ${MAX_EVENT_DURATION_DAYS} days`,
+    });
+  }
+  const timezone = normalizedString(input.timezone);
+  const startTimeMinute = input.startTimeMinute ?? null;
+  if (
+    startTimeMinute != null &&
+    (!Number.isInteger(startTimeMinute) ||
+      startTimeMinute < 0 ||
+      startTimeMinute > 1439)
+  ) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_TIME',
+      message: 'startTimeMinute must be an integer from 0 to 1439',
+    });
+  }
+  if ((startTimeMinute == null) !== (timezone == null)) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_TIMEZONE',
+      message:
+        'startTimeMinute and timezone must be provided or cleared together',
+    });
+  }
+  assertIanaTimezone(timezone);
+  const targetTimeSeconds = input.targetTimeSeconds ?? null;
+  if (
+    targetTimeSeconds != null &&
+    (!Number.isInteger(targetTimeSeconds) ||
+      targetTimeSeconds <= 0 ||
+      targetTimeSeconds > 31_536_000)
+  ) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_TARGET',
+      message: 'targetTimeSeconds is outside the supported range',
+    });
+  }
+  if (
+    (input.goalType === CompetitionGoalType.TARGET_TIME &&
+      targetTimeSeconds == null) ||
+    (input.goalType !== CompetitionGoalType.TARGET_TIME &&
+      targetTimeSeconds != null)
+  ) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_TARGET',
+      message:
+        'targetTimeSeconds is required only when goalType is TARGET_TIME',
+    });
+  }
+
+  const sportDefinitionCode = normalizedString(input.sportDefinitionCode);
+  const location = normalizedString(input.location);
+  const notes = normalizedString(input.notes);
+  if (location && location.length > 240) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_LOCATION',
+      message: 'location cannot exceed 240 characters',
+    });
+  }
+  if (notes && notes.length > 4000) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_NOTES',
+      message: 'notes cannot exceed 4000 characters',
+    });
+  }
+
+  return {
+    title,
+    sportType: input.sportType,
+    sportDefinitionCode,
+    distanceMeters,
+    startDate,
+    endDate,
+    startTimeMinute,
+    timezone,
+    importance: input.importance,
+    goalType: input.goalType,
+    targetTimeSeconds,
+    location,
+    notes,
+  };
 }
 
 function canonicalJson(value: unknown): string {
@@ -78,7 +378,8 @@ export class CompetitionEventService {
   }) {
     const startDate = parseCompetitionYmd(args.startDate, 'startDate');
     const endDate = parseCompetitionYmd(args.endDate, 'endDate');
-    if (endDate < startDate) this.invalidDate('endDate cannot precede startDate');
+    if (endDate < startDate)
+      this.invalidDate('endDate cannot precede startDate');
     if (differenceInCompetitionDays(endDate, startDate) > 400) {
       this.invalidDate('competition event query range cannot exceed 400 days');
     }
@@ -105,9 +406,16 @@ export class CompetitionEventService {
                 },
               }),
         startDate: { lte: endDate },
-        OR: [{ endDate: null, startDate: { gte: startDate } }, { endDate: { gte: startDate } }],
+        OR: [
+          { endDate: null, startDate: { gte: startDate } },
+          { endDate: { gte: startDate } },
+        ],
       },
-      orderBy: [{ startDate: 'asc' }, { importance: 'desc' }, { createdAt: 'asc' }],
+      orderBy: [
+        { startDate: 'asc' },
+        { importance: 'desc' },
+        { createdAt: 'asc' },
+      ],
       include: eventInclude,
     });
     return { events: events.map((event) => this.toResponse(event)) };
@@ -123,22 +431,29 @@ export class CompetitionEventService {
     args: CreateCompetitionEventArgs,
     tx?: CompetitionDb,
   ) {
-    const normalizedKey = normalizedString(args.idempotencyKey)?.slice(0, 200) ?? null;
+    const normalizedKey =
+      normalizedString(args.idempotencyKey)?.slice(0, 200) ?? null;
     const data = await this.normalizeWriteInput(args.input);
     const idempotencyHash = normalizedKey
       ? createHash('sha256').update(canonicalJson(data)).digest('hex')
       : null;
 
     if (normalizedKey) {
-      const existing = await this.competitions.findEventUnique({
-        where: { userId_idempotencyKey: { userId, idempotencyKey: normalizedKey } },
-        include: eventInclude,
-      }, tx);
+      const existing = await this.competitions.findEventUnique(
+        {
+          where: {
+            userId_idempotencyKey: { userId, idempotencyKey: normalizedKey },
+          },
+          include: eventInclude,
+        },
+        tx,
+      );
       if (existing) {
         if (existing.idempotencyHash !== idempotencyHash) {
           throw new ConflictException({
             code: 'COMPETITION_EVENT_IDEMPOTENCY_CONFLICT',
-            message: 'Idempotency-Key was already used with a different payload',
+            message:
+              'Idempotency-Key was already used with a different payload',
           });
         }
         return this.toResponse(existing);
@@ -180,14 +495,68 @@ export class CompetitionEventService {
       return this.toResponse(created);
     } catch (error) {
       if (normalizedKey && this.isUniqueConstraint(error)) {
-        const existing = await this.competitions.findEventUnique({
-          where: { userId_idempotencyKey: { userId, idempotencyKey: normalizedKey } },
-          include: eventInclude,
-        }, tx);
-        if (existing?.idempotencyHash === idempotencyHash) return this.toResponse(existing);
+        const existing = await this.competitions.findEventUnique(
+          {
+            where: {
+              userId_idempotencyKey: { userId, idempotencyKey: normalizedKey },
+            },
+            include: eventInclude,
+          },
+          tx,
+        );
+        if (existing?.idempotencyHash === idempotencyHash)
+          return this.toResponse(existing);
       }
       throw error;
     }
+  }
+
+  async validateWriteInput(
+    input: CompetitionEventWriteInput,
+  ): Promise<NormalizedCompetitionEventWriteData> {
+    return this.normalizeWriteInput(input);
+  }
+
+  async validateProposedMutation(
+    args: ValidateProposedCompetitionMutationArgs,
+  ): Promise<ValidateProposedCompetitionMutationResult> {
+    if (args.action === 'CREATE') {
+      const normalized = await this.normalizeWriteInput(args.input);
+      return { action: 'CREATE', existing: null, normalized };
+    }
+
+    const before = await this.findOwnedEvent(
+      args.userId,
+      args.eventId,
+      args.tx,
+    );
+    const expectedVersion =
+      args.action === 'UPDATE'
+        ? args.input.expectedVersion
+        : args.expectedVersion;
+    if (before.version !== expectedVersion) this.versionConflict(before);
+
+    const existing = this.toResponse(before);
+
+    if (args.action === 'UPDATE') {
+      const effectiveInput = args.normalizePatch
+        ? await args.normalizePatch(existing)
+        : args.input;
+      const { expectedVersion: _version, ...patch } = effectiveInput;
+      const merged = this.buildMergedUpdateInput(before, patch);
+      const normalized = await this.normalizeWriteInput(merged);
+      return { action: 'UPDATE', existing, normalized };
+    }
+
+    if (args.action === 'CANCEL' || args.action === 'RESTORE') {
+      assertCompetitionStatusTransition(
+        before.status,
+        args.action === 'RESTORE',
+        existing,
+      );
+    }
+
+    return { action: args.action, existing, normalized: null };
   }
 
   async update(args: {
@@ -199,38 +568,14 @@ export class CompetitionEventService {
     tx?: CompetitionDb;
   }) {
     const { expectedVersion, ...patch } = args.input;
-    const before = await this.findOwnedEvent(args.userId, args.eventId, args.tx);
+    const before = await this.findOwnedEvent(
+      args.userId,
+      args.eventId,
+      args.tx,
+    );
     if (before.version !== expectedVersion) this.versionConflict(before);
 
-    const merged: CompetitionEventWriteInput = {
-      title: patch.title ?? before.title,
-      sportType: patch.sportType ?? before.sportType,
-      sportDefinitionCode:
-        patch.sportDefinitionCode !== undefined
-          ? patch.sportDefinitionCode
-          : before.sportDefinitionCode,
-      distanceMeters:
-        patch.distanceMeters !== undefined ? patch.distanceMeters : before.distanceMeters,
-      startDate: patch.startDate ?? competitionDateToYmd(before.startDate)!,
-      endDate:
-        patch.endDate !== undefined ? patch.endDate : competitionDateToYmd(before.endDate),
-      startTimeMinute:
-        patch.startTimeMinute !== undefined
-          ? patch.startTimeMinute
-          : before.startTimeMinute,
-      timezone: patch.timezone !== undefined ? patch.timezone : before.timezone,
-      importance: patch.importance ?? before.importance,
-      goalType: patch.goalType ?? before.goalType,
-      targetTimeSeconds:
-        patch.targetTimeSeconds !== undefined
-          ? patch.targetTimeSeconds
-          : before.targetTimeSeconds,
-      location: patch.location !== undefined ? patch.location : before.location,
-      notes: patch.notes !== undefined ? patch.notes : before.notes,
-    };
-    if (merged.goalType !== CompetitionGoalType.TARGET_TIME) {
-      merged.targetTimeSeconds = null;
-    }
+    const merged = this.buildMergedUpdateInput(before, patch);
     const data = await this.normalizeWriteInput(merged);
     return this.updateWithRevision({
       userId: args.userId,
@@ -254,26 +599,27 @@ export class CompetitionEventService {
     requestId?: string | null;
     tx?: CompetitionDb;
   }) {
-    const before = await this.findOwnedEvent(args.userId, args.eventId, args.tx);
+    const before = await this.findOwnedEvent(
+      args.userId,
+      args.eventId,
+      args.tx,
+    );
     if (before.version !== args.expectedVersion) this.versionConflict(before);
-    const expectedStatus = args.restore
-      ? CompetitionStatus.CANCELLED
-      : CompetitionStatus.PLANNED;
-    if (before.status !== expectedStatus) {
-      throw new ConflictException({
-        code: 'COMPETITION_EVENT_STATE_CONFLICT',
-        message: args.restore
-          ? 'Only cancelled competition events can be restored'
-          : 'Only planned competition events can be cancelled',
-        data: { latest: this.toResponse(before) },
-      });
-    }
+    assertCompetitionStatusTransition(
+      before.status,
+      args.restore,
+      this.toResponse(before),
+    );
     return this.updateWithRevision({
       userId: args.userId,
       eventId: args.eventId,
       expectedVersion: args.expectedVersion,
       before,
-      data: { status: args.restore ? CompetitionStatus.PLANNED : CompetitionStatus.CANCELLED },
+      data: {
+        status: args.restore
+          ? CompetitionStatus.PLANNED
+          : CompetitionStatus.CANCELLED,
+      },
       action: args.restore
         ? CompetitionRevisionAction.RESTORED
         : CompetitionRevisionAction.CANCELLED,
@@ -291,7 +637,11 @@ export class CompetitionEventService {
     requestId?: string | null;
     tx?: CompetitionDb;
   }) {
-    const before = await this.findOwnedEvent(args.userId, args.eventId, args.tx);
+    const before = await this.findOwnedEvent(
+      args.userId,
+      args.eventId,
+      args.tx,
+    );
     if (before.version !== args.expectedVersion) this.versionConflict(before);
     return this.updateWithRevision({
       userId: args.userId,
@@ -681,131 +1031,44 @@ export class CompetitionEventService {
     }, args.tx);
   }
 
-  private async normalizeWriteInput(input: CompetitionEventWriteInput) {
-    const title = normalizedString(input.title);
-    if (!title || title.length > 120) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_TITLE',
-        message: 'title must contain between 1 and 120 characters',
-      });
-    }
-    if (!Object.values(SportType).includes(input.sportType)) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_SPORT',
-        message: 'sportType is invalid',
-      });
-    }
-    if (!Object.values(CompetitionImportance).includes(input.importance)) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_IMPORTANCE',
-        message: 'importance is invalid',
-      });
-    }
-    if (!Object.values(CompetitionGoalType).includes(input.goalType)) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_TARGET',
-        message: 'goalType is invalid',
-      });
-    }
-    const distanceMeters = input.distanceMeters ?? null;
-    if (
-      distanceMeters != null &&
-      (!Number.isFinite(distanceMeters) || distanceMeters <= 0 || distanceMeters > 1_000_000)
-    ) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_DISTANCE',
-        message: 'distanceMeters must be greater than 0 and no more than 1000000',
-      });
-    }
-    const startDate = parseCompetitionYmd(input.startDate, 'startDate');
-    const endDate = input.endDate
-      ? parseCompetitionYmd(input.endDate, 'endDate')
-      : null;
-    if (endDate && endDate < startDate) this.invalidDate('endDate cannot precede startDate');
-    if (endDate && differenceInCompetitionDays(endDate, startDate) > MAX_EVENT_DURATION_DAYS) {
-      this.invalidDate(`competition event cannot span more than ${MAX_EVENT_DURATION_DAYS} days`);
-    }
-    const timezone = normalizedString(input.timezone);
-    const startTimeMinute = input.startTimeMinute ?? null;
-    if (
-      startTimeMinute != null &&
-      (!Number.isInteger(startTimeMinute) || startTimeMinute < 0 || startTimeMinute > 1439)
-    ) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_TIME',
-        message: 'startTimeMinute must be an integer from 0 to 1439',
-      });
-    }
-    if ((startTimeMinute == null) !== (timezone == null)) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_TIMEZONE',
-        message: 'startTimeMinute and timezone must be provided or cleared together',
-      });
-    }
-    assertIanaTimezone(timezone);
-    const targetTimeSeconds = input.targetTimeSeconds ?? null;
-    if (
-      targetTimeSeconds != null &&
-      (!Number.isInteger(targetTimeSeconds) ||
-        targetTimeSeconds <= 0 ||
-        targetTimeSeconds > 31_536_000)
-    ) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_TARGET',
-        message: 'targetTimeSeconds is outside the supported range',
-      });
-    }
-    if (
-      (input.goalType === CompetitionGoalType.TARGET_TIME && targetTimeSeconds == null) ||
-      (input.goalType !== CompetitionGoalType.TARGET_TIME && targetTimeSeconds != null)
-    ) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_TARGET',
-        message: 'targetTimeSeconds is required only when goalType is TARGET_TIME',
-      });
-    }
+  private buildMergedUpdateInput(
+    before: CompetitionEventRow,
+    patch: Omit<UpdateCompetitionEventDto, 'expectedVersion'>,
+  ): CompetitionEventWriteInput {
+    return mergeCompetitionEventUpdateInput(
+      {
+        title: before.title,
+        sportType: before.sportType,
+        sportDefinitionCode: before.sportDefinitionCode,
+        distanceMeters: before.distanceMeters,
+        startDate: competitionDateToYmd(before.startDate)!,
+        endDate: competitionDateToYmd(before.endDate),
+        startTimeMinute: before.startTimeMinute,
+        timezone: before.timezone,
+        importance: before.importance,
+        goalType: before.goalType,
+        targetTimeSeconds: before.targetTimeSeconds,
+        location: before.location,
+        notes: before.notes,
+      },
+      patch,
+    );
+  }
 
-    const sportDefinitionCode = normalizedString(input.sportDefinitionCode);
-    if (sportDefinitionCode) {
-      const sport = await this.sports.get(sportDefinitionCode);
-      if (!sport?.active || sport.family !== input.sportType) {
+  private async normalizeWriteInput(
+    input: CompetitionEventWriteInput,
+  ): Promise<NormalizedCompetitionEventWriteData> {
+    const data = validateCompetitionEventWriteInputCore(input);
+    if (data.sportDefinitionCode) {
+      const sport = await this.sports.get(data.sportDefinitionCode);
+      if (!sport?.active || sport.family !== data.sportType) {
         throw new BadRequestException({
           code: 'COMPETITION_EVENT_INVALID_SPORT_DEFINITION',
           message: 'sportDefinitionCode must be active and match sportType',
         });
       }
     }
-
-    const location = normalizedString(input.location);
-    const notes = normalizedString(input.notes);
-    if (location && location.length > 240) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_LOCATION',
-        message: 'location cannot exceed 240 characters',
-      });
-    }
-    if (notes && notes.length > 4000) {
-      throw new BadRequestException({
-        code: 'COMPETITION_EVENT_INVALID_NOTES',
-        message: 'notes cannot exceed 4000 characters',
-      });
-    }
-
-    return {
-      title,
-      sportType: input.sportType,
-      sportDefinitionCode,
-      distanceMeters,
-      startDate,
-      endDate,
-      startTimeMinute,
-      timezone,
-      importance: input.importance,
-      goalType: input.goalType,
-      targetTimeSeconds,
-      location,
-      notes,
-    };
+    return data;
   }
 
   private async findOwnedEvent(
@@ -813,15 +1076,18 @@ export class CompetitionEventService {
     eventId: string,
     tx?: CompetitionDb,
   ) {
-    const event = await this.competitions.findEvent({
-      where: { id: eventId, userId, deletedAt: null },
-      include: eventInclude,
-    }, tx);
+    const event = await this.competitions.findEvent(
+      {
+        where: { id: eventId, userId, deletedAt: null },
+        include: eventInclude,
+      },
+      tx,
+    );
     if (!event) this.notFound();
     return event;
   }
 
-  private toResponse(event: CompetitionEventRow) {
+  private toResponse(event: CompetitionEventRow): CompetitionEventResponse {
     return {
       id: event.id,
       title: event.title,
@@ -829,7 +1095,7 @@ export class CompetitionEventService {
       sportDefinitionCode: event.sportDefinitionCode,
       sportDefinition: event.sportDefinition,
       distanceMeters: event.distanceMeters,
-      startDate: competitionDateToYmd(event.startDate),
+      startDate: competitionDateToYmd(event.startDate)!,
       endDate: competitionDateToYmd(event.endDate),
       startTimeMinute: event.startTimeMinute,
       timezone: event.timezone,
@@ -859,7 +1125,10 @@ export class CompetitionEventService {
   }
 
   private invalidDate(message: string): never {
-    throw new BadRequestException({ code: 'COMPETITION_EVENT_INVALID_DATE', message });
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_DATE',
+      message,
+    });
   }
 
   private notFound(): never {
@@ -870,6 +1139,9 @@ export class CompetitionEventService {
   }
 
   private isUniqueConstraint(error: unknown) {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    );
   }
 }

@@ -7,6 +7,13 @@ import {
 import { Injectable, Optional } from '@nestjs/common';
 import { CompetitionEventService } from '@/api/competition/competition-event.service';
 import { CompetitionImpactService } from '@/api/competition/competition-impact.service';
+import {
+  applyCompetitionCreateNormalization,
+  applyCompetitionUpdateNormalization,
+  type CompetitionEventProposalSnapshot,
+  type CompetitionProposeMutationInput,
+  type PreparedCompetitionProposal,
+} from './tools/mutationCompetitionEvent.tool';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import type { AiToolContext } from './tool.types';
@@ -367,21 +374,7 @@ export class CoachToolsService {
   async competitionEventPreview(
     ctx: AiToolContext,
     eventId: string,
-  ): Promise<{
-    title: string;
-    startDate: string;
-    endDate: string | null;
-    sportType: string;
-    sportDefinitionCode: string | null;
-    distanceMeters: number | null;
-    startTimeMinute: number | null;
-    timezone: string | null;
-    importance: string;
-    goalType: string;
-    targetTimeSeconds: number | null;
-    location: string | null;
-    notes: string | null;
-  } | null> {
+  ): Promise<CompetitionEventProposalSnapshot | null> {
     const userId = ctx.session?.user?.id;
     if (!userId || !eventId) return null;
     try {
@@ -409,10 +402,171 @@ export class CoachToolsService {
             : null,
         location: event.location ?? null,
         notes: event.notes ?? null,
+        version: event.version,
+        status: String(event.status),
       };
     } catch {
       return null;
     }
+  }
+
+  async prepareCompetitionProposal(
+    ctx: AiToolContext,
+    input: CompetitionProposeMutationInput,
+  ): Promise<PreparedCompetitionProposal> {
+    const userId = ctx.session?.user?.id;
+    if (!userId) throw new Error('UNAUTHORIZED');
+
+    if (input.action === 'CREATE') {
+      const { normalizedInput, autoFilledTimezone } =
+        await applyCompetitionCreateNormalization({ ctx, userId, input });
+      await this.competitionEventService.validateProposedMutation({
+        userId,
+        action: 'CREATE',
+        input: {
+          title: normalizedInput.title!,
+          sportType: normalizedInput.sportType as SportType,
+          sportDefinitionCode: normalizedInput.sportDefinitionCode,
+          distanceMeters: normalizedInput.distanceMeters,
+          startDate: normalizedInput.startDate!,
+          endDate: normalizedInput.endDate,
+          startTimeMinute: normalizedInput.startTimeMinute,
+          timezone: normalizedInput.timezone,
+          importance: normalizedInput.importance as CompetitionImportance,
+          goalType: normalizedInput.goalType as CompetitionGoalType,
+          targetTimeSeconds: normalizedInput.targetTimeSeconds,
+          location: normalizedInput.location,
+          notes: normalizedInput.notes,
+        },
+      });
+      return { existing: null, normalizedInput, autoFilledTimezone };
+    }
+
+    if (input.action === 'UPDATE') {
+      let normalizedInput: CompetitionProposeMutationInput = { ...input };
+      let autoFilledTimezone: string | null = null;
+
+      const validated =
+        await this.competitionEventService.validateProposedMutation({
+          userId,
+          action: 'UPDATE',
+          eventId: input.eventId!,
+          input: {
+            expectedVersion: input.expectedVersion!,
+            title: input.title,
+            sportType: input.sportType as SportType | undefined,
+            sportDefinitionCode: input.sportDefinitionCode,
+            distanceMeters: input.distanceMeters,
+            startDate: input.startDate,
+            endDate: input.endDate,
+            startTimeMinute: input.startTimeMinute,
+            timezone: input.timezone,
+            importance: input.importance as CompetitionImportance | undefined,
+            goalType: input.goalType as CompetitionGoalType | undefined,
+            targetTimeSeconds: input.targetTimeSeconds,
+            location: input.location,
+            notes: input.notes,
+          } satisfies UpdateCompetitionEventDto,
+          normalizePatch: async (existing) => {
+            const result = await applyCompetitionUpdateNormalization({
+              ctx,
+              userId,
+              input,
+              existing: {
+                title: existing.title,
+                startDate: existing.startDate,
+                endDate: existing.endDate,
+                sportType: String(existing.sportType),
+                sportDefinitionCode: existing.sportDefinitionCode,
+                distanceMeters: existing.distanceMeters,
+                startTimeMinute: existing.startTimeMinute,
+                timezone: existing.timezone,
+                importance: String(existing.importance),
+                goalType: String(existing.goalType),
+                targetTimeSeconds: existing.targetTimeSeconds,
+                location: existing.location,
+                notes: existing.notes,
+                version: existing.version,
+                status: String(existing.status),
+              },
+            });
+            normalizedInput = result.normalizedInput;
+            autoFilledTimezone = result.autoFilledTimezone;
+            return {
+              expectedVersion: normalizedInput.expectedVersion!,
+              title: normalizedInput.title,
+              sportType: normalizedInput.sportType as SportType | undefined,
+              sportDefinitionCode: normalizedInput.sportDefinitionCode,
+              distanceMeters: normalizedInput.distanceMeters,
+              startDate: normalizedInput.startDate,
+              endDate: normalizedInput.endDate,
+              startTimeMinute: normalizedInput.startTimeMinute,
+              timezone: normalizedInput.timezone,
+              importance: normalizedInput.importance as
+                | CompetitionImportance
+                | undefined,
+              goalType: normalizedInput.goalType as
+                | CompetitionGoalType
+                | undefined,
+              targetTimeSeconds: normalizedInput.targetTimeSeconds,
+              location: normalizedInput.location,
+              notes: normalizedInput.notes,
+            } satisfies UpdateCompetitionEventDto;
+          },
+        });
+
+      return {
+        existing: {
+          title: validated.existing.title,
+          startDate: validated.existing.startDate,
+          endDate: validated.existing.endDate,
+          sportType: String(validated.existing.sportType),
+          sportDefinitionCode: validated.existing.sportDefinitionCode,
+          distanceMeters: validated.existing.distanceMeters,
+          startTimeMinute: validated.existing.startTimeMinute,
+          timezone: validated.existing.timezone,
+          importance: String(validated.existing.importance),
+          goalType: String(validated.existing.goalType),
+          targetTimeSeconds: validated.existing.targetTimeSeconds,
+          location: validated.existing.location,
+          notes: validated.existing.notes,
+          version: validated.existing.version,
+          status: String(validated.existing.status),
+        },
+        normalizedInput,
+        autoFilledTimezone,
+      };
+    }
+
+    const validated =
+      await this.competitionEventService.validateProposedMutation({
+        userId,
+        action: input.action,
+        eventId: input.eventId!,
+        expectedVersion: input.expectedVersion!,
+      });
+
+    return {
+      existing: {
+        title: validated.existing.title,
+        startDate: validated.existing.startDate,
+        endDate: validated.existing.endDate,
+        sportType: String(validated.existing.sportType),
+        sportDefinitionCode: validated.existing.sportDefinitionCode,
+        distanceMeters: validated.existing.distanceMeters,
+        startTimeMinute: validated.existing.startTimeMinute,
+        timezone: validated.existing.timezone,
+        importance: String(validated.existing.importance),
+        goalType: String(validated.existing.goalType),
+        targetTimeSeconds: validated.existing.targetTimeSeconds,
+        location: validated.existing.location,
+        notes: validated.existing.notes,
+        version: validated.existing.version,
+        status: String(validated.existing.status),
+      },
+      normalizedInput: { ...input },
+      autoFilledTimezone: null,
+    };
   }
 
   async competitionEventsList(

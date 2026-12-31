@@ -48,8 +48,21 @@ export function differenceInCompetitionDays(end: Date, start: Date) {
 
 export function assertIanaTimezone(value: string | null | undefined) {
   if (!value) return;
+  const candidate = value.trim();
+  if (
+    !candidate ||
+    candidate.length > 100 ||
+    (candidate !== 'UTC' && !candidate.includes('/'))
+  ) {
+    throw new BadRequestException({
+      code: 'COMPETITION_EVENT_INVALID_TIMEZONE',
+      message: 'timezone must be a valid IANA timezone',
+    });
+  }
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value }).format(new Date());
+    new Intl.DateTimeFormat('en-US', { timeZone: candidate }).format(
+      new Date(),
+    );
   } catch {
     throw new BadRequestException({
       code: 'COMPETITION_EVENT_INVALID_TIMEZONE',
