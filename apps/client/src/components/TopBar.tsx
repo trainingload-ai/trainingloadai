@@ -324,21 +324,29 @@ function TopBarComponent({
                   "min-w-0 flex-1 justify-start gap-2 px-2 font-medium",
                   collapsed && "size-8 flex-none justify-center px-0",
                   inWorkspace && "h-8 text-body pc:text-body",
+                  inWorkspace && !collapsed && "gap-0 pl-0 pr-2",
                   inWorkspace && collapsed && "w-8",
                   placement === "rail" && "desktop-rail-control",
                 )}
               >
-                <Avatar className={inWorkspace ? "size-5" : "size-7"}>
-                  <AvatarImage
-                    src={session.user.image ?? undefined}
-                    alt={accountLabel}
-                  />
-                  <AvatarFallback>
-                    {userName.slice(0, 1).toUpperCase() || (
-                      <HugeIcon icon={User02Icon} aria-hidden="true" />
-                    )}
-                  </AvatarFallback>
-                </Avatar>
+                <span
+                  className={cn(
+                    "inline-flex shrink-0 items-center justify-center",
+                    inWorkspace && !collapsed && "w-8",
+                  )}
+                >
+                  <Avatar className={inWorkspace ? "size-5" : "size-7"}>
+                    <AvatarImage
+                      src={session.user.image ?? undefined}
+                      alt={accountLabel}
+                    />
+                    <AvatarFallback>
+                      {userName.slice(0, 1).toUpperCase() || (
+                        <HugeIcon icon={User02Icon} aria-hidden="true" />
+                      )}
+                    </AvatarFallback>
+                  </Avatar>
+                </span>
                 {!collapsed ? (
                   <span className="flex min-w-0 flex-1 items-center gap-2 transition-opacity duration-150 group-data-[sidebar-collapsed=true]/workspace:opacity-0 motion-reduce:transition-none">
                     <span className="min-w-0 flex-1 truncate text-left">
@@ -353,7 +361,7 @@ function TopBarComponent({
           ) : null}
           {inWorkspace ? (
             !showSessionPending && session && !collapsed ? (
-              <span className="shrink-0 transition-opacity duration-150 group-data-[sidebar-collapsed=true]/workspace:opacity-0 motion-reduce:transition-none">
+              <span className="hidden w-17 shrink-0 items-center justify-center transition-opacity duration-150 empty:hidden pc:flex group-data-[sidebar-collapsed=true]/workspace:opacity-0 motion-reduce:transition-none">
                 <DeploymentAccountBadge />
               </span>
             ) : null
