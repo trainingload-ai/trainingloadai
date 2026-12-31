@@ -110,6 +110,177 @@ describe('time in intensity bands in the zone distribution endpoints', () => {
     expect((await bike.getPowerZonesDistribution(ranges, 'owner', CYCLING))[0].intensity)
       .toMatchObject({ low: 0, mid: 0, high: 90 });
   });
+
+  it('uses account-wide UNKNOWN VO2_MAX for Daniels running pace intensity when TP and CS are absent', async () => {
+    const { prisma, read, findMany } = fixture(
+      [{ order: 1, duration: 120, min: 0.28, max: 0.34, avg: 0.32, activity: activity(RUN, 2) }],
+      [metric(SportType.UNKNOWN, 'VO2_MAX', 50)],
+    );
+    const paceService = new PaceService(prisma, {} as never, read, user);
+    const [report] = await paceService.getPaceZonesDistribution(ranges, 'owner', RUN);
+    expect(report.intensity).toMatchObject({
+      low: 120,
+      mid: 0,
+      high: 0,
+      basis: { metric: 'PACE', sport: 'RUN', method: 'VDOT' },
+    });
+    expect(findMany.mock.calls[0][0].where.sport.in).toEqual(
+      expect.arrayContaining([RUN, SportType.UNKNOWN]),
+    );
+    expect(findMany.mock.calls[0][0].where.type.in).toContain('VO2_MAX');
+    expect(
+      (report.intensity!.low ?? 0) +
+        (report.intensity!.mid ?? 0) +
+        (report.intensity!.high ?? 0),
+    ).toBe(report.zones.reduce((total, z) => total + (z.duration ?? 0), 0));
+  });
+
+  it('backfills early activities using the earliest valid threshold inside or after the window', async () => {
+    // Scenario A: first TP recorded mid-window (day 10) while day 1 run precedes it.
+    const inWindow = fixture(
+      [
+        { order: 1, duration: 60, min: 0.3, max: 0.35, avg: 0.32, activity: activity(RUN, 1) },
+        { order: 1, duration: 60, min: 0.2, max: 0.24, avg: 0.22, activity: activity(RUN, 20) },
+      ],
+      [metric(RUN, 'TP', 4, 10)],
+    );
+    const inWindowService = new PaceService(inWindow.prisma, {} as never, inWindow.read, user);
+    const [inWindowReport] = await inWindowService.getPaceZonesDistribution(ranges, 'owner', RUN);
+    expect(inWindow.findMany).toHaveBeenCalledTimes(1);
+    expect(inWindow.findMany.mock.calls[0][0].where.recordedAt).toEqual({ lte: day(20) });
+    expect(inWindowReport.intensity).toMatchObject({
+      low: 60,
+      mid: 0,
+      high: 60,
+      basis: { method: 'TP', upper: 4 },
+    });
+
+    // Scenario B: all activities in days 1-5 precede the earliest recorded TP (day 10).
+    const afterWindow = fixture(
+      [{ order: 1, duration: 100, min: 0.3, max: 0.35, avg: 0.32, activity: activity(RUN, 5) }],
+      [metric(RUN, 'TP', 4, 10)],
+    );
+    afterWindow.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([metric(RUN, 'TP', 4, 10)]);
+    const afterWindowService = new PaceService(
+      afterWindow.prisma,
+      {} as never,
+      afterWindow.read,
+      user,
+    );
+    const [afterWindowReport] = await afterWindowService.getPaceZonesDistribution(
+      ranges,
+      'owner',
+      RUN,
+    );
+    expect(afterWindow.findMany).toHaveBeenCalledTimes(2);
+    expect(afterWindow.findMany.mock.calls[1][0].where.recordedAt).toEqual({ gt: day(5) });
+    expect(afterWindowReport.intensity).toMatchObject({
+      low: 100,
+      mid: 0,
+      high: 0,
+      basis: { method: 'TP', upper: 4 },
+    });
+  });
+
+  it('selects createdAt so 1970-01-01 MANUAL baselines beat earlier AUTO entries', async () => {
+    const manualBaseline = {
+      sport: RUN,
+      type: 'TP',
+      source: 'MANUAL',
+      value: 4.0,
+      value2: null,
+      recordedAt: new Date('1970-01-01T00:00:00.000Z'),
+      createdAt: new Date('2026-12-20T00:00:00.000Z'),
+    };
+    const autoHistorical = {
+      sport: RUN,
+      type: 'TP',
+      source: 'AUTO',
+      value: 3.0,
+      value2: null,
+      recordedAt: new Date('2026-06-01T00:00:00.000Z'),
+      createdAt: new Date('2026-06-01T00:00:00.000Z'),
+    };
+    const { prisma, read, findMany } = fixture(
+      [
+        {
+          order: 1,
+          duration: 60,
+          min: 0.25,
+          max: 0.3,
+          avg: 0.28,
+          activity: { sportType: RUN, startTime: new Date('2026-07-01T00:00:00.000Z') },
+        },
+      ],
+      [manualBaseline, autoHistorical],
+    );
+    const paceService = new PaceService(prisma, {} as never, read, user);
+    const [report] = await paceService.getPaceZonesDistribution(ranges, 'owner', RUN);
+    expect(findMany.mock.calls[0][0].select.createdAt).toBe(true);
+    // At 0.28 s/m (~3.57 m/s): against MANUAL TP=4.0 (lower=3.48) it is mid;
+    // against AUTO TP=3.0 it would be high.
+    expect(report.intensity).toMatchObject({
+      low: 0,
+      mid: 60,
+      high: 0,
+      basis: { method: 'TP', upper: 4.0 },
+    });
+  });
+
+  it('normalizes legacy sec/km TP values before fitness metric validation', async () => {
+    const { prisma, read } = fixture(
+      [{ order: 1, duration: 90, min: 0.25, max: 0.29, avg: 0.27, activity: activity(RUN, 2) }],
+      [{ sport: RUN, type: 'TP', source: 'MANUAL', value: 250, value2: null, recordedAt: day(1) }],
+    );
+    const paceService = new PaceService(prisma, {} as never, read, user);
+    const [report] = await paceService.getPaceZonesDistribution(ranges, 'owner', RUN);
+    expect(report.intensity).toMatchObject({
+      low: 0,
+      mid: 90,
+      high: 0,
+      basis: { method: 'TP', upper: 4 },
+    });
+  });
+
+  it('filters invalid order <= 0 and duration <= 0 rows consistently before computing intensity', async () => {
+    const pace = fixture(
+      [
+        { order: 0, duration: 50, min: 0.28, max: 0.34, avg: 0.3, activity: activity(RUN, 2) },
+        { order: 2, duration: 0, min: 0.28, max: 0.34, avg: 0.3, activity: activity(RUN, 2) },
+        { order: 1, duration: 80, min: 0.25, max: 0.3, avg: 0.28, activity: activity(RUN, 2) },
+      ],
+      [metric(RUN, 'TP', 4)],
+    );
+    const paceService = new PaceService(pace.prisma, {} as never, pace.read, user);
+    const [paceReport] = await paceService.getPaceZonesDistribution(ranges, 'owner', RUN);
+    const paceTotal = paceReport.zones.reduce((sum, z) => sum + (z.duration ?? 0), 0);
+    expect(paceTotal).toBe(80);
+    expect(
+      paceReport.intensity!.low +
+        paceReport.intensity!.mid +
+        paceReport.intensity!.high,
+    ).toBe(paceTotal);
+
+    const power = fixture(
+      [
+        { order: 0, duration: 40, min: 150, max: 200, avg: 180, activity: activity(CYCLING, 2) },
+        { order: 2, duration: 0, min: 150, max: 200, avg: 180, activity: activity(CYCLING, 2) },
+        { order: 1, duration: 90, min: 250, max: 300, avg: 260, activity: activity(CYCLING, 2) },
+      ],
+      [metric(CYCLING, 'FTP', 250)],
+    );
+    const bike = new powerService({} as never, power.prisma, user, power.read);
+    const [powerReport] = await bike.getPowerZonesDistribution(ranges, 'owner', CYCLING);
+    const powerTotal = powerReport.zones.reduce((sum, z) => sum + (z.duration ?? 0), 0);
+    expect(powerTotal).toBe(90);
+    expect(
+      powerReport.intensity!.low +
+        powerReport.intensity!.mid +
+        powerReport.intensity!.high,
+    ).toBe(powerTotal);
+  });
 });
 
 describe('PaceService.getPaceZones empty-zone guard', () => {

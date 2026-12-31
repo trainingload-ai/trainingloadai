@@ -572,7 +572,9 @@ export function SportZonesWidget({
     if (expanded && (isInitialLoading || blank || emptyDistribution)) {
       return (
         <div className="flex flex-col gap-4">
-          <div aria-hidden="true" className="min-h-15" />
+          {isInitialLoading ? (
+            <div aria-hidden="true" className="min-h-15" />
+          ) : null}
           <HomeComparisonPlaceholder>
             {isInitialLoading ? (
               <ChartSkeleton variant="bar" barCount={zoneCount} className="absolute inset-0 w-full" />
@@ -595,12 +597,17 @@ export function SportZonesWidget({
           {intensity ? (
             <figure
               data-testid="zone-polarization-strip"
+              aria-label={tAnalytics("zonePolarizationLabel")}
               className="grid gap-2"
             >
-              <div className="flex h-2 overflow-hidden rounded-full bg-muted">
+              <div
+                aria-hidden="true"
+                className="flex h-2 overflow-hidden rounded-full bg-muted"
+              >
                 {intensity.bands.map((b) => (
                   <span
                     key={b.level}
+                    data-polarization-band={b.level}
                     style={{
                       width: b.width + "%",
                       backgroundColor:
@@ -615,24 +622,33 @@ export function SportZonesWidget({
                   />
                 ))}
               </div>
-              <div className="grid grid-cols-3 text-center">
-                {intensity.bands.map((b) => (
-                  <div key={b.level}>
-                    <strong className="text-lg">{b.percent}%</strong>
-                    <div className="text-caption text-muted-foreground">
-                      {tAnalytics(
-                        b.level === "low"
-                          ? "zoneIntensityLow"
-                          : b.level === "mid"
-                            ? "zoneIntensityMid"
-                            : "zoneIntensityHigh",
-                      )}
+              <figcaption className="grid gap-1">
+                <div className="grid grid-cols-3 text-center tabular-nums">
+                  {intensity.bands.map((b) => (
+                    <div key={b.level}>
+                      <strong className="text-lg">{b.percent}%</strong>
+                      <div className="text-caption text-muted-foreground">
+                        {tAnalytics(
+                          b.level === "low"
+                            ? "zoneIntensityLow"
+                            : b.level === "mid"
+                              ? "zoneIntensityMid"
+                              : "zoneIntensityHigh",
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+                <p
+                  data-testid="zone-intensity-basis"
+                  className="text-center text-caption tabular-nums text-muted-foreground"
+                >
+                  {tAnalytics("zoneIntensityEstimated")} ·{" "}
+                  {intensity.basis ?? tAnalytics("zoneIntensityVariable")}
+                </p>
+              </figcaption>
             </figure>
-          ) : <div aria-hidden="true" className="min-h-15" />}
+          ) : null}
           <HomeComparisonPlot
             key={range}
             showValues

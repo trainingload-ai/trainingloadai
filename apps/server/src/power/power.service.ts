@@ -691,12 +691,15 @@ export class powerService {
         }
       >();
 
+      const validRows: typeof rows = [];
       for (const r of rows) {
         const order = Number(r.order ?? 0);
         if (!Number.isFinite(order) || order <= 0) continue;
 
         const dur = Number(r.duration ?? 0);
         if (!Number.isFinite(dur) || dur <= 0) continue;
+
+        validRows.push(r);
 
         const existing = agg.get(order) ?? {
           order,
@@ -757,7 +760,12 @@ export class powerService {
       results.push({
         timeRange: { start: range?.start, end: range?.end },
         zones,
-        intensity: await readZoneIntensity(this.prisma, userId, 'POWER', rows),
+        intensity: await readZoneIntensity(
+          this.prisma,
+          userId,
+          'POWER',
+          validRows,
+        ),
         benchmark: effectiveSetting?.benchmark ?? undefined,
       });
     }

@@ -1,6 +1,11 @@
+import { ESTIMATED_LTHR_MAX_HR_RATIO } from "./lthr";
+import { thresholdSpeedFromVdot } from "./vdot";
+
 // Bounds and averages come from ActivityZone, before rounding or display conversion.
 // Pace is stored as seconds per metre. Its thresholds are speeds in metres per second.
 export type IntensityMetric = "HEART_RATE" | "POWER" | "PACE";
+
+export const MIN_ZONE_INTENSITY_COVERAGE = 0.9;
 
 type Thresholds = {
   sport: string;
@@ -14,6 +19,8 @@ export type ZoneIntensity = {
   low: number;
   mid: number;
   high: number;
+  // Unclassifiable seconds retained only when classified coverage meets the minimum.
+  unclassified?: number;
   // A period can span sports, settings and changes to the athlete's thresholds.
   basis: Thresholds | null;
 };
@@ -27,6 +34,7 @@ type Metrics = Partial<
     | "AET_PACE"
     | "TP"
     | "CS"
+    | "VO2_MAX"
     | "FTP"
     | "CP",
     number
@@ -59,11 +67,19 @@ export function intensityThresholds(
       );
     }
     if (!MAX_HR || MAX_HR <= rest) return null;
-    const at = (ratio: number) => Math.round(rest + (MAX_HR - rest) * ratio);
+    if (rest > 0) {
+      const at = (ratio: number) => Math.round(rest + (MAX_HR - rest) * ratio);
+      return cut(
+        (AET_HR ? "AeT / " : "") + "HRR",
+        AET_HR ?? at(0.7),
+        at(0.8),
+      );
+    }
+    const upper = Math.round(MAX_HR * ESTIMATED_LTHR_MAX_HR_RATIO);
     return cut(
-      (AET_HR ? "AeT / " : "") + (rest ? "HRR" : "MHR"),
-      AET_HR ?? at(0.7),
-      at(0.8),
+      (AET_HR ? "AeT / " : "") + "MHR",
+      AET_HR ?? Math.round(upper * 0.9),
+      upper,
     );
   }
 
@@ -77,11 +93,34 @@ export function intensityThresholds(
 
   if (metric === "PACE" && (sport === "RUN" || sport === "SWIM")) {
     const swim = sport === "SWIM";
-    const useCS = swim ? !!values.CS : !values.TP;
-    const anchor = useCS ? values.CS : values.TP;
-    if (!anchor) return null;
-    const aerobic = !swim && values.AET_PACE ? 1000 / values.AET_PACE : null;
-    const method = useCS ? (swim ? "CSS" : "CS") : "TP";
+    let anchor: number | undefined | null;
+    let method: string;
+    if (swim) {
+      if (values.CS) {
+        anchor = values.CS;
+        method = "CSS";
+      } else {
+        anchor = values.TP;
+        method = "TP";
+      }
+    } else if (values.TP) {
+      anchor = values.TP;
+      method = "TP";
+    } else if (values.CS) {
+      anchor = values.CS;
+      method = "CS";
+    } else if (values.VO2_MAX) {
+      anchor = thresholdSpeedFromVdot(values.VO2_MAX);
+      method = "VDOT";
+    } else {
+      return null;
+    }
+    if (!anchor || !Number.isFinite(anchor) || anchor <= 0) return null;
+    const rawAerobic =
+      !swim && values.AET_PACE && values.AET_PACE > 0
+        ? 1000 / values.AET_PACE
+        : null;
+    const aerobic = rawAerobic != null && rawAerobic < anchor ? rawAerobic : null;
     return cut(
       aerobic ? "AeT / " + method : method,
       aerobic ?? anchor * 0.87,
@@ -143,13 +182,17 @@ export function summarizeZoneIntensity<Row extends ZoneSample>(
   thresholdsFor: (row: Row) => Thresholds | null,
 ): ZoneIntensity | undefined {
   let result: ZoneIntensity | undefined;
+  let unclassified = 0;
   for (const row of rows) {
     const seconds = row.duration ?? 0;
     if (seconds === 0) continue;
+    if (!Number.isFinite(seconds) || seconds < 0) return;
     const basis = thresholdsFor(row);
-    if (!basis || !Number.isFinite(seconds) || seconds < 0) return;
-    const band = classify(row, basis);
-    if (!band) return;
+    const band = basis ? classify(row, basis) : null;
+    if (!basis || !band) {
+      unclassified += seconds;
+      continue;
+    }
     result ??= { low: 0, mid: 0, high: 0, basis };
     result[band] += seconds;
     const first = result.basis;
@@ -163,7 +206,16 @@ export function summarizeZoneIntensity<Row extends ZoneSample>(
     )
       result.basis = null;
   }
-  return result;
+  const classified = result ? result.low + result.mid + result.high : 0;
+  const total = classified + unclassified;
+  if (
+    classified <= 0 ||
+    total <= 0 ||
+    classified / total < MIN_ZONE_INTENSITY_COVERAGE
+  ) {
+    return undefined;
+  }
+  return unclassified > 0 ? { ...result!, unclassified } : result!;
 }
 
 function formatBasis(
@@ -191,12 +243,24 @@ export function formatZoneIntensity(
   if (!summary || !Number.isFinite(totalSeconds) || totalSeconds <= 0)
     return null;
   const { low, mid, high, basis } = summary;
-  if (low + mid + high !== totalSeconds || Math.min(low, mid, high) < 0)
+  const unclassified = summary.unclassified ?? 0;
+  const classified = low + mid + high;
+  if (
+    !Number.isFinite(classified) ||
+    !Number.isFinite(unclassified) ||
+    Math.min(low, mid, high, unclassified) < 0 ||
+    classified <= 0
+  )
+    return null;
+  if (
+    classified + unclassified !== totalSeconds ||
+    classified / totalSeconds < MIN_ZONE_INTENSITY_COVERAGE
+  )
     return null;
 
   // Largest-remainder rounding keeps the labels at 100% without distorting the bar.
   const bands = (["low", "mid", "high"] as const).map((level) => {
-    const width = (summary[level] * 100) / totalSeconds;
+    const width = (summary[level] * 100) / classified;
     return { level, width, percent: Math.floor(width) };
   });
   const left = 100 - bands.reduce((sum, band) => sum + band.percent, 0);
