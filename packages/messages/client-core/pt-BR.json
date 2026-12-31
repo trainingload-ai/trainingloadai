@@ -1578,7 +1578,7 @@
     "intervalsIcu": {
       "apiKeyLabel": "Chave de API",
       "apiKeyPlaceholder": "Colar chave API",
-      "apiKeyHelp": "Depois de salvar, os registros de atividades recentes de 60 dias serão sincronizados. O histórico mais antigo ainda não foi sincronizado automaticamente.",
+      "apiKeyHelp": "Depois de salvar, os registros de atividades recentes de 30 dias serão sincronizados. O histórico mais antigo ainda não foi sincronizado automaticamente.",
       "apiKeyHelpConnected": "Deixe em branco para manter a chave API salva. Se você inserir uma nova chave, ela será validada e confirmada antes da substituição.",
       "apiKeyHelpOAuthConnected": "Enter an API key to replace the current OAuth authorization.",
       "apiKeyRequired": "Insira sua chave API",
@@ -1599,7 +1599,7 @@
       "oauthConnectFailed": "Intervals.icu OAuth authorization failed",
       "accountAlreadyConnected": "Esta conta do Intervals.icu já está vinculada a outra conta do Trainingload.ai. Desvincule-a primeiro da conta original.",
       "syncActivities": "Sync now",
-      "syncActivitiesHelp": "Immediately sync the last 60 days of activity records from Intervals.icu to Trainingload.ai.",
+      "syncActivitiesHelp": "Immediately sync the last 30 days of activity records from Intervals.icu to Trainingload.ai.",
       "syncScheduledActivities": "Daily automatic sync",
       "syncScheduledActivitiesHelp": "Automatically sync yesterday's activity records to Trainingload.ai before dawn.",
       "syncWellness": "Sync wellness records",
@@ -1621,7 +1621,7 @@
       "disconnectApiKey": "Desconectar chave de API",
       "connectSuccess": "Intervalos.icu conectado",
       "settingsSaved": "Configurações de Intervals.icu salvas",
-      "connectAndSyncStarted": "Intervalos.icu conectado. A sincronização recente de 60 dias foi iniciada; você será notificado quando terminar.",
+      "connectAndSyncStarted": "Intervalos.icu conectado. A sincronização recente de 30 dias foi iniciada; você será notificado quando terminar.",
       "initialSyncFailed": "Intervals.icu conectado, mas a primeira sincronização não pôde ser iniciada. Tente novamente nas configurações mais tarde.",
       "openSettings": "Configurações",
       "settingsTitle": "Configurar intervalos.icu",
@@ -4280,6 +4280,138 @@
       "notSet": "Não definido",
       "year": "Ano",
       "month": "Mês"
+    },
+    "v2": {
+      "progressNavLabel": "Onboarding progress",
+      "progressLabel": "Step {current} of {total}",
+      "stepLabels": {
+        "data_source": "Connect data",
+        "profile": "Quick profile",
+        "goal_and_finish": "Goals & AI"
+      },
+      "oauthConnectedToast": "{provider} connected.",
+      "step1": {
+        "title": "Connect your training data",
+        "subtitle": "Link a platform or upload FIT / TCX / GPX files to auto-fill your profile and import your last 30 days of training.",
+        "noDeviceHint": "No sports watch or training files yet?",
+        "noDeviceAction": "No device yet, explore first",
+        "continueWithData": "Continue",
+        "uploadQueuedToast": "Files uploaded. Processing your activities in the background."
+      },
+      "step2": {
+        "title": "Confirm your quick profile",
+        "subtitle": "We prefill what we can from your connected account. Adjust your sports, level, and units in a few taps.",
+        "syncBanner": "{providers} connected — syncing your last 30 days of activities in the background while you finish setup.",
+        "garminNoticeTitle": "Garmin connected for future activities",
+        "garminNoticeBody": "Garmin automatically pushes new workouts after connection, but does not backfill past history via API. You can upload a recent FIT file now or continue directly.",
+        "garminQuickUploadButton": "Upload a recent FIT file (optional)",
+        "prefillBadge": "Auto-filled from your connected account",
+        "sportsLabel": "Primary sports",
+        "experienceLabel": "Training experience",
+        "experience": {
+          "beginner": {
+            "label": "Beginner",
+            "desc": "Building a steady habit"
+          },
+          "intermediate": {
+            "label": "Intermediate",
+            "desc": "Training regularly each week"
+          },
+          "experienced": {
+            "label": "Experienced",
+            "desc": "Structured load & race prep"
+          }
+        },
+        "unitLabel": "Preferred units",
+        "units": {
+          "metric": {
+            "label": "Metric",
+            "desc": "km, kg, cm"
+          },
+          "imperial": {
+            "label": "Imperial",
+            "desc": "mi, lb, in"
+          }
+        },
+        "optionalPhysiologyTitle": "Optional physiology (weight, height, HR, FTP)",
+        "weightLabel": "Weight ({unit})",
+        "heightLabel": "Height ({unit})",
+        "birthMonthLabel": "Birth month",
+        "maxHrLabel": "Max HR (bpm)",
+        "restHrLabel": "Resting HR (bpm)",
+        "runFtpLabel": "Run FTP (W)",
+        "cyclingFtpLabel": "Cycling FTP (W)",
+        "errors": {
+          "sportRequired": "Select at least one primary sport to continue."
+        }
+      },
+      "step3": {
+        "title": "Set your training goal",
+        "subtitle": "Tell your AI Coach what you are working toward. We save this to your editable Athlete Memory so advice fits you from day one.",
+        "goalsLabel": "Main focus (choose up to 2)",
+        "goalsHint": "Optional — pick what matters most right now.",
+        "goals": {
+          "fat_loss": {
+            "label": "Fat loss & fitness",
+            "desc": "Sustainable energy burn & consistency"
+          },
+          "endurance_pace": {
+            "label": "Endurance & pace",
+            "desc": "Run faster or ride further"
+          },
+          "upcoming_race": {
+            "label": "Upcoming race",
+            "desc": "Peak for a target event date"
+          },
+          "strength_muscle": {
+            "label": "Strength & muscle",
+            "desc": "Progressive resistance training"
+          },
+          "health_recovery": {
+            "label": "Health & recovery",
+            "desc": "Stay active without burnout"
+          }
+        },
+        "targetRace": {
+          "title": "Target race (optional)",
+          "hint": "Adding a race creates an official event on your calendar so plans and AI Coach stay aligned.",
+          "nameLabel": "Race name",
+          "namePlaceholder": "e.g. Autumn Half Marathon",
+          "dateLabel": "Race date",
+          "sportLabel": "Sport",
+          "distanceLabel": "Distance (km)",
+          "targetTimeLabel": "Target time (H:MM:SS)",
+          "sports": {
+            "RUN": "Running",
+            "CYCLING": "Cycling",
+            "SWIM": "Swimming",
+            "TRIATHLON": "Triathlon",
+            "OTHER": "Other"
+          },
+          "validationError": "Enter both a race name and valid race date, or leave both blank.",
+          "distanceError": "Enter a valid race distance between 0.1 and 1,000 km.",
+          "targetTimeError": "Enter target time as MM:SS or H:MM:SS (e.g. 1:45:00)."
+        },
+        "weeklyDaysLabel": "Typical training days per week",
+        "constraintsLabel": "Constraints or injuries (optional)",
+        "constraints": {
+          "knee_discomfort": "Knee discomfort",
+          "lower_back": "Lower back sensitivity",
+          "achilles_ankle": "Achilles / ankle",
+          "shoulder_discomfort": "Shoulder discomfort",
+          "busy_work_schedule": "Busy work schedule",
+          "travel_frequent": "Frequent travel",
+          "indoor_only": "Indoor only",
+          "no_gym_access": "No gym access"
+        },
+        "noteLabel": "Anything else for your AI Coach? (optional)",
+        "notePlaceholder": "e.g. Morning workouts work best; rebuilding after a 3-week break.",
+        "memoryNotice": "Saved to your Athlete Memory (athlete.md) — you can view, edit, or clear it anytime in Account settings.",
+        "cloudConsentSummary": "AI requests are processed via {recipient}. Expand to review data details.",
+        "declineAiFinish": "Continue without AI",
+        "selfHostFinish": "Finish setup",
+        "enableAiFinish": "Enable AI & finish setup"
+      }
     }
   },
   "WelcomeDialog": {
@@ -8495,6 +8627,31 @@
       "notRelevant": "Esta prova ainda está distante o suficiente para você seguir treinando normalmente por enquanto.",
       "window": "Período de preparação e recuperação",
       "prepRecoveryRange": "Período de preparação e recuperação: {start} – {end}"
+    }
+  },
+  "HomeOnboardingHandoff": {
+    "syncingProviders": "Syncing your last 30 days of training from {providers}. Charts and insights will appear as soon as processing completes.",
+    "syncingUpload": "Processing your uploaded training files. Charts and AI insights will refresh automatically.",
+    "syncReadyTitle": "Your latest training activity is ready for AI review.",
+    "viewFirstActivityReview": "View AI review",
+    "refresh": "Refresh",
+    "dismiss": "Dismiss",
+    "starterTitle": "Your AI Coach is ready",
+    "starterDescription": "No activities yet — generate a personalized starter plan based on your goals, or connect a sports platform anytime.",
+    "generateFirstPlanCta": "Create starter plan with AI Coach",
+    "editMemoryCta": "Edit AI memory",
+    "connectBannerText": "Already have workouts on a watch or device? Connect a platform or upload FIT files.",
+    "connectBannerAction": "Connect data",
+    "weeklyDays": "{days} days/wk",
+    "defaultGoalSummary": "balanced fitness",
+    "defaultDaysSummary": "3–4 days per week",
+    "starterCoachPrompt": "Create a starter training plan for me based on my Athlete Memory (focus: {goalSummary}, availability: {daysSummary}).",
+    "goals": {
+      "fat_loss": "Fat loss",
+      "endurance_pace": "Endurance & pace",
+      "upcoming_race": "Race prep",
+      "strength_muscle": "Strength",
+      "health_recovery": "Health & recovery"
     }
   }
 }

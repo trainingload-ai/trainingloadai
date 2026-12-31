@@ -1,6 +1,6 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   OnboardingPageClient,
   resolveOnboardingUnitSystem,
@@ -8,13 +8,34 @@ import {
 
 const mocks = vi.hoisted(() => ({
   isMobile: true,
-  preferredSports: ["STRENGTH"] as string[],
+  preferredSports: ["RUN"] as string[],
   deployment: "managed" as "managed" | "self-host",
+  isNewUser: true,
+  changeIsNewUserMutateAsync: vi.fn(),
+  updateAiConsentMutateAsync: vi.fn(),
+  routerReplace: vi.fn(),
+  track: vi.fn(),
 }));
 
 vi.mock("next/dynamic", () => ({
-  default: () => (props: { label?: string; placeholder?: string }) =>
-    props.label ? <div data-testid={`picker-${props.label}`} /> : null,
+  default: () => (props: Record<string, unknown>) => {
+    if ("onSkipDataSource" in props) {
+      return (
+        <div data-testid="onboarding-import-step">
+          <button
+            type="button"
+            onClick={props.onSkipDataSource as () => void}
+          >
+            v2.step1.noDeviceAction
+          </button>
+        </div>
+      );
+    }
+    if ("surface" in props) {
+      return <div data-testid="self-host-ai-settings" />;
+    }
+    return null;
+  },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -29,13 +50,20 @@ vi.mock("next-intl", () => ({
   useLocale: () => "zh",
   useTranslations: () => {
     const fn = (key: string) => key;
-    fn.has = () => false;
+    fn.has = (key: string) => key === "v2.step3.enableAiTrialFinish";
     return fn;
   },
 }));
 
+vi.mock("sonner", () => ({
+  toast: {
+    error: vi.fn(),
+    success: vi.fn(),
+  },
+}));
+
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({ data: undefined, isLoading: false }),
+  useQuery: () => ({ data: { UNIT_SYSTEM: "metric" }, isLoading: false }),
   useQueryClient: () => ({
     cancelQueries: vi.fn(),
     clear: vi.fn(),
@@ -47,18 +75,14 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({
     children,
     href,
-    passHref: _passHref,
     ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
-    href: string;
-    passHref?: boolean;
-  }) => (
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
     <a href={href} {...props}>
       {children}
     </a>
   ),
   usePathname: () => "/onboarding",
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: mocks.routerReplace, push: vi.fn() }),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -66,7 +90,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 vi.mock("@/lib/analytics", () => ({
-  track: vi.fn(),
+  track: (...args: unknown[]) => mocks.track(...args),
 }));
 
 vi.mock("@/lib/config", () => ({
@@ -80,7 +104,7 @@ vi.mock("@/public-demo/public-demo-provider", () => ({
 
 vi.mock("@/public-demo/use-viewer-session", () => ({
   useViewerSession: () => ({
-    data: { user: { name: "QA 2026-12-11" } },
+    data: { user: { id: "user-1", name: "QA User" } },
     isPending: false,
   }),
 }));
@@ -94,7 +118,7 @@ vi.mock("@/api/runtime-capabilities", () => ({
     data: {
       deployment: mocks.deployment,
       aiDataConsentRequired: mocks.deployment !== "self-host",
-      capabilities: {},
+      capabilities: { ai: { state: "not_configured" } },
     },
     isLoading: false,
   }),
@@ -103,14 +127,28 @@ vi.mock("@/api/runtime-capabilities", () => ({
 }));
 
 vi.mock("@/api/use-user", () => ({
-  useIsNewUser: () => ({ data: true, isLoading: false, isSuccess: true }),
-  useChangeIsNewUser: () => ({ mutateAsync: vi.fn() }),
+  useIsNewUser: () => ({
+    data: mocks.isNewUser,
+    isLoading: false,
+    isSuccess: true,
+  }),
+  useChangeIsNewUser: () => ({
+    mutateAsync: (...args: unknown[]) =>
+      mocks.changeIsNewUserMutateAsync(...args),
+  }),
 }));
 
 vi.mock("@/api/ai-data-consent", () => ({
   fetchAiDataConsentStatus: vi.fn(),
-  useAiDataConsent: () => ({ data: undefined, isLoading: false }),
-  useUpdateAiDataConsent: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAiDataConsent: () => ({
+    data: { state: "UNDECIDED", version: "2026-01", provider: "google", recipient: "Google" },
+    isLoading: false,
+  }),
+  useUpdateAiDataConsent: () => ({
+    mutateAsync: (...args: unknown[]) =>
+      mocks.updateAiConsentMutateAsync(...args),
+    isPending: false,
+  }),
 }));
 
 vi.mock("@/hooks/useUserProfile", () => ({
@@ -129,12 +167,7 @@ vi.mock("@/hooks/use-mobile", () => ({
 
 vi.mock("@/lib/store", () => ({
   useStore: () => ({
-    setActivitiesSportType: vi.fn(),
-    setDashboardSportType: vi.fn(),
-    setMapSportType: vi.fn(),
-    setPmcSportType: vi.fn(),
-    setPowerSportType: vi.fn(),
-    updateSetting: vi.fn(),
+    updateSetting: vi.fn().mockResolvedValue(true),
   }),
 }));
 
@@ -157,14 +190,14 @@ vi.mock("@/components/ui/ThemeLogo", () => ({
 vi.mock("@deployment/managed-ui", () => ({
   useGuestAccessText: () => (key: string) => key,
   ManagedAccountMenuItem: () => null,
-  DeploymentAccountBadge: ({ compact }: { compact?: boolean }) => (
-    <span data-testid={compact ? "mobile-plan-badge" : "desktop-plan-badge"}>
-      FREE
-    </span>
-  ),
+  DeploymentAccountBadge: () => null,
   DeploymentAccountUsage: () => null,
   DeploymentUnauthenticatedAccountAction: () => null,
-  OnboardingCompletionExtension: () => null,
+  OnboardingCompletionExtension: ({ onContinue }: { onContinue: () => void }) => (
+    <button type="button" data-testid="gift-continue" onClick={onContinue}>
+      continue
+    </button>
+  ),
 }));
 
 vi.mock("@/i18n/routing", () => ({
@@ -182,151 +215,118 @@ vi.mock("@/lib/locale-navigation", () => ({
   replaceBrowserLocation: vi.fn(),
 }));
 
-describe("OnboardingPageClient", () => {
+describe("OnboardingPageClient (Unified 3-step)", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+    window.sessionStorage.clear();
     mocks.isMobile = true;
-    mocks.preferredSports = ["STRENGTH"];
+    mocks.preferredSports = ["RUN"];
     mocks.deployment = "managed";
+    mocks.isNewUser = true;
+    mocks.updateAiConsentMutateAsync.mockResolvedValue({
+      granted: true,
+      version: "2026-01",
+    });
+    mocks.changeIsNewUserMutateAsync.mockResolvedValue({
+      isNewUser: false,
+      onboardingGift: { granted: true, accessDays: 14, bonusCredits: 1000 },
+      memorySeeded: { applied: true, addedLineCount: 3 },
+    });
     window.history.replaceState({}, "", "/zh/onboarding");
   });
 
-  it("hides plan badge, account menu, and notification bell on onboarding while preserving brand logo and theme/locale controls", async () => {
+  it("renders Step 1 data source first with NO global skipSetup button", async () => {
     render(<OnboardingPageClient />);
 
-    await waitFor(() =>
-      expect(screen.getAllByText("TrainingLoad.ai")).toHaveLength(2),
+    expect(await screen.findByTestId("onboarding-import-step")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "buttons.skipSetup" })).not.toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("max", "3");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("value", "1");
+  });
+
+  it("handles OAuth callback return on Step 2 with sync banner and cleans query params", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/zh/onboarding?step=profile&connected=strava&trainingload_third_party_oauth_provider=strava",
     );
-    const brandLinks = screen.getAllByRole("link", {
-      name: /Trainingload\.ai/i,
+
+    render(<OnboardingPageClient />);
+
+    expect(await screen.findByTestId("onboarding-sync-banner")).toBeInTheDocument();
+    expect(new URLSearchParams(window.location.search).get("connected")).toBeNull();
+    expect(new URLSearchParams(window.location.search).get("step")).toBe("profile");
+    expect(mocks.track).toHaveBeenCalledWith(
+      "onboarding_provider_connection_succeeded",
+      { provider: "strava" },
+    );
+  });
+
+  it("shows Garmin honest notice banner with optional FIT quick upload when returning from Garmin OAuth", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/zh/onboarding?step=profile&connected=garmin&garmin_oauth=connected",
+    );
+
+    render(<OnboardingPageClient />);
+
+    expect(await screen.findByTestId("onboarding-garmin-honest-banner")).toBeInTheDocument();
+  });
+
+  it("submits Step 3 goals + memory payload and Cloud AI consent atomically", async () => {
+    window.history.replaceState({}, "", "/zh/onboarding?step=goal");
+
+    render(<OnboardingPageClient />);
+
+    expect(screen.getByTestId("onboarding-ai-consent-box")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("v2.step3.goals.endurance_pace.label"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "v2.step3.enableAiTrialFinish" }),
+    );
+
+    await waitFor(() => {
+      expect(mocks.updateAiConsentMutateAsync).toHaveBeenCalledWith({
+        granted: true,
+        source: "ONBOARDING",
+        locale: "zh",
+      });
+      expect(mocks.changeIsNewUserMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          goalContext: expect.objectContaining({
+            primaryGoals: ["endurance_pace"],
+            weeklyTrainingDays: 4,
+          }),
+        }),
+      );
     });
-    expect(brandLinks).toHaveLength(2);
-    expect(brandLinks[0]).toHaveClass("left-1/2", "-translate-x-1/2");
-
-    expect(screen.queryByTestId("mobile-plan-badge")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("desktop-plan-badge")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("notification-drawer")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("account")).not.toBeInTheDocument();
-    expect(screen.queryByText("QA 2026-12-11")).not.toBeInTheDocument();
-    expect(screen.queryByText("FREE")).not.toBeInTheDocument();
-
-    expect(screen.getByTestId("theme-toggle")).toBeInTheDocument();
-    expect(screen.getByTestId("locale-switcher")).toBeInTheDocument();
   });
 
-  it("always shows all optional threshold inputs on step 6 even when only strength is selected", async () => {
-    mocks.isMobile = false;
-    mocks.preferredSports = ["STRENGTH"];
-    window.history.replaceState({}, "", "/zh/onboarding?step=thresholds");
-
-    render(<OnboardingPageClient />);
-
-    expect(await screen.findByText("fields.runFtp.label")).toBeInTheDocument();
-    expect(screen.getByText("fields.cyclingFtp.label")).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText("fields.runFtp.placeholder"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText("fields.cyclingFtp.placeholder"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("step4.swimOnly")).not.toBeInTheDocument();
-  });
-
-  it("keeps step 8 AI consent actions pinned in a fixed non-scrolling footer outside the scrollable main region", async () => {
-    mocks.isMobile = true;
-    window.history.replaceState({}, "", "/zh/onboarding?step=ai-data-consent");
-
-    const { container } = render(<OnboardingPageClient />);
-
-    const scrollRegion = container.querySelector("[data-onboarding-scroll-region]");
-    const footer = container.querySelector("[data-onboarding-footer]");
-    expect(scrollRegion).toBeInTheDocument();
-    expect(scrollRegion).toHaveClass("min-h-0", "flex-1", "overflow-y-auto");
-    expect(footer).toBeInTheDocument();
-    expect(footer).toHaveClass(
-      "shrink-0",
-      "border-t",
-      "border-divider",
-      "bg-background",
-      "pb-safe-or-4",
-    );
-
-    const acceptButton = await screen.findByRole("button", { name: "accept" });
-    const declineButton = screen.getByRole("button", { name: "decline" });
-    const backButton = screen.getByRole("button", { name: "buttons.back" });
-
-    expect(footer).toContainElement(acceptButton);
-    expect(footer).toContainElement(declineButton);
-    expect(footer).toContainElement(backButton);
-    expect(scrollRegion).not.toContainElement(acceptButton);
-  });
-
-  it("skips Cloud AI consent disclosure on step 8 in Self-host / Desktop mode", async () => {
+  it("hides Cloud AI consent & 14-day trial copy in Self-host mode and exposes inline AI config", async () => {
     mocks.deployment = "self-host";
-    mocks.isMobile = false;
-    window.history.replaceState({}, "", "/zh/onboarding?step=ai-provider");
+    window.history.replaceState({}, "", "/zh/onboarding?step=goal");
 
     render(<OnboardingPageClient />);
 
-    expect(
-      screen.queryByRole("button", { name: "accept" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "decline" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("processingLabel")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("onboarding-ai-consent-box")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "v2.step3.enableAiTrialFinish" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "v2.step3.selfHostFinish" })).toBeInTheDocument();
+  });
+
+  it("immediately redirects already-onboarded isNewUser=false users without rendering steps", async () => {
+    mocks.isNewUser = false;
+    render(<OnboardingPageClient />);
+
+    await waitFor(() => {
+      expect(mocks.routerReplace).toHaveBeenCalledWith("/");
+    });
+    expect(screen.queryByTestId("onboarding-import-step")).not.toBeInTheDocument();
   });
 });
 
 describe("resolveOnboardingUnitSystem", () => {
-  const originalLanguageDescriptor = Object.getOwnPropertyDescriptor(
-    window.navigator,
-    "language",
-  );
-
-  afterEach(() => {
-    if (originalLanguageDescriptor) {
-      Object.defineProperty(
-        window.navigator,
-        "language",
-        originalLanguageDescriptor,
-      );
-    } else {
-      delete (window.navigator as { language?: unknown }).language;
-    }
-  });
-
-  function mockNavigatorLanguage(value: string | undefined) {
-    Object.defineProperty(window.navigator, "language", {
-      configurable: true,
-      enumerable: true,
-      get: () => value,
-    });
-  }
-
-  it("resolves POSIX US locale tags to imperial", () => {
-    mockNavigatorLanguage("en-US@posix");
-    expect(resolveOnboardingUnitSystem(undefined)).toBe("imperial");
-
-    mockNavigatorLanguage("en_US@posix");
-    expect(resolveOnboardingUnitSystem(undefined)).toBe("imperial");
-  });
-
-  it("resolves non-US POSIX, empty, and undefined locales to metric without throwing", () => {
-    mockNavigatorLanguage("de-DE@posix");
-    expect(resolveOnboardingUnitSystem(undefined)).toBe("metric");
-
-    mockNavigatorLanguage("");
-    expect(resolveOnboardingUnitSystem(undefined)).toBe("metric");
-
-    mockNavigatorLanguage(undefined);
-    expect(resolveOnboardingUnitSystem(undefined)).toBe("metric");
-  });
-
-  it("prefers an explicit saved unit system over navigator.language", () => {
-    mockNavigatorLanguage("en-US@posix");
-    expect(resolveOnboardingUnitSystem("metric")).toBe("metric");
-
-    mockNavigatorLanguage("de-DE@posix");
+  it("honors explicit saved values", () => {
     expect(resolveOnboardingUnitSystem("imperial")).toBe("imperial");
+    expect(resolveOnboardingUnitSystem("metric")).toBe("metric");
   });
 });

@@ -51,6 +51,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PlanCreateLauncher } from "@/components/plan/plan-create-launcher";
+import { HomeOnboardingHandoff } from "./components/HomeOnboardingHandoff";
 import dayjs from "dayjs";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
@@ -2310,6 +2311,13 @@ export default function V2HomePageClient({
         <V2HomeDialogs workbench={workbench} />
         <div className="mx-auto w-full max-w-6xl empty:hidden">
           <AiDataConsentReminder className="mb-3 sm:mb-4" />
+          <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+            <HomeOnboardingHandoff
+              recentActivity={sourceData.recentActivity}
+              hasActivePlan={false}
+              onRefresh={refreshHome}
+            />
+          </HomeEditModeContentGuard>
         </div>
         <EmptyHomePage
           t={t}
@@ -2335,6 +2343,13 @@ export default function V2HomePageClient({
       <V2HomeDialogs workbench={workbench} />
       <div className="mx-auto flex w-full max-w-6xl flex-col pb-2">
         <AiDataConsentReminder className="mb-3 sm:mb-4" />
+        <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+          <HomeOnboardingHandoff
+            recentActivity={sourceData.recentActivity}
+            hasActivePlan={Boolean(activePlan)}
+            onRefresh={refreshHome}
+          />
+        </HomeEditModeContentGuard>
         {isActivePlanError ? (
           <div
             data-testid="home-active-plan-error-banner"

@@ -1664,7 +1664,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 370
+          "line": 376
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -1828,7 +1828,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/user.controller.ts",
-          "line": 1268
+          "line": 1270
         }
       ],
       "capability": "product-internal",
@@ -1876,7 +1876,7 @@
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 357
+          "line": 363
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
@@ -1894,7 +1894,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
-          "line": 379
+          "line": 385
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",

@@ -12,7 +12,12 @@ import {
 } from '@/integrations/intervals-icu/intervals-icu-oauth-diagnostics';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ImportSourceKind, ThirdPartyProvider, HealthDataProvider, type ExternalProviderConnection } from '@prisma/client';
+import {
+  ImportSourceKind,
+  ThirdPartyProvider,
+  HealthDataProvider,
+  type ExternalProviderConnection,
+} from '@prisma/client';
 import { NotificationKind, Prisma } from '@prisma/client';
 import { I18nContext, I18nService } from 'nestjs-i18n';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -21,6 +26,7 @@ import { ImportBatchService } from '@/importing/import-batch.service';
 import { HealthDataIngestService } from '@/health-data/health-data-ingest.service';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
 import { UserService } from '@/api/user/user.service';
+import { extractIntervalsIcuOnboardingPrefill } from './intervals-icu-onboarding-prefill';
 import { normalizeIanaTimezone } from '@/timezone/user-timezone-initializer.service';
 import dayjs = require('dayjs');
 import utc = require('dayjs/plugin/utc');
@@ -94,14 +100,14 @@ function isoDate(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-/** 手动/首同步窗口：newest（默认今天）往前 60 天。 */
-function latest60DayWindow(newest?: string) {
+/** 手动/首同步窗口：newest（默认今天）往前 30 天。 */
+function latest30DayWindow(newest?: string) {
   const end = newest ? new Date(newest) : new Date();
   if (Number.isNaN(end.getTime())) {
     throw thirdPartyError(THIRD_PARTY_ERRORS.INTERVALS_ICU.INVALID_NEWEST_DATE);
   }
   const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - 60);
+  start.setUTCDate(start.getUTCDate() - 30);
   return {
     oldest: isoDate(start),
     newest: isoDate(end),
@@ -768,6 +774,17 @@ export class IntervalsIcuService {
       },
     });
 
+    // 新用户首次连接时，利用 /athlete/0 同步水合空缺的基础体征与运动阈值（不覆盖已有值）
+    await this.prefillOnboardingProfileIfEmpty(userId, credential).catch(
+      (error) => {
+        this.logger.warn(
+          `[Intervals.icu][OAuth] onboarding 预填失败：${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      },
+    );
+
     // 如果需要同步活动，排队首同步
     if (syncActivities) {
       await this.queueLatestActivitiesForConnection({
@@ -964,6 +981,23 @@ export class IntervalsIcuService {
         lastError: apiKey ? null : (existingConnection?.lastError ?? null),
       },
     });
+
+    const prefillCredential =
+      apiKeyForInitialSync ?? existingConnection?.credentialCiphertext;
+    if (apiKeyForInitialSync) {
+      await this.prefillOnboardingProfileIfEmpty(
+        userId,
+        apiKeyForInitialSync,
+      ).catch((error) => {
+        this.logger.warn(
+          `[Intervals.icu] onboarding 预填失败：${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+    } else if (prefillCredential && !existingConnection) {
+      // No-op when apiKey wasn't passed on first connect.
+    }
 
     let initialSync: Record<string, unknown> | null = null;
     const shouldQueueInitialSync =
@@ -1182,7 +1216,7 @@ export class IntervalsIcuService {
     const window =
       args.reason === 'scheduled'
         ? yesterdayWindow(args.timezone)
-        : latest60DayWindow(args.newest);
+        : latest30DayWindow(args.newest);
     const startedAt = new Date();
     await this.providerConnections.model().updateMany({
       where: {
@@ -1470,8 +1504,101 @@ export class IntervalsIcuService {
   }
 
   /**
+   * 新用户连接 Intervals.icu 时，仅对空缺字段进行一次性安全预填（绝不覆盖用户已有值）。
+   */
+  async prefillOnboardingProfileIfEmpty(
+    userId: string,
+    credential: IntervalsIcuApiCredential,
+  ): Promise<boolean> {
+    if (!this.userService) return false;
+    const userRow = await this.prisma.t_user?.findUnique?.({
+      where: { id: userId },
+      select: { isNewUser: true },
+    });
+    if (!userRow?.isNewUser) return false;
+
+    const athlete = await this.intervalsIcuClient.getAthlete(credential);
+    const prefill = extractIntervalsIcuOnboardingPrefill(athlete);
+    const profile = await this.userService.getComposedUserProfile?.(userId);
+    let wroteAny = false;
+
+    if (prefill.weightKg != null && profile?.weight == null) {
+      await this.userService.upsertImportedBodyMetrics(userId, {
+        provider: ThirdPartyProvider.intervals_icu,
+        weight: prefill.weightKg,
+        externalId: `onboarding-prefill:${athlete.id ?? '0'}`,
+        rawPayload: { source: 'intervals_icu_onboarding_prefill' },
+      });
+      wroteAny = true;
+    }
+
+    const supportedPreferred = prefill.preferredSports.filter(
+      (sport): sport is 'RUN' | 'CYCLING' | 'SWIM' | 'STRENGTH' =>
+        sport === 'RUN' ||
+        sport === 'CYCLING' ||
+        sport === 'SWIM' ||
+        sport === 'STRENGTH',
+    );
+    const profilePatch: {
+      timezone?: string;
+      preferredSports?: Array<'RUN' | 'CYCLING' | 'SWIM' | 'STRENGTH'>;
+    } = {};
+    if (prefill.timezone && !profile?.timezone) {
+      profilePatch.timezone = prefill.timezone;
+    }
+    if (
+      supportedPreferred.length > 0 &&
+      (!Array.isArray(profile?.preferredSports) ||
+        profile.preferredSports.length === 0)
+    ) {
+      profilePatch.preferredSports = supportedPreferred;
+    }
+    if (
+      (profilePatch.timezone || profilePatch.preferredSports) &&
+      typeof this.userService.updateUserProfile === 'function'
+    ) {
+      await this.userService.updateUserProfile(userId, profilePatch);
+      wroteAny = true;
+    }
+
+    if (prefill.fitnessMetrics.length > 0) {
+      const seenKeys = new Set<string>();
+      const recordedAt = new Date();
+      for (const write of prefill.fitnessMetrics) {
+        const key = `${write.type}:${write.sport}`;
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        const existing =
+          typeof this.userService.getUserFitnessMetric === 'function'
+            ? await this.userService.getUserFitnessMetric(
+                userId,
+                write.type,
+                undefined,
+                write.sport,
+              )
+            : null;
+        if (existing != null) continue;
+        await this.userService.upsertImportedFitnessMetric({
+          userId,
+          provider: ThirdPartyProvider.intervals_icu,
+          type: write.type,
+          value: write.value,
+          sportType: write.sport,
+          value2: write.value2,
+          recordedAt,
+          externalId: `onboarding-prefill:${write.type}:${write.sport}`,
+          rawPayload: { source: 'intervals_icu_onboarding_prefill' },
+        });
+        wroteAny = true;
+      }
+    }
+
+    return wroteAny;
+  }
+
+  /**
    * 拉活动列表并创建 import batch（只排队，不直接写 Activity）。
-   * scheduled → 昨天；manual/initial → 近 60 天。
+   * scheduled → 昨天；manual/initial → 近 30 天。
    */
   private async queueLatestActivitiesForConnection(args: {
     userId: string;
@@ -1503,7 +1630,7 @@ export class IntervalsIcuService {
     const window =
       args.reason === 'scheduled'
         ? yesterdayWindow(args.timezone)
-        : latest60DayWindow(args.newest);
+        : latest30DayWindow(args.newest);
     await this.providerConnections.model().updateMany({
       where: {
         id: connection.id,

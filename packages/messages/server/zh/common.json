@@ -468,7 +468,7 @@
     },
     "intervalsIcu": {
       "titleSyncCompleted": "Intervals.icu 同步完成",
-      "bodyNoNewActivitiesRecent60Days": "最近 60 天没有需要同步的 Intervals.icu 新活动。",
+      "bodyNoNewActivitiesRecent60Days": "最近 30 天没有需要同步的 Intervals.icu 新活动。",
       "bodyNoNewActivitiesYesterday": "昨天没有需要同步的 Intervals.icu 新活动。",
       "titleSyncCompletedWithFailures": "Intervals.icu 同步完成，但有失败项",
       "bodyBatchSummary": "已处理 {totalCount} 个 Intervals.icu 活动。\n\n- 成功：{successCount}\n- 失败：{failedCount}\n- 跳过：{skippedCount}"

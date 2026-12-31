@@ -87,7 +87,7 @@ describe('IntervalsIcuService', () => {
           'common.notification.intervalsIcu.titleSyncCompleted':
             'Intervals.icu sync completed',
           'common.notification.intervalsIcu.bodyNoNewActivitiesRecent60Days':
-            'No new Intervals.icu activities to sync in the last 60 days.',
+            'No new Intervals.icu activities to sync in the last 30 days.',
           'common.notification.intervalsIcu.bodyNoNewActivitiesYesterday':
             'No new Intervals.icu activities to sync for yesterday.',
         };
@@ -592,7 +592,7 @@ describe('IntervalsIcuService', () => {
         service.syncLatest('user-1', { newest: '2026-07-06' }),
       ).resolves.toEqual({
         window: {
-          oldest: '2026-05-07',
+          oldest: '2026-06-06',
           newest: '2026-07-06',
         },
         totalFetched: 2,
@@ -634,7 +634,7 @@ describe('IntervalsIcuService', () => {
       expect(intervalsIcuClient.listActivities).toHaveBeenCalledWith(
         'plain:cipher-key',
         {
-          oldest: '2026-05-07',
+          oldest: '2026-06-06',
           newest: '2026-07-06',
         },
       );
@@ -652,7 +652,7 @@ describe('IntervalsIcuService', () => {
         activities,
         reason: 'manual',
         discoveryWindow: {
-          start: new Date('2026-05-06T00:00:00.000Z'),
+          start: new Date('2026-06-05T00:00:00.000Z'),
           end: new Date('2026-07-08T00:00:00.000Z'),
         },
       });
@@ -735,7 +735,7 @@ describe('IntervalsIcuService', () => {
         service.syncLatest('user-1', { newest: '2026-07-06' }),
       ).resolves.toMatchObject({
         window: {
-          oldest: '2026-05-07',
+          oldest: '2026-06-06',
           newest: '2026-07-06',
         },
         totalFetched: 0,
@@ -743,7 +743,7 @@ describe('IntervalsIcuService', () => {
         wellness: {
           enabled: true,
           window: {
-            oldest: '2026-05-07',
+            oldest: '2026-06-06',
             newest: '2026-07-06',
           },
           totalFetched: 1,
@@ -759,7 +759,7 @@ describe('IntervalsIcuService', () => {
       expect(intervalsIcuClient.listWellness).toHaveBeenCalledWith(
         'plain:cipher-key',
         expect.objectContaining({
-          oldest: '2026-05-07',
+          oldest: '2026-06-06',
           newest: '2026-07-06',
           fields: expect.arrayContaining([
             'id',
@@ -852,14 +852,14 @@ describe('IntervalsIcuService', () => {
       userId: 'user-1',
       kind: 'IMPORT_BATCH_COMPLETED',
       dedupeKey:
-        'intervals-icu-sync:connection-1:manual:2026-05-07:2026-07-06:no-new-activities',
+        'intervals-icu-sync:connection-1:manual:2026-06-06:2026-07-06:no-new-activities',
       title: 'Intervals.icu sync completed',
       bodyMarkdown:
-        'No new Intervals.icu activities to sync in the last 60 days.',
+        'No new Intervals.icu activities to sync in the last 30 days.',
       data: {
         connectionId: 'connection-1',
         window: {
-          oldest: '2026-05-07',
+          oldest: '2026-06-06',
           newest: '2026-07-06',
         },
         totalFetched: 1,

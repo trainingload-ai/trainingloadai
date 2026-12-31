@@ -46,6 +46,7 @@ import { HealthDataModule } from './health-data/health-data.module';
 import { MonthlyHealthBaselineModule } from './health-data/monthly-baseline/monthly-health-baseline.module';
 import { UserDataExportModule } from './user-data-export/user-data-export.module';
 import { PlanTemplateModule } from './api/plan-template/plan-template.module';
+import { OnboardingOrchestratorModule } from './onboarding/onboarding-orchestrator.module';
 import { RuntimeCapabilityModule } from './runtime-capabilities/runtime-capability.module';
 import { RuntimeCapabilityGuard } from './runtime-capabilities/runtime-capability.guard';
 import { HealthModule } from './health/health.module';
@@ -173,6 +174,7 @@ function readNumberEnv(key: string, fallback: number): number {
     OAuthModule,
     UserDataExportModule,
     PlanTemplateModule,
+    OnboardingOrchestratorModule,
   ],
   controllers: [AppController],
   providers: [

@@ -1,9 +1,12 @@
 import { apiFetch } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
+import type {
+  CompleteOnboardingRequest,
+  CompleteOnboardingResponse,
+} from "@shared/onboarding-contract";
 
-export type ChangeNewUserStatusResponse = {
-  isNewUser: boolean;
+export type ChangeNewUserStatusResponse = CompleteOnboardingResponse & {
   [deploymentField: string]: unknown;
 };
 
@@ -16,11 +19,20 @@ export const getIsNewUser = async () => {
   return result;
 };
 
-const fetchChangeIsNewUser = async (isNewUser: boolean) => {
+const fetchChangeIsNewUser = async (
+  isNewUser: boolean,
+  payload?: Omit<CompleteOnboardingRequest, "isNewUser">,
+) => {
   const url = "/users/set-new-user-status";
   return apiFetch<ChangeNewUserStatusResponse>(url, {
     method: "POST",
-    body: JSON.stringify({ isNewUser }),
+    body: JSON.stringify({
+      isNewUser,
+      ...(payload?.onboardingSourceMode
+        ? { onboardingSourceMode: payload.onboardingSourceMode }
+        : {}),
+      ...(payload?.goalContext ? { goalContext: payload.goalContext } : {}),
+    }),
   });
 };
 
@@ -38,10 +50,14 @@ export const useChangeIsNewUser = (isNewUser: boolean) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ["changeIsNewUser"],
-    mutationFn: () => fetchChangeIsNewUser(isNewUser),
+    mutationFn: (payload?: Omit<CompleteOnboardingRequest, "isNewUser">) =>
+      fetchChangeIsNewUser(isNewUser, payload),
     onSuccess: () => {
-      // Refetch isNewUser after successful update
       queryClient.invalidateQueries({ queryKey: queryKeys.user.isNewUser() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.home.v2() });
+      queryClient.invalidateQueries({
+        queryKey: ["athlete-memory", "document"],
+      });
     },
   });
 };

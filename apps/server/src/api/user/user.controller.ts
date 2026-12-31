@@ -61,6 +61,7 @@ import {
   ONBOARDING_COMPLETION,
   type OnboardingCompletion,
 } from '@/onboarding/onboarding-completion.port';
+import { OnboardingCompletionOrchestrator } from '@/onboarding/onboarding-completion-orchestrator.service';
 import {
   assertOnboardingCompletion,
   CompleteOnboardingDto,
@@ -188,6 +189,7 @@ export class UsersController {
     private readonly users: UserQueryService,
     private readonly capabilities?: RuntimeCapabilityService,
     private readonly userLocationContext?: UserLocationContextService,
+    private readonly onboardingOrchestrator?: OnboardingCompletionOrchestrator,
   ) {}
 
   @Get('account-deletion/preview')
@@ -1440,6 +1442,10 @@ export class UsersController {
     // This endpoint only completes onboarding. Registration is the sole trusted
     // path that may initialize isNewUser=true.
     assertOnboardingCompletion(body.isNewUser);
+
+    if (this.onboardingOrchestrator) {
+      return this.onboardingOrchestrator.complete(userId, body);
+    }
 
     const deploymentResult = await this.onboardingCompletion.complete(userId);
     return { isNewUser: false, ...deploymentResult };
