@@ -253,7 +253,8 @@ export function formatZoneIntensity(
   )
     return null;
   if (
-    classified + unclassified !== totalSeconds ||
+    Math.abs(classified + unclassified - totalSeconds) >
+      1e-6 * Math.max(1, totalSeconds) ||
     classified / totalSeconds < MIN_ZONE_INTENSITY_COVERAGE
   )
     return null;

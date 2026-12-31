@@ -79,12 +79,9 @@ function buildInputsForSport(
   const inputs: Partial<Record<UserFitnessMetricType, number>> = {};
   for (const type of metrics[metric]) {
     const entry =
-      type === 'VO2_MAX'
-        ? (current.get('UNKNOWN:VO2_MAX') ?? current.get(sport + ':VO2_MAX'))
-        : metric === 'HEART_RATE'
-          ? (current.get(sport + ':' + type) ??
-            current.get('UNKNOWN:' + type))
-          : current.get(sport + ':' + type);
+      metric === 'HEART_RATE' || type === 'VO2_MAX'
+        ? (current.get(sport + ':' + type) ?? current.get('UNKNOWN:' + type))
+        : current.get(sport + ':' + type);
     if (!entry) continue;
     inputs[type] = entry.value;
   }
@@ -101,6 +98,13 @@ const HISTORY_SELECT = {
   createdAt: true,
 } as const;
 
+function validStartTime(row: RecordedZone): Date | null {
+  const start = row.activity?.startTime;
+  return start instanceof Date && Number.isFinite(start.getTime())
+    ? start
+    : null;
+}
+
 // A zone order can refer to different boundaries even within a single sport.
 // Walk the metric history once, before the distribution groups rows by order.
 export async function readZoneIntensity(
@@ -110,19 +114,26 @@ export async function readZoneIntensity(
   rows: RecordedZone[],
 ) {
   const active = rows.filter((row) => (row.duration ?? 0) !== 0);
-  if (!active.length || active.some((row) => !row.activity?.startTime)) return;
-  active.sort(
-    (a, b) => a.activity.startTime!.getTime() - b.activity.startTime!.getTime(),
+  if (!active.length) return;
+  const dated: RecordedZone[] = [];
+  const undated: RecordedZone[] = [];
+  for (const row of active) {
+    if (validStartTime(row)) dated.push(row);
+    else undated.push(row);
+  }
+  if (!dated.length) return;
+  dated.sort(
+    (a, b) => validStartTime(a)!.getTime() - validStartTime(b)!.getTime(),
   );
   const activeSports = new Set(
-    active.map((row) => row.activity.sportType ?? SportType.UNKNOWN),
+    dated.map((row) => row.activity.sportType ?? SportType.UNKNOWN),
   );
   const querySports = new Set(activeSports);
   // Heart rate and account-wide VO2_MAX (Daniels pace fallback) read UNKNOWN.
   if (metric === 'HEART_RATE' || metric === 'PACE') {
     querySports.add(SportType.UNKNOWN);
   }
-  const lastStartTime = active[active.length - 1].activity.startTime!;
+  const lastStartTime = validStartTime(dated[dated.length - 1])!;
   const history = (await db.userFitnessMetric.findMany({
     where: excludeSystemCalculatedManualMirror({
       userId,
@@ -193,12 +204,13 @@ export async function readZoneIntensity(
   const current = new Map<string, HistoryRow>();
   let cursor = 0;
   const cutoffs = new Map<SportType, ReturnType<typeof intensityThresholds>>();
-  return summarizeZoneIntensity(active, ({ activity }) => {
-    const sport = activity.sportType ?? SportType.UNKNOWN;
-    while (
-      cursor < history.length &&
-      history[cursor].recordedAt <= activity.startTime!
-    ) {
+  // Pass undated rows through so summarizeZoneIntensity counts them as
+  // unclassified for coverage gating and totalSeconds conservation.
+  return summarizeZoneIntensity([...dated, ...undated], (row) => {
+    const startTime = validStartTime(row);
+    if (!startTime) return null;
+    const sport = row.activity.sportType ?? SportType.UNKNOWN;
+    while (cursor < history.length && history[cursor].recordedAt <= startTime) {
       if (applyMetricRow(current, history[cursor++])) {
         cutoffs.clear();
       }

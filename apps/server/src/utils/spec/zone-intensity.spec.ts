@@ -245,6 +245,34 @@ it('keeps displayed shares at 100% and rejects a partial or invalid breakdown', 
   ).toBe('CSS · 1:32 / 1:20 /100m');
 });
 
+it('accepts IEEE-754 floating-point drift when conserving fractional seconds while rejecting real mismatches', () => {
+  expect(
+    formatZoneIntensity(
+      { low: 0.1 + 0.2, mid: 0.3, high: 0.4, basis: null },
+      1.0,
+    )?.bands.map((band) => band.percent),
+  ).toEqual([30, 30, 40]);
+  expect(
+    formatZoneIntensity({ low: 0.1, mid: 0.2, high: 0.3, basis: null }, 0.6)
+      ?.bands.map((band) => band.percent),
+  ).toEqual([17, 33, 50]);
+  expect(
+    formatZoneIntensity(
+      { low: 9.1, mid: 0.2, high: 0.3, unclassified: 0.4, basis: null },
+      10.0,
+    )?.bands.map((band) => band.percent),
+  ).toEqual([95, 2, 3]);
+  expect(
+    formatZoneIntensity({ low: 0.1, mid: 0.2, high: 0.3, basis: null }, 0.6001),
+  ).toBeNull();
+  expect(
+    formatZoneIntensity(
+      { low: 950, mid: 0, high: 0, unclassified: 40, basis: null },
+      1000,
+    ),
+  ).toBeNull();
+});
+
 it('uses HR reserve when available, independent of the presentation zone scheme', () => {
   expect(
     intensityThresholds('HEART_RATE', 'RUN', { MAX_HR: 190, RESTING_HR: 60 }),

@@ -1,3 +1,4 @@
+import { formatZoneIntensity } from '@shared/zone-intensity';
 import { HeartRateService } from '@/heart-rate/heart-rate.service';
 import { SportType } from '@prisma/client';
 import { PaceService } from './pace.service';
@@ -280,6 +281,110 @@ describe('time in intensity bands in the zone distribution endpoints', () => {
         powerReport.intensity!.mid +
         powerReport.intensity!.high,
     ).toBe(powerTotal);
+  });
+
+  it('ignores negative and NaN duration rows before computing heart-rate intensity', async () => {
+    const { prisma, read } = fixture(
+      [
+        { order: 1, duration: -5, min: 100, max: 140, avg: 120, activity: activity(RUN, 2) },
+        { order: 1, duration: Number.NaN, min: 100, max: 140, avg: 120, activity: activity(RUN, 2) },
+        { order: 2, duration: 0, min: 140, max: 160, avg: 150, activity: activity(RUN, 2) },
+        { order: 1, duration: 100, min: 100, max: 140, avg: 125, activity: activity(RUN, 2) },
+      ],
+      [metric(RUN, 'AET_HR', 150), metric(RUN, 'LTHR', 170)],
+    );
+    const hr = new HeartRateService(read, prisma, {} as never, user, {} as never);
+    const [report] = await hr.getHeartRateZonesDistribution(ranges, 'owner', RUN);
+    const total = report.zones.reduce((sum, z) => sum + (z.duration ?? 0), 0);
+    expect(total).toBe(100);
+    expect(report.intensity).toEqual({
+      low: 100,
+      mid: 0,
+      high: 0,
+      basis: {
+        metric: 'HEART_RATE',
+        sport: 'RUN',
+        method: 'AeT / LTHR',
+        lower: 150,
+        upper: 170,
+      },
+    });
+  });
+
+  it('prefers sport-specific VO2_MAX over UNKNOWN VO2_MAX when both exist', async () => {
+    const { prisma, read } = fixture(
+      [{ order: 1, duration: 120, min: 0.24, max: 0.26, avg: 0.25, activity: activity(RUN, 2) }],
+      [metric(SportType.UNKNOWN, 'VO2_MAX', 40), metric(RUN, 'VO2_MAX', 55)],
+    );
+    const paceService = new PaceService(prisma, {} as never, read, user);
+    const [report] = await paceService.getPaceZonesDistribution(ranges, 'owner', RUN);
+    // Daniels VDOT 55 threshold speed = ((29.54 + 5.000663*55 - 0.007546*3025)/60)*0.9 ≈ 4.226247 m/s
+    // At avg 0.25 s/m (4.0 m/s), VDOT 55 classifies as mid (VDOT 40 would classify as high).
+    expect(report.intensity?.low).toBe(0);
+    expect(report.intensity?.mid).toBe(120);
+    expect(report.intensity?.high).toBe(0);
+    expect(report.intensity?.basis?.method).toBe('VDOT');
+    expect(report.intensity?.basis?.upper).toBeCloseTo(4.226247, 5);
+  });
+
+  it('counts rows with null activity startTime as unclassified against coverage and conservation', async () => {
+    const partial = fixture(
+      [
+        { order: 1, duration: 950, min: 0.3, max: 0.35, avg: 0.32, activity: activity(RUN, 2) },
+        { order: 1, duration: 50, min: 0.3, max: 0.35, avg: 0.32, activity: { sportType: RUN, startTime: null } },
+      ],
+      [metric(RUN, 'TP', 4)],
+    );
+    const partialService = new PaceService(partial.prisma, {} as never, partial.read, user);
+    const [partialReport] = await partialService.getPaceZonesDistribution(ranges, 'owner', RUN);
+    expect(partialReport.intensity).toMatchObject({
+      low: 950,
+      mid: 0,
+      high: 0,
+      unclassified: 50,
+      basis: { metric: 'PACE', sport: 'RUN', method: 'TP', upper: 4 },
+    });
+    expect(
+      formatZoneIntensity(partialReport.intensity, 1000)?.bands.map((b) => b.percent),
+    ).toEqual([100, 0, 0]);
+
+    const lowCoverage = fixture(
+      [
+        { order: 1, duration: 850, min: 0.3, max: 0.35, avg: 0.32, activity: activity(RUN, 2) },
+        { order: 1, duration: 150, min: 0.3, max: 0.35, avg: 0.32, activity: { sportType: RUN, startTime: null } },
+      ],
+      [metric(RUN, 'TP', 4)],
+    );
+    const lowCoverageService = new PaceService(
+      lowCoverage.prisma,
+      {} as never,
+      lowCoverage.read,
+      user,
+    );
+    const [lowCoverageReport] = await lowCoverageService.getPaceZonesDistribution(
+      ranges,
+      'owner',
+      RUN,
+    );
+    expect(lowCoverageReport.intensity).toBeUndefined();
+
+    const onlyUndated = fixture(
+      [{ order: 1, duration: 100, min: 0.3, max: 0.35, avg: 0.32, activity: { sportType: RUN, startTime: null } }],
+      [metric(RUN, 'TP', 4)],
+    );
+    const onlyUndatedService = new PaceService(
+      onlyUndated.prisma,
+      {} as never,
+      onlyUndated.read,
+      user,
+    );
+    const [onlyUndatedReport] = await onlyUndatedService.getPaceZonesDistribution(
+      ranges,
+      'owner',
+      RUN,
+    );
+    expect(onlyUndatedReport.intensity).toBeUndefined();
+    expect(onlyUndated.findMany).not.toHaveBeenCalled();
   });
 });
 
