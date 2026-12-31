@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { FileUploadIcon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { normalizeOnboardingAnalyticsProvider } from "@shared/onboarding-contract";
 import { useIntervalsIcuStatus } from "@/api/intervals-icu";
 import {
@@ -14,6 +14,10 @@ import {
 import { usePersonalConnection } from "@/api/personal-integrations";
 import { track } from "@/lib/analytics";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import {
+  buildOAuthPopupReturnUrl,
+  subscribeOAuthPopupCompletion,
+} from "@/lib/oauth-popup";
 import { OnboardingProviderList } from "@/app/[locale]/onboarding/onboarding-provider-list";
 import { getOnboardingOAuthReturnUrl } from "@/app/[locale]/onboarding/onboarding-oauth-return";
 import type { ThirdPartyConnectionItem } from "@/components/third-party/third-party-connection-card";
@@ -46,6 +50,7 @@ function StepShell({
   children: React.ReactNode;
   onSkipDataSource?: () => void;
 }) {
+  const locale = useLocale();
   const t = useTranslations("OnboardingPage");
 
   return (
@@ -97,6 +102,7 @@ export function OnboardingImportStep({
   onUploaded: () => void;
   onSkipDataSource?: () => void;
 }) {
+  const locale = useLocale();
   const t = useTranslations("OnboardingPage");
   const thirdPartyT = useTranslations("ThirdPartyConnections");
   const personalT = useTranslations("PersonalIntegrations");
@@ -119,6 +125,16 @@ export function OnboardingImportStep({
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [garminOpen, setGarminOpen] = useState(false);
+
+  useEffect(() => {
+    return subscribeOAuthPopupCompletion((message) => {
+      if (message.provider === "intervals_icu") {
+        setDialogOpen(false);
+      } else if (message.provider === "garmin") {
+        setGarminOpen(false);
+      }
+    });
+  }, []);
 
   const connectedProviders = useMemo(() => {
     const list: string[] = [];
@@ -233,6 +249,10 @@ export function OnboardingImportStep({
           open
           onOpenChange={setDialogOpen}
           returnUrl={getOnboardingOAuthReturnUrl("intervals_icu")}
+          popupReturnUrl={buildOAuthPopupReturnUrl(locale, "intervals_icu", {
+            source: "onboarding",
+          })}
+          oauthPopupMode
           showDisconnect={false}
           handleOAuthResult={false}
           oauthEnabled={false}

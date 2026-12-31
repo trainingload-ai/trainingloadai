@@ -342,19 +342,40 @@ export function SelfHostAiSettings({
     }
   };
 
+  useEffect(() => {
+    if (isOnboarding && configuration.isError) {
+      toast.error(t("loadFailed"));
+    }
+  }, [configuration.isError, isOnboarding, t]);
+
   const editor = configuration.isError ? (
-    <div className="rounded-card bg-destructive-soft px-4 py-3 text-body text-destructive">
-      <p>{t("loadFailed")}</p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="mt-3"
-        onClick={() => void configuration.refetch()}
-      >
-        {t("retry")}
-      </Button>
-    </div>
+    isOnboarding ? (
+      <div className="rounded-card bg-muted/45 px-4 py-3 text-body text-muted-foreground">
+        <p>{t("loadFailed")}</p>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="mt-3"
+          onClick={() => void configuration.refetch()}
+        >
+          {t("retry")}
+        </Button>
+      </div>
+    ) : (
+      <div className="rounded-card bg-destructive-soft px-4 py-3 text-body text-destructive">
+        <p>{t("loadFailed")}</p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          onClick={() => void configuration.refetch()}
+        >
+          {t("retry")}
+        </Button>
+      </div>
+    )
   ) : (
     <form
       onSubmit={(event) => {

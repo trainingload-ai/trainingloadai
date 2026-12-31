@@ -288,7 +288,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/settings/component/SelfHostAiSettings.tsx",
-          "line": 466
+          "line": 487
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1682,7 +1682,7 @@
       "references": [
         {
           "file": "apps/client/src/components/third-party/intervals-icu-connection-dialog.tsx",
-          "line": 46
+          "line": 51
         }
       ],
       "capability": "third-party-sync",

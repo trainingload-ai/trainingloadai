@@ -50,8 +50,10 @@ describe("ThirdPartySyncOptions and selection controls", () => {
     for (const checkbox of checkboxes) {
       expect(checkbox).toHaveClass(
         "bg-track",
-        "data-[state=checked]:bg-primary",
-        "data-[state=checked]:text-primary-foreground",
+        "data-[state=checked]:bg-brand",
+        "data-[state=checked]:text-brand-foreground",
+        "dark:data-[state=checked]:bg-brand",
+        "dark:data-[state=checked]:text-brand-foreground",
       );
       expect(checkbox).not.toHaveClass("bg-input-surface");
     }

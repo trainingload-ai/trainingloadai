@@ -4300,28 +4300,13 @@
       },
       "step2": {
         "title": "Confirm your quick profile",
-        "subtitle": "We prefill what we can from your connected account. Adjust your sports, level, and units in a few taps.",
+        "subtitle": "連携アカウントから取得できた情報を自動入力しました。メインのスポーツと単位だけ確認してください。",
         "syncBanner": "{providers} connected — syncing your last 30 days of activities in the background while you finish setup.",
         "garminNoticeTitle": "Garmin connected for future activities",
         "garminNoticeBody": "Garmin automatically pushes new workouts after connection, but does not backfill past history via API. You can upload a recent FIT file now or continue directly.",
         "garminQuickUploadButton": "Upload a recent FIT file (optional)",
         "prefillBadge": "Auto-filled from your connected account",
         "sportsLabel": "Primary sports",
-        "experienceLabel": "Training experience",
-        "experience": {
-          "beginner": {
-            "label": "Beginner",
-            "desc": "Building a steady habit"
-          },
-          "intermediate": {
-            "label": "Intermediate",
-            "desc": "Training regularly each week"
-          },
-          "experienced": {
-            "label": "Experienced",
-            "desc": "Structured load & race prep"
-          }
-        },
         "unitLabel": "Preferred units",
         "units": {
           "metric": {
@@ -4412,6 +4397,13 @@
         "declineAiFinish": "Continue without AI",
         "selfHostFinish": "Finish setup",
         "enableAiFinish": "Enable AI & finish setup"
+      },
+      "oauthPopup": {
+        "successTitle": "認証が完了しました",
+        "successDescription": "元の画面へ戻っています。自動で閉じない場合はこのウィンドウを閉じてください。",
+        "errorTitle": "認証が完了しませんでした",
+        "errorDescription": "このウィンドウを閉じて、元の画面からもう一度お試しください。",
+        "closeWindow": "ウィンドウを閉じる"
       }
     }
   },

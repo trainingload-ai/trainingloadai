@@ -4688,28 +4688,13 @@
       },
       "step2": {
         "title": "确认你的极轻运动画像",
-        "subtitle": "已从连接的账号中自动识别可用数据；只需几秒确认主运动、经验与单位即可。",
+        "subtitle": "已从连接的账号中自动识别可用数据；只需几秒确认主运动与单位即可。",
         "syncBanner": "已连接 {providers}，正在后台同步近 30 天训练记录，可先完成剩余设置。",
         "garminNoticeTitle": "Garmin 已连接（后续新活动自动同步）",
         "garminNoticeBody": "受 Garmin 接口限制，历史记录不会自动回填。你可以顺手上传 1 个近期 .fit 文件立刻体验分析，或直接继续。",
         "garminQuickUploadButton": "顺手上传 1 个近期 FIT 文件（可选）",
         "prefillBadge": "已根据连接账号自动预填",
         "sportsLabel": "主要运动项目",
-        "experienceLabel": "当前训练经验",
-        "experience": {
-          "beginner": {
-            "label": "入门新手",
-            "desc": "正在建立规律运动习惯"
-          },
-          "intermediate": {
-            "label": "进阶训练",
-            "desc": "每周保持稳定训练节奏"
-          },
-          "experienced": {
-            "label": "资深跑者/骑手",
-            "desc": "关注负荷管理与系统备赛"
-          }
-        },
         "unitLabel": "显示单位",
         "units": {
           "metric": {
@@ -4800,6 +4785,13 @@
         "declineAiFinish": "暂不启用 AI，先进入首页",
         "selfHostFinish": "完成设置",
         "enableAiFinish": "启用 AI 教练并完成设置"
+      },
+      "oauthPopup": {
+        "successTitle": "授权已完成",
+        "successDescription": "正在返回原页面，如果窗口未自动关闭，你可以直接关闭此窗口。",
+        "errorTitle": "授权未完成",
+        "errorDescription": "你可以关闭此窗口并返回原页面重试。",
+        "closeWindow": "关闭窗口"
       }
     }
   },

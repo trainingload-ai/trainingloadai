@@ -1,6 +1,8 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+import { OAUTH_POPUP_MESSAGE_TYPE } from "@/lib/oauth-popup";
 import {
   OnboardingPageClient,
   resolveOnboardingUnitSystem,
@@ -244,6 +246,69 @@ describe("OnboardingPageClient (Unified 3-step)", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", "1");
   });
 
+  it("handles desktop OAuth popup completion in place on Step 1 without navigating away", async () => {
+    render(<OnboardingPageClient />);
+    expect(await screen.findByTestId("onboarding-import-step")).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: window.location.origin,
+          data: {
+            type: OAUTH_POPUP_MESSAGE_TYPE,
+            provider: "strava",
+            status: "connected",
+            source: "onboarding",
+            eventId: "popup-strava-ok",
+          },
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalled();
+      expect(mocks.track).toHaveBeenCalledWith(
+        "onboarding_provider_connection_succeeded",
+        { provider: "strava" },
+      );
+    });
+    // Still on Step 1 in place (no forced redirect to Step 2)
+    expect(screen.getByRole("progressbar")).toHaveAttribute("value", "1");
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: window.location.origin,
+          data: {
+            type: OAUTH_POPUP_MESSAGE_TYPE,
+            provider: "wahoo",
+            status: "error",
+            reason: "access_denied",
+            source: "onboarding",
+            eventId: "popup-wahoo-err",
+          },
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalled();
+      expect(mocks.track).toHaveBeenCalledWith(
+        "onboarding_provider_connection_failed",
+        { provider: "wahoo" },
+      );
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("omits experience level in Step 2 and submits Step 3 goals without experienceLevel", async () => {
+    window.history.replaceState({}, "", "/zh/onboarding?step=profile");
+    render(<OnboardingPageClient />);
+
+    expect(await screen.findByTestId("onboarding-physiology-accordion")).toBeInTheDocument();
+    expect(screen.queryByText("v2.step2.experienceLabel")).not.toBeInTheDocument();
+  });
+
   it("handles OAuth callback return on Step 2 with sync banner and cleans query params", async () => {
     window.history.replaceState(
       {},
@@ -305,6 +370,7 @@ describe("OnboardingPageClient (Unified 3-step)", () => {
       const sent = mocks.changeIsNewUserMutateAsync.mock.calls[0]?.[0] as {
         goalContext?: Record<string, unknown>;
       };
+      expect(sent.goalContext?.experienceLevel).toBeUndefined();
       expect(sent.goalContext?.weeklyTrainingDays).toBeUndefined();
       expect(sent.goalContext?.constraints).toBeUndefined();
     });

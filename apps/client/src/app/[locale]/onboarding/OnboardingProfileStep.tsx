@@ -13,10 +13,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
-import {
-  ONBOARDING_EXPERIENCE_LEVELS,
-  type OnboardingExperienceLevel,
-} from "@shared/onboarding-contract";
 import type { PreferredSport } from "@/app/[locale]/(main)/_home/components/new-user-dialog-model";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -71,7 +67,6 @@ export function OnboardingProfileStep({
   hasUploadedImport,
   prefillAppliedCount,
   preferredSports,
-  experienceLevel,
   unitSystem,
   settingsDisabled,
   birthMonth,
@@ -81,9 +76,7 @@ export function OnboardingProfileStep({
   restHR,
   runFtp,
   cyclingFtp,
-  validationError,
   onToggleSport,
-  onExperienceLevelChange,
   onUnitSystemChange,
   onBirthMonthChange,
   onHeightChange,
@@ -98,7 +91,6 @@ export function OnboardingProfileStep({
   hasUploadedImport: boolean;
   prefillAppliedCount: number;
   preferredSports: PreferredSport[];
-  experienceLevel: OnboardingExperienceLevel;
   unitSystem: OnboardingUnitSystem;
   settingsDisabled: boolean;
   birthMonth: string;
@@ -108,9 +100,7 @@ export function OnboardingProfileStep({
   restHR: string;
   runFtp: string;
   cyclingFtp: string;
-  validationError: string | null;
   onToggleSport: (sport: PreferredSport) => void;
-  onExperienceLevelChange: (level: OnboardingExperienceLevel) => void;
   onUnitSystemChange: (unit: OnboardingUnitSystem) => void;
   onBirthMonthChange: (value: string) => void;
   onHeightChange: (value: string) => void;
@@ -310,55 +300,7 @@ export function OnboardingProfileStep({
           </div>
         </div>
 
-        {/* 2. Experience Level (3-option radio group) */}
-        <div
-          role="radiogroup"
-          aria-labelledby="onboarding-experience-label"
-          className="flex flex-col gap-3"
-        >
-          <div
-            id="onboarding-experience-label"
-            className="text-body font-medium text-foreground"
-          >
-            {t("v2.step2.experienceLabel")}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {ONBOARDING_EXPERIENCE_LEVELS.map((level) => {
-              const selected = experienceLevel === level;
-              return (
-                <button
-                  key={level}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => onExperienceLevelChange(level)}
-                  className={cn(
-                    "relative flex flex-col items-start justify-center rounded-control-lg px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    selected
-                      ? "bg-brand-soft text-foreground"
-                      : "bg-muted/45 text-foreground hover:bg-muted/70",
-                  )}
-                >
-                  <span className="flex w-full items-center justify-between gap-2 text-body font-medium">
-                    <span>{t(`v2.step2.experience.${level}.label`)}</span>
-                    {selected ? (
-                      <HugeIcon
-                        icon={Tick02Icon}
-                        className="size-4 shrink-0 text-brand-text"
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </span>
-                  <span className="mt-1 text-caption text-muted-foreground">
-                    {t(`v2.step2.experience.${level}.desc`)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 3. Unit System (Segmented Control — auto-width) */}
+        {/* 2. Unit System (Segmented Control — auto-width) */}
         <div
           role="radiogroup"
           aria-labelledby="onboarding-unit-label"
@@ -551,16 +493,6 @@ export function OnboardingProfileStep({
             </div>
           </div>
         </details>
-
-        {validationError ? (
-          <div
-            role="alert"
-            aria-live="polite"
-            className="rounded-control-lg bg-destructive/10 px-4 py-3 text-body text-destructive"
-          >
-            {validationError}
-          </div>
-        ) : null}
       </div>
     </section>
   );

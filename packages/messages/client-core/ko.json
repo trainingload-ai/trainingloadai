@@ -4300,28 +4300,13 @@
       },
       "step2": {
         "title": "Confirm your quick profile",
-        "subtitle": "We prefill what we can from your connected account. Adjust your sports, level, and units in a few taps.",
+        "subtitle": "연결된 계정에서 가져온 정보를 자동으로 채웠습니다. 주요 스포츠와 단위만 확인하세요.",
         "syncBanner": "{providers} connected — syncing your last 30 days of activities in the background while you finish setup.",
         "garminNoticeTitle": "Garmin connected for future activities",
         "garminNoticeBody": "Garmin automatically pushes new workouts after connection, but does not backfill past history via API. You can upload a recent FIT file now or continue directly.",
         "garminQuickUploadButton": "Upload a recent FIT file (optional)",
         "prefillBadge": "Auto-filled from your connected account",
         "sportsLabel": "Primary sports",
-        "experienceLabel": "Training experience",
-        "experience": {
-          "beginner": {
-            "label": "Beginner",
-            "desc": "Building a steady habit"
-          },
-          "intermediate": {
-            "label": "Intermediate",
-            "desc": "Training regularly each week"
-          },
-          "experienced": {
-            "label": "Experienced",
-            "desc": "Structured load & race prep"
-          }
-        },
         "unitLabel": "Preferred units",
         "units": {
           "metric": {
@@ -4412,6 +4397,13 @@
         "declineAiFinish": "Continue without AI",
         "selfHostFinish": "Finish setup",
         "enableAiFinish": "Enable AI & finish setup"
+      },
+      "oauthPopup": {
+        "successTitle": "인증이 완료되었습니다",
+        "successDescription": "이전 창으로 돌아가고 있습니다. 자동으로 닫히지 않으면 이 창을 닫아 주세요.",
+        "errorTitle": "인증이 완료되지 않았습니다",
+        "errorDescription": "이 창을 닫고 이전 페이지에서 다시 시도해 주세요.",
+        "closeWindow": "창 닫기"
       }
     }
   },

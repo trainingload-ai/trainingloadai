@@ -18,6 +18,7 @@ afterAll(() =>
 );
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "zh",
   useTranslations: () => (key: string) => key,
 }));
 

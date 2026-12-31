@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -36,6 +36,11 @@ import { clockIntlOptions } from "@/lib/time-format";
 import { useStore, type TimeFormat } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import {
+  openCenteredOAuthPopup,
+  shouldUseOAuthPopup,
+  watchOAuthPopupClosed,
+} from "@/lib/oauth-popup";
+import {
   buildThirdPartyOAuthReturnUrl,
   clearThirdPartyOAuthResult,
 } from "@/lib/third-party-oauth-result";
@@ -51,6 +56,8 @@ type IntervalsIcuConnectionDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   returnUrl?: string;
+  popupReturnUrl?: string;
+  oauthPopupMode?: boolean;
   showDisconnect?: boolean;
   handleOAuthResult?: boolean;
   oauthEnabled?: boolean;
@@ -79,6 +86,8 @@ export function IntervalsIcuConnectionDialog({
   open,
   onOpenChange,
   returnUrl,
+  popupReturnUrl,
+  oauthPopupMode = false,
   showDisconnect = true,
   handleOAuthResult = true,
   oauthEnabled = true,
@@ -112,6 +121,20 @@ export function IntervalsIcuConnectionDialog({
     useState<ConnectIntervalsIcuInput | null>(null);
   const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const stopPopupWatchRef = useRef<(() => void) | null>(null);
+
+  const clearPopupWatch = useCallback(() => {
+    stopPopupWatchRef.current?.();
+    stopPopupWatchRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      clearPopupWatch();
+      setBusyAction((prev) => (prev === "oauth" ? null : prev));
+    }
+    return () => clearPopupWatch();
+  }, [clearPopupWatch, open]);
 
   const connected = Boolean(status.connected);
   const activeAuthMode = currentAuthMode(status);
@@ -310,20 +333,38 @@ export function IntervalsIcuConnectionDialog({
 
   const handleStartOAuth = async () => {
     if (!oauthEnabled) return;
+    const popup =
+      oauthPopupMode && shouldUseOAuthPopup() ? openCenteredOAuthPopup() : null;
     try {
       setBusyAction("oauth");
-      const currentReturnUrl =
-        typeof window !== "undefined"
+      const fallbackReturnUrl =
+        returnUrl ??
+        (typeof window !== "undefined"
           ? buildThirdPartyOAuthReturnUrl(window.location.href, "intervals_icu")
-          : undefined;
+          : undefined);
+      const effectiveReturnUrl =
+        popup && popupReturnUrl ? popupReturnUrl : fallbackReturnUrl;
       // 获取授权 URL 和 scopes
       const result = await startIntervalsIcuOAuth.mutateAsync({
         ...buildConnectPayload(),
-        returnUrl: returnUrl ?? currentReturnUrl,
+        returnUrl: effectiveReturnUrl,
       });
-      // 跳转授权 URL
-      window.location.assign(result.authorizationUrl);
+      if (popup) {
+        popup.location.href = result.authorizationUrl;
+        clearPopupWatch();
+        stopPopupWatchRef.current = watchOAuthPopupClosed(popup, () => {
+          setBusyAction((prev) => (prev === "oauth" ? null : prev));
+        });
+      } else {
+        // 跳转授权 URL
+        window.location.assign(result.authorizationUrl);
+      }
     } catch (error) {
+      try {
+        popup?.close();
+      } catch {
+        // Ignore popup close failure.
+      }
       console.error("启动 Intervals.icu OAuth 失败：", error);
       toast.error(error instanceof Error ? error.message : t("connectError"));
       setBusyAction(null);

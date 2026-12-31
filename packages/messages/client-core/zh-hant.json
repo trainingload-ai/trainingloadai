@@ -4394,28 +4394,13 @@
       },
       "step2": {
         "title": "確認你的輕量運動檔案",
-        "subtitle": "已依連接帳號自動帶入可用資料；快速確認主要運動、經驗與單位即可。",
+        "subtitle": "已依連接帳號自動帶入可用資料；快速確認主要運動與單位即可。",
         "syncBanner": "已連接 {providers}，正在背景同步近 30 天訓練紀錄，可先完成剩餘設定。",
         "garminNoticeTitle": "Garmin 已連接（未來新活動自動同步）",
         "garminNoticeBody": "受 Garmin 介面限制，歷史紀錄不會自動回填。你可先上傳 1 個近期 .fit 檔案立即體驗分析，或直接繼續。",
         "garminQuickUploadButton": "上傳 1 個近期 FIT 檔案（選填）",
         "prefillBadge": "已依連接帳號自動預填",
         "sportsLabel": "主要運動項目",
-        "experienceLabel": "目前訓練經驗",
-        "experience": {
-          "beginner": {
-            "label": "入門新手",
-            "desc": "正在建立規律運動習慣"
-          },
-          "intermediate": {
-            "label": "進階訓練",
-            "desc": "每週維持穩定訓練節奏"
-          },
-          "experienced": {
-            "label": "資深運動員",
-            "desc": "重視負荷管理與系統備賽"
-          }
-        },
         "unitLabel": "顯示單位",
         "units": {
           "metric": {
@@ -4506,6 +4491,13 @@
         "declineAiFinish": "暫不啟用 AI，先進入首頁",
         "selfHostFinish": "完成設定",
         "enableAiFinish": "啟用 AI 教練並完成設定"
+      },
+      "oauthPopup": {
+        "successTitle": "授權已完成",
+        "successDescription": "正在返回原頁面，若視窗未自動關閉，你可以直接關閉此視窗。",
+        "errorTitle": "授權未完成",
+        "errorDescription": "你可以關閉此視窗並返回原頁面重試。",
+        "closeWindow": "關閉視窗"
       }
     }
   },

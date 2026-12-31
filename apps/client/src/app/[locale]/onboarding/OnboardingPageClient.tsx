@@ -16,7 +16,6 @@ import {
   ONBOARDING_STEP_NAMES,
   ONBOARDING_TOTAL_STEPS,
   normalizeOnboardingAnalyticsProvider,
-  type OnboardingExperienceLevel,
   type OnboardingGoalContextInput,
   type OnboardingPrimaryGoal,
   type OnboardingSourceMode,
@@ -60,6 +59,7 @@ import {
   clearThirdPartyOAuthResult,
   parseThirdPartyOAuthResult,
 } from "@/lib/third-party-oauth-result";
+import { subscribeOAuthPopupCompletion } from "@/lib/oauth-popup";
 import type { SelfHostAiConfigurationResult } from "@/app/[locale]/(main)/settings/component/SelfHostAiSettings";
 import { OnboardingCompletionExtension } from "@deployment/managed-ui";
 import {
@@ -318,8 +318,6 @@ export function OnboardingPageClient() {
   const [preferredSports, setPreferredSports] = useState<PreferredSport[]>([
     "RUN",
   ]);
-  const [experienceLevel, setExperienceLevel] =
-    useState<OnboardingExperienceLevel>("intermediate");
   const [unitSystem, setUnitSystem] = useState<OnboardingUnitSystem>(() =>
     resolveOnboardingUnitSystem(undefined),
   );
@@ -332,9 +330,6 @@ export function OnboardingPageClient() {
   const [runFtp, setRunFtp] = useState("");
   const [cyclingFtp, setCyclingFtp] = useState("");
   const [prefillAppliedCount, setPrefillAppliedCount] = useState(0);
-  const [profileValidationError, setProfileValidationError] = useState<
-    string | null
-  >(null);
 
   // Step 3 goal & context state
   const [primaryGoals, setPrimaryGoals] = useState<OnboardingPrimaryGoal[]>([]);
@@ -346,10 +341,6 @@ export function OnboardingPageClient() {
     distanceKm: "",
     targetTime: "",
   });
-  const [goalValidationError, setGoalValidationError] = useState<string | null>(
-    null,
-  );
-  const [aiConsentError, setAiConsentError] = useState<string | null>(null);
   const [completionPayload, setCompletionPayload] = useState<
     unknown | undefined
   >(undefined);
@@ -445,7 +436,6 @@ export function OnboardingPageClient() {
     if (typeof saved.uploadedFileCount === "number") {
       setUploadedFileCount(saved.uploadedFileCount);
     }
-    if (saved.experienceLevel) setExperienceLevel(saved.experienceLevel);
     if (Array.isArray(saved.primaryGoals)) setPrimaryGoals(saved.primaryGoals);
     if (typeof saved.freeTextNote === "string") {
       setFreeTextNote(saved.freeTextNote);
@@ -468,7 +458,6 @@ export function OnboardingPageClient() {
       connectedProviders,
       hasUploadedImport,
       uploadedFileCount,
-      experienceLevel,
       primaryGoals,
       freeTextNote,
       targetRace: targetRace.title || targetRace.startDate
@@ -481,7 +470,6 @@ export function OnboardingPageClient() {
     });
   }, [
     connectedProviders,
-    experienceLevel,
     freeTextNote,
     hasUploadedImport,
     primaryGoals,
@@ -498,8 +486,93 @@ export function OnboardingPageClient() {
     replaceOnboardingStepUrl(nextStep);
   }, []);
 
-  // Top-level OAuth callback handler: lands cleanly on Step 2 on success,
-  // bounces to Step 1 with clear error toast on error.
+  const formatOAuthProviderDisplayName = useCallback(
+    (rawProvider: string) =>
+      rawProvider === "intervals_icu"
+        ? "Intervals.icu"
+        : rawProvider === "garmin_china"
+          ? thirdPartyT("garmin.regions.china.name")
+          : rawProvider.charAt(0).toUpperCase() + rawProvider.slice(1),
+    [thirdPartyT],
+  );
+
+  const invalidateAfterProviderConnect = useCallback(() => {
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.user.settings() }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.me.accounts() }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.account.intervalsIcu(),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.account.externalProvider("strava"),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.account.externalProvider("garmin"),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.account.externalProvider("suunto"),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.account.externalProvider("wahoo"),
+      }),
+    ]);
+  }, [queryClient]);
+
+  const showOAuthErrorToast = useCallback(
+    (rawProvider: string, reason: string | null | undefined) => {
+      const displayName = formatOAuthProviderDisplayName(rawProvider);
+      toast.error(
+        reason === "account_already_connected" ||
+          reason === "account_already_linked_to_different_user"
+          ? thirdPartyT("oauthAccountAlreadyConnected", {
+              provider: displayName,
+            })
+          : reason === "access_denied"
+            ? thirdPartyT("oauthAccessDenied", { provider: displayName })
+            : t("step5.error"),
+      );
+    },
+    [formatOAuthProviderDisplayName, t, thirdPartyT],
+  );
+
+  // Desktop OAuth popup completion listener: updates Step 1 connection status
+  // and prefill queries in place with zero page navigation flicker.
+  useEffect(() => {
+    return subscribeOAuthPopupCompletion((message) => {
+      const rawProvider = message.provider;
+      const analyticsProvider =
+        normalizeOnboardingAnalyticsProvider(rawProvider) ?? rawProvider;
+      if (message.status === "connected" && rawProvider) {
+        setConnectedProviders((prev) =>
+          Array.from(new Set([...prev, rawProvider])),
+        );
+        setSourceMode("provider");
+        track("onboarding_provider_connection_succeeded", {
+          provider: analyticsProvider,
+        });
+        toast.success(
+          t("v2.oauthConnectedToast", {
+            provider: formatOAuthProviderDisplayName(rawProvider),
+          }),
+        );
+        invalidateAfterProviderConnect();
+      } else if (message.status === "error") {
+        track("onboarding_provider_connection_failed", {
+          provider: analyticsProvider,
+        });
+        showOAuthErrorToast(rawProvider, message.reason);
+      }
+    });
+  }, [
+    formatOAuthProviderDisplayName,
+    invalidateAfterProviderConnect,
+    showOAuthErrorToast,
+    t,
+  ]);
+
+  // Top-level same-tab OAuth callback handler (mobile & blocked-popup fallback):
+  // lands cleanly on Step 2 on success, bounces to Step 1 with clear error toast on error.
   useEffect(() => {
     if (typeof window === "undefined" || oauthHandledRef.current) return;
     const url = new URL(window.location.href);
@@ -525,40 +598,17 @@ export function OnboardingPageClient() {
       });
       toast.success(
         t("v2.oauthConnectedToast", {
-          provider:
-            rawProvider === "intervals_icu"
-              ? "Intervals.icu"
-              : rawProvider === "garmin_china"
-                ? thirdPartyT("garmin.regions.china.name")
-                : rawProvider.charAt(0).toUpperCase() + rawProvider.slice(1),
+          provider: formatOAuthProviderDisplayName(rawProvider),
         }),
       );
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.user.settings() }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.account.intervalsIcu(),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.account.externalProvider("garmin"),
-        }),
-      ]);
+      invalidateAfterProviderConnect();
       setStep(2);
       url.searchParams.set("step", "profile");
     } else if (oauthResult?.status === "error") {
       track("onboarding_provider_connection_failed", {
         provider: analyticsProvider,
       });
-      toast.error(
-        oauthResult.reason === "account_already_connected" ||
-          oauthResult.reason === "account_already_linked_to_different_user"
-          ? thirdPartyT("oauthAccountAlreadyConnected", {
-              provider: rawProvider,
-            })
-          : oauthResult.reason === "access_denied"
-            ? thirdPartyT("oauthAccessDenied", { provider: rawProvider })
-            : t("step5.error"),
-      );
+      showOAuthErrorToast(rawProvider, oauthResult.reason);
       setStep(1);
       url.searchParams.set("step", "data-source");
     }
@@ -566,7 +616,12 @@ export function OnboardingPageClient() {
     clearThirdPartyOAuthResult(url);
     url.searchParams.delete(ONBOARDING_CONNECTED_QUERY_PARAM);
     window.history.replaceState(window.history.state, "", url.toString());
-  }, [queryClient, t, thirdPartyT]);
+  }, [
+    formatOAuthProviderDisplayName,
+    invalidateAfterProviderConnect,
+    showOAuthErrorToast,
+    t,
+  ]);
 
   // Progressive auto-prefill for untouched Step 2 fields from backend profile/settings.
   useEffect(() => {
@@ -740,7 +795,6 @@ export function OnboardingPageClient() {
 
   const handleToggleSport = useCallback((sport: PreferredSport) => {
     dirtyFieldsRef.current.preferredSports = true;
-    setProfileValidationError(null);
     setPreferredSports((prev) =>
       prev.includes(sport) ? prev.filter((item) => item !== sport) : [...prev, sport],
     );
@@ -773,7 +827,7 @@ export function OnboardingPageClient() {
 
   const saveStep2Profile = async () => {
     if (preferredSports.length === 0) {
-      setProfileValidationError(t("v2.step2.errors.sportRequired"));
+      toast.error(t("v2.step2.errors.sportRequired"));
       return false;
     }
 
@@ -802,49 +856,48 @@ export function OnboardingPageClient() {
     if (birthMonth.trim()) {
       const age = birthMonthToAge(birthMonth);
       if (age == null || age < 8 || age > 100) {
-        setProfileValidationError(t("errors.birthMonth"));
+        toast.error(t("errors.birthMonth"));
         return false;
       }
     }
     if (weightRaw && (weightKg == null || weightKg < 20 || weightKg > 300)) {
-      setProfileValidationError(t("errors.weight"));
+      toast.error(t("errors.weight"));
       return false;
     }
     if (heightRaw && (heightCm == null || heightCm < 80 || heightCm > 260)) {
-      setProfileValidationError(t("errors.height"));
+      toast.error(t("errors.height"));
       return false;
     }
 
     const maxHrNum = safeNumber(maxHrRaw);
     const restHrNum = safeNumber(restHrRaw);
     if (maxHrRaw && (maxHrNum == null || maxHrNum < 80 || maxHrNum > 240)) {
-      setProfileValidationError(t("errors.maxHR"));
+      toast.error(t("errors.maxHR"));
       return false;
     }
     if (restHrRaw && (restHrNum == null || restHrNum < 30 || restHrNum > 120)) {
-      setProfileValidationError(t("errors.restHR"));
+      toast.error(t("errors.restHR"));
       return false;
     }
     if (maxHrNum != null && restHrNum != null && maxHrNum - restHrNum < 40) {
-      setProfileValidationError(t("errors.heartRateGap"));
+      toast.error(t("errors.heartRateGap"));
       return false;
     }
 
     const runFtpNum = safeNumber(runFtpRaw);
     const cyclingFtpNum = safeNumber(cyclingFtpRaw);
     if (runFtpRaw && (runFtpNum == null || runFtpNum < 50 || runFtpNum > 600)) {
-      setProfileValidationError(t("errors.ftp"));
+      toast.error(t("errors.ftp"));
       return false;
     }
     if (
       cyclingFtpRaw &&
       (cyclingFtpNum == null || cyclingFtpNum < 50 || cyclingFtpNum > 600)
     ) {
-      setProfileValidationError(t("errors.ftp"));
+      toast.error(t("errors.ftp"));
       return false;
     }
 
-    setProfileValidationError(null);
     setIsSaving(true);
     try {
       const effectiveDate = getLocalTodayDateString(timezone);
@@ -939,7 +992,7 @@ export function OnboardingPageClient() {
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : t("errors.save");
-      setProfileValidationError(message);
+      toast.error(message);
       track("onboarding_failed", {
         ...getOnboardingStepProperties(2),
         action: "save_profile",
@@ -999,7 +1052,6 @@ export function OnboardingPageClient() {
     return {
       ok: true,
       goalContext: {
-        experienceLevel,
         primaryGoals,
         ...(freeTextNote.trim() ? { freeTextNote: freeTextNote.trim() } : {}),
         ...(parsedRace ? { targetRace: parsedRace } : {}),
@@ -1017,11 +1069,9 @@ export function OnboardingPageClient() {
   }) => {
     const built = buildGoalContextPayload();
     if (!built.ok) {
-      setGoalValidationError(built.error);
+      toast.error(built.error);
       return;
     }
-    setGoalValidationError(null);
-    setAiConsentError(null);
     setIsSaving(true);
     try {
       const result = await changeIsNewUser.mutateAsync({
@@ -1036,7 +1086,6 @@ export function OnboardingPageClient() {
         sourceMode,
         connectedProviders,
         uploadedFileCount,
-        experienceLevel,
         primaryGoals,
       });
 
@@ -1063,7 +1112,6 @@ export function OnboardingPageClient() {
       setCompletionPayload(result);
     } catch (error) {
       const message = error instanceof Error ? error.message : t("errors.save");
-      setGoalValidationError(message);
       track("onboarding_failed", {
         ...getOnboardingStepProperties(3),
         action: "complete",
@@ -1078,11 +1126,10 @@ export function OnboardingPageClient() {
     if (aiConsentInFlightRef.current || isSaving) return;
     const built = buildGoalContextPayload();
     if (!built.ok) {
-      setGoalValidationError(built.error);
+      toast.error(built.error);
       return;
     }
     aiConsentInFlightRef.current = true;
-    setAiConsentError(null);
     setIsSaving(true);
     try {
       const savedConsent: AiDataConsentStatus =
@@ -1095,8 +1142,12 @@ export function OnboardingPageClient() {
         aiEnabled: savedConsent.granted,
         consentVersion: savedConsent.version,
       });
-    } catch {
-      setAiConsentError(aiConsentT("error"));
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : aiConsentT("error"),
+      );
       track("onboarding_failed", {
         ...getOnboardingStepProperties(3),
         action: "save_ai_consent",
@@ -1116,7 +1167,6 @@ export function OnboardingPageClient() {
   };
 
   const handleToggleGoal = useCallback((goal: OnboardingPrimaryGoal) => {
-    setGoalValidationError(null);
     setPrimaryGoals((prev) => {
       if (prev.includes(goal)) return prev.filter((item) => item !== goal);
       if (prev.length >= 2) return prev;
@@ -1320,7 +1370,6 @@ export function OnboardingPageClient() {
                 hasUploadedImport={hasUploadedImport}
                 prefillAppliedCount={prefillAppliedCount}
                 preferredSports={preferredSports}
-                experienceLevel={experienceLevel}
                 unitSystem={unitSystem}
                 settingsDisabled={settingsQuery.isLoading}
                 birthMonth={birthMonth}
@@ -1330,9 +1379,7 @@ export function OnboardingPageClient() {
                 restHR={restHR}
                 runFtp={runFtp}
                 cyclingFtp={cyclingFtp}
-                validationError={profileValidationError}
                 onToggleSport={handleToggleSport}
-                onExperienceLevelChange={setExperienceLevel}
                 onUnitSystemChange={handleUnitSystemChange}
                 onBirthMonthChange={(val) => {
                   dirtyFieldsRef.current.birthMonth = true;
@@ -1391,12 +1438,9 @@ export function OnboardingPageClient() {
                     ? aiConsent.data.recipient
                     : aiConsentT("recipientUnknown")
                 }
-                aiConsentError={aiConsentError}
-                validationError={goalValidationError}
                 onToggleGoal={handleToggleGoal}
                 onFreeTextNoteChange={setFreeTextNote}
                 onTargetRaceChange={(patch) => {
-                  setGoalValidationError(null);
                   setTargetRace((prev) => ({ ...prev, ...patch }));
                 }}
                 onSelfHostAiConfigured={(result) =>

@@ -1,6 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
 import { OnboardingPageClient } from "./OnboardingPageClient";
 import { readOnboardingDraft, writeOnboardingDraft } from "./onboarding-draft-storage";
 
@@ -175,16 +176,31 @@ describe("Onboarding 3-step validation, persistence, and legacy slug compatibili
     window.history.replaceState({}, "", "/en/onboarding?step=profile");
   });
 
-  it("OB02: rejects out-of-range optional weight before issuing any profile/body metric writes", async () => {
+  it("OB02: rejects out-of-range optional weight via toast.error (no inline alert) before issuing writes", async () => {
     render(<OnboardingPageClient />);
 
     const weightInput = await screen.findByLabelText("v2.step2.weightLabel");
     fireEvent.change(weightInput, { target: { value: "999" } });
     fireEvent.click(screen.getByRole("button", { name: "buttons.next" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("errors.weight");
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("errors.weight");
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(mocks.updateUserProfile).not.toHaveBeenCalled();
     expect(mocks.replaceUserBodyMetrics).not.toHaveBeenCalled();
+  });
+
+  it("shows toast.error (not an inline alert banner) when Step 2 save hits a network error", async () => {
+    mocks.updateUserProfile.mockRejectedValueOnce(new Error("Network error"));
+    render(<OnboardingPageClient />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "buttons.next" }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("Network error");
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("OB05: preserves other dates when saving optional body metrics and advances to step 3", async () => {

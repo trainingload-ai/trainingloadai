@@ -53,8 +53,6 @@ export function OnboardingGoalStep({
   isSelfHost,
   selfHostAiEnabled,
   aiConsentRecipient,
-  aiConsentError,
-  validationError,
   onToggleGoal,
   onFreeTextNoteChange,
   onTargetRaceChange,
@@ -67,8 +65,6 @@ export function OnboardingGoalStep({
   isSelfHost: boolean;
   selfHostAiEnabled: boolean;
   aiConsentRecipient: string;
-  aiConsentError: string | null;
-  validationError: string | null;
   onToggleGoal: (goal: OnboardingPrimaryGoal) => void;
   onFreeTextNoteChange: (note: string) => void;
   onTargetRaceChange: (patch: Partial<OnboardingTargetRaceDraft>) => void;
@@ -368,26 +364,6 @@ export function OnboardingGoalStep({
             </div>
           </details>
         )}
-
-        {validationError ? (
-          <div
-            role="alert"
-            aria-live="polite"
-            className="rounded-control-lg bg-destructive/10 px-4 py-3 text-body text-destructive"
-          >
-            {validationError}
-          </div>
-        ) : null}
-
-        {aiConsentError ? (
-          <div
-            role="alert"
-            aria-live="polite"
-            className="rounded-control-lg bg-destructive/10 px-4 py-3 text-body text-destructive"
-          >
-            {aiConsentError}
-          </div>
-        ) : null}
       </div>
     </section>
   );
