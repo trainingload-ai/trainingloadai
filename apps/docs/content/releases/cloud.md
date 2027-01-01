@@ -7,6 +7,24 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2027-01-01
+
+### en
+
+Version 1.4.20.
+
+- **Unified 3-Step Onboarding & Desktop OAuth.** Introduced a streamlined 3-step data-first onboarding flow so new athletes can connect devices and sync initial training history faster (including first-time **Intervals.icu** sync), alongside a smoother OAuth authorization popup experience on Desktop.
+- **Smarter AI Coach & Today Suggestion Context.** **Today Suggestion** now incorporates recent conversation turns and short-term training context to avoid repetitive follow-up questions; **AI Coach** adds objective activity intensity facts for deeper analysis, strengthens multilingual reply consistency with inline calendar weekday labels, and improves race-goal proposal validation and updates.
+- **Pace Zone Distribution, Overview Tables & UI Polish.** Restored the pace zone intensity distribution bar with clearer threshold basis and maximum heart-rate reference, upgraded the desktop **Overview** curve modal into a clean data table view, and polished **AI Coach** cards, sidebar footer alignment, toolbar layouts, mobile overview curves, and the calendar editor.
+
+### zh-Hans
+
+1.4.20 版本更新。
+
+- **全新三步数据优先引导与桌面端 OAuth 弹窗。** 推出精简的三步数据优先引导流程，帮助新用户更快连接设备并同步初始训练数据（含 **Intervals.icu** 首次同步），同时为桌面端带来更顺畅的 OAuth 授权弹窗体验。
+- **AI 教练上下文记忆与客观强度分析升级。** **今日建议**现已结合近期对话内容与短期训练背景，避免重复追问；**AI 教练**新增客观活动强度事实参考，强化多语言回复一致性与日历日期星期标注，并优化竞赛目标建议的校验与更新体验。
+- **配速区间分布、概览曲线表格与交互细节打磨。** 恢复配速区间强度分布条并清晰展示阈值依据与最大心率参考，桌面端**概览**曲线弹窗升级为清晰的数据表格视图，同时打磨教练卡片、侧边栏底部对齐、工具栏布局、移动端概览曲线与日历编辑器体验。
+
 ## 2026-12-31
 
 ### en
