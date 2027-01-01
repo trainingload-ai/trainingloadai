@@ -1,6 +1,6 @@
 {
   "name": "@trainingloadai/shared",
-  "version": "1.4.19",
+  "version": "1.4.20",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
