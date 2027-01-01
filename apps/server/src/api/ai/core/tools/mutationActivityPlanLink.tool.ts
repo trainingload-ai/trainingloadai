@@ -11,11 +11,37 @@ import {
   type AiToolDef,
 } from '../tool.types';
 
+const MAX_CROSS_DAY_LINK_DAYS = 7;
+
+const YMD_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function diffCalendarDaysYmd(
+  leftYmd: string | null | undefined,
+  rightYmd: string | null | undefined,
+): number | null {
+  if (!leftYmd || !rightYmd) return null;
+  const left = YMD_DATE_RE.exec(leftYmd.trim());
+  const right = YMD_DATE_RE.exec(rightYmd.trim());
+  if (!left || !right) return null;
+  const leftUtc = Date.UTC(
+    Number(left[1]),
+    Number(left[2]) - 1,
+    Number(left[3]),
+  );
+  const rightUtc = Date.UTC(
+    Number(right[1]),
+    Number(right[2]) - 1,
+    Number(right[3]),
+  );
+  return Math.round(Math.abs(leftUtc - rightUtc) / 86_400_000);
+}
+
 type Input = {
   hashId: string;
   /** PlanWorkout.id (cuid) */
   workoutId: string;
   rationale?: string;
+  confirmCrossDayLink?: boolean;
 };
 
 export type ActivityPlanLinkProposalOutput = {
@@ -55,7 +81,7 @@ export const activityPlanLinkMutationTool: AiToolDef<
   isReadOnly: false,
   isConcurrencySafe: false,
   description:
-    'Propose linking the athlete\'s activity (hashId) to one planned workout as the PRIMARY match. NEVER modifies the database directly — validates ownership/plan status and stages a pending proposal in the "Activities" group of the bottom confirmation bar. Replaces any prior link from that activity and any existing PRIMARY link on the target workout ONLY after the athlete clicks "Confirm changes". Prefer plan.schedule_view / plan.day_view to resolve workoutId.',
+    'Propose linking the athlete\'s activity (hashId) to one planned workout as the PRIMARY match. ONLY call when the athlete requests linking or a matching same-day unlinked activity exists; NEVER link an activity from an earlier date as a placeholder when today\'s activity has not synced or imported yet. NEVER modifies the database directly — validates ownership, date alignment, plan status, and link locks, then stages a pending proposal in the "Activities" group of the bottom confirmation bar. Replaces any prior link from that activity and any existing PRIMARY link on the target workout ONLY after the athlete clicks "Confirm changes". Prefer plan.schedule_view / plan.day_view to resolve workoutId.',
   searchHint: 'link activity plan workout attach scheduled session match bind propose',
   parameters: {
     type: 'object',
@@ -73,6 +99,11 @@ export const activityPlanLinkMutationTool: AiToolDef<
       rationale: {
         type: 'string',
         maxLength: 500,
+      },
+      confirmCrossDayLink: {
+        type: 'boolean',
+        description:
+          'Optional (default false). Set to true ONLY when the athlete explicitly asks to link an activity recorded on a different calendar date to this planned workout. NEVER set true to substitute a missing or unimported activity with an older session.',
       },
     },
   },
@@ -183,11 +214,31 @@ export const activityPlanLinkMutationTool: AiToolDef<
 
     const actLabel = activityName?.trim() || hashId.slice(0, 8);
     const wkLabel = workoutName?.trim() || workoutId.slice(0, 8);
+
+    // Guard against silently substituting a missing/unimported workout with an
+    // older activity from a different calendar day.
+    const calendarDayDiff = diffCalendarDaysYmd(activityDate, workoutDate);
+    if (calendarDayDiff !== null && calendarDayDiff > MAX_CROSS_DAY_LINK_DAYS) {
+      throw new Error(
+        `CROSS_DAY_LINK_TOO_FAR: Cannot link activity "${actLabel}" (${activityDate}) to planned workout "${wkLabel}" (${workoutDate}) because they are ${calendarDayDiff} days apart (maximum ${MAX_CROSS_DAY_LINK_DAYS} days).`,
+      );
+    }
+    if (
+      calendarDayDiff !== null &&
+      calendarDayDiff >= 1 &&
+      input.confirmCrossDayLink !== true
+    ) {
+      throw new Error(
+        `ACTIVITY_WORKOUT_DATE_MISMATCH: Activity date (${activityDate}, "${actLabel}") does not match planned workout date (${workoutDate}, "${wkLabel}", ${calendarDayDiff} day(s) apart). Never substitute a missing or unimported workout with an activity from another day. Only retry with confirmCrossDayLink: true if the athlete explicitly asked to link this specific ${activityDate} activity to ${workoutDate}.`,
+      );
+    }
+
+    const actDateSuffix = activityDate ? ` (${activityDate})` : '';
     const dateSuffix = workoutDate ? ` (${workoutDate})` : '';
     const replaceSuffix = replacedActivityName
       ? ` (replaces ${replacedActivityName})`
       : '';
-    const summary = `Link ${actLabel} → ${wkLabel}${dateSuffix}${replaceSuffix}`;
+    const summary = `Link ${actLabel}${actDateSuffix} → ${wkLabel}${dateSuffix}${replaceSuffix}`;
 
     const proposal = await ctx.pendingProposals!.createProposal({
       userId,
@@ -220,8 +271,7 @@ export const activityPlanLinkMutationTool: AiToolDef<
       status: 'PENDING_UI_CONFIRMATION',
       category: 'activities',
       proposal,
-      instruction:
-        'Activity-to-workout link is staged in the confirmation bar under Activities. Nothing has been changed yet. State which activity and planned workout will be linked and guide the athlete to click "Confirm changes" in the confirmation bar below.',
+      instruction: `Activity-to-workout link is staged in the confirmation bar under Activities. Nothing has been changed yet. State the exact activity (${actLabel}${actDateSuffix}) and planned workout (${wkLabel}${dateSuffix}) and guide the athlete to click "Confirm changes" in the confirmation bar below.`,
     };
   },
 });

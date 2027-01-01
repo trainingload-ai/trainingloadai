@@ -24,13 +24,18 @@ type Output = {
     degradedMeaning: string;
     outOfWindowMeaning: string;
   };
+  coachCapabilities: {
+    readOnly: true;
+    canTriggerBackfillOrSync: false;
+    historicalImportPolicy: string;
+  };
   statuses: ExternalProviderStatusSnapshot[];
 };
 
 export const integrationStatusTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'integration.status',
   description:
-    "Fetch the authoritative signed-in user's server-side third-party integration state (Garmin, COROS, Intervals.icu, etc.). Note: this tool does NOT cover on-device iOS Apple Health sync, mobile/web navigation paths, or MCP setup — for Apple Health sleep/permissions/30-day resync or app settings paths, call docs.search instead.",
+    "Read-only status inspection: fetch the signed-in user's authoritative server-side third-party integration state (Garmin, COROS, Intervals.icu, etc.). AI Coach cannot trigger syncs, reconnects, or historical backfills for any provider. Note: this tool does NOT cover on-device iOS Apple Health sync, mobile/web navigation paths, or MCP setup — for Apple Health sleep/permissions/30-day resync or app settings paths, call docs.search instead.",
   cost: 'low',
   searchHint:
     'third party integration connection sync import export planned workouts device',
@@ -81,6 +86,12 @@ export const integrationStatusTool: AiToolDef<Input, Output> = buildAiTool({
           'DEGRADED means the workout WAS synced successfully to the provider/watch, with non-native details (such as open effort cues or custom exercise notes) preserved in step notes — it is NOT a sync failure.',
         outOfWindowMeaning:
           'outOfWindowPlannedCount counts future PLANNED workouts scheduled after windowEndDate; they are not missing or unsupported and will sync automatically ~7 days before their scheduled date.',
+      },
+      coachCapabilities: {
+        readOnly: true,
+        canTriggerBackfillOrSync: false,
+        historicalImportPolicy:
+          'AI Coach has NO tool to trigger historical backfills, syncs, reconnects, or setting changes on any third-party provider. Connecting Garmin/COROS/Strava/etc. only imports new activities going forward (or the provider default window); Garmin historical archive import and FIT/TCX/GPX uploads are strictly self-serve flows in Settings/Import. Never offer to trigger or request a backfill on the athlete’s behalf—check docs.search/docs.get first and guide the athlete to the supported self-serve steps.',
       },
       statuses,
     };

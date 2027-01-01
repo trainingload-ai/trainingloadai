@@ -30,7 +30,18 @@ describe('integrationStatusTool', () => {
         import: 'third_party_to_trainingload',
         export: 'trainingload_to_third_party',
       },
+      coachCapabilities: {
+        readOnly: true,
+        canTriggerBackfillOrSync: false,
+        historicalImportPolicy: expect.stringContaining('self-serve'),
+      },
       statuses,
     });
+    expect(output.coachCapabilities.historicalImportPolicy).toContain(
+      'NO tool to trigger historical backfills',
+    );
+    expect(integrationStatusTool.description).toContain(
+      'cannot trigger syncs, reconnects, or historical backfills',
+    );
   });
 });
