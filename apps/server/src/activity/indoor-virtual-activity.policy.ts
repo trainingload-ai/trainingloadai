@@ -125,6 +125,7 @@ export const VIRTUAL_PLATFORM_KEYWORDS: readonly string[] = [
   'zwift',
   'rouvy',
   'mywhoosh',
+  'incyclist',
   'peloton',
   'trainerroad',
   'bkool',
@@ -136,8 +137,14 @@ export const VIRTUAL_PLATFORM_KEYWORDS: readonly string[] = [
   'indievelo',
   'trainingpeaks virtual',
   'wahoo systm',
+  'wahoo rgt',
+  'rgt cycling',
   'sufferfest',
   'tacx training',
+  'bigringvr',
+  'my e-training',
+  'myetraining',
+  '顽鹿竞技',
   'concept2',
   'ergdata',
   'ifit',
@@ -160,10 +167,10 @@ export const VIRTUAL_RAW_SPORT_TYPES = new Set<string>([
 
 /**
  * Strict title prefix fallback for legacy imports lacking device/sub_sport metadata
- * (e.g. "Zwift - Recovery Ride" or "MyWhoosh: Tempo").
+ * (e.g. "Zwift - Recovery Ride", "MyWhoosh: Tempo", or "Incyclist Ride: MG - Hoensbroek").
  */
 const VIRTUAL_ACTIVITY_NAME_PREFIX_RE =
-  /^\s*(zwift|rouvy|mywhoosh|fulgaz|indievelo|bkool|kinomap|onelap|trainerroad|trainingpeaks\s+virtual)\b(?:\s*[-–:|/]|$)/i;
+  /^\s*(zwift|rouvy|mywhoosh|incyclist|fulgaz|indievelo|bkool|kinomap|onelap|trainerroad|trainingpeaks\s+virtual|wahoo\s+rgt|bigringvr)(?:\s+(?:ride|run|cycling|virtual))?\b(?:\s*[-–:|/]|$)/i;
 
 /**
  * Layer 4: Zwift Watopia synthetic island bounding box in the South Pacific.

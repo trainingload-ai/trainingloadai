@@ -1,10 +1,14 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  computeTimeIntervalIoU,
   evaluateCrossSourceActivityMatch,
+  evaluateSameSourceDualDeviceMatch,
   evaluateTruncatedGpsPrefixActivityMatch,
   getImportSourceKindPriority,
+  haversineDistanceMeters,
   normalizeHealthKitWorkoutExternalId,
   rankUniqueCrossSourceMatch,
+  SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY,
   type GpsTrackPoint,
 } from '../cross-source-activity-match.policy';
 
@@ -604,6 +608,212 @@ describe('cross-source activity match policy', () => {
       expect(
         matched!.evidence.gpsPrefixOverlap!.startPointDistanceMeters,
       ).toBeLessThan(20);
+    });
+  });
+
+  describe('UT-09: same-source dual-device production regression & 500m GPS cold-start tolerance (I-32B)', () => {
+    const METERS_PER_DEG_LAT = 111_320;
+    const BASE_LAT = 31.2304;
+    const BASE_LNG = 121.4737;
+    const offsetLat = (metersNorth: number) =>
+      BASE_LAT + metersNorth / METERS_PER_DEG_LAT;
+
+    const amazfitStartMs = Date.parse('2026-12-28T06:43:56.000Z');
+    const garminStartMs = Date.parse('2026-12-28T06:43:55.000Z');
+
+    const baseProdDualWatchInput = {
+      leftStartMs: amazfitStartMs,
+      rightStartMs: garminStartMs,
+      leftElapsedTime: 4292,
+      rightElapsedTime: 4296,
+      leftDistance: 13050.5,
+      rightDistance: 13017.6,
+      leftStartLat: BASE_LAT,
+      leftStartLng: BASE_LNG,
+      leftEndLat: BASE_LAT + 0.002,
+      leftEndLng: BASE_LNG + 0.002,
+      rightStartLat: BASE_LAT + 0.0001,
+      rightStartLng: BASE_LNG + 0.0001,
+      rightEndLat: BASE_LAT + 0.0021,
+      rightEndLng: BASE_LNG + 0.0021,
+      leftAvgHeartRate: 140,
+      rightAvgHeartRate: 135,
+      leftAvgPower: 292.94,
+      rightAvgPower: null,
+      leftDevice: 'Amazfit Cheetah (Round)',
+      rightDevice: 'Garmin Forerunner 55',
+    };
+
+    it('matches u_5a453949f600 Strava dual-watch production sample with confidence=1.0 symmetrically', () => {
+      expect(
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.maxEndpointDistanceMeters,
+      ).toBe(300);
+      expect(
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.dualDeviceColdStartMaxEndpointDistanceMeters,
+      ).toBe(500);
+
+      const forward = evaluateSameSourceDualDeviceMatch(baseProdDualWatchInput);
+      expect(forward).not.toBeNull();
+      expect(forward?.confidence).toBe(1);
+      expect(forward?.evidence).toMatchObject({
+        matchRule: 'same_source_dual_device',
+        startDiffSeconds: 1,
+        leftDevice: 'amazfit cheetah (round)',
+        rightDevice: 'garmin forerunner 55',
+      });
+      expect(forward?.evidence.timeIntervalIoU).toBeGreaterThanOrEqual(0.99);
+
+      const reverse = evaluateSameSourceDualDeviceMatch({
+        ...baseProdDualWatchInput,
+        leftStartMs: garminStartMs,
+        rightStartMs: amazfitStartMs,
+        leftElapsedTime: 4296,
+        rightElapsedTime: 4292,
+        leftDistance: 13017.6,
+        rightDistance: 13050.5,
+        leftAvgHeartRate: 135,
+        rightAvgHeartRate: 140,
+        leftAvgPower: null,
+        rightAvgPower: 292.94,
+        leftDevice: 'Garmin Forerunner 55',
+        rightDevice: 'Amazfit Cheetah (Round)',
+      });
+      expect(reverse).not.toBeNull();
+      expect(reverse?.confidence).toBe(1);
+      expect(reverse?.evidence.matchRule).toBe('same_source_dual_device');
+    });
+
+    it('allows up to 500m start or end GPS cold-start drift only under strict dual-device bounds, and rejects >500m', () => {
+      const startDrift450 = offsetLat(450);
+      expect(
+        haversineDistanceMeters(BASE_LAT, BASE_LNG, startDrift450, BASE_LNG),
+      ).toBeGreaterThan(400);
+      expect(
+        haversineDistanceMeters(BASE_LAT, BASE_LNG, startDrift450, BASE_LNG),
+      ).toBeLessThanOrEqual(500);
+
+      const startDriftMatch = evaluateSameSourceDualDeviceMatch({
+        ...baseProdDualWatchInput,
+        rightStartLat: startDrift450,
+        rightStartLng: BASE_LNG,
+      });
+      expect(startDriftMatch).not.toBeNull();
+      expect(startDriftMatch?.confidence).toBe(1);
+
+      const endDrift450 = offsetLat(450) + 0.002;
+      const endDriftMatch = evaluateSameSourceDualDeviceMatch({
+        ...baseProdDualWatchInput,
+        rightEndLat: endDrift450,
+        rightEndLng: BASE_LNG + 0.002,
+      });
+      expect(endDriftMatch).not.toBeNull();
+      expect(endDriftMatch?.confidence).toBe(1);
+
+      // >500m start or end drift is still strictly rejected.
+      const drift520 = offsetLat(520);
+      expect(
+        haversineDistanceMeters(BASE_LAT, BASE_LNG, drift520, BASE_LNG),
+      ).toBeGreaterThan(500);
+      expect(
+        evaluateSameSourceDualDeviceMatch({
+          ...baseProdDualWatchInput,
+          rightStartLat: drift520,
+          rightStartLng: BASE_LNG,
+        }),
+      ).toBeNull();
+      expect(
+        evaluateSameSourceDualDeviceMatch({
+          ...baseProdDualWatchInput,
+          rightEndLat: drift520 + 0.002,
+          rightEndLng: BASE_LNG + 0.002,
+        }),
+      ).toBeNull();
+    });
+
+    it('keeps strict 300m endpoint cap for same-device, unknown-device, >5s start diff, IoU < 0.97, or distanceRatio > 1%', () => {
+      const startDrift350 = offsetLat(350);
+      expect(
+        haversineDistanceMeters(BASE_LAT, BASE_LNG, startDrift350, BASE_LNG),
+      ).toBeGreaterThan(300);
+      expect(
+        haversineDistanceMeters(BASE_LAT, BASE_LNG, startDrift350, BASE_LNG),
+      ).toBeLessThan(400);
+
+      // Same device must NOT get the 500m cold-start relaxation.
+      expect(
+        evaluateSameSourceDualDeviceMatch({
+          ...baseProdDualWatchInput,
+          leftDevice: 'Garmin Forerunner 55',
+          rightDevice: 'Garmin Forerunner 55',
+          rightStartLat: startDrift350,
+          rightStartLng: BASE_LNG,
+        }),
+      ).toBeNull();
+
+      // Unknown device must NOT get the 500m cold-start relaxation.
+      expect(
+        evaluateSameSourceDualDeviceMatch({
+          ...baseProdDualWatchInput,
+          rightDevice: null,
+          rightStartLat: startDrift350,
+          rightStartLng: BASE_LNG,
+        }),
+      ).toBeNull();
+
+      // Start diff > 5s (6s) keeps 300m cap.
+      expect(
+        evaluateSameSourceDualDeviceMatch({
+          ...baseProdDualWatchInput,
+          leftStartMs: garminStartMs + 6_000,
+          rightStartLat: startDrift350,
+          rightStartLng: BASE_LNG,
+        }),
+      ).toBeNull();
+
+      // Interval IoU < 0.97 (~0.955) keeps 300m cap.
+      expect(
+        computeTimeIntervalIoU(amazfitStartMs, 4292, garminStartMs, 4100),
+      ).toBeLessThan(0.97);
+      expect(
+        evaluateSameSourceDualDeviceMatch({
+          ...baseProdDualWatchInput,
+          rightElapsedTime: 4100,
+          rightStartLat: startDrift350,
+          rightStartLng: BASE_LNG,
+        }),
+      ).toBeNull();
+
+      // Distance ratio > 0.01 (~1.53%) keeps 300m cap.
+      expect(
+        evaluateSameSourceDualDeviceMatch({
+          ...baseProdDualWatchInput,
+          rightDistance: 12850,
+          rightStartLat: startDrift350,
+          rightStartLng: BASE_LNG,
+        }),
+      ).toBeNull();
+    });
+
+    it('strictly returns null for back-to-back warmup + main sessions', () => {
+      const warmupStart = Date.parse('2026-12-28T06:30:00.000Z');
+      const mainStart = warmupStart + 900 * 1000;
+      expect(computeTimeIntervalIoU(warmupStart, 900, mainStart, 3600)).toBe(0);
+      expect(
+        evaluateSameSourceDualDeviceMatch({
+          leftStartMs: warmupStart,
+          rightStartMs: mainStart,
+          leftElapsedTime: 900,
+          rightElapsedTime: 3600,
+          leftDistance: 2500,
+          rightDistance: 10500,
+          leftStartLat: BASE_LAT,
+          leftStartLng: BASE_LNG,
+          rightStartLat: BASE_LAT,
+          rightStartLng: BASE_LNG,
+          leftDevice: 'Amazfit Cheetah (Round)',
+          rightDevice: 'Garmin Forerunner 55',
+        }),
+      ).toBeNull();
     });
   });
 });
