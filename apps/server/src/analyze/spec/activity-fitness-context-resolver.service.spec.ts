@@ -2,7 +2,10 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { SportType, UserFitnessMetricType } from '@prisma/client';
 import { FitnessTimelineProjector } from '@/algorithm/fitness-timeline';
 import { ActivityDependencyFingerprintService } from '../activity-dependency-fingerprint.service';
-import { ActivityFitnessContextResolverService } from '../activity-fitness-context-resolver.service';
+import {
+  ActivityFitnessContextResolverService,
+  loadReplayZoneSettingVersions,
+} from '../activity-fitness-context-resolver.service';
 
 describe('ActivityFitnessContextResolverService', () => {
   it('bootstraps the current activity from its own eFTP/eCP without publishing future evidence', async () => {
@@ -259,5 +262,57 @@ describe('ActivityFitnessContextResolverService', () => {
     const powerZone = resolved.zones.find((zone) => zone.zoneType === 'POWER');
     expect(powerZone?.setting.configurationSource).toBe('generated');
     expect(powerZone?.setting.zones.length).toBeGreaterThan(0);
+  });
+
+  it('loadReplayZoneSettingVersions projects only raw_payload->>action via $queryRaw, scopes to the replay window + baseline, and preserves delete tombstones', async () => {
+    const queryRaw = jest.fn(async () => [
+      {
+        id: 'z-tombstone-baseline',
+        sportType: SportType.RUN,
+        zoneType: 'HEART_RATE',
+        benchmark: 'MHR',
+        zones: [{ order: 1, name: 'Z1', min: 100, max: 130 }],
+        rawAction: 'delete',
+        createdAt: new Date('2026-05-01T00:00:00.000Z'),
+        changeSource: 'USER_MANUAL',
+        originProvider: null,
+        originExternalId: null,
+      },
+      {
+        id: 'z-live-unknown',
+        sportType: SportType.UNKNOWN,
+        zoneType: 'HEART_RATE',
+        benchmark: 'MHR',
+        zones: [{ order: 1, name: 'Z1', min: 95, max: 125 }],
+        rawAction: null,
+        createdAt: new Date('2026-04-01T00:00:00.000Z'),
+        changeSource: 'USER_MANUAL',
+        originProvider: null,
+        originExternalId: null,
+      },
+    ]);
+    const findMany = jest.fn();
+
+    const rows = await loadReplayZoneSettingVersions(
+      {
+        $queryRaw: queryRaw as never,
+        userZoneSettingVersion: { findMany: findMany as never },
+      },
+      {
+        userId: 'user-zone-raw',
+        windowStart: new Date('2026-05-10T00:00:00.000Z'),
+        windowEnd: new Date('2026-06-01T00:00:00.000Z'),
+      },
+    );
+
+    expect(findMany).not.toHaveBeenCalled();
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    const sqlArg = queryRaw.mock.calls[0]?.[0] as { strings?: string[] };
+    const sqlText = (sqlArg?.strings ?? []).join('?');
+    expect(sqlText).toContain("raw_payload ->> 'action'");
+    expect(sqlText).toContain('DISTINCT ON (zone_type, sport_type)');
+    expect(sqlText).not.toMatch(/,\s*raw_payload\b/);
+    expect(rows[0].rawPayload).toEqual({ action: 'delete' });
+    expect(rows[1].rawPayload).toBeNull();
   });
 });

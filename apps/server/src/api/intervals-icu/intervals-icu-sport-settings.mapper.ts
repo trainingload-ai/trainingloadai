@@ -386,8 +386,13 @@ export async function applyIntervalsIcuSportSettingsMetrics(args: {
 }> {
   const writes = mapIntervalsIcuAthleteToSportSettingsMetrics(args.athlete);
   const recordedAt = args.recordedAt ?? new Date();
+  const athleteId =
+    args.athlete.id != null && String(args.athlete.id).trim().length > 0
+      ? String(args.athlete.id).trim()
+      : undefined;
   let written = 0;
   for (const write of writes) {
+    const externalId = `sport-settings:${write.type}:${write.sport}`;
     const saved = await args.userService.upsertImportedFitnessMetric({
       userId: args.userId,
       provider: ThirdPartyProvider.intervals_icu,
@@ -396,10 +401,15 @@ export async function applyIntervalsIcuSportSettingsMetrics(args: {
       sportType: write.sport,
       value2: write.value2,
       recordedAt,
-      externalId: `sport-settings:${write.type}:${write.sport}`,
+      externalId,
       rawPayload: {
         ...(args.rawPayload ?? {}),
-        athlete: args.athlete,
+        provider: ThirdPartyProvider.intervals_icu,
+        ...(athleteId ? { athleteId } : {}),
+        metricType: write.type,
+        sportType: write.sport,
+        externalId,
+        recordedAt: recordedAt.toISOString(),
       },
     });
     if (saved) written += 1;

@@ -82,4 +82,55 @@ describe('AccountDeletionWorker completion email', () => {
     expect(mail.notifyCompletion).not.toHaveBeenCalled();
     unregister();
   });
+
+  it('reaps exhausted expired running leases into MANUAL_REVIEW and increments attempts with max_attempts gate on claim', async () => {
+    const queryRawUnsafe = jest
+      .fn<(...args: unknown[]) => Promise<unknown[]>>()
+      .mockResolvedValueOnce([
+        {
+          id: 'del-poison-1',
+          resume_stage: 'DELETING_STORAGE',
+          attempts: 10,
+          max_attempts: 10,
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: 'del-ok-1',
+          user_id: 'user-del-1',
+          subject_hash: 'hash-1',
+          lock_token: 'tok-1',
+          resume_stage: 'REVOKING_PROVIDERS',
+        },
+      ]);
+    const worker = new AccountDeletionWorker(
+      { $queryRawUnsafe: queryRawUnsafe } as never,
+      { get: jest.fn(() => 300_000) } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { isEnabled: jest.fn(() => false) } as never,
+      { beforeUserDeletion: jest.fn(async () => undefined) } as never,
+    );
+
+    const claimed = await (
+      worker as unknown as { claim(batchSize: number): Promise<unknown[]> }
+    ).claim(1);
+
+    expect(queryRawUnsafe).toHaveBeenCalledTimes(2);
+    const reapSql = String(queryRawUnsafe.mock.calls[0]?.[0] ?? '');
+    expect(reapSql).toContain("SET status = 'MANUAL_REVIEW'");
+    expect(reapSql).toContain('attempts + 1 >= COALESCE(max_attempts, $1)');
+    expect(queryRawUnsafe.mock.calls[0]?.[1]).toBe(10);
+    expect(queryRawUnsafe.mock.calls[0]?.[2]).toBe(
+      'LEASE_EXPIRED_MAX_ATTEMPTS',
+    );
+
+    const claimSql = String(queryRawUnsafe.mock.calls[1]?.[0] ?? '');
+    expect(claimSql).toContain('attempts < COALESCE(max_attempts, $4)');
+    expect(claimSql).toContain('attempts + 1 < COALESCE(max_attempts, $4)');
+    expect(claimSql).toContain('THEN j.attempts + 1');
+    expect(claimed).toHaveLength(1);
+  });
 });

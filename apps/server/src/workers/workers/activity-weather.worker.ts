@@ -17,6 +17,8 @@ import {
   WorkerDrainProgress,
 } from '../worker-drain-progress';
 
+export const ACTIVITY_WEATHER_LEASE_EXPIRED_CODE = 'LEASE_EXPIRED_MAX_ATTEMPTS';
+
 @Injectable()
 export class ActivityWeatherWorkerService
   implements OnModuleInit, OnModuleDestroy
@@ -49,9 +51,62 @@ export class ActivityWeatherWorkerService
     return this.config.get('activityWeather', { infer: true });
   }
 
+  private async reapExhaustedExpiredLeases(
+    maxAttempts: number,
+  ): Promise<number> {
+    const safeMaxAttempts = Math.max(1, Math.floor(maxAttempts) || 3);
+    const exhausted = await this.prisma.$queryRaw<
+      Array<{
+        id: string;
+        activity_id: number;
+        attempt_count: number;
+      }>
+    >`
+      WITH expired AS (
+        SELECT id
+        FROM t_activity_weather_snapshot
+        WHERE (
+          status = 'PROCESSING'
+          AND lease_expires_at IS NOT NULL
+          AND lease_expires_at <= (NOW() AT TIME ZONE 'UTC')
+          AND attempt_count >= ${safeMaxAttempts}
+        ) OR (
+          status = 'PENDING'
+          AND available_at <= (NOW() AT TIME ZONE 'UTC')
+          AND attempt_count >= ${safeMaxAttempts}
+        )
+        ORDER BY available_at ASC, created_at ASC
+        LIMIT 50
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE t_activity_weather_snapshot snapshot
+      SET
+        status = 'UNAVAILABLE',
+        unavailable_reason = 'RETRY_EXHAUSTED',
+        last_error_code = ${ACTIVITY_WEATHER_LEASE_EXPIRED_CODE},
+        lease_expires_at = NULL,
+        lock_token = NULL,
+        updated_at = NOW() AT TIME ZONE 'UTC'
+      FROM expired
+      WHERE snapshot.id = expired.id
+      RETURNING
+        snapshot.id,
+        snapshot.activity_id,
+        snapshot.attempt_count;
+    `;
+    for (const row of exhausted) {
+      this.logger.warn(
+        `[activity-weather] marked UNAVAILABLE after expired lease jobId=${row.id} activityId=${row.activity_id} attemptCount=${row.attempt_count} code=${ACTIVITY_WEATHER_LEASE_EXPIRED_CODE}`,
+      );
+    }
+    return exhausted.length;
+  }
+
   private async claimBatch(): Promise<ClaimedActivityWeatherJob[]> {
     const lockToken = randomUUID();
-    const { batchSize, concurrency, leaseMs } = this.settings();
+    const { batchSize, concurrency, leaseMs, maxAttempts } = this.settings();
+    const safeMaxAttempts = Math.max(1, Math.floor(maxAttempts ?? 3) || 3);
+    await this.reapExhaustedExpiredLeases(safeMaxAttempts);
     const rows = await this.prisma.$queryRaw<
       Array<{
         id: string;
@@ -63,14 +118,17 @@ export class ActivityWeatherWorkerService
       WITH picked AS (
         SELECT id
         FROM t_activity_weather_snapshot
-        WHERE (
-          status = 'PENDING'
-          AND available_at <= (NOW() AT TIME ZONE 'UTC')
-        ) OR (
-          status = 'PROCESSING'
-          AND lease_expires_at IS NOT NULL
-          AND lease_expires_at <= (NOW() AT TIME ZONE 'UTC')
-        )
+        WHERE attempt_count < ${safeMaxAttempts}
+          AND (
+            (
+              status = 'PENDING'
+              AND available_at <= (NOW() AT TIME ZONE 'UTC')
+            ) OR (
+              status = 'PROCESSING'
+              AND lease_expires_at IS NOT NULL
+              AND lease_expires_at <= (NOW() AT TIME ZONE 'UTC')
+            )
+          )
         ORDER BY available_at ASC, created_at ASC
         LIMIT ${Math.max(1, Math.min(batchSize, concurrency))}
         FOR UPDATE SKIP LOCKED

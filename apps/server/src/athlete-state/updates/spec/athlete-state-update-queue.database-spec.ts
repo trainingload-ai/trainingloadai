@@ -227,4 +227,29 @@ for (const engine of engines)
       const jobs = await Promise.all([queue.claim(), restarted.claim()]);
       expect(new Set(jobs.map((job) => job?.user_id)).size).toBe(2);
     });
+    it('circuit-breaks poison-pill jobs into DEAD after 8 expired leases and never claims them again', async () => {
+      await request({ mode: 'immediate', triggerRef: 'poison-pill' });
+      for (let attempt = 1; attempt <= 8; attempt += 1) {
+        const claimed = await queue.claim('athlete');
+        expect(claimed).not.toBeNull();
+        expect(claimed!.attempts).toBe(attempt);
+        await query(
+          "UPDATE t_athlete_state_update SET lease_expires_at = now() - interval '1 second' WHERE user_id = 'athlete'",
+        );
+      }
+
+      // 9th claim reaps the exhausted expired lease into DEAD and returns null.
+      expect(await queue.claim('athlete')).toBeNull();
+      const deadRow = (
+        await query(
+          "SELECT status, attempts, last_error, lease_token FROM t_athlete_state_update WHERE user_id = 'athlete'",
+        )
+      ).rows[0];
+      expect(deadRow.status).toBe('DEAD');
+      expect(deadRow.attempts).toBe(8);
+      expect(deadRow.last_error).toBe('LEASE_EXPIRED_MAX_ATTEMPTS');
+      expect(deadRow.lease_token).toBeNull();
+      // Subsequent claims never pick up the DEAD poison pill.
+      expect(await queue.claim('athlete')).toBeNull();
+    });
   });

@@ -37,6 +37,8 @@ export function stateUpdateDelayMs() {
   );
 }
 export const STATE_UPDATE_LEASE_MS = 300_000;
+export const STATE_UPDATE_MAX_ATTEMPTS = 8;
+export const STATE_UPDATE_LEASE_EXPIRED_ERROR = 'LEASE_EXPIRED_MAX_ATTEMPTS';
 
 /** Database-only scheduling boundary, shared by all fact writers and runners. */
 @Injectable()
@@ -92,13 +94,55 @@ export class AthleteStateUpdateQueue {
     return rows[0] ?? null;
   }
 
+  async reapExhaustedExpiredLeases(
+    now: Date = new Date(),
+    userId?: string,
+  ): Promise<number> {
+    const rows = await this.prisma.$queryRawUnsafe<
+      Array<{ user_id: string; attempts: number }>
+    >(
+      `
+      WITH expired AS (
+        SELECT user_id FROM t_athlete_state_update
+        WHERE (($1::text IS NULL) OR user_id = $1)
+          AND (
+            (status = 'RUNNING' AND lease_expires_at <= $2 AND attempts >= $3)
+            OR (status IN ('PENDING', 'RETRY_WAIT') AND available_at <= $2 AND attempts >= $3)
+          )
+        ORDER BY available_at NULLS FIRST, user_id
+        LIMIT 50
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE t_athlete_state_update job SET
+        status = 'DEAD',
+        pending_triggers = (SELECT COALESCE(jsonb_agg(DISTINCT item), '[]'::jsonb)
+          FROM jsonb_array_elements(job.pending_triggers || job.running_triggers) item),
+        running_triggers = '[]'::jsonb,
+        next_available_at = NULL,
+        lease_token = NULL,
+        lease_expires_at = NULL,
+        last_error = $4,
+        updated_at = $2
+      FROM expired
+      WHERE job.user_id = expired.user_id
+      RETURNING job.user_id, job.attempts`,
+      userId ?? null,
+      now,
+      STATE_UPDATE_MAX_ATTEMPTS,
+      STATE_UPDATE_LEASE_EXPIRED_ERROR,
+    );
+    return rows.length;
+  }
+
   async claim(userId?: string): Promise<StateUpdateJob | null> {
     const now = new Date();
+    await this.reapExhaustedExpiredLeases(now, userId);
     const rows = await this.prisma.$queryRawUnsafe<StateUpdateJob[]>(
       `
       WITH candidate AS (
         SELECT user_id FROM t_athlete_state_update
         WHERE (($1::text IS NULL) OR user_id = $1)
+          AND attempts < $5
           AND ((status IN ('PENDING','RETRY_WAIT') AND available_at <= $2)
             OR (status = 'RUNNING' AND lease_expires_at <= $2))
         ORDER BY available_at, user_id FOR UPDATE SKIP LOCKED LIMIT 1
@@ -115,6 +159,7 @@ export class AthleteStateUpdateQueue {
       now,
       randomUUID(),
       new Date(now.getTime() + STATE_UPDATE_LEASE_MS),
+      STATE_UPDATE_MAX_ATTEMPTS,
     );
     return rows[0] ?? null;
   }
@@ -160,7 +205,7 @@ export class AthleteStateUpdateQueue {
     );
     await this.prisma.$executeRawUnsafe(
       `UPDATE t_athlete_state_update SET
-      status = CASE WHEN requested_version > $3 THEN 'PENDING' WHEN attempts >= 8 THEN 'DEAD' ELSE 'RETRY_WAIT' END,
+      status = CASE WHEN requested_version > $3 THEN 'PENDING' WHEN attempts >= $7 THEN 'DEAD' ELSE 'RETRY_WAIT' END,
       available_at = LEAST(next_available_at, $4),
       pending_triggers = (SELECT COALESCE(jsonb_agg(DISTINCT item), '[]'::jsonb)
         FROM jsonb_array_elements(pending_triggers || running_triggers) item),
@@ -173,6 +218,7 @@ export class AthleteStateUpdateQueue {
       retryAt,
       errorCode,
       new Date(),
+      STATE_UPDATE_MAX_ATTEMPTS,
     );
   }
 }

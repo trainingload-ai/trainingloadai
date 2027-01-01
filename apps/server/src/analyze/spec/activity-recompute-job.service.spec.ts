@@ -1,6 +1,9 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { SportType, UserFitnessMetricType } from '@prisma/client';
-import { ActivityRecomputeJobService } from '../activity-recompute-job.service';
+import {
+  ActivityRecomputeJobService,
+  MAX_COALESCED_RECOMPUTE_TRIGGERS,
+} from '../activity-recompute-job.service';
 
 describe('ActivityRecomputeJobService', () => {
   it('scans a direct MANUAL change through the complete causal suffix', async () => {
@@ -161,7 +164,16 @@ describe('ActivityRecomputeJobService', () => {
       }),
     );
     const queryRaw = jest
-      .fn<() => Promise<Array<{ id: string; status: string; recomputeFrom: Date; recomputeTo: Date }>>>()
+      .fn<
+        () => Promise<
+          Array<{
+            id: string;
+            status: string;
+            recomputeFrom: Date;
+            recomputeTo: Date;
+          }>
+        >
+      >()
       .mockResolvedValueOnce([
         {
           id: 'job-running',
@@ -274,6 +286,311 @@ describe('ActivityRecomputeJobService', () => {
           recomputeTo: futureUtcMidnight,
         }),
       });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('coalesces 17 distinct (metricType, sport) and context saves into 1 user-day job with MIN(recomputeFrom), MAX(priority/lookback), bounded deduplicated triggers, and :followup when RUNNING', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(new Date('2026-12-30T10:00:00.000Z'));
+
+      type Row = {
+        id: string;
+        dedupeKey: string;
+        status: string;
+        recomputeFrom: Date;
+        recomputeTo: Date;
+        priority: number;
+        lookbackDays: number;
+        availableAt: Date;
+        affectedPipelines: unknown;
+        triggerPayload: unknown;
+        attempts: number;
+        lastError: string | null;
+      };
+      const rowsByKey = new Map<string, Row>();
+      let seq = 0;
+      const transaction = {
+        $executeRaw: jest.fn(
+          async (_strings: TemplateStringsArray, ...params: unknown[]) => {
+            const [
+              id,
+              _userId,
+              _metricType,
+              recomputeFrom,
+              recomputeTo,
+              lookbackDays,
+              availableAt,
+              dedupeKey,
+            ] = params as [
+              string,
+              string,
+              string,
+              Date,
+              Date,
+              number,
+              Date,
+              string,
+            ];
+            if (!rowsByKey.has(dedupeKey)) {
+              seq += 1;
+              rowsByKey.set(dedupeKey, {
+                id: id || `job-${seq}`,
+                dedupeKey,
+                status: 'SCHEDULED',
+                recomputeFrom,
+                recomputeTo,
+                priority: 100,
+                lookbackDays,
+                availableAt,
+                affectedPipelines: [],
+                triggerPayload: null,
+                attempts: 0,
+                lastError: null,
+              });
+            }
+            return 1;
+          },
+        ),
+        $queryRaw: jest.fn(
+          async (_strings: TemplateStringsArray, dedupeKey: string) => {
+            const row = rowsByKey.get(dedupeKey);
+            return row ? [row] : [];
+          },
+        ),
+        activityRecomputeJob: {
+          update: jest.fn(
+            async ({
+              where,
+              data,
+            }: {
+              where: { id: string };
+              data: Record<string, unknown>;
+            }) => {
+              const target = [...rowsByKey.values()].find(
+                (row) => row.id === where.id,
+              )!;
+              Object.assign(target, data);
+              return { ...target };
+            },
+          ),
+        },
+      };
+      const prisma = {
+        $transaction: jest.fn(
+          async (work: (tx: typeof transaction) => Promise<unknown>) =>
+            work(transaction),
+        ),
+      };
+      const service = new ActivityRecomputeJobService(
+        prisma as never,
+        {
+          get: (key: string) =>
+            key === 'activityRecomputePolicy.nightlyJitterMinutes'
+              ? 0
+              : undefined,
+        } as never,
+        {
+          getActivityRecomputePolicyForUser: jest.fn(async () => ({
+            lookbackDays: 30,
+            entitlement: 'PRO',
+          })),
+          getPreferredTimezone: jest.fn(async () => 'UTC'),
+        } as never,
+      );
+
+      const combinations: Array<{
+        metricType:
+          | 'FTP'
+          | 'CP'
+          | 'W_PRIME'
+          | 'P_MAX'
+          | 'LTHR'
+          | 'MHR'
+          | 'RHR'
+          | 'CS'
+          | 'TP'
+          | 'VO2_MAX';
+        originalType: UserFitnessMetricType;
+        sportType?: SportType;
+        at: string;
+      }> = [
+        {
+          metricType: 'FTP',
+          originalType: UserFitnessMetricType.FTP,
+          sportType: SportType.CYCLING,
+          at: '2026-12-10T00:00:00.000Z',
+        },
+        {
+          metricType: 'CP',
+          originalType: UserFitnessMetricType.CP,
+          sportType: SportType.CYCLING,
+          at: '2026-12-12T00:00:00.000Z',
+        },
+        {
+          metricType: 'W_PRIME',
+          originalType: UserFitnessMetricType.W_PRIME,
+          sportType: SportType.CYCLING,
+          at: '2026-12-13T00:00:00.000Z',
+        },
+        {
+          metricType: 'P_MAX',
+          originalType: UserFitnessMetricType.P_MAX,
+          sportType: SportType.CYCLING,
+          at: '2026-12-14T00:00:00.000Z',
+        },
+        {
+          metricType: 'FTP',
+          originalType: UserFitnessMetricType.FTP,
+          sportType: SportType.RUN,
+          at: '2026-12-15T00:00:00.000Z',
+        },
+        {
+          metricType: 'CP',
+          originalType: UserFitnessMetricType.CP,
+          sportType: SportType.RUN,
+          at: '2026-12-16T00:00:00.000Z',
+        },
+        {
+          metricType: 'LTHR',
+          originalType: UserFitnessMetricType.LTHR,
+          sportType: SportType.RUN,
+          at: '2026-12-05T00:00:00.000Z',
+        },
+        {
+          metricType: 'LTHR',
+          originalType: UserFitnessMetricType.LTHR,
+          sportType: SportType.CYCLING,
+          at: '2026-12-17T00:00:00.000Z',
+        },
+        {
+          metricType: 'LTHR',
+          originalType: UserFitnessMetricType.LTHR,
+          sportType: SportType.SWIM,
+          at: '2026-12-18T00:00:00.000Z',
+        },
+        {
+          metricType: 'MHR',
+          originalType: UserFitnessMetricType.MAX_HR,
+          sportType: SportType.UNKNOWN,
+          at: '2026-12-01T00:00:00.000Z',
+        },
+        {
+          metricType: 'RHR',
+          originalType: UserFitnessMetricType.RESTING_HR,
+          sportType: SportType.UNKNOWN,
+          at: '2026-12-19T00:00:00.000Z',
+        },
+        {
+          metricType: 'CS',
+          originalType: UserFitnessMetricType.CS,
+          sportType: SportType.RUN,
+          at: '2026-12-20T00:00:00.000Z',
+        },
+        {
+          metricType: 'CS',
+          originalType: UserFitnessMetricType.CS,
+          sportType: SportType.SWIM,
+          at: '2026-12-21T00:00:00.000Z',
+        },
+        {
+          metricType: 'TP',
+          originalType: UserFitnessMetricType.TP,
+          sportType: SportType.RUN,
+          at: '2026-12-22T00:00:00.000Z',
+        },
+        {
+          metricType: 'VO2_MAX',
+          originalType: UserFitnessMetricType.VO2_MAX,
+          sportType: SportType.UNKNOWN,
+          at: '2026-12-23T00:00:00.000Z',
+        },
+        {
+          metricType: 'MHR',
+          originalType: UserFitnessMetricType.MAX_HR,
+          sportType: SportType.RUN,
+          at: '2026-12-24T00:00:00.000Z',
+        },
+        {
+          metricType: 'MHR',
+          originalType: UserFitnessMetricType.MAX_HR,
+          sportType: SportType.CYCLING,
+          at: '2026-12-25T00:00:00.000Z',
+        },
+      ];
+
+      for (const combo of combinations) {
+        await service.scheduleFitnessMetricChangeRecompute({
+          userId: 'user-burst',
+          metricType: combo.metricType,
+          originalType: combo.originalType,
+          sportType: combo.sportType,
+          changedTimes: [Date.parse(combo.at)],
+        });
+      }
+
+      // Context change on the same day also coalesces into the same job.
+      await service.scheduleContextChangeRecompute({
+        userId: 'user-burst',
+        contextType: 'PROFILE',
+        changedTimes: [Date.parse('2026-12-03T00:00:00.000Z')],
+      });
+
+      expect(rowsByKey.size).toBe(1);
+      const coalesced = rowsByKey.get(
+        'fitness-timeline:user-burst:2026-12-31',
+      )!;
+      expect(coalesced).toBeDefined();
+      expect(coalesced.recomputeFrom).toEqual(
+        new Date('2026-12-01T00:00:00.000Z'),
+      );
+      expect(coalesced.priority).toBe(100);
+      expect(coalesced.lookbackDays).toBe(30);
+      const payload = coalesced.triggerPayload as {
+        triggers: unknown[];
+        totalTriggerCount: number;
+      };
+      expect(payload.triggers).toHaveLength(18);
+      expect(payload.triggers.length).toBeLessThanOrEqual(
+        MAX_COALESCED_RECOMPUTE_TRIGGERS,
+      );
+      expect(payload.totalTriggerCount).toBe(18);
+
+      // Re-awaken a FAILED row cleanly while preserving MAX(priority) and MIN(recomputeFrom).
+      coalesced.status = 'FAILED';
+      coalesced.priority = 200;
+      coalesced.attempts = 2;
+      coalesced.lastError = 'PREVIOUS_ERROR';
+      await service.scheduleFitnessMetricChangeRecompute({
+        userId: 'user-burst',
+        metricType: 'FTP',
+        originalType: UserFitnessMetricType.FTP,
+        sportType: SportType.CYCLING,
+        changedTimes: [Date.parse('2026-12-26T00:00:00.000Z')],
+      });
+      expect(coalesced.status).toBe('SCHEDULED');
+      expect(coalesced.priority).toBe(200);
+      expect(coalesced.attempts).toBe(0);
+      expect(coalesced.lastError).toBeNull();
+      expect(coalesced.recomputeFrom).toEqual(
+        new Date('2026-12-01T00:00:00.000Z'),
+      );
+
+      // When the primary key is RUNNING, a new change lands in `:followup`.
+      coalesced.status = 'RUNNING';
+      await service.scheduleFitnessMetricChangeRecompute({
+        userId: 'user-burst',
+        metricType: 'LTHR',
+        originalType: UserFitnessMetricType.LTHR,
+        sportType: SportType.RUN,
+        changedTimes: [Date.parse('2026-12-29T00:00:00.000Z')],
+      });
+      expect(rowsByKey.size).toBe(2);
+      expect(
+        rowsByKey.has('fitness-timeline:user-burst:2026-12-31:followup'),
+      ).toBe(true);
     } finally {
       jest.useRealTimers();
     }

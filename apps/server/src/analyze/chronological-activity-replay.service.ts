@@ -28,6 +28,7 @@ import {
 import { isCausalTimelineFitnessMetric } from '@/algorithm/causal-fitness-metric';
 import {
   UserService,
+  type TimelineFitnessMetricRow,
   type TimelineFitnessProjection,
 } from '@/api/user/user.service';
 import {
@@ -42,7 +43,7 @@ import {
 import { FitnessTimelineObservationService } from './fitness-timeline-observation.service';
 import {
   ActivityFitnessContextResolverService,
-  REPLAY_ZONE_SETTING_VERSION_SELECT,
+  loadReplayZoneSettingVersions,
   type ActivityFitnessContextPreload,
   type PreloadedBodyMetricRow,
   type PreloadedZoneSettingVersionRow,
@@ -392,7 +393,7 @@ function supportedMetric(type: UserFitnessMetricType) {
   return supported.includes(type);
 }
 
-function timelineValue(row: UserFitnessMetric): FitnessTimelineValue {
+function timelineValue(row: TimelineFitnessMetricRow): FitnessTimelineValue {
   if (isSystemCalculatedManualMirror(row)) {
     throw new Error('SYSTEM_CALCULATED_MANUAL_FORBIDDEN');
   }
@@ -808,8 +809,8 @@ export class ChronologicalActivityReplayService {
       })}`,
     );
 
-    const causalMetricRows: UserFitnessMetric[] = [];
-    const ignoredNonCausalRows: UserFitnessMetric[] = [];
+    const causalMetricRows: TimelineFitnessMetricRow[] = [];
+    const ignoredNonCausalRows: TimelineFitnessMetricRow[] = [];
     for (const row of metricRows) {
       if (isCausalTimelineFitnessMetric(row)) {
         causalMetricRows.push(row);
@@ -924,6 +925,46 @@ export class ChronologicalActivityReplayService {
     let highFrequencyReads = 0;
     let fingerprintHits = 0;
     let pmcRecomputeFrom: Date | null = request.forcePmcRecomputeFrom ?? null;
+    const bodyMetricsByTypeAsc = pagePreload.bodyMetrics
+      ? (() => {
+          const grouped = new Map<string, PreloadedBodyMetricRow[]>();
+          for (const row of pagePreload.bodyMetrics) {
+            const bucket = grouped.get(row.type);
+            if (bucket) bucket.push(row);
+            else grouped.set(row.type, [row]);
+          }
+          for (const bucket of grouped.values()) {
+            bucket.sort(
+              (left, right) =>
+                left.effectiveDate.getTime() - right.effectiveDate.getTime() ||
+                (left.createdAt?.getTime() ?? 0) -
+                  (right.createdAt?.getTime() ?? 0),
+            );
+          }
+          return grouped;
+        })()
+      : null;
+    const resolveBodyMetricsAt = (at: Date): PreloadedBodyMetricRow[] => {
+      if (!bodyMetricsByTypeAsc) return [];
+      const atMs = at.getTime();
+      const latestRows: PreloadedBodyMetricRow[] = [];
+      for (const bucket of bodyMetricsByTypeAsc.values()) {
+        let low = 0;
+        let high = bucket.length - 1;
+        let best = -1;
+        while (low <= high) {
+          const mid = (low + high) >>> 1;
+          if (bucket[mid].effectiveDate.getTime() <= atMs) {
+            best = mid;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+        if (best >= 0) latestRows.push(bucket[best]);
+      }
+      return latestRows;
+    };
     const calculateObservations = async (
       at: Date,
       activityIds: readonly number[],
@@ -969,9 +1010,7 @@ export class ChronologicalActivityReplayService {
                 paceZoneModel: historicalConfig.paceZoneModel,
                 powerZoneModel: historicalConfig.powerZoneModel,
               },
-              bodyMetrics: pagePreload.bodyMetrics.filter(
-                (row) => row.effectiveDate.getTime() <= at.getTime(),
-              ),
+              bodyMetrics: resolveBodyMetricsAt(at),
               fitnessMetrics: [],
               asOf: at,
             }),
@@ -1380,7 +1419,7 @@ export class ChronologicalActivityReplayService {
     pageActivityIds: readonly number[];
     earliestPageActivityStartTime?: Date | null;
     effectiveReplayTo: Date;
-    metricRows: readonly UserFitnessMetric[];
+    metricRows: readonly TimelineFitnessMetricRow[];
   }): Promise<{
     baseProfile?: ComposedProfileBase;
     analysisConfigVersions?: Awaited<
@@ -1398,6 +1437,7 @@ export class ChronologicalActivityReplayService {
       typeof this.analysisConfigs?.listVersions === 'function' &&
       typeof this.analysisConfigs?.resolveFromVersionsOrDefault === 'function';
     const hasZoneVersions =
+      typeof this.prisma.$queryRaw === 'function' ||
       typeof this.prisma.userZoneSettingVersion?.findMany === 'function';
     const hasBodyMetrics =
       typeof this.users?.listBodyMetricEvidenceAt === 'function';
@@ -1423,13 +1463,10 @@ export class ChronologicalActivityReplayService {
         ? this.analysisConfigs.listVersions(args.userId, args.effectiveReplayTo)
         : Promise.resolve(undefined),
       hasZoneVersions
-        ? this.prisma.userZoneSettingVersion.findMany({
-            where: {
-              userId: args.userId,
-              createdAt: { lte: args.effectiveReplayTo },
-            },
-            orderBy: { createdAt: 'desc' },
-            select: REPLAY_ZONE_SETTING_VERSION_SELECT,
+        ? loadReplayZoneSettingVersions(this.prisma, {
+            userId: args.userId,
+            windowStart: args.earliestPageActivityStartTime,
+            windowEnd: args.effectiveReplayTo,
           })
         : Promise.resolve(undefined),
       hasBodyMetrics
@@ -2044,6 +2081,20 @@ export class ChronologicalActivityReplayService {
           args.projections.length > 0 ||
           args.estimatedOnly.length > 0);
       if (shouldWriteProjections) {
+        const allBatchItems = [...args.projections, ...args.estimatedOnly];
+        const validationCache =
+          allBatchItems.length > 0 &&
+          typeof this.users.loadTimelineProjectionValidationCache === 'function'
+            ? await this.users.loadTimelineProjectionValidationCache(tx, {
+                userId: args.request.userId,
+                replaceFrom: args.request.effectiveFrom,
+                upperBound: allBatchItems.reduce(
+                  (max, item) =>
+                    item.effectiveAt > max ? item.effectiveAt : max,
+                  allBatchItems[0].effectiveAt,
+                ),
+              })
+            : undefined;
         await this.users.applyTimelineProjectionBatch(
           {
             userId: args.request.userId,
@@ -2055,6 +2106,7 @@ export class ChronologicalActivityReplayService {
             replaceTo: args.replayTo,
             scopes: this.projectionScopes(),
             projections: args.projections,
+            ...(validationCache ? { validationCache } : {}),
           },
           tx,
         );
@@ -2069,6 +2121,7 @@ export class ChronologicalActivityReplayService {
             replaceTo: args.replayTo,
             scopes: this.projectionScopes(),
             projections: args.estimatedOnly,
+            ...(validationCache ? { validationCache } : {}),
           },
           tx,
         );

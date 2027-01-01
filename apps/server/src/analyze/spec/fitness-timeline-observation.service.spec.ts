@@ -690,13 +690,13 @@ describe('FitnessTimelineObservationService', () => {
 
     expect(activityPeakMetric.findMany).toHaveBeenCalledTimes(1);
     const peakCallArg = activityPeakMetric.findMany.mock.calls[0]?.[0] as {
-      select?: { activity?: { select?: Record<string, unknown> } };
+      select?: Record<string, unknown>;
     };
-    expect(peakCallArg?.select?.activity?.select).toBeDefined();
-    expect(peakCallArg?.select?.activity?.select).not.toHaveProperty(
+    expect(peakCallArg?.select).not.toHaveProperty('activity');
+    expect(JSON.stringify(peakCallArg?.select)).not.toContain('metadata');
+    expect(JSON.stringify(peakCallArg?.select)).not.toContain(
       'activitySources',
     );
-    expect(JSON.stringify(peakCallArg?.select)).not.toContain('metadata');
 
     expect(activitySource.findMany).toHaveBeenCalledTimes(1);
     expect(activitySource.findMany).toHaveBeenCalledWith({
@@ -1279,5 +1279,84 @@ describe('FitnessTimelineObservationService', () => {
     }
     const maxHr50ElapsedMs = performance.now() - hrStart;
     expect(maxHr50ElapsedMs).toBeLessThan(500);
+  });
+
+  it('prepare() uses flat 6-column peak select, narrow LTHR select without checks JSONB, and hashes csCacheKey', async () => {
+    const { service, activityPeakMetric, prisma } = fixture();
+    const startTime = new Date('2026-06-01T08:00:00.000Z');
+    prisma.activity.findMany.mockResolvedValueOnce([
+      {
+        id: 701,
+        sportType: SportType.RUN,
+        sportDefinitionCode: 'RUNNING',
+        startTime,
+        endTime: new Date('2026-06-01T08:30:00.000Z'),
+        timerTime: 1800,
+        elapsedTime: 1800,
+        avgHeartRate: 165,
+        sessionRpe: 8,
+        vo2max: null,
+        fitnessMetricsSnapshot: null,
+      },
+    ] as never);
+    activityPeakMetric.findMany.mockResolvedValueOnce([
+      {
+        activityId: 701,
+        sport: SportType.RUN,
+        type: PeakType.pace,
+        scaleType: ScaleType.DISTANCE,
+        scaleValue: 800,
+        value: 4.1,
+      },
+      {
+        activityId: 701,
+        sport: SportType.RUN,
+        type: PeakType.pace,
+        scaleType: ScaleType.DISTANCE,
+        scaleValue: 1500,
+        value: 3.9,
+      },
+    ] as never);
+
+    const prepared = await service.prepare('user-narrow-obs', [701]);
+
+    const peakQuery = (
+      activityPeakMetric.findMany.mock.calls[0] as unknown as [
+        { select?: Record<string, unknown> },
+      ]
+    )[0];
+    expect(peakQuery.select).toEqual({
+      activityId: true,
+      sport: true,
+      type: true,
+      scaleType: true,
+      scaleValue: true,
+      value: true,
+    });
+    expect(peakQuery.select).not.toHaveProperty('activity');
+
+    const lthrQuery = (
+      prisma.activityLthrObservation.findMany.mock.calls[0] as unknown as [
+        { select?: Record<string, unknown> },
+      ]
+    )[0];
+    expect(lthrQuery.select).toBeDefined();
+    expect(lthrQuery.select).not.toHaveProperty('checks');
+
+    expect(prepared.peakRows[0].activity.startTime).toEqual(startTime);
+    expect(prepared.peakRows[0].activity).toBe(prepared.peakRows[1].activity);
+
+    await service.calculate({
+      userId: 'user-narrow-obs',
+      effectiveAt: new Date('2026-06-01T09:00:00.000Z'),
+      eligibleActivityIds: [701],
+      profile: {},
+      currentMaxHr: 190,
+      currentRestingHr: 50,
+      prepared,
+    });
+    const cacheKeys = [...prepared.csFitCache.keys()];
+    expect(cacheKeys).toHaveLength(1);
+    expect(cacheKeys[0]).toMatch(/^[a-f0-9]{64}$/);
   });
 });

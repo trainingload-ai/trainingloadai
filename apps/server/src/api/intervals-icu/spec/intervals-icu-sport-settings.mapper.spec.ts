@@ -1,5 +1,10 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { ChangeSource, ThirdPartyProvider, ZoneBase, ZoneType } from '@prisma/client';
+import {
+  ChangeSource,
+  ThirdPartyProvider,
+  ZoneBase,
+  ZoneType,
+} from '@prisma/client';
 import {
   applyIntervalsIcuSportSettingsMetrics,
   mapIntervalsIcuAthleteToSportSettingsMetrics,
@@ -138,7 +143,15 @@ describe('mapIntervalsIcuAthleteToZoneSettings & applyIntervalsIcuSportSettingsM
           power_zones: [80, 90, 100, 110, 999],
           hr_zones: [154, 163, 172, 182, 202],
           pace_zones: [77.5, 87.7, 94.3, 100, 103.4, 111.5, 999],
-          pace_zone_names: ['Easy', 'Aerobic', 'Tempo', 'Threshold', 'VO2', 'Fast', 'Sprint'],
+          pace_zone_names: [
+            'Easy',
+            'Aerobic',
+            'Tempo',
+            'Threshold',
+            'VO2',
+            'Fast',
+            'Sprint',
+          ],
         },
         {
           types: ['Swim'],
@@ -355,7 +368,9 @@ describe('mapIntervalsIcuAthleteToZoneSettings & applyIntervalsIcuSportSettingsM
 
     // Skipped USER_MANUAL zone (upsertZoneSetting returns null) is not counted as written
     upsertZoneSetting.mockReset();
-    upsertZoneSetting.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'z-hr' });
+    upsertZoneSetting
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'z-hr' });
     const preserved = await applyIntervalsIcuSportSettingsMetrics({
       userService: { upsertImportedFitnessMetric, upsertZoneSetting },
       userId: 'user-1',
@@ -386,5 +401,54 @@ describe('mapIntervalsIcuAthleteToZoneSettings & applyIntervalsIcuSportSettingsM
         sport: 'CYCLING',
       },
     ]);
+  });
+
+  it('never embeds the raw 700+ KB athlete object in metric rawPayload and keeps each metric payload under 1 KB', async () => {
+    const upsertImportedFitnessMetric = jest.fn(async () => ({ id: 'm-1' }));
+    const bloatedAthlete = {
+      id: 'i99999',
+      icu_resting_hr: 50,
+      sportSettings: [
+        {
+          types: ['Ride'],
+          ftp: 270,
+          lthr: 172,
+          max_hr: 192,
+          extraBlob: 'a'.repeat(720_000),
+        },
+      ],
+    };
+    expect(
+      Buffer.byteLength(JSON.stringify(bloatedAthlete), 'utf8'),
+    ).toBeGreaterThan(700_000);
+
+    const recordedAt = new Date('2026-12-30T10:00:00.000Z');
+    const result = await applyIntervalsIcuSportSettingsMetrics({
+      userService: { upsertImportedFitnessMetric },
+      userId: 'user-synthetic-1',
+      athlete: bloatedAthlete as never,
+      recordedAt,
+      rawPayload: {
+        source: 'intervals_icu_sport_settings_sync',
+        reason: 'manual',
+      },
+    });
+
+    expect(result.written).toBe(4);
+    expect(upsertImportedFitnessMetric).toHaveBeenCalledTimes(4);
+    for (const [callArg] of upsertImportedFitnessMetric.mock
+      .calls as unknown as Array<[{ rawPayload: Record<string, unknown> }]>) {
+      expect(callArg.rawPayload).not.toHaveProperty('athlete');
+      expect(callArg.rawPayload).toMatchObject({
+        source: 'intervals_icu_sport_settings_sync',
+        reason: 'manual',
+        provider: ThirdPartyProvider.intervals_icu,
+        athleteId: 'i99999',
+        recordedAt: recordedAt.toISOString(),
+      });
+      expect(
+        Buffer.byteLength(JSON.stringify(callArg.rawPayload), 'utf8'),
+      ).toBeLessThan(1024);
+    }
   });
 });

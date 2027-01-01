@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   calculateCp,
+  denseMeanMaximalPower,
+  MAX_DENSE_MMP_SECONDS,
   measuredPowerPeaks,
   suppressIsolatedPowerSpikes,
 } from '../fitness-cp';
@@ -359,5 +361,30 @@ describe('measured power spike filter', () => {
     expect(
       higher.reason === 'MISSING_SIGNAL' || (higher.pMax ?? 0) < 1500,
     ).toBe(true);
+  });
+
+  it('guards denseMeanMaximalPower against oversized, non-finite, or non-positive durations', () => {
+    const dense = denseMeanMaximalPower([
+      { seconds: -10, value: 400 },
+      { seconds: 0, value: 400 },
+      { seconds: Number.NaN, value: 350 },
+      { seconds: Number.POSITIVE_INFINITY, value: 300 },
+      { seconds: 1_000_000_000, value: 250 },
+      { seconds: MAX_DENSE_MMP_SECONDS + 1, value: 250 },
+      { seconds: 30, value: 420 },
+      { seconds: 60, value: 360 },
+    ]);
+
+    expect(dense).toHaveLength(61);
+    expect(dense[30]).toBe(420);
+    expect(dense[60]).toBe(360);
+
+    expect(
+      denseMeanMaximalPower([
+        { seconds: 1e9, value: 200 },
+        { seconds: Number.NaN, value: 200 },
+        { seconds: -5, value: 200 },
+      ]),
+    ).toEqual([]);
   });
 });

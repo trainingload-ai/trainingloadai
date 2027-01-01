@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { fitnessTimelineFingerprint } from '@/algorithm/fitness-timeline';
 import { ActivityInputFingerprintService } from '../activity-input-fingerprint.service';
 
 function activityFact(overrides: Record<string, unknown> = {}) {
@@ -208,5 +209,146 @@ describe('ActivityInputFingerprintService', () => {
     expect(afterRawChange.dimensions.HEART_RATE).toBe(
       baseline.dimensions.HEART_RATE,
     );
+  });
+
+  it('produces byte-identical SHA-256 fingerprints while traversing activitySources.metadata only once instead of 5x', () => {
+    let metadataReads = 0;
+    const sourceWithSpy = {
+      id: 'source-a',
+      sourceKind: 'FILE',
+      provider: null,
+      sourceUid: 'file:a',
+      sourceChecksum: 'source-checksum-a',
+      get metadata() {
+        metadataReads += 1;
+        return { device: 'Garmin', datasetQuality: { powerCoverage: 0.95 } };
+      },
+    };
+    const fact = activityFact({
+      activitySources: [sourceWithSpy],
+    });
+    const service = new ActivityInputFingerprintService({} as never);
+    const actual = service.resolveFromPreloaded(fact as never);
+    expect(metadataReads).toBe(1);
+
+    // Independently compute the legacy unoptimized reference fingerprints to
+    // prove 100% byte-level compatibility for all existing READY snapshots.
+    const plainSources = [
+      {
+        id: 'source-a',
+        sourceKind: 'FILE',
+        provider: null,
+        sourceUid: 'file:a',
+        sourceChecksum: 'source-checksum-a',
+        metadata: { device: 'Garmin', datasetQuality: { powerCoverage: 0.95 } },
+      },
+    ];
+    const common = {
+      id: fact.id,
+      startTime: fact.startTime,
+      endTime: fact.endTime,
+      timezone: fact.timezone,
+      sportType: fact.sportType,
+      sportDefinitionCode: fact.sportDefinitionCode,
+      subSport: fact.subSport,
+      timerTime: fact.timerTime,
+      elapsedTime: fact.elapsedTime,
+      parquetFiles: fact.parquetFiles,
+      sources: plainSources,
+    };
+    const refDimensions = {
+      HEART_RATE: fitnessTimelineFingerprint({
+        common,
+        avgHeartRate: null,
+        maxHeartRate: null,
+        minHeartRate: null,
+        laps: fact.laps.map((lap) => ({
+          id: lap.id,
+          index: lap.index,
+          startTime: lap.startTime,
+          endTime: lap.endTime,
+          timerTime: lap.timerTime,
+          elapsedTime: lap.elapsedTime,
+          avgHeartRate: lap.avgHeartRate,
+          maxHeartRate: lap.maxHeartRate,
+        })),
+      }),
+      POWER: fitnessTimelineFingerprint({
+        common,
+        minPower: fact.minPower,
+        maxPower: fact.maxPower,
+        avgPower: null,
+        avgCadence: fact.avgCadence,
+        maxCadence: fact.maxCadence,
+        cycles: fact.cycles,
+        work: fact.work,
+        eftp: fact.eftp,
+        ecp: fact.ecp,
+        ewPrime: fact.ewPrime,
+        epmax: fact.epmax,
+        laps: fact.laps.map((lap) => ({
+          id: lap.id,
+          index: lap.index,
+          timerTime: lap.timerTime,
+          elapsedTime: lap.elapsedTime,
+          avgPower: lap.avgPower,
+          maxPower: lap.maxPower,
+          normalizedPower: lap.normalizedPower,
+          avgCadence: lap.avgCadence,
+          maxCadence: lap.maxCadence,
+          cycles: lap.cycles,
+          work: lap.work,
+        })),
+      }),
+      PACE: fitnessTimelineFingerprint({
+        common,
+        distance: fact.distance,
+        ascent: fact.ascent,
+        descent: fact.descent,
+        maxSpeed: fact.maxSpeed,
+        avgSpeed: null,
+        poolLength: fact.poolLength,
+        poolLengthUnit: fact.poolLengthUnit,
+        numLengths: fact.numLengths,
+        numActiveLengths: fact.numActiveLengths,
+        strokes: fact.strokes,
+        laps: fact.laps.map((lap) => ({
+          id: lap.id,
+          index: lap.index,
+          startTime: lap.startTime,
+          endTime: lap.endTime,
+          timerTime: lap.timerTime,
+          elapsedTime: lap.elapsedTime,
+          distance: lap.distance,
+          ascent: lap.ascent,
+          descent: lap.descent,
+          maxSpeed: lap.maxSpeed,
+          avgSpeed: lap.avgSpeed,
+          strokes: lap.strokes,
+        })),
+      }),
+      PROFILE: fitnessTimelineFingerprint({
+        common,
+        distance: fact.distance,
+        numLaps: fact.numLaps,
+        numLengths: fact.numLengths,
+      }),
+      LOAD: fitnessTimelineFingerprint({
+        common: {
+          id: common.id,
+          startTime: common.startTime,
+          sportType: common.sportType,
+          sportDefinitionCode: common.sportDefinitionCode,
+          timerTime: common.timerTime,
+          elapsedTime: common.elapsedTime,
+          sources: common.sources,
+        },
+        sessionRpe: fact.sessionRpe,
+      }),
+    };
+    expect(actual).toEqual({
+      overall: fitnessTimelineFingerprint(refDimensions),
+      dimensions: refDimensions,
+    });
   });
 });

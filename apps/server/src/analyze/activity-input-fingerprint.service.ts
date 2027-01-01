@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { RUNNING_PACE_ESTIMATE_VERSION } from '@/algorithm/GOVSS';
-import { fitnessTimelineFingerprint } from '@/algorithm/fitness-timeline';
+import {
+  fitnessTimelineFingerprint,
+  preEncodeCanonicalValue,
+} from '@/algorithm/fitness-timeline';
 import { PrismaService } from '@/prisma/prisma.service';
 
 export type ActivityInputDimension =
@@ -201,7 +204,11 @@ export class ActivityInputFingerprintService {
     );
     const summaryFallback = (value: number | null) =>
       hasRecordFacts ? null : value;
-    const common = {
+    // Pre-encode reused sub-trees once so all 5 dimensions produce 100%
+    // byte-identical SHA-256 fingerprints for existing READY snapshots without
+    // recursively serializing activitySources.metadata 5 times per activity.
+    const encodedSources = preEncodeCanonicalValue(activity.activitySources);
+    const common = preEncodeCanonicalValue({
       id: activity.id,
       startTime: activity.startTime,
       endTime: activity.endTime,
@@ -212,8 +219,17 @@ export class ActivityInputFingerprintService {
       timerTime: activity.timerTime,
       elapsedTime: activity.elapsedTime,
       parquetFiles: activity.parquetFiles,
-      sources: activity.activitySources,
-    };
+      sources: encodedSources,
+    });
+    const loadCommon = preEncodeCanonicalValue({
+      id: activity.id,
+      startTime: activity.startTime,
+      sportType: activity.sportType,
+      sportDefinitionCode: activity.sportDefinitionCode,
+      timerTime: activity.timerTime,
+      elapsedTime: activity.elapsedTime,
+      sources: encodedSources,
+    });
     const dimensions: Record<ActivityInputDimension, string> = {
       HEART_RATE: fitnessTimelineFingerprint({
         common,
@@ -297,15 +313,7 @@ export class ActivityInputFingerprintService {
         numLengths: activity.numLengths,
       }),
       LOAD: fitnessTimelineFingerprint({
-        common: {
-          id: common.id,
-          startTime: common.startTime,
-          sportType: common.sportType,
-          sportDefinitionCode: common.sportDefinitionCode,
-          timerTime: common.timerTime,
-          elapsedTime: common.elapsedTime,
-          sources: common.sources,
-        },
+        common: loadCommon,
         sessionRpe: activity.sessionRpe,
       }),
     };

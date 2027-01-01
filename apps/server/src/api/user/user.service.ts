@@ -1,7 +1,10 @@
 import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { AthleteStateFitnessFacts } from '@/athlete-state/updates/athlete-state-fitness-facts.service';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
-import { isCausalTimelineFitnessMetric } from '@/algorithm/causal-fitness-metric';
+import {
+  isCalendarDayMidnightSnap,
+  isCausalTimelineFitnessMetric,
+} from '@/algorithm/causal-fitness-metric';
 import dayjs = require('dayjs');
 import utc = require('dayjs/plugin/utc');
 
@@ -106,6 +109,7 @@ import { normalizeZoneSettingRows } from './zone-setting-order';
 import type { PrismaTx } from '@/prisma/prisma-db';
 import { validateManualWeightKg } from './body-metric-validator';
 import { UserAnalysisConfigService } from './user-analysis-config.service';
+import { sanitizeMetricOriginPayload } from './metric-origin-payload';
 
 const AUTO_UPDATE_METRIC_TYPES: UserFitnessMetricType[] = [
   UserFitnessMetricType.FTP,
@@ -148,6 +152,20 @@ export type TimelineFitnessProjection = {
   originPayload?: Prisma.InputJsonValue;
 };
 
+export type TimelineProjectionValidationRow = {
+  type: UserFitnessMetricType;
+  sport: SportType;
+  source: MetricSource | string;
+  value: number;
+  recordedAt: Date;
+};
+
+export type TimelineProjectionValidationCache = {
+  upperBoundMs: number;
+  replaceFromMs: number;
+  rows: TimelineProjectionValidationRow[];
+};
+
 export type ApplyTimelineProjectionBatchInput = {
   userId: string;
   projectionRunId: string;
@@ -159,6 +177,12 @@ export type ApplyTimelineProjectionBatchInput = {
     sport: SportType;
   }[];
   projections: readonly TimelineFitnessProjection[];
+  /**
+   * Optional transaction-scoped cache shared between `applyTimelineProjectionBatch`
+   * and `saveTimelineEstimatesBatch` inside a single replay commit to avoid
+   * scanning historical MANUAL / pre-window AUTO metrics twice.
+   */
+  validationCache?: TimelineProjectionValidationCache;
 };
 
 const FITNESS_WRITE_TRANSACTION_OPTIONS = {
@@ -216,6 +240,175 @@ const PROFILE_METRIC_SELECT = {
   recordedAt: true,
   createdAt: true,
 } as const;
+
+const TIMELINE_FITNESS_METRIC_SELECT =
+  Prisma.validator<Prisma.UserFitnessMetricSelect>()({
+    id: true,
+    userId: true,
+    type: true,
+    sport: true,
+    value: true,
+    value2: true,
+    source: true,
+    recordedAt: true,
+    createdAt: true,
+    changeSource: true,
+    originProvider: true,
+    originExternalId: true,
+    originChecksum: true,
+    projectionVersion: true,
+    projectionFingerprint: true,
+  });
+
+export type TimelineFitnessMetricRow = Prisma.UserFitnessMetricGetPayload<{
+  select: typeof TIMELINE_FITNESS_METRIC_SELECT;
+}> & {
+  originPayload?: Prisma.JsonValue | null;
+};
+
+const BODY_METRIC_EVIDENCE_SELECT =
+  Prisma.validator<Prisma.UserBodyMetricSelect>()({
+    id: true,
+    type: true,
+    value: true,
+    effectiveDate: true,
+    createdAt: true,
+    changeSource: true,
+    originProvider: true,
+  });
+
+const TIMELINE_PROJECTION_VALIDATION_SELECT =
+  Prisma.validator<Prisma.UserFitnessMetricSelect>()({
+    type: true,
+    sport: true,
+    source: true,
+    value: true,
+    recordedAt: true,
+  });
+
+const TIMELINE_PROJECTION_EXISTING_NARROW_SELECT =
+  Prisma.validator<Prisma.UserFitnessMetricSelect>()({
+    id: true,
+    type: true,
+    sport: true,
+    value: true,
+    value2: true,
+    recordedAt: true,
+    projectionVersion: true,
+    projectionFingerprint: true,
+  });
+
+const TIMELINE_PROJECTION_ARCHIVE_SELECT =
+  Prisma.validator<Prisma.UserFitnessMetricSelect>()({
+    id: true,
+    userId: true,
+    sport: true,
+    type: true,
+    value: true,
+    value2: true,
+    source: true,
+    recordedAt: true,
+    projectionVersion: true,
+    projectionRunId: true,
+    projectionFingerprint: true,
+    originPayload: true,
+    changeSource: true,
+    originProvider: true,
+    originExternalId: true,
+    originChecksum: true,
+    originSyncedAt: true,
+    createdAt: true,
+  });
+
+type IndexedValidationCandidate = {
+  type: UserFitnessMetricType;
+  sport: SportType;
+  source: string;
+  value: number;
+  recordedAt: Date;
+  recordedAtMs: number;
+};
+
+function compareValidationCandidatesAsc(
+  left: IndexedValidationCandidate,
+  right: IndexedValidationCandidate,
+): number {
+  const timeDiff = left.recordedAtMs - right.recordedAtMs;
+  if (timeDiff !== 0) return timeDiff;
+  // Place MANUAL last on equal timestamps so upper-bound binary search picks MANUAL first.
+  const leftRank = left.source === MetricSource.MANUAL ? 1 : 0;
+  const rightRank = right.source === MetricSource.MANUAL ? 1 : 0;
+  return leftRank - rightRank;
+}
+
+function buildValidationCandidateIndex(
+  rows: ReadonlyArray<{
+    type: UserFitnessMetricType;
+    sport: SportType;
+    source: string;
+    value: unknown;
+    recordedAt: Date;
+  }>,
+): {
+  byTypeSport: Map<string, IndexedValidationCandidate[]>;
+  vo2MaxAll: IndexedValidationCandidate[];
+} {
+  const byTypeSport = new Map<string, IndexedValidationCandidate[]>();
+  const vo2MaxAll: IndexedValidationCandidate[] = [];
+  for (const row of rows) {
+    const numericValue = Number(row.value);
+    if (
+      !validateFitnessMetricCandidate({
+        type: row.type,
+        value: numericValue,
+        sport: row.sport,
+        source: row.source,
+      }).valid
+    ) {
+      continue;
+    }
+    const candidate: IndexedValidationCandidate = {
+      type: row.type,
+      sport: row.sport,
+      source: row.source,
+      value: numericValue,
+      recordedAt: row.recordedAt,
+      recordedAtMs: row.recordedAt.getTime(),
+    };
+    const key = `${row.type}:${row.sport}`;
+    const bucket = byTypeSport.get(key);
+    if (bucket) bucket.push(candidate);
+    else byTypeSport.set(key, [candidate]);
+    if (row.type === UserFitnessMetricType.VO2_MAX) {
+      vo2MaxAll.push(candidate);
+    }
+  }
+  for (const bucket of byTypeSport.values()) {
+    if (bucket.length > 1) bucket.sort(compareValidationCandidatesAsc);
+  }
+  if (vo2MaxAll.length > 1) vo2MaxAll.sort(compareValidationCandidatesAsc);
+  return { byTypeSport, vo2MaxAll };
+}
+
+function latestCandidateAtOrBefore(
+  sortedAsc: readonly IndexedValidationCandidate[] | undefined,
+  atTime: number,
+): IndexedValidationCandidate | undefined {
+  if (!sortedAsc || sortedAsc.length === 0) return undefined;
+  let low = 0;
+  let high = sortedAsc.length - 1;
+  let best = -1;
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    if (sortedAsc[mid].recordedAtMs <= atTime) {
+      best = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return best >= 0 ? sortedAsc[best] : undefined;
+}
 
 @Injectable()
 export class UserService {
@@ -319,21 +512,20 @@ export class UserService {
     source: MetricSource,
     origin?: TrainingSettingOrigin,
   ) {
-    const originPayload = origin?.originPayload;
-    const hasPayload = originPayload !== undefined;
+    const sanitizedPayload = sanitizeMetricOriginPayload(origin?.originPayload);
+    const hasPayload =
+      sanitizedPayload !== undefined && sanitizedPayload !== null;
     const originProvider = origin?.originProvider ?? null;
     const originChecksum =
       origin?.originChecksum ??
-      (hasPayload ? checksumTrainingSettingPayload(originPayload) : null);
+      (hasPayload ? checksumTrainingSettingPayload(sanitizedPayload) : null);
 
     return {
       changeSource: origin?.changeSource ?? this.inferredChangeSource(source),
       originProvider,
       originExternalId: cleanOriginExternalId(origin?.originExternalId),
       originChecksum,
-      originPayload: hasPayload
-        ? (originPayload as Prisma.InputJsonValue)
-        : Prisma.JsonNull,
+      originPayload: hasPayload ? sanitizedPayload : Prisma.JsonNull,
       originSyncedAt:
         origin?.originSyncedAt === null
           ? null
@@ -604,6 +796,7 @@ export class UserService {
             ...(input.replaceTo ? { lte: input.replaceTo } : {}),
           },
         },
+        select: TIMELINE_PROJECTION_EXISTING_NARROW_SELECT,
       });
 
       const retainedIds = new Set<string>();
@@ -621,45 +814,56 @@ export class UserService {
         return !unchanged;
       });
 
-      for (const row of replaced) {
-        await tx.userFitnessMetricProjectionAudit.upsert({
-          where: {
-            originalMetricId_replacementRunId: {
-              originalMetricId: row.id,
-              replacementRunId: input.projectionRunId,
-            },
-          },
-          update: {},
-          create: {
-            userId: row.userId,
-            originalMetricId: row.id,
-            sport: row.sport,
-            type: row.type,
-            value: row.value,
-            value2: row.value2,
-            source: row.source,
-            recordedAt: row.recordedAt,
-            projectionVersion: row.projectionVersion,
-            projectionRunId: row.projectionRunId,
-            projectionFingerprint: row.projectionFingerprint,
-            originPayload:
-              row.originPayload == null
-                ? Prisma.JsonNull
-                : (row.originPayload as Prisma.InputJsonValue),
-            changeSource: row.changeSource,
-            originProvider: row.originProvider,
-            originExternalId: row.originExternalId,
-            originChecksum: row.originChecksum,
-            originSyncedAt: row.originSyncedAt,
-            originalCreatedAt: row.createdAt,
-            replacementRunId: input.projectionRunId,
-            replacementReason: input.replacementReason,
-          },
-        });
-      }
       if (replaced.length > 0) {
+        const replacedIds = replaced.map((row) => row.id);
+        const replacedIdSet = new Set(replacedIds);
+        const archiveRows = (
+          await this.users.fitnessMetrics(tx).findMany({
+            where: { id: { in: replacedIds } },
+            select: TIMELINE_PROJECTION_ARCHIVE_SELECT,
+          })
+        ).filter((row) => replacedIdSet.has(row.id));
+        for (const row of archiveRows) {
+          const sanitizedOriginPayload = sanitizeMetricOriginPayload(
+            row.originPayload,
+          );
+          await tx.userFitnessMetricProjectionAudit.upsert({
+            where: {
+              originalMetricId_replacementRunId: {
+                originalMetricId: row.id,
+                replacementRunId: input.projectionRunId,
+              },
+            },
+            update: {},
+            create: {
+              userId: row.userId,
+              originalMetricId: row.id,
+              sport: row.sport,
+              type: row.type,
+              value: row.value,
+              value2: row.value2,
+              source: row.source,
+              recordedAt: row.recordedAt,
+              projectionVersion: row.projectionVersion,
+              projectionRunId: row.projectionRunId,
+              projectionFingerprint: row.projectionFingerprint,
+              originPayload:
+                sanitizedOriginPayload == null
+                  ? Prisma.JsonNull
+                  : sanitizedOriginPayload,
+              changeSource: row.changeSource,
+              originProvider: row.originProvider,
+              originExternalId: row.originExternalId,
+              originChecksum: row.originChecksum,
+              originSyncedAt: row.originSyncedAt,
+              originalCreatedAt: row.createdAt,
+              replacementRunId: input.projectionRunId,
+              replacementReason: input.replacementReason,
+            },
+          });
+        }
         await this.users.fitnessMetrics(tx).deleteMany({
-          where: { id: { in: replaced.map((row) => row.id) } },
+          where: { id: { in: replacedIds } },
         });
       }
 
@@ -673,6 +877,9 @@ export class UserService {
             row.recordedAt.getTime() === projection.effectiveAt.getTime(),
         );
         if (alreadyPresent) continue;
+        const sanitizedOriginPayload = sanitizeMetricOriginPayload(
+          projection.originPayload,
+        );
         await this.users.fitnessMetrics(tx).create({
           data: {
             userId: input.userId,
@@ -683,7 +890,7 @@ export class UserService {
             source: MetricSource.AUTO,
             recordedAt: projection.effectiveAt,
             changeSource: ChangeSource.SYSTEM_CALCULATED,
-            originPayload: projection.originPayload ?? Prisma.JsonNull,
+            originPayload: sanitizedOriginPayload ?? Prisma.JsonNull,
             projectionVersion: projection.projectionVersion,
             projectionRunId: input.projectionRunId,
             projectionFingerprint: projection.projectionFingerprint,
@@ -709,18 +916,77 @@ export class UserService {
    * 为因果重放提供按精确时刻排序的指标事实。
    * 数据访问留在 UsersModule 内，AnalyzeModule 只消费领域结果。
    */
-  listTimelineFitnessMetrics(userId: string, at: Date) {
-    return this.users
-      .fitnessMetrics()
-      .findMany({
+  async listTimelineFitnessMetrics(
+    userId: string,
+    at: Date,
+  ): Promise<TimelineFitnessMetricRow[]> {
+    const rows = withoutSystemCalculatedManualMirrors(
+      await this.users.fitnessMetrics().findMany({
         where: excludeSystemCalculatedManualMirror({
           userId,
           source: { in: [MetricSource.MANUAL, MetricSource.AUTO] },
           recordedAt: { lte: at },
         }),
         orderBy: [{ recordedAt: 'asc' }, { createdAt: 'asc' }],
-      })
-      .then((rows) => withoutSystemCalculatedManualMirrors(rows));
+        select: TIMELINE_FITNESS_METRIC_SELECT,
+      }),
+    ) as TimelineFitnessMetricRow[];
+
+    // Only UTC-midnight AUTO rows need the causal observation-time check from
+    // origin_payload. Evaluate that predicate inside PostgreSQL so oversized
+    // legacy origin_payload JSONB blobs (e.g. MANUAL provider imports) never
+    // cross the Prisma Rust engine / N-API boundary.
+    const midnightAutoIds = rows
+      .filter(
+        (row) =>
+          row.source === MetricSource.AUTO &&
+          isCalendarDayMidnightSnap(row.recordedAt) &&
+          row.originPayload === undefined,
+      )
+      .map((row) => row.id);
+
+    if (
+      midnightAutoIds.length > 0 &&
+      typeof this.prisma.$queryRaw === 'function'
+    ) {
+      const checks = await this.prisma.$queryRaw<
+        Array<{ id: string; hasObservationTime: boolean | null }>
+      >(Prisma.sql`
+        SELECT
+          id,
+          (
+            jsonb_typeof(origin_payload) = 'object'
+            AND (
+              (
+                jsonb_typeof(origin_payload -> 'activityId') = 'number'
+                AND (origin_payload ->> 'activityId') ~ '^[1-9][0-9]*$'
+              )
+              OR (
+                jsonb_typeof(origin_payload -> 'sourceActivityIds') = 'array'
+                AND jsonb_array_length(origin_payload -> 'sourceActivityIds') > 0
+                AND NOT EXISTS (
+                  SELECT 1
+                  FROM jsonb_array_elements(origin_payload -> 'sourceActivityIds') AS elem
+                  WHERE jsonb_typeof(elem) <> 'number'
+                     OR (elem #>> '{}') !~ '^[1-9][0-9]*$'
+                )
+              )
+            )
+          ) AS "hasObservationTime"
+        FROM t_user_fitness_metric
+        WHERE id = ANY(${midnightAutoIds}::text[])
+      `);
+      const hasObsById = new Map<string, boolean>(
+        checks.map((entry) => [entry.id, entry.hasObservationTime === true]),
+      );
+      for (const row of rows) {
+        if (hasObsById.has(row.id)) {
+          row.originPayload = hasObsById.get(row.id) ? { activityId: 1 } : null;
+        }
+      }
+    }
+
+    return rows;
   }
 
   findNextManualFitnessMetric(args: {
@@ -745,8 +1011,13 @@ export class UserService {
 
   listBodyMetricEvidenceAt(userId: string, at: Date) {
     return this.users.bodyMetrics().findMany({
-      where: { userId, effectiveDate: { lte: at } },
+      where: {
+        userId,
+        type: { in: [...COMPOSED_BODY_METRIC_TYPES] },
+        effectiveDate: { lte: at },
+      },
       orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+      select: BODY_METRIC_EVIDENCE_SELECT,
     });
   }
 
@@ -808,6 +1079,7 @@ export class UserService {
             ...(input.replaceTo ? { lte: input.replaceTo } : {}),
           },
         },
+        select: TIMELINE_PROJECTION_EXISTING_NARROW_SELECT,
       });
       const retainedIds = new Set<string>();
       const replaced = existing.filter((row) => {
@@ -824,45 +1096,56 @@ export class UserService {
         return !unchanged;
       });
 
-      for (const row of replaced) {
-        await tx.userFitnessMetricProjectionAudit.upsert({
-          where: {
-            originalMetricId_replacementRunId: {
-              originalMetricId: row.id,
-              replacementRunId: input.projectionRunId,
-            },
-          },
-          update: {},
-          create: {
-            userId: row.userId,
-            originalMetricId: row.id,
-            sport: row.sport,
-            type: row.type,
-            value: row.value,
-            value2: row.value2,
-            source: row.source,
-            recordedAt: row.recordedAt,
-            projectionVersion: row.projectionVersion,
-            projectionRunId: row.projectionRunId,
-            projectionFingerprint: row.projectionFingerprint,
-            originPayload:
-              row.originPayload == null
-                ? Prisma.JsonNull
-                : (row.originPayload as Prisma.InputJsonValue),
-            changeSource: row.changeSource,
-            originProvider: row.originProvider,
-            originExternalId: row.originExternalId,
-            originChecksum: row.originChecksum,
-            originSyncedAt: row.originSyncedAt,
-            originalCreatedAt: row.createdAt,
-            replacementRunId: input.projectionRunId,
-            replacementReason: input.replacementReason,
-          },
-        });
-      }
       if (replaced.length > 0) {
+        const replacedIds = replaced.map((row) => row.id);
+        const replacedIdSet = new Set(replacedIds);
+        const archiveRows = (
+          await this.users.fitnessMetrics(tx).findMany({
+            where: { id: { in: replacedIds } },
+            select: TIMELINE_PROJECTION_ARCHIVE_SELECT,
+          })
+        ).filter((row) => replacedIdSet.has(row.id));
+        for (const row of archiveRows) {
+          const sanitizedOriginPayload = sanitizeMetricOriginPayload(
+            row.originPayload,
+          );
+          await tx.userFitnessMetricProjectionAudit.upsert({
+            where: {
+              originalMetricId_replacementRunId: {
+                originalMetricId: row.id,
+                replacementRunId: input.projectionRunId,
+              },
+            },
+            update: {},
+            create: {
+              userId: row.userId,
+              originalMetricId: row.id,
+              sport: row.sport,
+              type: row.type,
+              value: row.value,
+              value2: row.value2,
+              source: row.source,
+              recordedAt: row.recordedAt,
+              projectionVersion: row.projectionVersion,
+              projectionRunId: row.projectionRunId,
+              projectionFingerprint: row.projectionFingerprint,
+              originPayload:
+                sanitizedOriginPayload == null
+                  ? Prisma.JsonNull
+                  : sanitizedOriginPayload,
+              changeSource: row.changeSource,
+              originProvider: row.originProvider,
+              originExternalId: row.originExternalId,
+              originChecksum: row.originChecksum,
+              originSyncedAt: row.originSyncedAt,
+              originalCreatedAt: row.createdAt,
+              replacementRunId: input.projectionRunId,
+              replacementReason: input.replacementReason,
+            },
+          });
+        }
         await this.users.fitnessMetrics(tx).deleteMany({
-          where: { id: { in: replaced.map((row) => row.id) } },
+          where: { id: { in: replacedIds } },
         });
       }
 
@@ -876,6 +1159,9 @@ export class UserService {
             row.recordedAt.getTime() === estimate.effectiveAt.getTime(),
         );
         if (alreadyPresent) continue;
+        const sanitizedOriginPayload = sanitizeMetricOriginPayload(
+          estimate.originPayload,
+        );
         await this.users.fitnessMetrics(tx).create({
           data: {
             userId: input.userId,
@@ -886,7 +1172,7 @@ export class UserService {
             value2: estimate.value2 ?? null,
             recordedAt: estimate.effectiveAt,
             changeSource: ChangeSource.SYSTEM_CALCULATED,
-            originPayload: estimate.originPayload ?? Prisma.JsonNull,
+            originPayload: sanitizedOriginPayload ?? Prisma.JsonNull,
             projectionVersion: estimate.projectionVersion,
             projectionRunId: input.projectionRunId,
             projectionFingerprint: estimate.projectionFingerprint,
@@ -908,6 +1194,66 @@ export class UserService {
   }
 
   /**
+   * Loads the narrow persisted MANUAL + pre-window AUTO rows once per replay
+   * commit transaction so `applyTimelineProjectionBatch` and
+   * `saveTimelineEstimatesBatch` do not rescan history twice.
+   */
+  async loadTimelineProjectionValidationCache(
+    tx: Prisma.TransactionClient,
+    args: {
+      userId: string;
+      replaceFrom: Date;
+      upperBound: Date;
+    },
+  ): Promise<TimelineProjectionValidationCache> {
+    const rows = await this.users.fitnessMetrics(tx).findMany({
+      where: {
+        userId: args.userId,
+        recordedAt: { lte: args.upperBound },
+        OR: [
+          { source: MetricSource.MANUAL },
+          {
+            source: MetricSource.AUTO,
+            recordedAt: { lt: args.replaceFrom },
+          },
+        ],
+      },
+      select: TIMELINE_PROJECTION_VALIDATION_SELECT,
+    });
+    const upperBoundMs = args.upperBound.getTime();
+    const replaceFromMs = args.replaceFrom.getTime();
+    const persisted: TimelineProjectionValidationRow[] = [];
+    for (const row of rows) {
+      const recordedAt = row.recordedAt;
+      if (
+        !(recordedAt instanceof Date) ||
+        !Number.isFinite(recordedAt.getTime()) ||
+        recordedAt.getTime() > upperBoundMs
+      ) {
+        continue;
+      }
+      if (
+        row.source === MetricSource.MANUAL ||
+        (row.source === MetricSource.AUTO &&
+          recordedAt.getTime() < replaceFromMs)
+      ) {
+        persisted.push({
+          type: row.type,
+          sport: row.sport,
+          source: row.source,
+          value: Number(row.value),
+          recordedAt,
+        });
+      }
+    }
+    return {
+      upperBoundMs,
+      replaceFromMs,
+      rows: persisted,
+    };
+  }
+
+  /**
    * DATA_REPAIR 重放会直接写 AUTO/ESTIMATED，不能只靠读取时过滤。
    * 候选只减不增：同一时刻互相冲突的一组会被一起拒绝，已拒绝的值不会再回到上下文。
    */
@@ -925,49 +1271,47 @@ export class UserService {
         projection.effectiveAt > max ? projection.effectiveAt : max,
       projections[0].effectiveAt,
     );
-    const rows = await this.users.fitnessMetrics(tx).findMany({
-      where: {
-        userId: input.userId,
-        recordedAt: { lte: upperBound },
-        OR: [
-          { source: MetricSource.MANUAL },
-          {
-            source: MetricSource.AUTO,
-            recordedAt: { lt: input.replaceFrom },
-          },
-        ],
-      },
-    });
-    const persisted = rows.filter((row) => {
-      const recordedAt = row.recordedAt;
-      if (
-        !(recordedAt instanceof Date) ||
-        !Number.isFinite(recordedAt.getTime()) ||
-        recordedAt > upperBound
-      ) {
-        return false;
-      }
-      if (row.source === MetricSource.MANUAL) return true;
-      return (
-        row.source === MetricSource.AUTO &&
-        recordedAt.getTime() < input.replaceFrom.getTime()
-      );
-    });
+    const upperBoundMs = upperBound.getTime();
+    const replaceFromMs = input.replaceFrom.getTime();
+    const canReuseCache =
+      input.validationCache != null &&
+      input.validationCache.replaceFromMs === replaceFromMs &&
+      input.validationCache.upperBoundMs >= upperBoundMs;
+    const cache = canReuseCache
+      ? input.validationCache!
+      : await this.loadTimelineProjectionValidationCache(tx, {
+          userId: input.userId,
+          replaceFrom: input.replaceFrom,
+          upperBound,
+        });
+    const persistedIndex = buildValidationCandidateIndex(
+      cache.rows.filter((row) => row.recordedAt.getTime() <= upperBoundMs),
+    );
 
     let active = projections;
     const rejected = new Map<TimelineFitnessProjection, string>();
+    const allMetricTypes = Object.values(UserFitnessMetricType);
     while (active.length > 0) {
+      const batchIndex = buildValidationCandidateIndex(
+        active.map((projection) => ({
+          type: projection.type,
+          sport: projection.sport,
+          source,
+          value: projection.value,
+          recordedAt: projection.effectiveAt,
+        })),
+      );
       const survivors: TimelineFitnessProjection[] = [];
       let removed = false;
       for (const projection of active) {
         const reason = this.explainTimelineProjectionRejection(
           projection,
           this.timelineProjectionValidationContext({
-            persisted,
-            batch: active,
+            persistedIndex,
+            batchIndex,
+            allMetricTypes,
             at: projection.effectiveAt,
             sport: projection.sport,
-            source,
           }),
           source,
         );
@@ -1041,43 +1385,66 @@ export class UserService {
   }
 
   private timelineProjectionValidationContext(args: {
-    persisted: ReadonlyArray<{
-      type: UserFitnessMetricType;
-      sport: SportType;
-      source: string;
-      value: unknown;
-      recordedAt: Date;
-    }>;
-    batch: readonly TimelineFitnessProjection[];
+    persistedIndex: ReturnType<typeof buildValidationCandidateIndex>;
+    batchIndex: ReturnType<typeof buildValidationCandidateIndex>;
+    allMetricTypes: readonly UserFitnessMetricType[];
     at: Date;
     sport: SportType;
-    source: MetricSource;
   }): FitnessMetricValidationContext {
     const atTime = args.at.getTime();
-    const candidates = [
-      ...args.persisted
-        .filter((row) => row.recordedAt.getTime() <= atTime)
-        .map((row) => ({
-          type: row.type,
-          sport: row.sport,
-          source: row.source,
-          value: Number(row.value),
-          recordedAt: row.recordedAt,
-        })),
-      ...args.batch
-        .filter((row) => row.effectiveAt.getTime() <= atTime)
-        .map((row) => ({
-          type: row.type,
-          sport: row.sport,
-          source: args.source,
-          value: row.value,
-          recordedAt: row.effectiveAt,
-        })),
-    ];
     const context: FitnessMetricValidationContext = {};
-    for (const type of Object.values(UserFitnessMetricType)) {
+    for (const type of args.allMetricTypes) {
+      const shortlist: IndexedValidationCandidate[] = [];
+      if (type === UserFitnessMetricType.VO2_MAX) {
+        const persistedUnknown = latestCandidateAtOrBefore(
+          args.persistedIndex.byTypeSport.get(`${type}:${SportType.UNKNOWN}`),
+          atTime,
+        );
+        const batchUnknown = latestCandidateAtOrBefore(
+          args.batchIndex.byTypeSport.get(`${type}:${SportType.UNKNOWN}`),
+          atTime,
+        );
+        if (persistedUnknown) shortlist.push(persistedUnknown);
+        if (batchUnknown) shortlist.push(batchUnknown);
+        if (shortlist.length === 0) {
+          const persistedAny = latestCandidateAtOrBefore(
+            args.persistedIndex.vo2MaxAll,
+            atTime,
+          );
+          const batchAny = latestCandidateAtOrBefore(
+            args.batchIndex.vo2MaxAll,
+            atTime,
+          );
+          if (persistedAny) shortlist.push(persistedAny);
+          if (batchAny) shortlist.push(batchAny);
+        }
+      } else {
+        const persistedSport = latestCandidateAtOrBefore(
+          args.persistedIndex.byTypeSport.get(`${type}:${args.sport}`),
+          atTime,
+        );
+        const batchSport = latestCandidateAtOrBefore(
+          args.batchIndex.byTypeSport.get(`${type}:${args.sport}`),
+          atTime,
+        );
+        if (persistedSport) shortlist.push(persistedSport);
+        if (batchSport) shortlist.push(batchSport);
+        if (shortlist.length === 0 && args.sport !== SportType.UNKNOWN) {
+          const persistedUnknown = latestCandidateAtOrBefore(
+            args.persistedIndex.byTypeSport.get(`${type}:${SportType.UNKNOWN}`),
+            atTime,
+          );
+          const batchUnknown = latestCandidateAtOrBefore(
+            args.batchIndex.byTypeSport.get(`${type}:${SportType.UNKNOWN}`),
+            atTime,
+          );
+          if (persistedUnknown) shortlist.push(persistedUnknown);
+          if (batchUnknown) shortlist.push(batchUnknown);
+        }
+      }
+      if (shortlist.length === 0) continue;
       const selected = selectEffectiveFitnessMetric(
-        candidates,
+        shortlist,
         type,
         args.sport,
       );
@@ -3116,11 +3483,14 @@ export class UserService {
     });
     const runWrite = async () => {
       for (const c of args.changes) {
+        const sanitizedProvenance = sanitizeMetricOriginPayload(
+          args.provenance,
+        );
         const data = {
           value: c.value,
           changeSource: ChangeSource.USER_MANUAL,
           originExternalId: args.calculationId,
-          originPayload: args.provenance,
+          originPayload: sanitizedProvenance ?? Prisma.JsonNull,
         };
         rejectSystemCalculatedManualWrite({
           source: MetricSource.MANUAL,

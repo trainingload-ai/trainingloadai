@@ -45,6 +45,11 @@ type StoredJob = ClaimedJob & {
   notificationLocale: string;
 };
 
+export const ACCOUNT_DELETION_DEFAULT_MAX_ATTEMPTS = 10;
+export const ACCOUNT_DELETION_LEASE_EXPIRED_CODE = 'LEASE_EXPIRED_MAX_ATTEMPTS';
+const ACCOUNT_DELETION_LEASE_EXPIRED_DETAIL =
+  'Account deletion worker lease expired after exhausting max attempts';
+
 @Injectable()
 export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AccountDeletionWorker.name);
@@ -120,7 +125,62 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async reapExhaustedExpiredLeases(): Promise<number> {
+    const escalated = await this.prisma.$queryRawUnsafe<
+      Array<{
+        id: string;
+        resume_stage: ClaimedJob['resumeStage'];
+        attempts: number;
+        max_attempts: number;
+      }>
+    >(
+      `
+      WITH expired AS (
+        SELECT id
+        FROM t_account_deletion_job
+        WHERE (
+          status IN ('REVOKING_PROVIDERS', 'DELETING_STORAGE', 'PURGING_DATABASE')
+          AND (lease_expires_at IS NULL OR lease_expires_at <= (NOW() AT TIME ZONE 'UTC'))
+          AND attempts + 1 >= COALESCE(max_attempts, $1)
+        ) OR (
+          status IN ('QUEUED', 'RETRY_WAIT')
+          AND available_at <= (NOW() AT TIME ZONE 'UTC')
+          AND attempts >= COALESCE(max_attempts, $1)
+        )
+        ORDER BY requested_at ASC
+        LIMIT 50
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE t_account_deletion_job j
+      SET status = 'MANUAL_REVIEW',
+          attempts = CASE
+            WHEN j.status IN ('REVOKING_PROVIDERS', 'DELETING_STORAGE', 'PURGING_DATABASE')
+            THEN j.attempts + 1
+            ELSE j.attempts
+          END,
+          lease_expires_at = NULL,
+          lock_token = NULL,
+          last_error_code = $2,
+          last_error_detail = $3,
+          updated_at = (NOW() AT TIME ZONE 'UTC')
+      FROM expired
+      WHERE j.id = expired.id
+      RETURNING j.id, j.resume_stage, j.attempts::int AS attempts, COALESCE(j.max_attempts, $1)::int AS max_attempts
+      `,
+      ACCOUNT_DELETION_DEFAULT_MAX_ATTEMPTS,
+      ACCOUNT_DELETION_LEASE_EXPIRED_CODE,
+      ACCOUNT_DELETION_LEASE_EXPIRED_DETAIL,
+    );
+    for (const row of escalated) {
+      this.logger.error(
+        `Account deletion escalated to MANUAL_REVIEW after expired lease request=${row.id} stage=${row.resume_stage} attempts=${Number(row.attempts)}/${Number(row.max_attempts)} code=${ACCOUNT_DELETION_LEASE_EXPIRED_CODE}`,
+      );
+    }
+    return escalated.length;
+  }
+
   private async claim(batchSize: number): Promise<ClaimedJob[]> {
+    await this.reapExhaustedExpiredLeases();
     const leaseMs =
       this.config.get<number>('accountDeletionWorker.leaseMs') ?? 300_000;
     const lockToken = randomUUID();
@@ -137,15 +197,30 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
       WITH picked AS (
         SELECT id
         FROM t_account_deletion_job
-        WHERE status NOT IN ('COMPLETED', 'MANUAL_REVIEW')
-          AND available_at <= (NOW() AT TIME ZONE 'UTC')
-          AND (lease_expires_at IS NULL OR lease_expires_at <= (NOW() AT TIME ZONE 'UTC'))
+        WHERE (
+          (
+            status IN ('QUEUED', 'RETRY_WAIT')
+            AND available_at <= (NOW() AT TIME ZONE 'UTC')
+            AND (lease_expires_at IS NULL OR lease_expires_at <= (NOW() AT TIME ZONE 'UTC'))
+            AND attempts < COALESCE(max_attempts, $4)
+          )
+          OR (
+            status IN ('REVOKING_PROVIDERS', 'DELETING_STORAGE', 'PURGING_DATABASE')
+            AND (lease_expires_at IS NULL OR lease_expires_at <= (NOW() AT TIME ZONE 'UTC'))
+            AND attempts + 1 < COALESCE(max_attempts, $4)
+          )
+        )
         ORDER BY requested_at ASC
         LIMIT $1
         FOR UPDATE SKIP LOCKED
       )
       UPDATE t_account_deletion_job j
       SET status = j.resume_stage::text::enum_account_deletion_job_status,
+          attempts = CASE
+            WHEN j.status IN ('REVOKING_PROVIDERS', 'DELETING_STORAGE', 'PURGING_DATABASE')
+            THEN j.attempts + 1
+            ELSE j.attempts
+          END,
           lock_token = $2,
           lease_expires_at = (NOW() AT TIME ZONE 'UTC') + ($3 * INTERVAL '1 millisecond'),
           started_at = COALESCE(j.started_at, (NOW() AT TIME ZONE 'UTC')),
@@ -157,6 +232,7 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
       batchSize,
       lockToken,
       leaseMs,
+      ACCOUNT_DELETION_DEFAULT_MAX_ATTEMPTS,
     );
     return rows.map((row) => ({
       id: row.id,
