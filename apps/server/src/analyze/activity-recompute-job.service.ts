@@ -276,8 +276,19 @@ export class ActivityRecomputeJobService {
 
   private async upsertScheduledJob(
     data: Prisma.ActivityRecomputeJobUncheckedCreateInput,
-    incomingTrigger: CoalescedRecomputeTrigger,
+    incomingTrigger?: CoalescedRecomputeTrigger,
   ) {
+    const effectiveTrigger: CoalescedRecomputeTrigger = incomingTrigger ?? {
+      reason:
+        typeof data.reason === 'string' && data.reason.length > 0
+          ? data.reason
+          : 'FITNESS_METRIC_CHANGED',
+      metricType: data.metricType,
+      sportType: data.sportType ?? 'ALL',
+      changedInstants: normalizeIsoInstants(
+        asPlainObject(data.triggerPayload).changedInstants,
+      ),
+    };
     return withSerializableRetry(() =>
       this.prisma.$transaction(
         async (tx) => {
@@ -373,7 +384,7 @@ export class ActivityRecomputeJobService {
             const mergedTriggerPayload = mergeTriggerPayloads(
               isExistingActiveRow ? current.triggerPayload : null,
               data.triggerPayload,
-              incomingTrigger,
+              effectiveTrigger,
             );
             const job = await tx.activityRecomputeJob.update({
               where: { id: current.id },
