@@ -474,4 +474,86 @@ describe('ActivityRecomputeWorkerService claim fencing', () => {
       logSpy.mockRestore();
     }
   });
+
+  it('throttles RSS backpressure WARN logs within cooldown and resets when cooldown elapses or RSS recovers', async () => {
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const memSpy = jest.spyOn(process, 'memoryUsage');
+    const nowSpy = jest.spyOn(Date, 'now');
+    try {
+      const mib = 1024 * 1024;
+      const highMem = {
+        rss: 2048 * mib,
+        heapTotal: 800 * mib,
+        heapUsed: 600 * mib,
+        external: 120 * mib,
+        arrayBuffers: 64 * mib,
+      };
+      const normalMem = {
+        rss: 400 * mib,
+        heapTotal: 256 * mib,
+        heapUsed: 180 * mib,
+        external: 32 * mib,
+        arrayBuffers: 16 * mib,
+      };
+      const prisma = {
+        $queryRaw: jest.fn(async () => []),
+      };
+      const worker = new ActivityRecomputeWorkerService(
+        prisma as never,
+        {
+          get: jest.fn((key: string) => {
+            if (key === 'activityRecomputeWorker.rssBackpressureMiB')
+              return 1920;
+            if (key === 'activityRecomputeWorker.rssBackpressureWarnCooldownMs')
+              return 60_000;
+            return undefined;
+          }),
+        } as never,
+        {} as never,
+      );
+      const drain = () =>
+        (worker as unknown as { drain(): Promise<void> }).drain();
+      const warnCount = () =>
+        warnSpy.mock.calls.filter(([msg]) =>
+          String(msg).includes('ACTIVITY_RECOMPUTE_RSS_BACKPRESSURE'),
+        ).length;
+
+      memSpy.mockReturnValue(highMem);
+      nowSpy.mockReturnValue(1_000_000);
+      await drain();
+      expect(warnCount()).toBe(1);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+
+      // Within 60s cooldown: still skips claim, does NOT log another warn.
+      nowSpy.mockReturnValue(1_030_000);
+      await drain();
+      nowSpy.mockReturnValue(1_059_999);
+      await drain();
+      expect(warnCount()).toBe(1);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+
+      // After cooldown expires: emits warn again while still skipping claim.
+      nowSpy.mockReturnValue(1_060_000);
+      await drain();
+      expect(warnCount()).toBe(2);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+
+      // RSS drops below ceiling -> resets cooldown state; rising back logs immediately.
+      memSpy.mockReturnValue(normalMem);
+      nowSpy.mockReturnValue(1_061_000);
+      await drain();
+      expect(prisma.$queryRaw).toHaveBeenCalled();
+
+      memSpy.mockReturnValue(highMem);
+      nowSpy.mockReturnValue(1_062_000);
+      await drain();
+      expect(warnCount()).toBe(3);
+    } finally {
+      nowSpy.mockRestore();
+      memSpy.mockRestore();
+      warnSpy.mockRestore();
+    }
+  });
 });

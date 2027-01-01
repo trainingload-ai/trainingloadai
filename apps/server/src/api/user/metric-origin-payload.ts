@@ -70,7 +70,16 @@ function utf8JsonBytes(value: unknown): number {
 
 function truncateString(value: string, maxChars = MAX_STRING_CHARS): string {
   if (value.length <= maxChars) return value;
-  return `${value.slice(0, Math.max(0, maxChars - 3))}...`;
+  let cut = Math.max(0, maxChars - 3);
+  // Avoid splitting a UTF-16 surrogate pair (high surrogate 0xD800..0xDBFF),
+  // which would emit lone-surrogate JSON rejected by PostgreSQL jsonb (22P02).
+  if (cut > 0 && cut < value.length) {
+    const code = value.charCodeAt(cut - 1);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      cut -= 1;
+    }
+  }
+  return `${value.slice(0, cut)}...`;
 }
 
 function sanitizeJsonValue(
@@ -112,18 +121,37 @@ function sanitizeJsonValue(
 
   if (typeof value === 'object') {
     if (depth >= MAX_DEPTH) return undefined;
+    const record = value as Record<string, unknown>;
     const out: Record<string, unknown> = {};
     let keptKeys = 0;
-    for (const [key, entry] of Object.entries(
-      value as Record<string, unknown>,
-    )) {
-      if (entry === undefined || typeof entry === 'function') continue;
-      if (STRIPPED_HEAVY_KEYS.has(key.toLowerCase())) continue;
-      if (keptKeys >= MAX_KEYS_PER_OBJECT) break;
+    const visitEntry = (key: string, entry: unknown) => {
+      if (entry === undefined || typeof entry === 'function') return;
+      if (STRIPPED_HEAVY_KEYS.has(key.toLowerCase())) return;
+      if (keptKeys >= MAX_KEYS_PER_OBJECT) return;
       const cleaned = sanitizeJsonValue(entry, depth + 1, key);
       if (cleaned !== undefined) {
         out[key] = cleaned;
         keptKeys += 1;
+      }
+    };
+    if (depth === 0) {
+      const seenPriority = new Set<string>();
+      for (const key of PRIORITY_SUMMARY_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(record, key)) {
+          seenPriority.add(key);
+          visitEntry(key, record[key]);
+          if (keptKeys >= MAX_KEYS_PER_OBJECT) break;
+        }
+      }
+      for (const [key, entry] of Object.entries(record)) {
+        if (keptKeys >= MAX_KEYS_PER_OBJECT) break;
+        if (seenPriority.has(key)) continue;
+        visitEntry(key, entry);
+      }
+    } else {
+      for (const [key, entry] of Object.entries(record)) {
+        if (keptKeys >= MAX_KEYS_PER_OBJECT) break;
+        visitEntry(key, entry);
       }
     }
     return out;
@@ -168,6 +196,8 @@ function buildCompactSummary(
       };
     } else if (typeof raw === 'string') {
       candidateValue = truncateString(raw, 128);
+    } else if (typeof raw === 'bigint') {
+      candidateValue = truncateString(raw.toString(), 128);
     } else if (
       typeof raw === 'number' ||
       typeof raw === 'boolean' ||
@@ -226,5 +256,5 @@ export function sanitizeMetricOriginPayload(
     return cleaned as Prisma.InputJsonValue;
   }
 
-  return buildCompactSummary(cleaned, limit) as Prisma.InputJsonValue;
+  return buildCompactSummary(payload, limit) as Prisma.InputJsonValue;
 }

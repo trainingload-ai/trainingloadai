@@ -252,4 +252,50 @@ for (const engine of engines)
       // Subsequent claims never pick up the DEAD poison pill.
       expect(await queue.claim('athlete')).toBeNull();
     });
+    it('resets attempts when a newer requested_version arrives before fail() at max attempts so claim() runs the newer version', async () => {
+      await request({ mode: 'immediate', triggerRef: 'v1' });
+      let job = (await queue.claim('athlete'))!;
+      // Advance attempts to the max limit (8) on the currently running version.
+      await query(
+        "UPDATE t_athlete_state_update SET attempts = 8 WHERE user_id = 'athlete'",
+      );
+      job = { ...job, attempts: 8 };
+      // A newer fact arrives while v1 is executing.
+      await request({ mode: 'immediate', triggerRef: 'v2' });
+
+      await queue.fail(job, 'TRANSIENT_FAILURE');
+
+      const pendingRow = (
+        await query(
+          "SELECT status, attempts, requested_version, running_version FROM t_athlete_state_update WHERE user_id = 'athlete'",
+        )
+      ).rows[0];
+      expect(pendingRow.status).toBe('PENDING');
+      expect(pendingRow.attempts).toBe(0);
+      expect(pendingRow.requested_version).toBe(2);
+
+      // Next claim must pick up v2 instead of reaping it to DEAD.
+      const next = await queue.claim('athlete');
+      expect(next).not.toBeNull();
+      expect(next!.running_version).toBe(2);
+      expect(next!.attempts).toBe(1);
+    });
+    it('preserves original last_error when reaping an exhausted RETRY_WAIT row into DEAD', async () => {
+      await request({ mode: 'immediate', triggerRef: 'err-case' });
+      const job = (await queue.claim('athlete'))!;
+      await queue.fail(job, 'ASSESSMENT_FAILED');
+      await query(
+        "UPDATE t_athlete_state_update SET attempts = 8, available_at = now() - interval '1 second' WHERE user_id = 'athlete'",
+      );
+
+      expect(await queue.claim('athlete')).toBeNull();
+      const deadRow = (
+        await query(
+          "SELECT status, attempts, last_error FROM t_athlete_state_update WHERE user_id = 'athlete'",
+        )
+      ).rows[0];
+      expect(deadRow.status).toBe('DEAD');
+      expect(deadRow.attempts).toBe(8);
+      expect(deadRow.last_error).toBe('ASSESSMENT_FAILED');
+    });
   });

@@ -152,7 +152,10 @@ function mergeTriggerPayloads(
       ]),
     });
   } else {
-    byKey.set(incomingKey, incomingEntry);
+    byKey.set(incomingKey, {
+      ...incomingEntry,
+      changedInstants: normalizeIsoInstants(incomingEntry.changedInstants),
+    });
   }
 
   let triggers = [...byKey.values()];

@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 
 import { PrismaService } from '@/prisma/prisma.service';
+import type { Prisma } from '@prisma/client';
 import { UserQueryService } from './user-query.service';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import { WorkerDrainProgress } from '@/workers/worker-drain-progress';
@@ -49,6 +50,13 @@ export const ACCOUNT_DELETION_DEFAULT_MAX_ATTEMPTS = 10;
 export const ACCOUNT_DELETION_LEASE_EXPIRED_CODE = 'LEASE_EXPIRED_MAX_ATTEMPTS';
 const ACCOUNT_DELETION_LEASE_EXPIRED_DETAIL =
   'Account deletion worker lease expired after exhausting max attempts';
+
+export class AccountDeletionLeaseLostError extends Error {
+  constructor(jobId: string) {
+    super(`Account deletion lease lost for job ${jobId}`);
+    this.name = 'AccountDeletionLeaseLostError';
+  }
+}
 
 @Injectable()
 export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
@@ -268,24 +276,40 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
         await this.purgeDatabase(job);
       }
     } catch (error) {
+      if (error instanceof AccountDeletionLeaseLostError) {
+        this.logger.warn(
+          `Account deletion lease lost; aborting stale worker request=${job.id} stage=${job.resumeStage}`,
+        );
+        return;
+      }
       await this.retryOrEscalate(job, error);
     }
   }
 
+  private leaseMs() {
+    return this.config.get<number>('accountDeletionWorker.leaseMs') ?? 300_000;
+  }
+
   private async advance(job: StoredJob, stage: ClaimedJob['resumeStage']) {
-    const leaseMs =
-      this.config.get<number>('accountDeletionWorker.leaseMs') ?? 300_000;
-    await this.prisma.accountDeletionJob.updateMany({
-      where: { id: job.id, lockToken: job.lockToken },
+    const now = new Date();
+    const updated = await this.prisma.accountDeletionJob.updateMany({
+      where: {
+        id: job.id,
+        lockToken: job.lockToken,
+        leaseExpiresAt: { gt: now },
+      },
       data: {
         status: stage,
         resumeStage: stage,
-        availableAt: new Date(),
-        leaseExpiresAt: new Date(Date.now() + leaseMs),
+        availableAt: now,
+        leaseExpiresAt: new Date(now.getTime() + this.leaseMs()),
         lastErrorCode: null,
         lastErrorDetail: null,
       },
     });
+    if (updated.count !== 1) {
+      throw new AccountDeletionLeaseLostError(job.id);
+    }
   }
 
   private async deleteStorage(job: StoredJob) {
@@ -313,17 +337,70 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
     job: StoredJob,
     manifest: AccountDeletionStorageManifest,
   ) {
-    await this.prisma.accountDeletionJob.updateMany({
-      where: { id: job.id, lockToken: job.lockToken },
+    const now = new Date();
+    const updated = await this.prisma.accountDeletionJob.updateMany({
+      where: {
+        id: job.id,
+        lockToken: job.lockToken,
+        leaseExpiresAt: { gt: now },
+      },
       data: {
         storageManifest: manifest,
-        leaseExpiresAt: new Date(
-          Date.now() +
-            (this.config.get<number>('accountDeletionWorker.leaseMs') ??
-              300_000),
-        ),
+        leaseExpiresAt: new Date(now.getTime() + this.leaseMs()),
       },
     });
+    if (updated.count !== 1) {
+      throw new AccountDeletionLeaseLostError(job.id);
+    }
+  }
+
+  private async assertPurgeLeaseInTx(
+    tx: Prisma.TransactionClient,
+    job: StoredJob,
+  ) {
+    if (typeof tx.$queryRawUnsafe === 'function') {
+      const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        `
+        WITH locked AS (
+          SELECT id
+          FROM t_account_deletion_job
+          WHERE id = $1
+            AND lock_token = $2
+            AND status = 'PURGING_DATABASE'
+            AND lease_expires_at > (NOW() AT TIME ZONE 'UTC')
+          FOR UPDATE
+        )
+        UPDATE t_account_deletion_job j
+        SET lease_expires_at = (NOW() AT TIME ZONE 'UTC') + ($3 * INTERVAL '1 millisecond'),
+            updated_at = (NOW() AT TIME ZONE 'UTC')
+        FROM locked
+        WHERE j.id = locked.id
+        RETURNING j.id
+        `,
+        job.id,
+        job.lockToken,
+        this.leaseMs(),
+      );
+      if (rows.length !== 1) {
+        throw new AccountDeletionLeaseLostError(job.id);
+      }
+      return;
+    }
+    const now = new Date();
+    const updated = await tx.accountDeletionJob.updateMany({
+      where: {
+        id: job.id,
+        lockToken: job.lockToken,
+        status: 'PURGING_DATABASE',
+        leaseExpiresAt: { gt: now },
+      },
+      data: {
+        leaseExpiresAt: new Date(now.getTime() + this.leaseMs()),
+      },
+    });
+    if (updated.count !== 1) {
+      throw new AccountDeletionLeaseLostError(job.id);
+    }
   }
 
   private normalizeManifest(value: unknown): AccountDeletionStorageManifest {
@@ -355,12 +432,29 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
   private async purgeDatabase(job: StoredJob) {
     if (job.userId) {
       await this.prisma.$transaction(async (tx) => {
+        await this.assertPurgeLeaseInTx(tx, job);
         await this.deploymentLocalData.beforeUserDeletion({
           tx,
           userId: job.userId!,
         });
         await this.users.users(tx).deleteMany({ where: { id: job.userId! } });
       });
+    } else {
+      const now = new Date();
+      const kept = await this.prisma.accountDeletionJob.updateMany({
+        where: {
+          id: job.id,
+          lockToken: job.lockToken,
+          status: 'PURGING_DATABASE',
+          leaseExpiresAt: { gt: now },
+        },
+        data: {
+          leaseExpiresAt: new Date(now.getTime() + this.leaseMs()),
+        },
+      });
+      if (kept.count !== 1) {
+        throw new AccountDeletionLeaseLostError(job.id);
+      }
     }
 
     await this.sendCompletionEmail(job);

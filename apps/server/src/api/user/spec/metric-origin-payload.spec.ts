@@ -92,4 +92,109 @@ describe('sanitizeMetricOriginPayload', () => {
     expect(sanitizeMetricOriginPayload(undefined)).toBeUndefined();
     expect(sanitizeMetricOriginPayload(null)).toBeNull();
   });
+
+  it('never splits UTF-16 surrogate pairs when truncating strings at the boundary', () => {
+    const hasLoneSurrogate = (value: string): boolean => {
+      for (let i = 0; i < value.length; i += 1) {
+        const code = value.charCodeAt(i);
+        if (code >= 0xd800 && code <= 0xdbff) {
+          const next = value.charCodeAt(i + 1);
+          if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+          i += 1;
+        } else if (code >= 0xdc00 && code <= 0xdfff) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // Normal path: MAX_STRING_CHARS = 256, cut = 253, emoji straddles indices 252-253.
+    const normalInput = {
+      note: `${'a'.repeat(252)}🏃${'b'.repeat(16)}`,
+    };
+    const sanitizedNormal = sanitizeMetricOriginPayload(normalInput) as {
+      note: string;
+    };
+    expect(hasLoneSurrogate(sanitizedNormal.note)).toBe(false);
+    expect(JSON.stringify(sanitizedNormal)).not.toMatch(
+      /\\ud[89a-f][0-9a-f]{2}/i,
+    );
+    expect(sanitizedNormal.note).toBe(`${'a'.repeat(252)}...`);
+
+    // Compact summary path: 128-char truncation, cut = 125, emoji straddles indices 124-125.
+    const oversizedInput: Record<string, unknown> = {
+      reason: `${'a'.repeat(124)}🏃${'b'.repeat(16)}`,
+    };
+    for (let i = 0; i < 40; i += 1) {
+      oversizedInput[`pad_${i}`] = '中'.repeat(120);
+    }
+    const sanitizedCompact = sanitizeMetricOriginPayload(oversizedInput) as {
+      _truncated: boolean;
+      reason: string;
+    };
+    expect(sanitizedCompact._truncated).toBe(true);
+    expect(hasLoneSurrogate(sanitizedCompact.reason)).toBe(false);
+    expect(JSON.stringify(sanitizedCompact)).not.toMatch(
+      /\\ud[89a-f][0-9a-f]{2}/i,
+    );
+    expect(sanitizedCompact.reason).toBe(`${'a'.repeat(124)}...`);
+  });
+
+  it('prioritizes PRIORITY_SUMMARY_KEYS beyond the 48-key cap on both normal and degraded paths and handles bigint safely', () => {
+    // 55 ordinary prefix keys followed by priority keys (fits <= 4096 bytes).
+    const normalWide: Record<string, unknown> = {};
+    for (let i = 0; i < 55; i += 1) {
+      normalWide[`ordinary_${i}`] = i;
+    }
+    normalWide.manualUpdatedAt = '2026-12-20T08:00:00.000Z';
+    normalWide.pendingDownstream = {
+      fitnessInvalidate: true,
+      planRevision: true,
+    };
+    normalWide.sourceActivityIds = [201, 202];
+    normalWide.athleteId = BigInt('9007199254740993123');
+
+    const sanitizedNormal = sanitizeMetricOriginPayload(normalWide) as Record<
+      string,
+      unknown
+    >;
+    expect(sanitizedNormal.manualUpdatedAt).toBe('2026-12-20T08:00:00.000Z');
+    expect(sanitizedNormal.pendingDownstream).toEqual({
+      fitnessInvalidate: true,
+      planRevision: true,
+    });
+    expect(sanitizedNormal.sourceActivityIds).toEqual([201, 202]);
+    expect(sanitizedNormal.athleteId).toBe('9007199254740993123');
+    expect(
+      Buffer.byteLength(JSON.stringify(sanitizedNormal), 'utf8'),
+    ).toBeLessThanOrEqual(MAX_METRIC_ORIGIN_PAYLOAD_BYTES);
+
+    // 55 large prefix keys (> 4096 bytes) triggering buildCompactSummary(payload, limit).
+    const oversizedWide: Record<string, unknown> = {};
+    for (let i = 0; i < 55; i += 1) {
+      oversizedWide[`ordinary_${i}`] = '中'.repeat(120);
+    }
+    oversizedWide.manualUpdatedAt = '2026-12-21T09:00:00.000Z';
+    oversizedWide.pendingDownstream = {
+      fitnessInvalidate: true,
+      bodyContextChange: true,
+    };
+    oversizedWide.sourceActivityIds = [301, 302, 303];
+    oversizedWide.athleteId = BigInt('9007199254740993999');
+
+    const sanitizedOversized = sanitizeMetricOriginPayload(
+      oversizedWide,
+    ) as Record<string, unknown>;
+    expect(sanitizedOversized._truncated).toBe(true);
+    expect(sanitizedOversized.manualUpdatedAt).toBe('2026-12-21T09:00:00.000Z');
+    expect(sanitizedOversized.pendingDownstream).toEqual({
+      fitnessInvalidate: true,
+      bodyContextChange: true,
+    });
+    expect(sanitizedOversized.sourceActivityIds).toEqual([301, 302, 303]);
+    expect(sanitizedOversized.athleteId).toBe('9007199254740993999');
+    expect(
+      Buffer.byteLength(JSON.stringify(sanitizedOversized), 'utf8'),
+    ).toBeLessThanOrEqual(MAX_METRIC_ORIGIN_PAYLOAD_BYTES);
+  });
 });

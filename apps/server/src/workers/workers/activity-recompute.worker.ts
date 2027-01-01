@@ -38,6 +38,7 @@ const ACTIVITY_RECOMPUTE_LEASE_EXPIRED_CODE =
   'ACTIVITY_RECOMPUTE_LEASE_EXPIRED';
 export const DEFAULT_ACTIVITY_RECOMPUTE_INTER_JOB_YIELD_MS = 500;
 export const DEFAULT_ACTIVITY_RECOMPUTE_RSS_BACKPRESSURE_MIB = 1920;
+export const DEFAULT_ACTIVITY_RECOMPUTE_RSS_WARN_COOLDOWN_MS = 60_000;
 const BYTES_PER_MIB = 1024 * 1024;
 
 function toMiB(bytes: number): number {
@@ -149,6 +150,7 @@ export class ActivityRecomputeWorkerService
   private stopping = false;
   private draining = false;
   private cancelDrainYield: (() => void) | null = null;
+  private lastRssBackpressureWarnAt: number | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -205,23 +207,48 @@ export class ActivityRecomputeWorkerService
     return DEFAULT_ACTIVITY_RECOMPUTE_RSS_BACKPRESSURE_MIB;
   }
 
-  private isRssBackpressured() {
+  private rssBackpressureWarnCooldownMs() {
+    const configured = this.configService?.get?.<number>(
+      'activityRecomputeWorker.rssBackpressureWarnCooldownMs',
+    );
+    if (
+      typeof configured === 'number' &&
+      Number.isFinite(configured) &&
+      configured >= 0
+    ) {
+      return Math.floor(configured);
+    }
+    return DEFAULT_ACTIVITY_RECOMPUTE_RSS_WARN_COOLDOWN_MS;
+  }
+
+  private isRssBackpressured(nowMs = Date.now()) {
     const ceilingMiB = this.rssBackpressureMiB();
-    if (ceilingMiB <= 0) return false;
+    if (ceilingMiB <= 0) {
+      this.lastRssBackpressureWarnAt = null;
+      return false;
+    }
     const mem = readProcessMemoryMiB();
     if (mem.rssBytes >= ceilingMiB * BYTES_PER_MIB) {
-      this.logger.warn(
-        `[activity-recompute][memory] ${JSON.stringify({
-          event: 'ACTIVITY_RECOMPUTE_RSS_BACKPRESSURE',
-          rssMiB: mem.rssMiB,
-          ceilingMiB,
-          heapUsedMiB: mem.heapUsedMiB,
-          externalMiB: mem.externalMiB,
-          arrayBuffersMiB: mem.arrayBuffersMiB,
-        })}`,
-      );
+      const cooldownMs = this.rssBackpressureWarnCooldownMs();
+      if (
+        this.lastRssBackpressureWarnAt === null ||
+        nowMs - this.lastRssBackpressureWarnAt >= cooldownMs
+      ) {
+        this.lastRssBackpressureWarnAt = nowMs;
+        this.logger.warn(
+          `[activity-recompute][memory] ${JSON.stringify({
+            event: 'ACTIVITY_RECOMPUTE_RSS_BACKPRESSURE',
+            rssMiB: mem.rssMiB,
+            ceilingMiB,
+            heapUsedMiB: mem.heapUsedMiB,
+            externalMiB: mem.externalMiB,
+            arrayBuffersMiB: mem.arrayBuffersMiB,
+          })}`,
+        );
+      }
       return true;
     }
+    this.lastRssBackpressureWarnAt = null;
     return false;
   }
 

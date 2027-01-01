@@ -595,4 +595,70 @@ describe('ActivityRecomputeJobService', () => {
       jest.useRealTimers();
     }
   });
+
+  it('deduplicates and caps changedInstants to 64 on the very first trigger insert', async () => {
+    const update = jest.fn(
+      async ({ data }: { data: Record<string, unknown> }) => ({
+        id: 'job-first-cap',
+        ...data,
+      }),
+    );
+    const transaction = {
+      $executeRaw: jest.fn(async () => 1),
+      $queryRaw: jest.fn(async () => [
+        {
+          id: 'job-first-cap',
+          status: 'SCHEDULED',
+          recomputeFrom: new Date('2026-01-01T00:00:00.000Z'),
+          recomputeTo: new Date('2026-12-31T00:00:00.000Z'),
+          triggerPayload: null,
+        },
+      ]),
+      activityRecomputeJob: { update },
+    };
+    const prisma = {
+      $transaction: jest.fn(
+        async (work: (tx: typeof transaction) => Promise<unknown>) =>
+          work(transaction),
+      ),
+    };
+    const service = new ActivityRecomputeJobService(
+      prisma as never,
+      { get: jest.fn(() => undefined) } as never,
+      {
+        getActivityRecomputePolicyForUser: jest.fn(async () => ({
+          lookbackDays: 30,
+          entitlement: 'PRO',
+        })),
+        getPreferredTimezone: jest.fn(async () => 'UTC'),
+      } as never,
+    );
+
+    const baseMs = Date.parse('2026-06-01T00:00:00.000Z');
+    const changedTimes: number[] = [];
+    for (let i = 0; i < 80; i += 1) {
+      const ts = baseMs + i * 3600_000;
+      changedTimes.push(ts, ts);
+    }
+
+    await service.scheduleFitnessMetricChangeRecompute({
+      userId: 'user-cap',
+      metricType: 'FTP',
+      originalType: UserFitnessMetricType.FTP,
+      sportType: SportType.CYCLING,
+      changedTimes,
+    });
+
+    const savedData = (
+      update.mock.calls[0] as [{ data: Record<string, unknown> }]
+    )[0].data;
+    const triggerPayload = savedData.triggerPayload as {
+      triggers: Array<{ changedInstants: string[] }>;
+    };
+    expect(triggerPayload.triggers).toHaveLength(1);
+    const instants = triggerPayload.triggers[0]!.changedInstants;
+    expect(instants.length).toBeLessThanOrEqual(64);
+    expect(new Set(instants).size).toBe(instants.length);
+    expect([...instants].sort()).toEqual(instants);
+  });
 });

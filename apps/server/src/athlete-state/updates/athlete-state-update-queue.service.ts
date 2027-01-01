@@ -121,7 +121,7 @@ export class AthleteStateUpdateQueue {
         next_available_at = NULL,
         lease_token = NULL,
         lease_expires_at = NULL,
-        last_error = $4,
+        last_error = CASE WHEN job.status = 'RUNNING' THEN $4 ELSE COALESCE(job.last_error, $4) END,
         updated_at = $2
       FROM expired
       WHERE job.user_id = expired.user_id
@@ -206,6 +206,7 @@ export class AthleteStateUpdateQueue {
     await this.prisma.$executeRawUnsafe(
       `UPDATE t_athlete_state_update SET
       status = CASE WHEN requested_version > $3 THEN 'PENDING' WHEN attempts >= $7 THEN 'DEAD' ELSE 'RETRY_WAIT' END,
+      attempts = CASE WHEN requested_version > $3 THEN 0 ELSE attempts END,
       available_at = LEAST(next_available_at, $4),
       pending_triggers = (SELECT COALESCE(jsonb_agg(DISTINCT item), '[]'::jsonb)
         FROM jsonb_array_elements(pending_triggers || running_triggers) item),
