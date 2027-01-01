@@ -4,6 +4,130 @@ import { containsCoachDsmlLeak } from './coach-dsml-leak-guard';
 export const COACH_INTERNAL_CONTEXT_LEAK_ERROR_CODE =
   'unsafe_ai_output_blocked' as const;
 
+export const COACH_UNBACKED_ACTION_PROMISE_ERROR_CATEGORY =
+  'unbacked_action_promise_blocked' as const;
+
+export const MAX_ACTION_PROMISE_CORRECTION_RETRIES = 1;
+
+export const COACH_ACTION_PROMISE_CORRECTION_SYSTEM_INSTRUCTION =
+  '\n\nCRITICAL RUNTIME CORRECTION: Your previous draft text claimed to place changes onto the calendar/schedule or directed the athlete to confirm in the confirmation bar, but you executed 0 staging or mutation tool calls in this turn so NOTHING was staged in the confirmation bar. Never claim changes are staged or mention confirming in the confirmation bar without a successful tool receipt in THIS turn. Either call plan.schedule_view + plan.calendar_edit (or the appropriate proposal tool) RIGHT NOW to stage the changes, or honestly tell the athlete that nothing has been staged yet and ask before making any edits.';
+
+export type UnbackedActionPromiseReason =
+  | 'staged_calendar_action_claim'
+  | 'confirmation_bar_reference_without_draft';
+
+export type UnbackedActionPromiseMatch = {
+  detected: true;
+  reason: UnbackedActionPromiseReason;
+};
+
+export function resolveCoachUnbackedActionPromiseFallbackCopy(
+  lang?: string,
+): string {
+  const normalized = String(lang ?? '').toLowerCase();
+  if (
+    normalized.startsWith('zh-hant') ||
+    normalized.startsWith('zh-tw') ||
+    normalized.startsWith('zh-hk')
+  ) {
+    return '剛才的調整尚未寫入待確認草稿，為避免誤導已自動攔截。請再說明一次你希望調整的日期或課表內容，我會先生成日曆草稿再請你確認。';
+  }
+  if (normalized.startsWith('zh')) {
+    return '刚才的调整尚未写入待确认草稿，为避免误导已自动拦截。请再说明一次你希望调整的日期或课表内容，我会先生成日历草稿再请你确认。';
+  }
+  return 'Those changes were not actually staged in a draft yet, so the reply was blocked to avoid misleading you. Please restate the schedule adjustment you want and I will stage it in the calendar draft first.';
+}
+
+const PROSPECTIVE_OR_QUESTION_CUE_PATTERNS = [
+  /(?:要我(?:现在)?|要不要(?:我)?|是否(?:要|需要)(?:我)?|需要我(?:现在)?|你想让我|如果你(?:想|同意|确认|需要)|加完你(?:再|在)|改完你(?:再|在)|调完你(?:再|在)|提交后你(?:再|在)|生成后你(?:再|在))/u,
+  /(?:嗎\s*[？?]|吗\s*[？?]|好吗\s*[？?]|可以吗\s*[？?])/u,
+  /\b(?:would you like me to|do you want me to|want me to|shall i|should i|if you(?:'d| would)? like me to|once (?:i|we) stage|after (?:i|we) stage)\b/i,
+];
+
+const NO_DRAFT_YET_DISCLAIMER_PATTERNS = [
+  /(?:尚未|还没有|还没|暂未|并未|没有).{0,16}(?:生成|写入|放|提交|暂存|改动|修改|调整|草稿)/u,
+  /\b(?:haven't|have not|not yet|didn't|did not)\s+(?:staged|placed|added|moved|updated|submitted|created)\b/i,
+];
+
+const STAGED_CALENDAR_ACTION_CLAIM_PATTERNS = [
+  /(?:^|[，。；！\n\s])(?:我)?(?:现在|这就|马上|立刻|已(?:经)?|已为你|已帮你|已经为你|已经帮你)(?:就)?(?:把|将).{0,48}(?:放|加|写|同步|提交|更新|挪|移|改|调)(?:到|进|上|至).{0,16}(?:日历|课表|计划|草稿|日程|确认栏|確認欄|日曆|課表)/u,
+  /(?:^|[，。；！\n\s])(?:我)?(?:已(?:经)?(?:为你|帮你)?|现在(?:就)?(?:为你|帮你)?)(?:在日历(?:上)?|在课表(?:上)?|到日历(?:上)?)(?:新增|添加|补上|加上|调整|修改|挪动|移动|删除|暂存|提交|放好|生成了?(?:改动|草稿|变更|提案))/u,
+  /(?:^|[，。；！\n\s])(?:我)?(?:已(?:经)?(?:为你|帮你)?)(?:暂存|生成|提交|放好|放进|加入)(?:了)?(?:这(?:些|两处|几处|次)?(?:改动|调整|变更|草稿|课表|提案)|日历草稿|待确认草稿)/u,
+  /\bI(?:'ve| have| am|'m)\s+(?:now\s+)?(?:staging|staged|putting|put|placing|placed|adding|added|moving|moved|updating|updated|submitting|submitted)\b.{0,64}\b(?:calendar|schedule|draft|confirmation\s+bar)\b/i,
+  /\b(?:the\s+)?(?:changes?|edits?|updates?|proposals?|draft)\s+(?:have|has|are)\s+(?:been\s+)?(?:staged|placed|added|submitted|ready)\b.{0,48}\b(?:calendar|schedule|confirmation\s+bar|confirm(?:ation)?\s+below)\b/i,
+];
+
+const CONFIRMATION_BAR_DIRECTIVE_PATTERNS = [
+  /(?:下方|下面|底部).{0,12}(?:确认栏|确认框|确认条|確認欄|確認框|確認條)/u,
+  /(?:在|点|点击|去|查看).{0,12}(?:确认栏|确认框|确认条|確認欄|確認框|確認條).{0,16}(?:点|点击|确认|应用|套用|生效|確認)/u,
+  /(?:点|点击|點|點擊)(?:一下)?[“"「]?确认(?:变更|修改|应用)?[”"」]?(?:后|即可|就会|就能)?(?:生效|应用|套用)/u,
+  /\b(?:confirmation\s+bar|confirm\s+(?:it|changes?|the\s+changes?)\s+(?:in\s+the\s+bar\s+)?below|click\s+["“']?confirm(?:\s+changes)?["”']?\s+(?:in\s+the\s+bar\s+)?below)\b/i,
+];
+
+/**
+ * Deterministically detect when a text-only assistant step claims that edits
+ * were placed on the calendar or directs the athlete to click the confirmation
+ * bar even though no staging/mutation tool returned a receipt in this turn.
+ */
+export function detectUnbackedActionPromise(args: {
+  text: string;
+  hasToolCalls: boolean;
+  stagedActionReceiptCount: number;
+  committedWrite?: boolean;
+  hasPreExistingPendingChanges?: boolean;
+}): UnbackedActionPromiseMatch | null {
+  if (
+    args.hasToolCalls ||
+    args.stagedActionReceiptCount > 0 ||
+    args.committedWrite
+  ) {
+    return null;
+  }
+  const text = String(args.text ?? '').trim();
+  if (!text) return null;
+
+  const isDisclaimer = NO_DRAFT_YET_DISCLAIMER_PATTERNS.some((p) =>
+    p.test(text),
+  );
+  if (isDisclaimer) return null;
+
+  const hasProspectiveQuestionCue = PROSPECTIVE_OR_QUESTION_CUE_PATTERNS.some(
+    (p) => p.test(text),
+  );
+
+  // Split into sentences so an imperative/assertive staging claim in one
+  // sentence cannot be masked by a polite follow-up question in another.
+  const sentences = text
+    .split(/(?<=[。！？!?.\n])/u)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  for (const sentence of sentences) {
+    if (PROSPECTIVE_OR_QUESTION_CUE_PATTERNS.some((p) => p.test(sentence))) {
+      continue;
+    }
+    if (STAGED_CALENDAR_ACTION_CLAIM_PATTERNS.some((p) => p.test(sentence))) {
+      return {
+        detected: true,
+        reason: 'staged_calendar_action_claim',
+      };
+    }
+  }
+
+  if (
+    !args.hasPreExistingPendingChanges &&
+    !hasProspectiveQuestionCue &&
+    CONFIRMATION_BAR_DIRECTIVE_PATTERNS.some((p) => p.test(text))
+  ) {
+    return {
+      detected: true,
+      reason: 'confirmation_bar_reference_without_draft',
+    };
+  }
+
+  return null;
+}
+
 export type CoachVisibleOutputViolation = {
   code: typeof COACH_INTERNAL_CONTEXT_LEAK_ERROR_CODE;
   ruleIds: string[];

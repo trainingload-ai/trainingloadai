@@ -99,7 +99,15 @@ import {
   logCoachDsmlLeakWarning,
   resolveCoachDsmlLeakFallbackCopy,
 } from './coach-dsml-leak-guard';
-import { resolveCoachVisibleStepText } from './coach-visible-output-policy';
+import {
+  COACH_ACTION_PROMISE_CORRECTION_SYSTEM_INSTRUCTION,
+  COACH_UNBACKED_ACTION_PROMISE_ERROR_CATEGORY,
+  MAX_ACTION_PROMISE_CORRECTION_RETRIES,
+  detectUnbackedActionPromise,
+  resolveCoachUnbackedActionPromiseFallbackCopy,
+  resolveCoachVisibleStepText,
+  type UnbackedActionPromiseReason,
+} from './coach-visible-output-policy';
 import { coachPublicSummaryFromText } from './coach-public-summary';
 import {
   coachStepBudgetReached,
@@ -464,6 +472,23 @@ function dsmlLeakFallbackResult(args: {
       i18n: args.ctx.i18n,
       lang: args.ctx.lang,
     }),
+  };
+}
+
+function unbackedActionPromiseFallbackResult(args: {
+  ctx: Pick<AiToolContext, 'lang'>;
+  reason: UnbackedActionPromiseReason;
+}): CoachQueryYield {
+  return {
+    type: 'result',
+    subtype: 'error_during_execution',
+    is_error: true,
+    error_code: 'business',
+    data: {
+      errorCategory: COACH_UNBACKED_ACTION_PROMISE_ERROR_CATEGORY,
+      reason: args.reason,
+    },
+    result: resolveCoachUnbackedActionPromiseFallbackCopy(args.ctx.lang),
   };
 }
 
@@ -2065,6 +2090,10 @@ export async function* streamCoachAnswer(args: {
       ? null
       : await readCurrentCourseChanges(ctx);
   const pendingChangesPrompt = currentCourseChangesPrompt(pendingChanges);
+  const hasPreExistingPendingChanges = Boolean(
+    pendingChanges?.sharedDraft ||
+      (pendingChanges?.pendingEntityProposals?.length ?? 0) > 0,
+  );
   const runtimeIdentityPolicy = serverOwnedTask
     ? ''
     : '\n\nRuntime identity policy: You are Trainingload.ai\'s AI Coach powered by the AI model configured for this instance/account. Never claim to be Claude, Anthropic, Gemini, Google, ChatGPT, or OpenAI.';
@@ -2191,6 +2220,7 @@ export async function* streamCoachAnswer(args: {
     };
   let mutationStarted = false;
   let committedWrite = false;
+  let stagedActionReceiptCount = 0;
   let outputDelivered = false;
   let modelAttempt = 0;
 
@@ -2277,17 +2307,19 @@ export async function* streamCoachAnswer(args: {
       const completedTurnMessages: ChatCompletionMessageParam[] = [];
       let completedToolSteps = 0;
       let dsmlCorrectionAttempt = 0;
+      let actionPromiseCorrectionAttempt = 0;
       let forcedDeliveryOnly = false;
       let stepBudgetTriggered = false;
       let readLoopTriggered = false;
 
       while (true) {
         let retryForDsmlLeak = false;
+        let retryForActionPromise = false;
         let retryProducedVisibleOutput = false;
         deliveryOnly = forcedDeliveryOnly;
         const agentMaxSteps =
-          dsmlCorrectionAttempt > 0
-            ? Math.max(2, maxSteps - completedToolSteps)
+          dsmlCorrectionAttempt > 0 || actionPromiseCorrectionAttempt > 0
+            ? Math.max(4, maxSteps - completedToolSteps)
             : maxSteps;
         const resolveEffectiveMaxSteps = () => {
           const extraSteps =
@@ -2495,13 +2527,21 @@ export async function* streamCoachAnswer(args: {
                       ? systemPrompt +
                         '\nAll phases are accepted. Call present_coach_plan_draft with assessmentId, title and description to deliver the assembled draft.'
                       : systemPrompt;
-          const system =
+          let system =
             dsmlCorrectionAttempt > 0
               ? baseSystem +
                 (deliveryOnly
                   ? COACH_DSML_DELIVERY_ONLY_CORRECTION_SYSTEM_INSTRUCTION
                   : COACH_DSML_CORRECTION_SYSTEM_INSTRUCTION)
               : baseSystem;
+          if (
+            actionPromiseCorrectionAttempt > 0 &&
+            stagedActionReceiptCount === 0 &&
+            !committedWrite &&
+            !deliveryOnly
+          ) {
+            system += COACH_ACTION_PROMISE_CORRECTION_SYSTEM_INSTRUCTION;
+          }
           const dedupedStepMessages =
             deduplicateScheduleSnapshotsInModelMessages(stepMessages);
           const shouldFoldDeliveryToolHistory =
@@ -2942,6 +2982,24 @@ export async function* streamCoachAnswer(args: {
               outputKind === 'pending_course_addition_undone')
           )
             committedWrite = true;
+          if (
+            result.ok &&
+            (outputKind === 'pending_entity_proposal' ||
+              outputKind === 'coach_decision_draft' ||
+              outputKind === 'coach_plan_draft' ||
+              outputKind === 'plan_workout_adjustment_draft' ||
+              result.name === 'plan_pending_addition_undo' ||
+              (result.name === 'present_independent_workout_draft' &&
+                typeof (result.output as { draftId?: unknown } | undefined)
+                  ?.draftId === 'string') ||
+              (['plan_calendar_edit', 'plan.calendar_edit'].includes(
+                result.name,
+              ) &&
+                (result.output as { requestedAction?: unknown } | undefined)
+                  ?.requestedAction !== 'READ'))
+          ) {
+            stagedActionReceiptCount += 1;
+          }
           yield {
             type: 'tool_progress',
             tool_name: part.toolName,
@@ -3163,6 +3221,53 @@ export async function* streamCoachAnswer(args: {
               yield dsmlLeakFallbackResult({ ctx });
               return;
             }
+          }
+          const unbackedPromiseOnStep =
+            !ctx.backgroundTask &&
+            !serverOwnedTask &&
+            !deliveryOnly &&
+            !pausedForUi &&
+            stepCalls.length === 0
+              ? detectUnbackedActionPromise({
+                  text: stepTextBuf,
+                  hasToolCalls: false,
+                  stagedActionReceiptCount,
+                  committedWrite,
+                  hasPreExistingPendingChanges,
+                })
+              : null;
+          if (unbackedPromiseOnStep) {
+            stepTextBuf = '';
+            stepDsmlGuard = createCoachDsmlLeakStreamGuard();
+            if (
+              actionPromiseCorrectionAttempt <
+              MAX_ACTION_PROMISE_CORRECTION_RETRIES
+            ) {
+              actionPromiseCorrectionAttempt += 1;
+              retryForActionPromise = true;
+              logger.warn(
+                `[AI][coach][unbacked_action_promise] scheduling corrective retry reason=${unbackedPromiseOnStep.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${actionPromiseCorrectionAttempt}/${MAX_ACTION_PROMISE_CORRECTION_RETRIES} stagedReceipts=${stagedActionReceiptCount}`,
+              );
+              void fullStreamIterator.return?.().catch(() => undefined);
+              break;
+            }
+            for (const usage of attemptUsageEvents) {
+              yield {
+                type: 'model_usage',
+                usage,
+                model,
+                provider: provider ?? undefined,
+                status: 'FAILED',
+              };
+            }
+            logger.warn(
+              `[AI][coach][unbacked_action_promise] returning safe fallback after retry exhausted reason=${unbackedPromiseOnStep.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+            );
+            yield unbackedActionPromiseFallbackResult({
+              ctx,
+              reason: unbackedPromiseOnStep.reason,
+            });
+            return;
           }
           const visibleStep = resolveVisibleStep();
           if (visibleStep.violation) {
@@ -3404,6 +3509,52 @@ export async function* streamCoachAnswer(args: {
               return;
             }
           }
+          const unbackedPromiseOnFinish =
+            !ctx.backgroundTask &&
+            !serverOwnedTask &&
+            !deliveryOnly &&
+            !pausedForUi &&
+            stepCalls.length === 0
+              ? detectUnbackedActionPromise({
+                  text: stepTextBuf,
+                  hasToolCalls: false,
+                  stagedActionReceiptCount,
+                  committedWrite,
+                  hasPreExistingPendingChanges,
+                })
+              : null;
+          if (unbackedPromiseOnFinish) {
+            stepTextBuf = '';
+            stepDsmlGuard = createCoachDsmlLeakStreamGuard();
+            if (
+              actionPromiseCorrectionAttempt <
+              MAX_ACTION_PROMISE_CORRECTION_RETRIES
+            ) {
+              actionPromiseCorrectionAttempt += 1;
+              retryForActionPromise = true;
+              logger.warn(
+                `[AI][coach][unbacked_action_promise] scheduling corrective retry on finish reason=${unbackedPromiseOnFinish.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${actionPromiseCorrectionAttempt}/${MAX_ACTION_PROMISE_CORRECTION_RETRIES} stagedReceipts=${stagedActionReceiptCount}`,
+              );
+              break;
+            }
+            for (const usage of attemptUsageEvents) {
+              yield {
+                type: 'model_usage',
+                usage,
+                model,
+                provider: provider ?? undefined,
+                status: 'FAILED',
+              };
+            }
+            logger.warn(
+              `[AI][coach][unbacked_action_promise] returning safe fallback on finish after retry exhausted reason=${unbackedPromiseOnFinish.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+            );
+            yield unbackedActionPromiseFallbackResult({
+              ctx,
+              reason: unbackedPromiseOnFinish.reason,
+            });
+            return;
+          }
           // AI SDK normally emits finish-step first. Keep this fallback for
           // providers that terminate directly after their final text delta.
           const visibleStep = resolveVisibleStep();
@@ -3571,7 +3722,7 @@ export async function* streamCoachAnswer(args: {
         }
       }
 
-      if (retryForDsmlLeak) {
+      if (retryForDsmlLeak || retryForActionPromise) {
         continue;
       }
 
@@ -3664,6 +3815,52 @@ export async function* streamCoachAnswer(args: {
           yield dsmlLeakFallbackResult({ ctx });
           return;
         }
+      }
+
+      const unbackedPromisePostStream =
+        !ctx.backgroundTask &&
+        !serverOwnedTask &&
+        !deliveryOnly &&
+        !pausedForUi &&
+        stepCalls.length === 0
+          ? detectUnbackedActionPromise({
+              text: stepTextBuf,
+              hasToolCalls: false,
+              stagedActionReceiptCount,
+              committedWrite,
+              hasPreExistingPendingChanges,
+            })
+          : null;
+      if (unbackedPromisePostStream) {
+        stepTextBuf = '';
+        stepDsmlGuard = createCoachDsmlLeakStreamGuard();
+        if (
+          actionPromiseCorrectionAttempt <
+          MAX_ACTION_PROMISE_CORRECTION_RETRIES
+        ) {
+          actionPromiseCorrectionAttempt += 1;
+          logger.warn(
+            `[AI][coach][unbacked_action_promise] scheduling corrective retry after stream end reason=${unbackedPromisePostStream.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${actionPromiseCorrectionAttempt}/${MAX_ACTION_PROMISE_CORRECTION_RETRIES} stagedReceipts=${stagedActionReceiptCount}`,
+          );
+          continue;
+        }
+        for (const usage of attemptUsageEvents) {
+          yield {
+            type: 'model_usage',
+            usage,
+            model,
+            provider: provider ?? undefined,
+            status: 'FAILED',
+          };
+        }
+        logger.warn(
+          `[AI][coach][unbacked_action_promise] returning safe fallback after stream end retry exhausted reason=${unbackedPromisePostStream.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+        );
+        yield unbackedActionPromiseFallbackResult({
+          ctx,
+          reason: unbackedPromisePostStream.reason,
+        });
+        return;
       }
 
       const visibleStep = resolveVisibleStep();

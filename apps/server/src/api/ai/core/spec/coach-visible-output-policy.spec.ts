@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  detectUnbackedActionPromise,
   inspectCoachVisibleText,
   resolveCoachVisibleStepText,
 } from '../coach-visible-output-policy';
@@ -236,6 +237,117 @@ describe('coach visible output policy', () => {
     );
     expect(prompt).toContain(
       "Interpret today, yesterday, tomorrow, and week boundaries in the athlete's timezone",
+    );
+  });
+
+  describe('I-30 detectUnbackedActionPromise', () => {
+    it('flags the exact I-30 Turn-4 hallucination claiming edits are placed on the calendar with 0 staged receipts', () => {
+      expect(
+        detectUnbackedActionPromise({
+          text: '我现在就把这两处改动放到日历上：今天加 20 分钟补跑，明天那次 30 分钟挪到周日。你在下面的确认栏点确认后生效。',
+          hasToolCalls: false,
+          stagedActionReceiptCount: 0,
+          committedWrite: false,
+          hasPreExistingPendingChanges: false,
+        }),
+      ).toEqual({
+        detected: true,
+        reason: 'staged_calendar_action_claim',
+      });
+    });
+
+    it('flags English staged-calendar claims and confirmation bar directives when no draft exists', () => {
+      expect(
+        detectUnbackedActionPromise({
+          text: "I've staged the updated easy run on your calendar. Click Confirm changes in the confirmation bar below.",
+          hasToolCalls: false,
+          stagedActionReceiptCount: 0,
+          committedWrite: false,
+          hasPreExistingPendingChanges: false,
+        }),
+      ).toEqual({
+        detected: true,
+        reason: 'staged_calendar_action_claim',
+      });
+
+      expect(
+        detectUnbackedActionPromise({
+          text: '请在下面的确认栏点击确认后即可生效。',
+          hasToolCalls: false,
+          stagedActionReceiptCount: 0,
+          committedWrite: false,
+          hasPreExistingPendingChanges: false,
+        }),
+      ).toEqual({
+        detected: true,
+        reason: 'confirmation_bar_reference_without_draft',
+      });
+    });
+
+    it('allows Turn-3 prospective offer questions mentioning the confirmation bar', () => {
+      expect(
+        detectUnbackedActionPromise({
+          text: '要我现在把这 20 分钟加到今天日历上吗？加完你在下面的确认栏点一下确认就生效。',
+          hasToolCalls: false,
+          stagedActionReceiptCount: 0,
+          committedWrite: false,
+          hasPreExistingPendingChanges: false,
+        }),
+      ).toBeNull();
+
+      expect(
+        detectUnbackedActionPromise({
+          text: 'Would you like me to add that 20 min easy run to today’s calendar? Once I stage it, you can confirm in the confirmation bar below.',
+          hasToolCalls: false,
+          stagedActionReceiptCount: 0,
+          committedWrite: false,
+          hasPreExistingPendingChanges: false,
+        }),
+      ).toBeNull();
+    });
+
+    it('allows confirmation-bar explanation when pre-existing pending changes already exist or a staging receipt was returned this turn', () => {
+      expect(
+        detectUnbackedActionPromise({
+          text: '你在下面的确认栏点确认后生效。',
+          hasToolCalls: false,
+          stagedActionReceiptCount: 0,
+          committedWrite: false,
+          hasPreExistingPendingChanges: true,
+        }),
+      ).toBeNull();
+
+      expect(
+        detectUnbackedActionPromise({
+          text: '我现在就把这两处改动放到日历上：今天加 20 分钟补跑，明天那次 30 分钟挪到周日。你在下面的确认栏点确认后生效。',
+          hasToolCalls: false,
+          stagedActionReceiptCount: 1,
+          committedWrite: false,
+          hasPreExistingPendingChanges: false,
+        }),
+      ).toBeNull();
+    });
+
+    it('allows honest disclaimers stating nothing has been staged yet', () => {
+      expect(
+        detectUnbackedActionPromise({
+          text: '刚才的调整尚未写入待确认草稿，目前确认栏里还没有新的课表变动。',
+          hasToolCalls: false,
+          stagedActionReceiptCount: 0,
+          committedWrite: false,
+          hasPreExistingPendingChanges: false,
+        }),
+      ).toBeNull();
+    });
+  });
+
+  it('includes I-30 and I-31 tool-boundary instructions in the base system prompt', () => {
+    const prompt = buildCoachSystemPrompt('zh');
+    expect(prompt).toContain(
+      'never offer/promise actions without an active tool',
+    );
+    expect(prompt).toContain(
+      'NEVER claim edits are staged/on the calendar/in the confirmation bar without a tool receipt in THIS turn',
     );
   });
 });
