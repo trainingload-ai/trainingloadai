@@ -36,6 +36,25 @@ const ACTIVITY_RECOMPUTE_LEASE_EXPIRED_ERROR =
   'Activity recompute lease expired after reaching maximum attempts';
 const ACTIVITY_RECOMPUTE_LEASE_EXPIRED_CODE =
   'ACTIVITY_RECOMPUTE_LEASE_EXPIRED';
+export const DEFAULT_ACTIVITY_RECOMPUTE_INTER_JOB_YIELD_MS = 500;
+export const DEFAULT_ACTIVITY_RECOMPUTE_RSS_BACKPRESSURE_MIB = 1920;
+export const DEFAULT_ACTIVITY_RECOMPUTE_RSS_WARN_COOLDOWN_MS = 60_000;
+const BYTES_PER_MIB = 1024 * 1024;
+
+function toMiB(bytes: number): number {
+  return Math.round((bytes / BYTES_PER_MIB) * 10) / 10;
+}
+
+function readProcessMemoryMiB() {
+  const usage = process.memoryUsage();
+  return {
+    rssBytes: usage.rss,
+    rssMiB: toMiB(usage.rss),
+    heapUsedMiB: toMiB(usage.heapUsed),
+    externalMiB: toMiB(usage.external),
+    arrayBuffersMiB: toMiB(usage.arrayBuffers),
+  };
+}
 
 const SUFFIX_RECOMPUTE_REASONS = new Set([
   'FITNESS_METRIC_CHANGED',
@@ -130,6 +149,8 @@ export class ActivityRecomputeWorkerService
   private timer: NodeJS.Timeout | null = null;
   private stopping = false;
   private draining = false;
+  private cancelDrainYield: (() => void) | null = null;
+  private lastRssBackpressureWarnAt: number | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -154,6 +175,100 @@ export class ActivityRecomputeWorkerService
     this.stopping = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    this.cancelDrainYield?.();
+    this.cancelDrainYield = null;
+  }
+
+  private interJobYieldMs() {
+    const configured = this.configService?.get?.<number>(
+      'activityRecomputeWorker.interJobYieldMs',
+    );
+    if (
+      typeof configured === 'number' &&
+      Number.isFinite(configured) &&
+      configured >= 0
+    ) {
+      return Math.floor(configured);
+    }
+    return DEFAULT_ACTIVITY_RECOMPUTE_INTER_JOB_YIELD_MS;
+  }
+
+  private rssBackpressureMiB() {
+    const configured = this.configService?.get?.<number>(
+      'activityRecomputeWorker.rssBackpressureMiB',
+    );
+    if (
+      typeof configured === 'number' &&
+      Number.isFinite(configured) &&
+      configured >= 0
+    ) {
+      return configured;
+    }
+    return DEFAULT_ACTIVITY_RECOMPUTE_RSS_BACKPRESSURE_MIB;
+  }
+
+  private rssBackpressureWarnCooldownMs() {
+    const configured = this.configService?.get?.<number>(
+      'activityRecomputeWorker.rssBackpressureWarnCooldownMs',
+    );
+    if (
+      typeof configured === 'number' &&
+      Number.isFinite(configured) &&
+      configured >= 0
+    ) {
+      return Math.floor(configured);
+    }
+    return DEFAULT_ACTIVITY_RECOMPUTE_RSS_WARN_COOLDOWN_MS;
+  }
+
+  private isRssBackpressured(nowMs = Date.now()) {
+    const ceilingMiB = this.rssBackpressureMiB();
+    if (ceilingMiB <= 0) {
+      this.lastRssBackpressureWarnAt = null;
+      return false;
+    }
+    const mem = readProcessMemoryMiB();
+    if (mem.rssBytes >= ceilingMiB * BYTES_PER_MIB) {
+      const cooldownMs = this.rssBackpressureWarnCooldownMs();
+      if (
+        this.lastRssBackpressureWarnAt === null ||
+        nowMs - this.lastRssBackpressureWarnAt >= cooldownMs
+      ) {
+        this.lastRssBackpressureWarnAt = nowMs;
+        this.logger.warn(
+          `[activity-recompute][memory] ${JSON.stringify({
+            event: 'ACTIVITY_RECOMPUTE_RSS_BACKPRESSURE',
+            rssMiB: mem.rssMiB,
+            ceilingMiB,
+            heapUsedMiB: mem.heapUsedMiB,
+            externalMiB: mem.externalMiB,
+            arrayBuffersMiB: mem.arrayBuffersMiB,
+          })}`,
+        );
+      }
+      return true;
+    }
+    this.lastRssBackpressureWarnAt = null;
+    return false;
+  }
+
+  private async yieldBetweenJobs(delayMs: number): Promise<void> {
+    if (delayMs <= 0 || this.stopping) return;
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (this.cancelDrainYield === done) {
+          this.cancelDrainYield = null;
+        }
+        resolve();
+      };
+      this.cancelDrainYield = done;
+      const timer = setTimeout(done, delayMs);
+      timer.unref?.();
+    });
   }
 
   private defaultMaxAttempts() {
@@ -357,6 +472,13 @@ export class ActivityRecomputeWorkerService
     lockToken: string;
   }) {
     const startedAt = Date.now();
+    let finalStatus:
+      | 'COMPLETED'
+      | 'YIELDED'
+      | 'FENCED'
+      | 'CAPACITY_DEFERRED'
+      | 'FAILED'
+      | 'DEAD' = 'FAILED';
     const heartbeat = setInterval(() => {
       void this.prisma.activityRecomputeJob.updateMany({
         where: {
@@ -444,6 +566,7 @@ export class ActivityRecomputeWorkerService
         if (yielded.count !== 1) {
           throw new Error('ACTIVITY_RECOMPUTE_JOB_FENCED');
         }
+        finalStatus = 'YIELDED';
         this.logger.log(
           `[活动复算][消费] 已保存重放 checkpoint 并让出执行权 任务ID=${job.id} 已处理=${replayResult.processedActivities}`,
         );
@@ -468,6 +591,7 @@ export class ActivityRecomputeWorkerService
       if (completed.count !== 1) {
         throw new Error('ACTIVITY_RECOMPUTE_JOB_FENCED');
       }
+      finalStatus = 'COMPLETED';
       this.logger.log(
         `[活动复算][消费] 完成 任务ID=${job.id} 耗时=${Date.now() - startedAt}ms`,
       );
@@ -477,12 +601,14 @@ export class ActivityRecomputeWorkerService
         msg === 'ACTIVITY_RECOMPUTE_JOB_FENCED' ||
         msg === 'ACTIVITY_REPLAY_SOURCE_JOB_FENCED'
       ) {
+        finalStatus = 'FENCED';
         this.logger.warn(
           `[活动复算][消费] 任务所有权已转移，丢弃旧 worker 结果 任务ID=${job.id}`,
         );
         return;
       }
       if (msg === 'ACTIVITY_ANALYSIS_CAPACITY_UNAVAILABLE') {
+        finalStatus = 'CAPACITY_DEFERRED';
         await this.prisma.activityRecomputeJob.updateMany({
           where: {
             id: job.id,
@@ -562,12 +688,14 @@ export class ActivityRecomputeWorkerService
           : null;
       });
       if (!failure) {
+        finalStatus = 'FENCED';
         this.logger.warn(
           `[活动复算][消费] 失败结果未写入：任务所有权已转移 任务ID=${job.id}`,
         );
         return;
       }
       if (failure.dead) {
+        finalStatus = 'DEAD';
         const alert = {
           event: 'ACTIVITY_RECOMPUTE_JOB_DEAD',
           severity: 'ERROR',
@@ -579,11 +707,25 @@ export class ActivityRecomputeWorkerService
         this.logger.error(`[活动复算][运营告警] ${JSON.stringify(alert)}`);
         return;
       }
+      finalStatus = 'FAILED';
       this.logger.warn(
         `[活动复算][消费] 任务失败待重试 任务ID=${job.id} 错误码=${errorCode} 重试次数=${failure.attempts} 重试延迟毫秒=${failure.delay} 错误=${msg}`,
       );
     } finally {
       clearInterval(heartbeat);
+      const mem = readProcessMemoryMiB();
+      this.logger.log(
+        `[activity-recompute][memory] ${JSON.stringify({
+          event: 'ACTIVITY_RECOMPUTE_JOB_MEMORY',
+          jobId: job.id,
+          status: finalStatus,
+          durationMs: Date.now() - startedAt,
+          rssMiB: mem.rssMiB,
+          heapUsedMiB: mem.heapUsedMiB,
+          externalMiB: mem.externalMiB,
+          arrayBuffersMiB: mem.arrayBuffersMiB,
+        })}`,
+      );
     }
   }
 
@@ -595,6 +737,7 @@ export class ActivityRecomputeWorkerService
     const concurrency =
       this.configService.get<number>('activityRecomputeWorker.concurrency') ??
       1;
+    const yieldMs = this.interJobYieldMs();
     const progress = new WorkerDrainProgress(
       this.logger,
       'ActivityRecompute',
@@ -609,6 +752,7 @@ export class ActivityRecomputeWorkerService
 
     try {
       while (!this.stopping) {
+        if (this.isRssBackpressured()) return;
         const batch = await this.claimBatch(
           Math.max(1, Math.min(batchSize, concurrency)),
         );
@@ -618,6 +762,9 @@ export class ActivityRecomputeWorkerService
           (job) => `jobId=${job.id} metric=${job.metricType}`,
           (job) => this.processJob(job),
         );
+        if (this.stopping) return;
+        if (this.isRssBackpressured()) return;
+        await this.yieldBetweenJobs(yieldMs);
       }
     } finally {
       this.draining = false;

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   MetricSource,
@@ -50,7 +51,7 @@ import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.servi
 
 export { MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE };
 
-const PREPARED_PEAK_SELECT =
+const PREPARED_PEAK_FLAT_SELECT =
   Prisma.validator<Prisma.ActivityPeakMetricSelect>()({
     activityId: true,
     sport: true,
@@ -58,6 +59,11 @@ const PREPARED_PEAK_SELECT =
     scaleType: true,
     scaleValue: true,
     value: true,
+  });
+
+const PREPARED_PEAK_SELECT =
+  Prisma.validator<Prisma.ActivityPeakMetricSelect>()({
+    ...PREPARED_PEAK_FLAT_SELECT,
     activity: {
       select: {
         sportType: true,
@@ -72,8 +78,70 @@ const PREPARED_PEAK_SELECT =
     },
   });
 
+const PREPARED_ACTIVITY_EVIDENCE_SELECT =
+  Prisma.validator<Prisma.ActivitySelect>()({
+    id: true,
+    sportType: true,
+    sportDefinitionCode: true,
+    startTime: true,
+    endTime: true,
+    timerTime: true,
+    elapsedTime: true,
+    avgHeartRate: true,
+    sessionRpe: true,
+    vo2max: true,
+    fitnessMetricsSnapshot: {
+      select: {
+        resolutionVersion: true,
+        resolvedVo2maxValue: true,
+      },
+    },
+  });
+
+type PreparedPeakActivityMeta = {
+  sportType: SportType | null;
+  sportDefinitionCode: string | null;
+  startTime: Date | null;
+  endTime: Date | null;
+  timerTime: number | null;
+  elapsedTime: number | null;
+  avgHeartRate: number | null;
+  sessionRpe: number | null;
+};
+
 type PreparedPeakRow = Prisma.ActivityPeakMetricGetPayload<{
-  select: typeof PREPARED_PEAK_SELECT;
+  select: typeof PREPARED_PEAK_FLAT_SELECT;
+}> & {
+  activity: PreparedPeakActivityMeta;
+};
+
+const PREPARED_LTHR_SELECT =
+  Prisma.validator<Prisma.ActivityLthrObservationSelect>()({
+    id: true,
+    activityId: true,
+    userId: true,
+    sport: true,
+    candidateBpm: true,
+    rawMeanBpm: true,
+    windowStartSec: true,
+    windowEndSec: true,
+    measureStartSec: true,
+    measureEndSec: true,
+    fullCoverageRatio: true,
+    tailCoverageRatio: true,
+    maxGapSeconds: true,
+    pausedSeconds: true,
+    pauseEvidence: true,
+    sampleSeconds: true,
+    protocol: true,
+    qualityTier: true,
+    algorithmVersion: true,
+    observedAt: true,
+    calculatedAt: true,
+  });
+
+type PreparedLthrRow = Prisma.ActivityLthrObservationGetPayload<{
+  select: typeof PREPARED_LTHR_SELECT;
 }>;
 
 const PREPARED_VO2_SELECT = Prisma.validator<Prisma.ActivitySelect>()({
@@ -100,13 +168,10 @@ type PreparedVo2Row = Prisma.ActivityGetPayload<{
 
 export type PreparedFitnessTimelineEvidence = {
   peakRows: PreparedPeakRow[];
-  lthrRows: Prisma.ActivityLthrObservationGetPayload<object>[];
+  lthrRows: PreparedLthrRow[];
   vo2Rows: PreparedVo2Row[];
   peakRowsByActivity: Map<number, PreparedPeakRow[]>;
-  lthrRowsByActivity: Map<
-    number,
-    Prisma.ActivityLthrObservationGetPayload<object>[]
-  >;
+  lthrRowsByActivity: Map<number, PreparedLthrRow[]>;
   vo2RowsByActivity: Map<number, PreparedVo2Row[]>;
   measuredPowerAllowedByActivity: Map<number, boolean>;
   corroboratingHrPeakByActivity: Map<number, number>;
@@ -323,19 +388,97 @@ export class FitnessTimelineObservationService {
         activeVo2Rows: [],
       };
     }
-    const [peakRows, lthrRows, vo2Rows] = await Promise.all([
-      this.prisma.activityPeakMetric.findMany({
-        where: {
-          activityId: { in: ids },
-          type: { in: [PeakType.power, PeakType.pace, PeakType.hr] },
-        },
-        select: PREPARED_PEAK_SELECT,
-      }),
-      this.prisma.activityLthrObservation.findMany({
-        where: { userId, activityId: { in: ids } },
-      }),
-      this.prepareVo2Rows(userId, ids, options?.analysisConfigVersions),
-    ]);
+    const [flatPeakRows, lthrRows, activityRows, configVersions] =
+      await Promise.all([
+        this.prisma.activityPeakMetric.findMany({
+          where: {
+            activityId: { in: ids },
+            type: { in: [PeakType.power, PeakType.pace, PeakType.hr] },
+          },
+          select: PREPARED_PEAK_FLAT_SELECT,
+        }),
+        this.prisma.activityLthrObservation.findMany({
+          where: { userId, activityId: { in: ids } },
+          select: PREPARED_LTHR_SELECT,
+        }),
+        this.prisma.activity.findMany({
+          where: { id: { in: ids } },
+          select: PREPARED_ACTIVITY_EVIDENCE_SELECT,
+        }),
+        options?.analysisConfigVersions
+          ? Promise.resolve([...options.analysisConfigVersions])
+          : this.analysisConfigs.listVersions(userId, new Date()),
+      ]);
+    const activityMetaById = new Map<number, PreparedPeakActivityMeta>();
+    const vo2Rows: PreparedVo2Row[] = [];
+    for (const activity of activityRows) {
+      activityMetaById.set(activity.id, {
+        sportType: activity.sportType ?? null,
+        sportDefinitionCode: activity.sportDefinitionCode ?? null,
+        startTime: activity.startTime ?? null,
+        endTime: activity.endTime ?? null,
+        timerTime: activity.timerTime ?? null,
+        elapsedTime: activity.elapsedTime ?? null,
+        avgHeartRate: activity.avgHeartRate ?? null,
+        sessionRpe: activity.sessionRpe ?? null,
+      });
+      if (activity.sportType === SportType.RUN && activity.vo2max != null) {
+        const historicalConfig =
+          this.analysisConfigs.resolveFromVersionsOrDefault(
+            configVersions,
+            activity.startTime,
+          );
+        const resolvedTimelineValue = resolveActivityVo2max(
+          activity,
+          historicalConfig,
+        );
+        vo2Rows.push({ ...activity, resolvedTimelineValue });
+      }
+    }
+    const emptyActivityMeta: PreparedPeakActivityMeta = {
+      sportType: null,
+      sportDefinitionCode: null,
+      startTime: null,
+      endTime: null,
+      timerTime: null,
+      elapsedTime: null,
+      avgHeartRate: null,
+      sessionRpe: null,
+    };
+    const peakRows: PreparedPeakRow[] = flatPeakRows.map((row) => {
+      const legacyNested = (row as { activity?: PreparedPeakActivityMeta })
+        .activity;
+      const meta = activityMetaById.get(row.activityId);
+      const resolvedMeta: PreparedPeakActivityMeta =
+        meta && legacyNested == null
+          ? meta
+          : meta && (meta.startTime != null || meta.sportType != null)
+            ? {
+                sportType: meta.sportType ?? legacyNested?.sportType ?? null,
+                sportDefinitionCode:
+                  meta.sportDefinitionCode ??
+                  legacyNested?.sportDefinitionCode ??
+                  null,
+                startTime: meta.startTime ?? legacyNested?.startTime ?? null,
+                endTime: meta.endTime ?? legacyNested?.endTime ?? null,
+                timerTime: meta.timerTime ?? legacyNested?.timerTime ?? null,
+                elapsedTime:
+                  meta.elapsedTime ?? legacyNested?.elapsedTime ?? null,
+                avgHeartRate:
+                  meta.avgHeartRate ?? legacyNested?.avgHeartRate ?? null,
+                sessionRpe: meta.sessionRpe ?? legacyNested?.sessionRpe ?? null,
+              }
+            : (legacyNested ?? emptyActivityMeta);
+      return {
+        activityId: row.activityId,
+        sport: row.sport,
+        type: row.type,
+        scaleType: row.scaleType,
+        scaleValue: row.scaleValue,
+        value: row.value,
+        activity: resolvedMeta,
+      };
+    });
     const powerPeakActivityIds: number[] = [];
     const seenPowerActivityIds = new Set<number>();
     for (const row of peakRows) {
@@ -762,12 +905,14 @@ export class FitnessTimelineObservationService {
 
       let estimate: ReturnType<typeof estimateCriticalSpeedFromPeaks>;
       if (args.prepared && csPeaks.length > 0) {
-        const csCacheKey = `${sport}|${csPeaks
-          .map(
-            (peak) =>
-              `${peak.activityId}:${peak.scaleType}:${peak.scaleValue}:${peak.speedMps}`,
-          )
-          .join(',')}`;
+        const csHash = createHash('sha256');
+        csHash.update(String(sport));
+        for (const peak of csPeaks) {
+          csHash.update(
+            `|${peak.activityId}:${peak.scaleType}:${peak.scaleValue}:${peak.speedMps}`,
+          );
+        }
+        const csCacheKey = csHash.digest('hex');
         const cached = args.prepared.csFitCache.get(csCacheKey);
         if (cached) {
           estimate = cached;
@@ -1040,6 +1185,7 @@ export class FitnessTimelineObservationService {
             },
           },
           orderBy: [{ observedAt: 'desc' }, { algorithmVersion: 'desc' }],
+          select: PREPARED_LTHR_SELECT,
         });
     const out: FitnessTimelineObservation[] = [];
     for (const sport of [SportType.RUN, SportType.CYCLING]) {

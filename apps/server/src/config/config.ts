@@ -289,6 +289,14 @@ const config = () => ({
       process.env.ACTIVITY_RECOMPUTE_WORKER_MAX_ATTEMPTS,
       3,
     ),
+    interJobYieldMs: parseNonNegativeIntEnv(
+      process.env.ACTIVITY_RECOMPUTE_WORKER_INTER_JOB_YIELD_MS,
+      500,
+    ),
+    rssBackpressureMiB: parseNonNegativeIntEnv(
+      process.env.ACTIVITY_RECOMPUTE_WORKER_RSS_BACKPRESSURE_MIB,
+      1920,
+    ),
   },
 
   activityReplay: {

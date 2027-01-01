@@ -92,6 +92,164 @@ export type PreloadedZoneSettingVersionRow =
     select: typeof REPLAY_ZONE_SETTING_VERSION_SELECT;
   }>;
 
+type ZoneSettingVersionQueryPrisma = {
+  $queryRaw?: <T = unknown>(query: Prisma.Sql) => Promise<T>;
+  userZoneSettingVersion?: {
+    findMany: (args: {
+      where: Prisma.UserZoneSettingVersionWhereInput;
+      orderBy: Prisma.UserZoneSettingVersionOrderByWithRelationInput;
+      select: typeof REPLAY_ZONE_SETTING_VERSION_SELECT;
+    }) => Promise<PreloadedZoneSettingVersionRow[]>;
+  };
+};
+
+type RawZoneSettingVersionRow = {
+  id: string;
+  sportType: SportType;
+  zoneType: ZoneType;
+  benchmark: PreloadedZoneSettingVersionRow['benchmark'];
+  zones: Prisma.JsonValue;
+  rawAction: string | null;
+  createdAt: Date;
+  changeSource: PreloadedZoneSettingVersionRow['changeSource'];
+  originProvider: PreloadedZoneSettingVersionRow['originProvider'];
+  originExternalId: string | null;
+};
+
+/**
+ * Loads zone setting versions needed for chronological replay without pulling
+ * full `raw_payload` JSONB blobs through the Prisma Rust engine when `$queryRaw`
+ * is available.
+ *
+ * Only `raw_payload->>'action'` is projected so delete tombstones
+ * (`action === 'delete'`) remain 100% accurate. When `windowStart` is provided,
+ * returns every version in `(windowStart, windowEnd]` plus the single most
+ * recent baseline version (including a delete tombstone) per `(zone_type,
+ * sport_type)` at or before `windowStart`.
+ */
+export async function loadReplayZoneSettingVersions(
+  prisma: ZoneSettingVersionQueryPrisma,
+  args: {
+    userId: string;
+    windowStart?: Date | null;
+    windowEnd: Date;
+    sportTypes?: readonly SportType[];
+  },
+): Promise<PreloadedZoneSettingVersionRow[]> {
+  const hasRawQuery = typeof prisma.$queryRaw === 'function';
+  if (hasRawQuery) {
+    const sportFilter =
+      args.sportTypes && args.sportTypes.length > 0
+        ? Prisma.sql`AND sport_type::text = ANY(${[...args.sportTypes]}::text[])`
+        : Prisma.empty;
+    const rawRows = args.windowStart
+      ? await prisma.$queryRaw!<RawZoneSettingVersionRow[]>(Prisma.sql`
+          SELECT * FROM (
+            (
+              SELECT DISTINCT ON (zone_type, sport_type)
+                id,
+                sport_type::text AS "sportType",
+                zone_type::text AS "zoneType",
+                zone_base::text AS "benchmark",
+                zones,
+                CASE
+                  WHEN jsonb_typeof(raw_payload) = 'object' THEN raw_payload ->> 'action'
+                  ELSE NULL
+                END AS "rawAction",
+                created_at AS "createdAt",
+                change_source::text AS "changeSource",
+                origin_provider::text AS "originProvider",
+                origin_external_id AS "originExternalId"
+              FROM t_user_zone_setting_version
+              WHERE user_id = ${args.userId}
+                ${sportFilter}
+                AND created_at <= (${args.windowStart}::timestamptz AT TIME ZONE 'UTC')
+              ORDER BY zone_type, sport_type, created_at DESC, id DESC
+            )
+            UNION ALL
+            (
+              SELECT
+                id,
+                sport_type::text AS "sportType",
+                zone_type::text AS "zoneType",
+                zone_base::text AS "benchmark",
+                zones,
+                CASE
+                  WHEN jsonb_typeof(raw_payload) = 'object' THEN raw_payload ->> 'action'
+                  ELSE NULL
+                END AS "rawAction",
+                created_at AS "createdAt",
+                change_source::text AS "changeSource",
+                origin_provider::text AS "originProvider",
+                origin_external_id AS "originExternalId"
+              FROM t_user_zone_setting_version
+              WHERE user_id = ${args.userId}
+                ${sportFilter}
+                AND created_at > (${args.windowStart}::timestamptz AT TIME ZONE 'UTC')
+                AND created_at <= (${args.windowEnd}::timestamptz AT TIME ZONE 'UTC')
+            )
+          ) scoped
+          ORDER BY "createdAt" DESC, id DESC
+        `)
+      : await prisma.$queryRaw!<RawZoneSettingVersionRow[]>(Prisma.sql`
+          SELECT * FROM (
+            SELECT DISTINCT ON (zone_type, sport_type)
+              id,
+              sport_type::text AS "sportType",
+              zone_type::text AS "zoneType",
+              zone_base::text AS "benchmark",
+              zones,
+              CASE
+                WHEN jsonb_typeof(raw_payload) = 'object' THEN raw_payload ->> 'action'
+                ELSE NULL
+              END AS "rawAction",
+              created_at AS "createdAt",
+              change_source::text AS "changeSource",
+              origin_provider::text AS "originProvider",
+              origin_external_id AS "originExternalId"
+            FROM t_user_zone_setting_version
+            WHERE user_id = ${args.userId}
+              ${sportFilter}
+              AND created_at <= (${args.windowEnd}::timestamptz AT TIME ZONE 'UTC')
+            ORDER BY zone_type, sport_type, created_at DESC, id DESC
+          ) latest
+          ORDER BY "createdAt" DESC, id DESC
+        `);
+
+    return rawRows.map((row) => ({
+      id: row.id,
+      sportType: row.sportType,
+      zoneType: row.zoneType,
+      benchmark: row.benchmark,
+      zones: row.zones,
+      rawPayload:
+        row.rawAction != null
+          ? ({ action: row.rawAction } as Prisma.JsonValue)
+          : null,
+      createdAt:
+        row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt),
+      changeSource: row.changeSource,
+      originProvider: row.originProvider,
+      originExternalId: row.originExternalId,
+    }));
+  }
+
+  if (typeof prisma.userZoneSettingVersion?.findMany !== 'function') {
+    return [];
+  }
+  return prisma.userZoneSettingVersion.findMany({
+    where: {
+      userId: args.userId,
+      ...(args.sportTypes && args.sportTypes.length > 0
+        ? { sportType: { in: [...args.sportTypes] } }
+        : {}),
+      createdAt: { lte: args.windowEnd },
+    },
+    orderBy: { createdAt: 'desc' },
+    select: REPLAY_ZONE_SETTING_VERSION_SELECT,
+  });
+}
+
 export type PreloadedBodyMetricRow = {
   id: string;
   type: BodyMetricType;
@@ -743,14 +901,10 @@ export class ActivityFitnessContextResolverService {
                 row.sportType === SportType.UNKNOWN) &&
               row.createdAt.getTime() <= at.getTime(),
           )
-        : await this.prisma.userZoneSettingVersion.findMany({
-            where: {
-              userId,
-              sportType: { in: [sport, SportType.UNKNOWN] },
-              createdAt: { lte: at },
-            },
-            orderBy: { createdAt: 'desc' },
-            select: REPLAY_ZONE_SETTING_VERSION_SELECT,
+        : await loadReplayZoneSettingVersions(this.prisma, {
+            userId,
+            sportTypes: [sport, SportType.UNKNOWN],
+            windowEnd: at,
           });
     const isLiveSavedZoneVersion = (row?: PreloadedZoneSettingVersionRow) =>
       Boolean(

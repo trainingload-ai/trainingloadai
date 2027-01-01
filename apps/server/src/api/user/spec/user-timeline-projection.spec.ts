@@ -257,7 +257,9 @@ describe('UserService.applyTimelineProjectionBatch', () => {
       userFitnessMetric: {
         findMany: jest.fn(async () => [legacy]),
         deleteMany: jest.fn(async () => ({ count: 1 })),
-        create: jest.fn(async ({ data }: { data: { recordedAt: Date } }) => data),
+        create: jest.fn(
+          async ({ data }: { data: { recordedAt: Date } }) => data,
+        ),
       },
       userFitnessMetricProjectionAudit: {
         upsert: jest.fn(async () => ({})),
@@ -1001,9 +1003,10 @@ describe('UserService.applyTimelineProjectionBatch', () => {
 
       expect(warn).toHaveBeenCalledTimes(1);
       const message = String(warn.mock.calls[0][0]);
-      const payload = JSON.parse(
-        message.slice(message.indexOf('{')),
-      ) as Record<string, unknown>;
+      const payload = JSON.parse(message.slice(message.indexOf('{'))) as Record<
+        string,
+        unknown
+      >;
       expect(payload).toEqual({
         userId: 'user-1',
         projectionRunId: 'run-diag-1',
@@ -1121,5 +1124,241 @@ describe('UserService.upsertAppleHealthFitnessMetrics', () => {
         }),
       ]),
     );
+  });
+
+  it('uses narrow select without originPayload for listTimelineFitnessMetrics and listBodyMetricEvidenceAt, and evaluates midnight AUTO observation-time via $queryRaw only when needed', async () => {
+    const manualRow = {
+      id: 'm-manual-1',
+      userId: 'user-narrow',
+      type: UserFitnessMetricType.FTP,
+      sport: SportType.CYCLING,
+      value: 260,
+      value2: null,
+      source: MetricSource.MANUAL,
+      recordedAt: new Date('2026-06-01T00:00:00.000Z'),
+      createdAt: new Date('2026-06-01T00:00:00.000Z'),
+      changeSource: ChangeSource.SYSTEM_IMPORTED,
+      originProvider: 'intervals_icu',
+      originExternalId: 'sport-settings:FTP:CYCLING',
+      originChecksum: 'chk-1',
+      projectionVersion: null,
+      projectionFingerprint: null,
+    };
+    const midnightAutoRow = {
+      ...manualRow,
+      id: 'm-auto-midnight',
+      source: MetricSource.AUTO,
+      changeSource: ChangeSource.SYSTEM_CALCULATED,
+      originProvider: null,
+    };
+    const fitnessFindMany = jest
+      .fn<(...args: unknown[]) => Promise<unknown[]>>()
+      .mockResolvedValueOnce([manualRow])
+      .mockResolvedValueOnce([manualRow, midnightAutoRow]);
+    const bodyFindMany = jest.fn(async () => []);
+    const queryRaw = jest.fn(async () => [
+      { id: 'm-auto-midnight', hasObservationTime: true },
+    ]);
+    const prisma = {
+      $queryRaw: queryRaw,
+      userFitnessMetric: { findMany: fitnessFindMany },
+      userBodyMetric: { findMany: bodyFindMany },
+    };
+    const users = new UserQueryService(
+      new UserIdentityRepository(prisma as never),
+    );
+    const service = new UserService(
+      prisma as never,
+      {} as never,
+      { get: jest.fn() } as never,
+      {} as never,
+      { emitAsync: jest.fn(async () => []) } as never,
+      users,
+      analysisConfigs(prisma, users),
+      {} as never,
+    );
+
+    const first = await service.listTimelineFitnessMetrics(
+      'user-narrow',
+      new Date('2026-07-01T00:00:00.000Z'),
+    );
+    expect(first).toHaveLength(1);
+    expect(queryRaw).not.toHaveBeenCalled();
+    const firstQuery = fitnessFindMany.mock.calls[0]?.[0] as {
+      select?: Record<string, unknown>;
+    };
+    expect(firstQuery.select).toBeDefined();
+    expect(firstQuery.select).not.toHaveProperty('originPayload');
+
+    const second = await service.listTimelineFitnessMetrics(
+      'user-narrow',
+      new Date('2026-07-01T00:00:00.000Z'),
+    );
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    expect(
+      second.find((row) => row.id === 'm-auto-midnight')?.originPayload,
+    ).toEqual({ activityId: 1 });
+
+    await service.listBodyMetricEvidenceAt(
+      'user-narrow',
+      new Date('2026-07-01T00:00:00.000Z'),
+    );
+    const bodyQuery = (
+      bodyFindMany.mock.calls as unknown as Array<
+        [
+          {
+            where?: { type?: { in?: string[] } };
+            select?: Record<string, unknown>;
+          },
+        ]
+      >
+    )[0]?.[0];
+    expect(bodyQuery?.select).toBeDefined();
+    expect(bodyQuery?.select).not.toHaveProperty('originPayload');
+    expect(bodyQuery?.where?.type?.in).toEqual(
+      expect.arrayContaining([
+        'WEIGHT',
+        'HEIGHT',
+        'BIRTHDAY',
+        'GENDER',
+        'TIMEZONE',
+      ]),
+    );
+  });
+
+  it('reuses validationCache across applyTimelineProjectionBatch and saveTimelineEstimatesBatch and skips archive hydration when unchanged', async () => {
+    const effectiveAt = new Date('2026-05-01T10:00:00.000Z');
+    const unchangedAutoRow = {
+      id: 'auto-keep',
+      type: UserFitnessMetricType.FTP,
+      sport: SportType.CYCLING,
+      value: 270,
+      value2: null,
+      recordedAt: effectiveAt,
+      projectionVersion: 1,
+      projectionFingerprint: 'fp-same',
+    };
+    const findMany = jest.fn(
+      async (args?: { where?: { source?: unknown } }) => {
+        if (args?.where?.source === MetricSource.AUTO)
+          return [unchangedAutoRow];
+        return [];
+      },
+    );
+    const tx = {
+      $queryRaw: jest.fn(async () => []),
+      userFitnessMetric: {
+        findMany,
+        deleteMany: jest.fn(async () => ({ count: 0 })),
+        create: jest.fn(async ({ data }: { data: unknown }) => data),
+      },
+      userFitnessMetricProjectionAudit: { upsert: jest.fn(async () => ({})) },
+    };
+    const prisma = {
+      ...tx,
+      $transaction: jest.fn(async (cb: (client: typeof tx) => unknown) =>
+        cb(tx),
+      ),
+    };
+    const users = new UserQueryService(
+      new UserIdentityRepository(prisma as never),
+    );
+    const service = new UserService(
+      prisma as never,
+      {} as never,
+      { get: jest.fn() } as never,
+      {} as never,
+      { emitAsync: jest.fn(async () => []) } as never,
+      users,
+      analysisConfigs(prisma, users),
+      {
+        observe: async (
+          _userId: unknown,
+          _tx: unknown,
+          write: () => Promise<unknown>,
+        ) => write(),
+      } as never,
+    );
+
+    const validationCache = await service.loadTimelineProjectionValidationCache(
+      tx as never,
+      {
+        userId: 'user-cache',
+        replaceFrom: new Date('2026-05-01T00:00:00.000Z'),
+        upperBound: effectiveAt,
+      },
+    );
+    expect(findMany).toHaveBeenCalledTimes(1);
+    const cacheQuery = (
+      findMany.mock.calls[0] as unknown as [
+        { select?: Record<string, unknown> },
+      ]
+    )[0];
+    expect(cacheQuery.select).not.toHaveProperty('originPayload');
+
+    const autoRes = await service.applyTimelineProjectionBatch(
+      {
+        userId: 'user-cache',
+        projectionRunId: 'run-cache',
+        replacementReason: 'CHRONOLOGICAL_REPLAY',
+        replaceFrom: new Date('2026-05-01T00:00:00.000Z'),
+        replaceTo: new Date('2026-05-02T00:00:00.000Z'),
+        scopes: [{ type: UserFitnessMetricType.FTP, sport: SportType.CYCLING }],
+        projections: [
+          {
+            type: UserFitnessMetricType.FTP,
+            sport: SportType.CYCLING,
+            value: 270,
+            value2: null,
+            effectiveAt,
+            projectionVersion: 1,
+            projectionFingerprint: 'fp-same',
+            originPayload: { sourceActivityIds: [1] },
+          },
+        ],
+        validationCache,
+      },
+      tx as never,
+    );
+    const estRes = await service.saveTimelineEstimatesBatch(
+      {
+        userId: 'user-cache',
+        projectionRunId: 'run-cache',
+        replacementReason: 'CHRONOLOGICAL_REPLAY',
+        replaceFrom: new Date('2026-05-01T00:00:00.000Z'),
+        replaceTo: new Date('2026-05-02T00:00:00.000Z'),
+        scopes: [{ type: UserFitnessMetricType.FTP, sport: SportType.CYCLING }],
+        projections: [
+          {
+            type: UserFitnessMetricType.FTP,
+            sport: SportType.CYCLING,
+            value: 270,
+            value2: null,
+            effectiveAt,
+            projectionVersion: 1,
+            projectionFingerprint: 'fp-same',
+            originPayload: { sourceActivityIds: [1] },
+          },
+        ],
+        validationCache,
+      },
+      tx as never,
+    );
+
+    expect(autoRes).toEqual({
+      archived: 0,
+      deleted: 0,
+      written: 0,
+      unchanged: 1,
+    });
+    expect(estRes.written).toBe(1);
+    // 1 cache load + 1 narrow existing check (AUTO) + 1 narrow existing check (ESTIMATED) = 3 total,
+    // with zero validation rescans and zero archive hydration queries.
+    expect(findMany).toHaveBeenCalledTimes(3);
+    for (const [callArg] of findMany.mock.calls as unknown as Array<
+      [{ select?: Record<string, unknown> }]
+    >) {
+      expect(callArg.select).not.toHaveProperty('originPayload');
+    }
   });
 });

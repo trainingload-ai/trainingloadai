@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { describe, expect, it, jest } from '@jest/globals';
 import { ActivityRecomputeWorkerService } from '../activity-recompute.worker';
 
@@ -332,5 +333,227 @@ describe('ActivityRecomputeWorkerService claim fencing', () => {
         effectiveTo: expandedReplayTo,
       }),
     );
+  });
+
+  it('emits structured memory telemetry without PII after job completion', async () => {
+    const logSpy = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    try {
+      const updateMany = jest.fn(async () => ({ count: 1 }));
+      const prisma = {
+        activityRecomputeJob: { updateMany },
+        $transaction: jest.fn(),
+      };
+      const executor = {
+        executeMetricChangeRecompute: jest.fn(async () => ({
+          completed: true,
+          nextCheckpoint: null,
+          processedActivities: 3,
+        })),
+      };
+      const worker = new ActivityRecomputeWorkerService(
+        prisma as never,
+        { get: jest.fn(() => undefined) } as never,
+        executor as never,
+      );
+
+      await (
+        worker as unknown as { processJob(input: unknown): Promise<void> }
+      ).processJob(job({ id: 'job-mem-1', userId: 'synthetic-user-secret' }));
+
+      const memLog = logSpy.mock.calls
+        .map(([msg]) => String(msg))
+        .find((msg) => msg.includes('ACTIVITY_RECOMPUTE_JOB_MEMORY'));
+      expect(memLog).toBeDefined();
+      expect(memLog).not.toContain('synthetic-user-secret');
+      const parsed = JSON.parse(memLog!.slice(memLog!.indexOf('{'))) as Record<
+        string,
+        unknown
+      >;
+      expect(parsed).toMatchObject({
+        event: 'ACTIVITY_RECOMPUTE_JOB_MEMORY',
+        jobId: 'job-mem-1',
+        status: 'COMPLETED',
+        rssMiB: expect.any(Number),
+        heapUsedMiB: expect.any(Number),
+        externalMiB: expect.any(Number),
+        arrayBuffersMiB: expect.any(Number),
+      });
+    } finally {
+      logSpy.mockRestore();
+    }
+  });
+
+  it('pauses drain when RSS hits backpressure ceiling and interrupts inter-job yield immediately on shutdown', async () => {
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const logSpy = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    const memSpy = jest.spyOn(process, 'memoryUsage');
+    try {
+      const mib = 1024 * 1024;
+      // High RSS -> drain pauses before claiming any work.
+      memSpy.mockReturnValue({
+        rss: 2048 * mib,
+        heapTotal: 800 * mib,
+        heapUsed: 600 * mib,
+        external: 120 * mib,
+        arrayBuffers: 64 * mib,
+      });
+      const prisma = {
+        activityRecomputeJob: {
+          count: jest.fn(async () => 2),
+          updateMany: jest.fn(async () => ({ count: 1 })),
+        },
+        $queryRaw: jest.fn(async () => []),
+      };
+      const executor = {
+        executeMetricChangeRecompute: jest.fn(async () => ({
+          completed: true,
+          nextCheckpoint: null,
+          processedActivities: 1,
+        })),
+      };
+      const worker = new ActivityRecomputeWorkerService(
+        prisma as never,
+        {
+          get: jest.fn((key: string) => {
+            if (key === 'activityRecomputeWorker.rssBackpressureMiB')
+              return 1920;
+            if (key === 'activityRecomputeWorker.interJobYieldMs') return 500;
+            return undefined;
+          }),
+        } as never,
+        executor as never,
+      );
+
+      await (worker as unknown as { drain(): Promise<void> }).drain();
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      expect(
+        warnSpy.mock.calls.some(([msg]) =>
+          String(msg).includes('ACTIVITY_RECOMPUTE_RSS_BACKPRESSURE'),
+        ),
+      ).toBe(true);
+
+      // Normal RSS -> claims job 1, enters inter-job yield, then onModuleDestroy()
+      // cancels the yield immediately without waiting 500ms or claiming job 2.
+      memSpy.mockReturnValue({
+        rss: 400 * mib,
+        heapTotal: 256 * mib,
+        heapUsed: 180 * mib,
+        external: 32 * mib,
+        arrayBuffers: 16 * mib,
+      });
+      const claimBatchSpy = jest
+        .spyOn(
+          worker as unknown as {
+            claimBatch(size: number): Promise<Array<ReturnType<typeof job>>>;
+          },
+          'claimBatch',
+        )
+        .mockResolvedValueOnce([job({ id: 'job-yield-1' })])
+        .mockResolvedValueOnce([job({ id: 'job-yield-2' })]);
+
+      const started = Date.now();
+      const drainPromise = (
+        worker as unknown as { drain(): Promise<void> }
+      ).drain();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      worker.onModuleDestroy();
+      await drainPromise;
+      const elapsed = Date.now() - started;
+
+      expect(claimBatchSpy).toHaveBeenCalledTimes(1);
+      expect(elapsed).toBeLessThan(350);
+    } finally {
+      memSpy.mockRestore();
+      warnSpy.mockRestore();
+      logSpy.mockRestore();
+    }
+  });
+
+  it('throttles RSS backpressure WARN logs within cooldown and resets when cooldown elapses or RSS recovers', async () => {
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const memSpy = jest.spyOn(process, 'memoryUsage');
+    const nowSpy = jest.spyOn(Date, 'now');
+    try {
+      const mib = 1024 * 1024;
+      const highMem = {
+        rss: 2048 * mib,
+        heapTotal: 800 * mib,
+        heapUsed: 600 * mib,
+        external: 120 * mib,
+        arrayBuffers: 64 * mib,
+      };
+      const normalMem = {
+        rss: 400 * mib,
+        heapTotal: 256 * mib,
+        heapUsed: 180 * mib,
+        external: 32 * mib,
+        arrayBuffers: 16 * mib,
+      };
+      const prisma = {
+        $queryRaw: jest.fn(async () => []),
+      };
+      const worker = new ActivityRecomputeWorkerService(
+        prisma as never,
+        {
+          get: jest.fn((key: string) => {
+            if (key === 'activityRecomputeWorker.rssBackpressureMiB')
+              return 1920;
+            if (key === 'activityRecomputeWorker.rssBackpressureWarnCooldownMs')
+              return 60_000;
+            return undefined;
+          }),
+        } as never,
+        {} as never,
+      );
+      const drain = () =>
+        (worker as unknown as { drain(): Promise<void> }).drain();
+      const warnCount = () =>
+        warnSpy.mock.calls.filter(([msg]) =>
+          String(msg).includes('ACTIVITY_RECOMPUTE_RSS_BACKPRESSURE'),
+        ).length;
+
+      memSpy.mockReturnValue(highMem);
+      nowSpy.mockReturnValue(1_000_000);
+      await drain();
+      expect(warnCount()).toBe(1);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+
+      // Within 60s cooldown: still skips claim, does NOT log another warn.
+      nowSpy.mockReturnValue(1_030_000);
+      await drain();
+      nowSpy.mockReturnValue(1_059_999);
+      await drain();
+      expect(warnCount()).toBe(1);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+
+      // After cooldown expires: emits warn again while still skipping claim.
+      nowSpy.mockReturnValue(1_060_000);
+      await drain();
+      expect(warnCount()).toBe(2);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+
+      // RSS drops below ceiling -> resets cooldown state; rising back logs immediately.
+      memSpy.mockReturnValue(normalMem);
+      nowSpy.mockReturnValue(1_061_000);
+      await drain();
+      expect(prisma.$queryRaw).toHaveBeenCalled();
+
+      memSpy.mockReturnValue(highMem);
+      nowSpy.mockReturnValue(1_062_000);
+      await drain();
+      expect(warnCount()).toBe(3);
+    } finally {
+      nowSpy.mockRestore();
+      memSpy.mockRestore();
+      warnSpy.mockRestore();
+    }
   });
 });

@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 293 |
+| Environment variables | 295 |
 | External URL literals | 244 |
 | Filesystem write sites | 232 |
-| Runtime variables missing from configuration docs | 227 |
+| Runtime variables missing from configuration docs | 229 |
 
 ## Undocumented runtime variables
 
@@ -37,8 +37,10 @@
 - `ACTIVITY_RECOMPUTE_WORKER_BATCH_SIZE` — apps
 - `ACTIVITY_RECOMPUTE_WORKER_CONCURRENCY` — apps
 - `ACTIVITY_RECOMPUTE_WORKER_ENABLED` — apps
+- `ACTIVITY_RECOMPUTE_WORKER_INTER_JOB_YIELD_MS` — apps
 - `ACTIVITY_RECOMPUTE_WORKER_MAX_ATTEMPTS` — apps
 - `ACTIVITY_RECOMPUTE_WORKER_POLL_MS` — apps
+- `ACTIVITY_RECOMPUTE_WORKER_RSS_BACKPRESSURE_MIB` — apps
 - `ACTIVITY_REPLAY_DATA_REPAIR_CONCURRENCY` — apps
 - `ACTIVITY_REPLAY_GLOBAL_CONCURRENCY` — apps
 - `ACTIVITY_REPLAY_LEASE_SECONDS` — apps

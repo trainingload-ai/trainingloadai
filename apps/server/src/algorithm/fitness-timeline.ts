@@ -171,7 +171,20 @@ function metricKey(metric: FitnessTimelineMetric, sport: FitnessTimelineSport) {
   return `${sport}:${metric}`;
 }
 
+const PRE_ENCODED_CANONICAL = Symbol('PRE_ENCODED_CANONICAL');
+
+export type PreEncodedCanonicalValue = {
+  readonly [PRE_ENCODED_CANONICAL]: string;
+};
+
 function canonical(value: unknown): string {
+  if (
+    value !== null &&
+    typeof value === 'object' &&
+    PRE_ENCODED_CANONICAL in value
+  ) {
+    return (value as PreEncodedCanonicalValue)[PRE_ENCODED_CANONICAL];
+  }
   if (value instanceof Date) return JSON.stringify(value.toISOString());
   if (typeof value === 'bigint') return JSON.stringify(value.toString());
   if (value === null || typeof value !== 'object') {
@@ -182,6 +195,17 @@ function canonical(value: unknown): string {
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([key, entry]) => `${JSON.stringify(key)}:${canonical(entry)}`)
     .join(',')}}`;
+}
+
+/**
+ * Pre-serializes a reused canonical sub-tree once so multiple fingerprint
+ * computations produce byte-for-byte identical SHA-256 hashes without
+ * re-traversing and re-sorting the same nested objects.
+ */
+export function preEncodeCanonicalValue(
+  value: unknown,
+): PreEncodedCanonicalValue {
+  return { [PRE_ENCODED_CANONICAL]: canonical(value) };
 }
 
 export function fitnessTimelineFingerprint(value: unknown): string {

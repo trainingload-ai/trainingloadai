@@ -2,6 +2,9 @@ import { estimateExtendedCP, type ExtendedCPModel } from './cp-estimate';
 
 export const CP_DURATIONS = [30, 45, 60, 120, 180, 600, 900, 1200, 3600, 7200];
 
+/** Hard upper bound (24h) on dense MMP curve array allocation to protect V8 heap. */
+export const MAX_DENSE_MMP_SECONDS = 86_400;
+
 /** A sample above this cannot be neuromuscular power on a bike or a run. */
 const MAX_PLAUSIBLE_POWER_SAMPLE_WATTS = 3000;
 /**
@@ -376,18 +379,32 @@ function sanitizeMeanMaximalPower(points: PowerPoint[]): PowerPoint[] {
   });
 }
 
-function denseMeanMaximalPower(points: PowerPoint[]): number[] {
+export function denseMeanMaximalPower(points: PowerPoint[]): number[] {
+  const safePoints = points
+    .filter(
+      (point) =>
+        Number.isFinite(point.seconds) &&
+        Number.isInteger(point.seconds) &&
+        point.seconds > 0 &&
+        point.seconds <= MAX_DENSE_MMP_SECONDS &&
+        Number.isFinite(point.value) &&
+        point.value > 0,
+    )
+    .sort((left, right) => left.seconds - right.seconds);
+  if (safePoints.length === 0) return [];
+  const maxSeconds = safePoints[safePoints.length - 1].seconds;
   // The eCP kernel uses index = seconds. Index zero is a sentinel; no one-second shift.
-  const mmp = new Array(points[points.length - 1].seconds + 1).fill(
-    points[0].value,
-  );
+  const mmp = new Array<number>(maxSeconds + 1).fill(safePoints[0].value);
   let index = 0;
   for (let second = 1; second < mmp.length; second++) {
-    while (index < points.length - 2 && second > points[index + 1].seconds) {
+    while (
+      index < safePoints.length - 2 &&
+      second > safePoints[index + 1].seconds
+    ) {
       index++;
     }
-    const left = points[index];
-    const right = points[Math.min(index + 1, points.length - 1)];
+    const left = safePoints[index];
+    const right = safePoints[Math.min(index + 1, safePoints.length - 1)];
     mmp[second] =
       second <= left.seconds
         ? left.value

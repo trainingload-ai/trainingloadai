@@ -51,6 +51,133 @@ type ScheduleContextChangeArgs = {
   triggerPayload?: Record<string, unknown>;
 };
 
+export const MAX_COALESCED_RECOMPUTE_TRIGGERS = 50;
+const MAX_COALESCED_CHANGED_INSTANTS = 64;
+
+type CoalescedRecomputeTrigger = {
+  reason: string;
+  metricType: string;
+  sportType: string;
+  originalType?: string;
+  changedInstants: string[];
+};
+
+function asPlainObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function normalizeIsoInstants(values: unknown): string[] {
+  if (!Array.isArray(values)) return [];
+  const valid = values
+    .filter((item): item is string => typeof item === 'string')
+    .filter((item) => Number.isFinite(Date.parse(item)));
+  return [...new Set(valid)].sort().slice(-MAX_COALESCED_CHANGED_INSTANTS);
+}
+
+function mergeStringArrays(existing: unknown, incoming: unknown): string[] {
+  const out = new Set<string>();
+  for (const source of [existing, incoming]) {
+    if (!Array.isArray(source)) continue;
+    for (const item of source) {
+      if (typeof item === 'string' && item.length > 0) out.add(item);
+    }
+  }
+  return [...out];
+}
+
+function triggerIdentity(entry: CoalescedRecomputeTrigger): string {
+  return [
+    entry.reason,
+    entry.metricType,
+    entry.sportType,
+    entry.originalType ?? '',
+  ].join(':');
+}
+
+function normalizeTriggerEntries(value: unknown): CoalescedRecomputeTrigger[] {
+  if (!Array.isArray(value)) return [];
+  const result: CoalescedRecomputeTrigger[] = [];
+  for (const raw of value) {
+    const obj = asPlainObject(raw);
+    if (
+      typeof obj.reason !== 'string' ||
+      typeof obj.metricType !== 'string' ||
+      typeof obj.sportType !== 'string'
+    ) {
+      continue;
+    }
+    result.push({
+      reason: obj.reason,
+      metricType: obj.metricType,
+      sportType: obj.sportType,
+      ...(typeof obj.originalType === 'string'
+        ? { originalType: obj.originalType }
+        : {}),
+      changedInstants: normalizeIsoInstants(obj.changedInstants),
+    });
+  }
+  return result;
+}
+
+function mergeTriggerPayloads(
+  existingPayload: unknown,
+  incomingPayload: unknown,
+  incomingEntry: CoalescedRecomputeTrigger,
+): Prisma.InputJsonValue {
+  const existing = asPlainObject(existingPayload);
+  const incoming = asPlainObject(incomingPayload);
+  const existingTriggers = normalizeTriggerEntries(existing.triggers);
+  const existingTotal =
+    typeof existing.totalTriggerCount === 'number' &&
+    Number.isFinite(existing.totalTriggerCount) &&
+    existing.totalTriggerCount >= existingTriggers.length
+      ? Math.floor(existing.totalTriggerCount)
+      : existingTriggers.length;
+
+  const byKey = new Map<string, CoalescedRecomputeTrigger>();
+  for (const entry of existingTriggers) {
+    byKey.set(triggerIdentity(entry), entry);
+  }
+  const incomingKey = triggerIdentity(incomingEntry);
+  const prev = byKey.get(incomingKey);
+  if (prev) {
+    byKey.delete(incomingKey);
+    byKey.set(incomingKey, {
+      ...prev,
+      changedInstants: normalizeIsoInstants([
+        ...prev.changedInstants,
+        ...incomingEntry.changedInstants,
+      ]),
+    });
+  } else {
+    byKey.set(incomingKey, {
+      ...incomingEntry,
+      changedInstants: normalizeIsoInstants(incomingEntry.changedInstants),
+    });
+  }
+
+  let triggers = [...byKey.values()];
+  if (triggers.length > MAX_COALESCED_RECOMPUTE_TRIGGERS) {
+    triggers = triggers.slice(-MAX_COALESCED_RECOMPUTE_TRIGGERS);
+  }
+  const mergedChangedInstants = normalizeIsoInstants([
+    ...normalizeIsoInstants(existing.changedInstants),
+    ...normalizeIsoInstants(incoming.changedInstants),
+    ...incomingEntry.changedInstants,
+  ]);
+
+  return {
+    ...existing,
+    ...incoming,
+    schemaVersion: 1,
+    changedInstants: mergedChangedInstants,
+    triggers,
+    totalTriggerCount: existingTotal + 1,
+  } as Prisma.InputJsonValue;
+}
+
 /**
  * 活动复算任务调度器。
  * 这里只负责“要不要创建 DB job、什么时候可执行、如何去重”，真正复算由 worker 调用 orchestrator 完成。
@@ -118,7 +245,9 @@ export class ActivityRecomputeJobService {
   private async getUserTimezone(userId: string) {
     return resolveAthleteTimezone({
       preferred: await this.userService.getPreferredTimezone(userId),
-      fallback: this.configService.get<string>('activityRecomputePolicy.defaultTimezone'),
+      fallback: this.configService.get<string>(
+        'activityRecomputePolicy.defaultTimezone',
+      ),
     });
   }
 
@@ -138,14 +267,31 @@ export class ActivityRecomputeJobService {
     const midnight = dayjs.utc(localDate);
     const localTime = hour * 60 + jitterMinutes;
     const onDate = (day: typeof midnight) =>
-      dayjs.tz(day.add(localTime, 'minute').format('YYYY-MM-DD HH:mm'), timezoneName);
+      dayjs.tz(
+        day.add(localTime, 'minute').format('YYYY-MM-DD HH:mm'),
+        timezoneName,
+      );
     const target = onDate(midnight);
-    return (target.isAfter(now) ? target : onDate(midnight.add(1, 'day'))).toDate();
+    return (
+      target.isAfter(now) ? target : onDate(midnight.add(1, 'day'))
+    ).toDate();
   }
 
   private async upsertScheduledJob(
     data: Prisma.ActivityRecomputeJobUncheckedCreateInput,
+    incomingTrigger?: CoalescedRecomputeTrigger,
   ) {
+    const effectiveTrigger: CoalescedRecomputeTrigger = incomingTrigger ?? {
+      reason:
+        typeof data.reason === 'string' && data.reason.length > 0
+          ? data.reason
+          : 'FITNESS_METRIC_CHANGED',
+      metricType: data.metricType,
+      sportType: data.sportType ?? 'ALL',
+      changedInstants: normalizeIsoInstants(
+        asPlainObject(data.triggerPayload).changedInstants,
+      ),
+    };
     return withSerializableRetry(() =>
       this.prisma.$transaction(
         async (tx) => {
@@ -173,11 +319,22 @@ export class ActivityRecomputeJobService {
                 id: string;
                 status: string;
                 recomputeFrom: Date;
-                recomputeTo: Date;
+                recomputeTo: Date | null;
+                priority?: number | null;
+                lookbackDays?: number | null;
+                availableAt?: Date | null;
+                affectedPipelines?: unknown;
+                triggerPayload?: unknown;
               }>
             >`
               SELECT id, status::text AS status,
-                recompute_from AS "recomputeFrom", recompute_to AS "recomputeTo"
+                recompute_from AS "recomputeFrom",
+                recompute_to AS "recomputeTo",
+                priority,
+                lookback_days AS "lookbackDays",
+                available_at AS "availableAt",
+                affected_pipelines AS "affectedPipelines",
+                trigger_payload AS "triggerPayload"
               FROM t_activity_recompute_job
               WHERE dedupe_key = ${dedupeKey}
               FOR UPDATE
@@ -188,19 +345,71 @@ export class ActivityRecomputeJobService {
               dedupeKey += ':followup';
               continue;
             }
+            const isExistingActiveRow =
+              current.status === 'SCHEDULED' || current.status === 'FAILED';
+            const mergedRecomputeFrom =
+              isExistingActiveRow &&
+              current.recomputeFrom instanceof Date &&
+              current.recomputeFrom < data.recomputeFrom
+                ? current.recomputeFrom
+                : data.recomputeFrom;
+            const mergedRecomputeTo =
+              isExistingActiveRow &&
+              current.recomputeTo instanceof Date &&
+              current.recomputeTo > data.recomputeTo
+                ? current.recomputeTo
+                : data.recomputeTo;
+            const mergedPriority =
+              isExistingActiveRow &&
+              typeof current.priority === 'number' &&
+              Number.isFinite(current.priority)
+                ? Math.max(current.priority, data.priority ?? 100)
+                : (data.priority ?? 100);
+            const mergedLookbackDays =
+              isExistingActiveRow &&
+              typeof current.lookbackDays === 'number' &&
+              Number.isFinite(current.lookbackDays)
+                ? Math.max(current.lookbackDays, data.lookbackDays)
+                : data.lookbackDays;
+            const mergedAvailableAt =
+              current.status === 'SCHEDULED' &&
+              current.availableAt instanceof Date &&
+              Number.isFinite(current.availableAt.getTime()) &&
+              current.availableAt < data.availableAt
+                ? current.availableAt
+                : data.availableAt;
+            const mergedAffectedPipelines = isExistingActiveRow
+              ? mergeStringArrays(
+                  current.affectedPipelines,
+                  data.affectedPipelines,
+                )
+              : mergeStringArrays([], data.affectedPipelines);
+            const mergedTriggerPayload = mergeTriggerPayloads(
+              isExistingActiveRow ? current.triggerPayload : null,
+              data.triggerPayload,
+              effectiveTrigger,
+            );
             const job = await tx.activityRecomputeJob.update({
               where: { id: current.id },
               data: {
                 ...data,
                 dedupeKey,
-                recomputeFrom:
-                  current.recomputeFrom < data.recomputeFrom
-                    ? current.recomputeFrom
-                    : data.recomputeFrom,
-                recomputeTo:
-                  current.recomputeTo > data.recomputeTo
-                    ? current.recomputeTo
-                    : data.recomputeTo,
+                status: 'SCHEDULED',
+                attempts: 0,
+                lastError: null,
+                lastErrorCode: null,
+                replayCheckpoint: Prisma.DbNull,
+                lockToken: null,
+                leaseExpiresAt: null,
+                startedAt: null,
+                completedAt: null,
+                recomputeFrom: mergedRecomputeFrom,
+                recomputeTo: mergedRecomputeTo,
+                priority: mergedPriority,
+                lookbackDays: mergedLookbackDays,
+                availableAt: mergedAvailableAt,
+                affectedPipelines: mergedAffectedPipelines,
+                triggerPayload: mergedTriggerPayload,
               },
             });
             return { scheduled: true as const, job };
@@ -246,20 +455,20 @@ export class ActivityRecomputeJobService {
       .tz(timezoneName)
       .format('YYYY-MM-DD');
     const sport = args.sportType ?? 'ALL';
-    const dedupeKey = [
-      'fitness-metric',
-      args.userId,
-      args.metricType,
-      sport,
-      scheduledLocalDay,
-    ].join(':');
+    // Executor always performs a full cross-metric/cross-sport chronological
+    // replay, so coalesce all metric and context invalidations per user and
+    // scheduled local day (with `:followup` preserved when RUNNING).
+    const dedupeKey = ['fitness-timeline', args.userId, scheduledLocalDay].join(
+      ':',
+    );
+    const changedInstants = [...changedTimes]
+      .sort((a, b) => a - b)
+      .map((t) => new Date(t).toISOString());
 
     const payload = {
       schemaVersion: 1,
       originalType: args.originalType,
-      changedInstants: [...changedTimes]
-        .sort((a, b) => a - b)
-        .map((t) => new Date(t).toISOString()),
+      changedInstants,
       timezone: timezoneName,
       entitlement: policy.entitlement,
     };
@@ -289,7 +498,13 @@ export class ActivityRecomputeJobService {
       completedAt: null,
     };
 
-    const result = await this.upsertScheduledJob(data);
+    const result = await this.upsertScheduledJob(data, {
+      reason: 'FITNESS_METRIC_CHANGED',
+      metricType: args.metricType,
+      sportType: sport,
+      originalType: args.originalType,
+      changedInstants,
+    });
     if (!result.scheduled) return result;
     const job = result.job;
 
@@ -314,13 +529,9 @@ export class ActivityRecomputeJobService {
       .tz(timezoneName)
       .format('YYYY-MM-DD');
     const sport = args.sportType ?? 'ALL';
-    const dedupeKey = [
-      'fitness-context',
-      args.userId,
-      args.contextType,
-      sport,
-      scheduledLocalDay,
-    ].join(':');
+    const dedupeKey = ['fitness-timeline', args.userId, scheduledLocalDay].join(
+      ':',
+    );
     const zonePipelines: Record<
       Exclude<FitnessContextRecomputeType, 'PROFILE'>,
       string[]
@@ -342,6 +553,9 @@ export class ActivityRecomputeJobService {
     const recomputeTo = new Date(
       Math.max(now.getTime(), recomputeFrom.getTime()),
     );
+    const changedInstants = [...changedTimes]
+      .sort((left, right) => left - right)
+      .map((value) => new Date(value).toISOString());
     const data: Prisma.ActivityRecomputeJobUncheckedCreateInput = {
       dedupeKey,
       userId: args.userId,
@@ -363,9 +577,7 @@ export class ActivityRecomputeJobService {
       lastError: null,
       triggerSource: 'fitness_context_change',
       triggerPayload: {
-        changedInstants: changedTimes
-          .sort((left, right) => left - right)
-          .map((value) => new Date(value).toISOString()),
+        changedInstants,
         timezone: timezoneName,
         entitlement: policy.entitlement,
         ...(args.triggerPayload ?? {}),
@@ -374,7 +586,12 @@ export class ActivityRecomputeJobService {
       startedAt: null,
       completedAt: null,
     };
-    const result = await this.upsertScheduledJob(data);
+    const result = await this.upsertScheduledJob(data, {
+      reason: 'FITNESS_CONTEXT_CHANGED',
+      metricType: args.contextType,
+      sportType: sport,
+      changedInstants,
+    });
     if (result.scheduled) {
       this.logger.log(
         `[活动复算] 已创建上下文变更任务：任务ID=${result.job.id}, 用户ID=${args.userId}, 类型=${args.contextType}, 运动类型=${sport}`,

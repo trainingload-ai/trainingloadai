@@ -8,7 +8,7 @@ import {
   HealthMetricType,
   MetricSource,
   NotificationKind,
-  type Prisma,
+  Prisma,
   SportType,
   UserFitnessMetricType,
 } from '@prisma/client';
@@ -24,6 +24,7 @@ import {
   rejectSystemCalculatedManualWrite,
   withoutSystemCalculatedManualMirrors,
 } from '@/api/user/fitness-metric-adoption';
+import { sanitizeMetricOriginPayload } from '@/api/user/metric-origin-payload';
 import { selectEffectiveFitnessMetric } from '@/api/user/fitness-metric-selection';
 import { validateFitnessMetricCandidate } from '@/api/user/fitness-metric-validator';
 import { UserQueryService } from '@/api/user/user-query.service';
@@ -314,7 +315,11 @@ export class MonthlyHealthBaselineService {
               },
               orderBy: [{ createdAt: 'desc' }, { effectiveDate: 'desc' }],
               take: 25,
-              select: { effectiveDate: true, createdAt: true, originPayload: true },
+              select: {
+                effectiveDate: true,
+                createdAt: true,
+                originPayload: true,
+              },
             })
           : this.users
               .bodyMetrics(tx)
@@ -649,7 +654,8 @@ export class MonthlyHealthBaselineService {
             originProvider: null,
             originExternalId: restingHrOriginId,
             originChecksum,
-            originPayload: originPayload as Prisma.InputJsonValue,
+            originPayload:
+              sanitizeMetricOriginPayload(originPayload) ?? Prisma.JsonNull,
             originSyncedAt: null,
           },
           update: {
@@ -658,7 +664,8 @@ export class MonthlyHealthBaselineService {
             originProvider: null,
             originExternalId: restingHrOriginId,
             originChecksum,
-            originPayload: originPayload as Prisma.InputJsonValue,
+            originPayload:
+              sanitizeMetricOriginPayload(originPayload) ?? Prisma.JsonNull,
             originSyncedAt: null,
           },
           select: { id: true },
@@ -682,7 +689,9 @@ export class MonthlyHealthBaselineService {
         latestAutoRestingHr.originExternalId === restingHrOriginId
       ) {
         // MB10: Retry any incomplete downstream actions from an earlier committed cycle.
-        const pending = readPendingDownstream(latestAutoRestingHr.originPayload);
+        const pending = readPendingDownstream(
+          latestAutoRestingHr.originPayload,
+        );
         if (pending.fitnessInvalidate || pending.planRevision) {
           restingHrRowForDownstream = {
             id: latestAutoRestingHr.id,
@@ -721,7 +730,8 @@ export class MonthlyHealthBaselineService {
             originProvider: null,
             originExternalId: weightOriginId,
             originChecksum,
-            originPayload: originPayload as Prisma.InputJsonValue,
+            originPayload:
+              sanitizeMetricOriginPayload(originPayload) ?? Prisma.JsonNull,
             originSyncedAt: null,
           },
           select: { id: true },
@@ -835,10 +845,11 @@ export class MonthlyHealthBaselineService {
       await this.users.fitnessMetrics().update({
         where: { id: rowId },
         data: {
-          originPayload: {
-            ...payload,
-            pendingDownstream: pending,
-          } as Prisma.InputJsonValue,
+          originPayload:
+            sanitizeMetricOriginPayload({
+              ...payload,
+              pendingDownstream: pending,
+            }) ?? Prisma.JsonNull,
         },
       });
     };
@@ -863,10 +874,11 @@ export class MonthlyHealthBaselineService {
       await this.users.bodyMetrics().update({
         where: { id: rowId },
         data: {
-          originPayload: {
-            ...payload,
-            pendingDownstream: pending,
-          } as Prisma.InputJsonValue,
+          originPayload:
+            sanitizeMetricOriginPayload({
+              ...payload,
+              pendingDownstream: pending,
+            }) ?? Prisma.JsonNull,
         },
       });
     };

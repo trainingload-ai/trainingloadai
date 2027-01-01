@@ -49,7 +49,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 349
+          "line": 357
         }
       ]
     },
@@ -66,7 +66,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 343
+          "line": 351
         }
       ]
     },
@@ -83,7 +83,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 353
+          "line": 361
         }
       ]
     },
@@ -100,7 +100,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 345
+          "line": 353
         }
       ]
     },
@@ -134,7 +134,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 313
+          "line": 321
         }
       ]
     },
@@ -151,7 +151,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 320
+          "line": 328
         },
         {
           "file": "apps/server/src/maps/activity-map-thumbnail-provider.ts",
@@ -189,7 +189,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 329
+          "line": 337
         }
       ]
     },
@@ -206,7 +206,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 333
+          "line": 341
         }
       ]
     },
@@ -223,7 +223,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 323
+          "line": 331
         }
       ]
     },
@@ -240,7 +240,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 337
+          "line": 345
         }
       ]
     },
@@ -257,7 +257,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 325
+          "line": 333
         }
       ]
     },
@@ -274,7 +274,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 394
+          "line": 402
         }
       ]
     },
@@ -291,7 +291,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 381
+          "line": 389
         }
       ]
     },
@@ -308,7 +308,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 400
+          "line": 408
         }
       ]
     },
@@ -325,7 +325,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 396
+          "line": 404
         }
       ]
     },
@@ -342,7 +342,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 386
+          "line": 394
         }
       ]
     },
@@ -359,7 +359,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 390
+          "line": 398
         }
       ]
     },
@@ -415,6 +415,23 @@
       ]
     },
     {
+      "name": "ACTIVITY_RECOMPUTE_WORKER_INTER_JOB_YIELD_MS",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 293
+        }
+      ]
+    },
+    {
       "name": "ACTIVITY_RECOMPUTE_WORKER_MAX_ATTEMPTS",
       "capability": "workers",
       "mode": "core-or-feature",
@@ -449,6 +466,23 @@
       ]
     },
     {
+      "name": "ACTIVITY_RECOMPUTE_WORKER_RSS_BACKPRESSURE_MIB",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 297
+        }
+      ]
+    },
+    {
       "name": "ACTIVITY_REPLAY_DATA_REPAIR_CONCURRENCY",
       "capability": "workers",
       "mode": "core-or-feature",
@@ -461,7 +495,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 300
+          "line": 308
         }
       ]
     },
@@ -478,7 +512,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 296
+          "line": 304
         }
       ]
     },
@@ -495,7 +529,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 304
+          "line": 312
         }
       ]
     },
@@ -6811,7 +6845,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 373
+          "line": 381
         }
       ]
     },
@@ -6828,7 +6862,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 365
+          "line": 373
         }
       ]
     },
@@ -6845,7 +6879,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 359
+          "line": 367
         }
       ]
     },
@@ -6862,7 +6896,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 369
+          "line": 377
         }
       ]
     },
@@ -6879,7 +6913,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 361
+          "line": 369
         }
       ]
     },
