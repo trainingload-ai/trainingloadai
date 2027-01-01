@@ -36,6 +36,10 @@ export const SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY = {
   distanceRelativeTolerance: 0.03,
   sameDeviceMaxDistanceDiffMeters: 50,
   maxEndpointDistanceMeters: 300,
+  dualDeviceColdStartMaxEndpointDistanceMeters: 500,
+  dualDeviceColdStartMaxStartDiffSeconds: 5,
+  dualDeviceColdStartMinTimeIntervalIoU: 0.97,
+  dualDeviceColdStartMaxDistanceRatio: 0.01,
   indoorMaxHrDiffBpm: 6,
   indoorMaxPowerDiffWatts: 10,
   indoorMaxPowerDiffRatio: 0.05,
@@ -688,6 +692,31 @@ export function evaluateSameSourceDualDeviceMatch(args: {
     return null;
   }
 
+  const leftDevice = normalizeDeviceToken(args.leftDevice);
+  const rightDevice = normalizeDeviceToken(args.rightDevice);
+  const distinctDevices = Boolean(
+    leftDevice && rightDevice && leftDevice !== rightDevice,
+  );
+  const identicalDevice = Boolean(
+    leftDevice && rightDevice && leftDevice === rightDevice,
+  );
+
+  // Keep 300m as the default endpoint distance cap; only relax to 500m for
+  // strict dual-device outdoor recordings where start times, interval IoU,
+  // and distances nearly coincide (handles GPS cold-start lock drift without
+  // loosening same-device or back-to-back sessions).
+  const maxEndpointDistanceMeters =
+    distinctDevices &&
+    startDiffSeconds <=
+      SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.dualDeviceColdStartMaxStartDiffSeconds &&
+    timeIntervalIoU >=
+      SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.dualDeviceColdStartMinTimeIntervalIoU &&
+    distanceRatio != null &&
+    distanceRatio <=
+      SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.dualDeviceColdStartMaxDistanceRatio
+      ? SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.dualDeviceColdStartMaxEndpointDistanceMeters
+      : SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.maxEndpointDistanceMeters;
+
   const hasBothStartGps =
     isValidGpsCoordinate(args.leftStartLat, args.leftStartLng) &&
     isValidGpsCoordinate(args.rightStartLat, args.rightStartLng);
@@ -702,10 +731,7 @@ export function evaluateSameSourceDualDeviceMatch(args: {
       args.rightStartLat!,
       args.rightStartLng!,
     );
-    if (
-      startDistM >
-      SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.maxEndpointDistanceMeters
-    ) {
+    if (startDistM > maxEndpointDistanceMeters) {
       return null;
     }
     if (hasBothEndGps) {
@@ -715,10 +741,7 @@ export function evaluateSameSourceDualDeviceMatch(args: {
         args.rightEndLat!,
         args.rightEndLng!,
       );
-      if (
-        endDistM >
-        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.maxEndpointDistanceMeters
-      ) {
+      if (endDistM > maxEndpointDistanceMeters) {
         return null;
       }
       endpointsNear = true;
@@ -759,15 +782,6 @@ export function evaluateSameSourceDualDeviceMatch(args: {
       return null;
     }
   }
-
-  const leftDevice = normalizeDeviceToken(args.leftDevice);
-  const rightDevice = normalizeDeviceToken(args.rightDevice);
-  const distinctDevices = Boolean(
-    leftDevice && rightDevice && leftDevice !== rightDevice,
-  );
-  const identicalDevice = Boolean(
-    leftDevice && rightDevice && leftDevice === rightDevice,
-  );
 
   if (identicalDevice) {
     if (
