@@ -91,6 +91,7 @@ export function PureZoneDistributionList({
     : null;
 
   if (mode === "ranges") {
+    const total = Math.max(1, rows.length);
     return (
       <div
         className={cn(
@@ -99,19 +100,21 @@ export function PureZoneDistributionList({
           className,
         )}
       >
-        <div className="grid shrink-0 grid-cols-[minmax(84px,120px)_minmax(0,1fr)] items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground">
+        <div className="grid shrink-0 grid-cols-[minmax(88px,132px)_minmax(0,1fr)] items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground">
           <div>{labels.zone}</div>
           <div className="text-right">{labels.range}</div>
         </div>
         <div className="flex min-h-0 flex-1 flex-col">
-          {rows.map((row) => {
+          {rows.map((row, index) => {
             const color =
               row.color ?? resolveMetricColorToken(row.colorToken, palette);
+            const tierPercent = Math.round(((index + 1) / total) * 100);
+            const rangeText = row.rangeLabel || "—";
             return (
               <div
                 key={row.key}
                 className={cn(
-                  "relative grid grid-cols-[minmax(84px,120px)_minmax(0,1fr)] items-center bg-card px-2 text-caption",
+                  "relative grid grid-cols-[minmax(88px,132px)_minmax(0,1fr)] items-center bg-card px-2 text-caption",
                   isCompact ? "py-1" : "min-h-0 flex-1 py-2",
                 )}
               >
@@ -130,8 +133,13 @@ export function PureZoneDistributionList({
                     {row.name}
                   </span>
                 </div>
-                <div className="relative z-[1] text-right text-caption font-medium tabular-nums text-foreground">
-                  {row.rangeLabel || "—"}
+                <div className="relative z-[1]">
+                  <ZoneProgressBar
+                    percent={tierPercent}
+                    color={color}
+                    ariaLabel={`${row.name} ${rangeText}`}
+                    valueLabel={rangeText}
+                  />
                 </div>
               </div>
             );

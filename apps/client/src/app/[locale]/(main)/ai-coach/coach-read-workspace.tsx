@@ -13,13 +13,6 @@ import {
   type CoachChartView,
   type CoachLocalPreviewTarget,
 } from "./coach-preview-panel";
-import {
-  resolveSidePanelChartHref,
-  resolveSidePanelEntityHref,
-  resolveSidePanelLocalHref,
-} from "@/components/coach-panel/CoachSidePanelRuntime";
-import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
-import { isCalendarDate } from "@shared/plan-calendar";
 
 const ActivityPreview = dynamic(() =>
   import("./coach-activity-preview").then((module) => module.CoachActivityPreview),
@@ -35,30 +28,6 @@ const AthleteOverview = dynamic(() => import("../dashboard/components/Overview/O
 type ReadView = CoachActivityPreviewView | CoachEntityView | ({ kind: "chart" } & CoachChartView)
   | { kind: "local"; content: ReactNode; target?: CoachLocalPreviewTarget };
 type ReadTab = { view: ReadView; label: string };
-
-export function resolveReadTabFullPageTarget(
-  view: ReadView,
-): { href: string; focusDate?: string } | null {
-  switch (view.kind) {
-    case "activity_detail":
-    case "athlete_overview":
-      return { href: resolveSidePanelEntityHref(view) };
-    case "plan_detail": {
-      const normalized =
-        typeof view.startDate === "string"
-          ? view.startDate.trim().slice(0, 10)
-          : undefined;
-      return {
-        href: resolveSidePanelEntityHref(view),
-        focusDate: isCalendarDate(normalized) ? normalized : undefined,
-      };
-    }
-    case "chart":
-      return { href: resolveSidePanelChartHref(view) };
-    case "local":
-      return view.target ? resolveSidePanelLocalHref(view.target) : null;
-  }
-}
 
 export function useCoachReadTabs(
   sid: string | undefined,
@@ -127,17 +96,12 @@ export function useCoachReadTabs(
     tabs: workspace.openedIds.flatMap((id) => {
       const tab = entries[id];
       if (!tab) return [];
-      const fullPageTarget = resolveReadTabFullPageTarget(tab.view);
       return [
         {
           id,
           label: tab.label,
           lazy: true,
           fillHeight: tab.view.kind === "plan_detail",
-          fullPageHref: fullPageTarget?.href,
-          onFullPageClick: fullPageTarget?.focusDate
-            ? () => coachWorkspaceBridge.setFocusDate(fullPageTarget.focusDate!)
-            : undefined,
           content: content(id, tab),
         },
       ];

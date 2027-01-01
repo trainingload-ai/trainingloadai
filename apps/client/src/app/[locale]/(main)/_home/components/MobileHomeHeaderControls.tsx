@@ -2,14 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import {
-  BarbellIcon,
-  MedalIcon,
-  PersonSimpleBikeIcon,
-  PersonSimpleRunIcon,
-  PersonSimpleSwimIcon,
-} from "@phosphor-icons/react";
-import { PreferenceHorizontalIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, PreferenceHorizontalIcon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { HomeWorkbenchPresetId } from "@shared/home-workbench";
@@ -71,25 +64,6 @@ function createHeaderBridgeStore(
   };
 }
 
-function PresetSportIcon({ presetId }: { presetId: HomeWorkbenchPresetId }) {
-  const iconProps = {
-    weight: "regular" as const,
-    "aria-hidden": true as const,
-  };
-  switch (presetId) {
-    case "running":
-      return <PersonSimpleRunIcon {...iconProps} />;
-    case "cycling":
-      return <PersonSimpleBikeIcon {...iconProps} />;
-    case "swimming":
-      return <PersonSimpleSwimIcon {...iconProps} />;
-    case "triathlon":
-      return <MedalIcon {...iconProps} />;
-    case "strength":
-      return <BarbellIcon {...iconProps} />;
-  }
-}
-
 function MobileHomePresetTrigger({ store }: { store: HeaderBridgeStore }) {
   const t = useTranslations("V2HomePage.workbenchConfigurator");
   const snapshot = useSyncExternalStore(
@@ -103,6 +77,7 @@ function MobileHomePresetTrigger({ store }: { store: HeaderBridgeStore }) {
   return (
     <MobileTopBarAction
       edge="leading"
+      className="flex w-auto min-w-11 max-w-full items-center gap-1 pl-3 pr-1 text-mobile-body font-semibold [&_svg]:size-4"
       data-mobile-home-preset-trigger="true"
       data-preset-id={snapshot.presetId}
       aria-haspopup="dialog"
@@ -112,7 +87,8 @@ function MobileHomePresetTrigger({ store }: { store: HeaderBridgeStore }) {
       disabled={!snapshot.isHydrated}
       onClick={snapshot.onOpenPresets}
     >
-      <PresetSportIcon presetId={snapshot.presetId} />
+      <span className="min-w-0 truncate">{presetLabel}</span>
+      <HugeIcon icon={ArrowDown01Icon} aria-hidden="true" />
     </MobileTopBarAction>
   );
 }

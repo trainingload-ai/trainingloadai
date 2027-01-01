@@ -422,7 +422,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 330
+          "line": 354
         },
         {
           "file": "apps/docs/src/components/OfficialPlanTemplateDetailPage.tsx",
@@ -1784,7 +1784,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-conversation-workspace.tsx",
-          "line": 385
+          "line": 359
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-markdown.tsx",

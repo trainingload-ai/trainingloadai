@@ -4,6 +4,16 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import zh from "../../../../../../../packages/messages/client-core/zh.json";
 import { CoachConversationWorkspace } from "./coach-conversation-workspace";
+import { useCoachDetailHost } from "./coach-preview-panel";
+
+function ThreadCalendarLink() {
+  const { openCalendar } = useCoachDetailHost();
+  return (
+    <button type="button" onClick={() => openCalendar?.("2026-12-08")}>
+      View schedule
+    </button>
+  );
+}
 
 const mocks = vi.hoisted(() => ({
   getActivePlan: vi.fn(),
@@ -107,21 +117,15 @@ describe("CoachConversationWorkspace lazy /plans/active loading", () => {
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="zh" messages={zh}>
           <CoachConversationWorkspace sid="demo-week-review">
-            <div>Conversation thread</div>
+            <ThreadCalendarLink />
           </CoachConversationWorkspace>
         </NextIntlClientProvider>
       </QueryClientProvider>,
     );
 
-    // Top-bar desktop calendar button is available without eagerly fetching /plans/active.
-    const calendarButton = screen.getByRole("button", {
-      name: zh.AiCoachPage.workspace.calendar,
-    });
-    expect(calendarButton).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: zh.AiCoachPage.workspace.calendar })).toBeNull();
     expect(mocks.getActivePlan).not.toHaveBeenCalled();
-
-    // Clicking the calendar toggle triggers the on-demand fetch and opens the split calendar tab.
-    fireEvent.click(calendarButton);
+    fireEvent.click(screen.getByRole("button", { name: "View schedule" }));
 
     expect(
       await screen.findByTestId("mock-lazy-calendar-editor"),
@@ -138,14 +142,14 @@ describe("CoachConversationWorkspace lazy /plans/active loading", () => {
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="zh" messages={zh}>
           <CoachConversationWorkspace sid="active-coach-sid">
-            <div>Conversation thread</div>
+            <ThreadCalendarLink />
           </CoachConversationWorkspace>
         </NextIntlClientProvider>
       </QueryClientProvider>,
     );
 
     fireEvent.click(
-      screen.getByRole("button", { name: zh.AiCoachPage.workspace.calendar }),
+      screen.getByRole("button", { name: "View schedule" }),
     );
     await screen.findByTestId("mock-lazy-calendar-editor");
     expect(mocks.calendarEditorProps?.askCoachDisabled).toBe(false);
@@ -216,7 +220,7 @@ describe("CoachConversationWorkspace lazy /plans/active loading", () => {
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="zh" messages={zh}>
           <CoachConversationWorkspace sid="active-coach-sid">
-            <div>Conversation thread</div>
+            <ThreadCalendarLink />
           </CoachConversationWorkspace>
         </NextIntlClientProvider>
       </QueryClientProvider>,
@@ -231,7 +235,7 @@ describe("CoachConversationWorkspace lazy /plans/active loading", () => {
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="zh" messages={zh}>
           <CoachConversationWorkspace sid="active-coach-sid">
-            <div>Conversation thread</div>
+            <ThreadCalendarLink />
           </CoachConversationWorkspace>
         </NextIntlClientProvider>
       </QueryClientProvider>,

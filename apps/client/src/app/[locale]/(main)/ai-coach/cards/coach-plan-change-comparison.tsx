@@ -167,7 +167,7 @@ export function CoachPlanChangeComparison({
   onWithdrawItem,
   withdrawDisabled = false,
 }: {
-  rows: PlanProposalPresentationRow[];
+  rows: (PlanProposalPresentationRow & { hasWorkoutPreview?: boolean })[];
   mode: PlanProposalMode;
   effectiveFrom?: string;
   initialMove?: PlanCalendarMoveImpact;
@@ -287,7 +287,11 @@ export function CoachPlanChangeComparison({
                 className="group/change relative flex items-start gap-2 overflow-hidden rounded-control bg-surface p-3 transition-colors hover:bg-muted dark:bg-card dark:hover:bg-muted"
               >
                 <CoachCourseChangeTarget
-                  workoutId={itemId || undefined}
+                  workoutId={
+                    row.hasWorkoutPreview === false
+                      ? undefined
+                      : itemId || undefined
+                  }
                   date={targetDate}
                   side={targetSide}
                   aria-label={`${badgeLabels[variant]} · ${displayName} · ${targetDate ?? ""}`}

@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { ArrowUpRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import type { ActivityDetailSection } from "@/lib/activity-detail-policy";
 import {
   Dialog,
@@ -35,8 +34,6 @@ import {
   CoachLocalPreviewContext,
   type CoachLocalPreviewTarget,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
-import { resolveSidePanelLocalHref } from "./CoachSidePanelRuntime";
-import { coachWorkspaceBridge } from "./coach-workspace-bridge";
 import {
   getLocalizedActivityTitle,
   type ActivityTitleTranslator,
@@ -1048,7 +1045,6 @@ export function CoachPendingProposalList({
   onWithdraw: (proposalId: string) => void;
 }) {
   const t = useTranslations("CalendarMove.workingDraft");
-  const workspaceT = useTranslations("AiCoachPage.workspace");
   const schedule = useTranslations("CalendarSchedule.types");
   const tActivityTitle = useTranslations("ActivityTitle");
   const variant = useContext(CoachConversationVariantContext);
@@ -1060,9 +1056,6 @@ export function CoachPendingProposalList({
     : null;
   const activeDialogInfo = activeDialogProposal
     ? summarizeProposal(activeDialogProposal, t, schedule, tActivityTitle)
-    : null;
-  const activeDialogLink = activeDialogInfo?.target
-    ? resolveSidePanelLocalHref(activeDialogInfo.target)
     : null;
 
   const renderDrawer = (proposal: CoachPendingEntityProposal) => {
@@ -1299,33 +1292,6 @@ export function CoachPendingProposalList({
                       className="size-3.5 shrink-0"
                       aria-hidden="true"
                     />
-                  </Button>
-                ) : activeDialogLink ? (
-                  <Button
-                    asChild
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    className="gap-2"
-                  >
-                    <Link
-                      href={activeDialogLink.href}
-                      onClick={() => {
-                        if (activeDialogLink.focusDate) {
-                          coachWorkspaceBridge.setFocusDate(
-                            activeDialogLink.focusDate,
-                          );
-                        }
-                        setDialogProposalId(null);
-                      }}
-                    >
-                      <span>{workspaceT("openFullPage")}</span>
-                      <HugeIcon
-                        icon={ArrowUpRight01Icon}
-                        className="size-3.5 shrink-0"
-                        aria-hidden="true"
-                      />
-                    </Link>
                   </Button>
                 ) : null}
               </div>

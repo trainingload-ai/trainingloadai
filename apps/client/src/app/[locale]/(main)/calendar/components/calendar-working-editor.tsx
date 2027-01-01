@@ -26,6 +26,7 @@ export function CalendarWorkingEditor({
   closeRef,
   showStatus = true,
   hideConfirmActions = false,
+  hideCompactUndo = false,
   onSaveDraft,
   onAskCoach,
   askCoachDisabled = false,
@@ -40,6 +41,8 @@ export function CalendarWorkingEditor({
   showStatus?: boolean;
   /** When hosted inside /ai-coach split view, hide duplicate confirm/discard actions once READY so confirmation stays exclusively in the left confirmation bar (Spec:S09). */
   hideConfirmActions?: boolean;
+  /** When hosted inside /ai-coach split view, hide the duplicate per-card undo button in the compact calendar list since the pending-changes bar already provides row-level undo. */
+  hideCompactUndo?: boolean;
   onSaveDraft?: (draft: CalendarWorkingDraft) => Promise<void>;
   onAskCoach?: (draft: CalendarWorkingDraft) => void;
   askCoachDisabled?: boolean;
@@ -142,6 +145,7 @@ export function CalendarWorkingEditor({
           followDateSeq={followDateSeq}
           instanceId={`working:${planId}`}
           presentation={null}
+          hideCompactUndo={hideCompactUndo}
           renderActions={
             draft && accepted > 0 && (!hideConfirmActions || !canConfirm)
               ? () => (

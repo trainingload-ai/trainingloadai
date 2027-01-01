@@ -69,7 +69,7 @@ function CoachCardRoot({
         <span
           aria-hidden
           className={cn(
-            "shrink-0 self-start pt-1 text-muted-foreground [&_svg]:size-4",
+            "inline-flex h-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4",
             tone === "danger" && "text-destructive",
             tone === "warning" && "text-warning",
           )}
@@ -125,7 +125,8 @@ function CoachCardRoot({
       ) : (
         <div
           className={cn(
-            "flex min-w-0 flex-1 items-start gap-3",
+            "flex min-w-0 flex-1 gap-2",
+            subtitle ? "items-start" : "items-center",
             compact ? "p-3" : "p-4",
           )}
         >
@@ -134,8 +135,8 @@ function CoachCardRoot({
       )}
       {headerRight ? (
         <div className={cn(
-          "ms-auto flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs",
-          !collapsible && "max-w-[40%] py-3 pr-3",
+          "ms-auto flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs leading-5",
+          !collapsible && (compact ? "max-w-[40%] py-3 pr-3" : "max-w-[40%] py-4 pr-4"),
         )}>
           {headerRight}
         </div>

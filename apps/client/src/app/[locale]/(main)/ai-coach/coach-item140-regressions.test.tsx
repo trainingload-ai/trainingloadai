@@ -10,7 +10,7 @@ import {
   CoachPreviewPanel,
   CoachSchedulePreviewContext,
 } from "./coach-preview-panel";
-import { resolveReadTabFullPageTarget, useCoachReadTabs } from "./coach-read-workspace";
+import { useCoachReadTabs } from "./coach-read-workspace";
 import { CoachReadToolCard } from "./coach-read-tool-cards";
 import { ProfileZoneRangesCard } from "./profile-zone-ranges-card";
 import { CoachPendingProposalList } from "@/components/coach-panel/CoachPendingProposalItems";
@@ -141,8 +141,8 @@ function ReadTabsHarness() {
   );
 }
 
-describe("Item 140: 3-tier /ai-coach container convergence & full-page preview links", () => {
-  it("Tier 1: preserves target in useCoachReadTabs.openLocal and renders Open full page links on every split tab", async () => {
+describe("Item 140: 3-tier /ai-coach container convergence & split preview chrome", () => {
+  it("Tier 1: opens metric, activity, and overview split tabs without rendering an open-full-page button", async () => {
     render(
       <NextIntlClientProvider locale="zh" messages={zh}>
         <ReadTabsHarness />
@@ -150,39 +150,63 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Open metric tab" }));
-    const metricLink = await screen.findByRole("link", { name: "在完整页面打开" });
-    expect(metricLink).toHaveAttribute(
-      "href",
-      "/metrics/pmc?from=2026-10-01&to=2026-12-01",
+    expect(await screen.findByRole("tab", { name: "PMC" })).toHaveAttribute(
+      "aria-selected",
+      "true",
     );
+    expect(screen.queryByRole("link", { name: "在完整页面打开" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: zh.AiCoachPage.workspace.closePreview }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open activity tab" }));
-    expect(
-      screen.getByRole("link", { name: "在完整页面打开" }),
-    ).toHaveAttribute("href", "/activities/act-42");
+    expect(await screen.findByTestId("mock-activity-preview")).toHaveTextContent(
+      "act-42",
+    );
+    expect(screen.queryByRole("link", { name: "在完整页面打开" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Open overview tab" }));
-    expect(
-      screen.getByRole("link", { name: "在完整页面打开" }),
-    ).toHaveAttribute("href", "/dashboard");
-
-    expect(
-      resolveReadTabFullPageTarget({
-        kind: "plan_detail",
-        planId: "p1",
-        title: "Primary",
-        startDate: "2026-12-14",
-      }),
-    ).toEqual({
-      href: "/calendar?date=2026-12-14",
-      focusDate: "2026-12-14",
-    });
+    expect(await screen.findByTestId("mock-overview")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "在完整页面打开" })).toBeNull();
   });
 
-  it("Tier 2: opens non-calendar entity proposals (and hashless activity_delete) in a compact Dialog in /ai-coach, while activity_delete with hashId opens right split panel with red warning", () => {
+  it("Tier 2: opens non-calendar entity proposals (and hashless activity_delete) in a compact Dialog in /ai-coach without open-full-page links while keeping undo, and activity_delete with hashId opens right split panel with red warning", () => {
     const openLocal = vi.fn();
     const onWithdraw = vi.fn();
     const proposals: CoachPendingEntityProposal[] = [
+      {
+        id: "prop-fitness",
+        category: "metrics",
+        decisionType: "ENTITY_FITNESS_METRIC_MUTATION",
+        state: "PROPOSED",
+        summary: "更新骑行 FTP: 245 W → 255 W",
+        payload: {
+          kind: "fitness_metric_mutation",
+          action: "UPSERT",
+          metricType: "FTP",
+          sportType: "CYCLING",
+          effectiveDate: "2027-01-01",
+          previousValue: 245,
+          value: 255,
+          unit: "W",
+          zoneImpact: "power_zones",
+        },
+        createdAt: "2026-12-11T00:00:00Z",
+      },
+      {
+        id: "prop-marker",
+        category: "dayMarkers",
+        decisionType: "ENTITY_DAY_MARKER_UPDATE",
+        state: "PROPOSED",
+        summary: "将 2026-12-26 标记为休息恢复日",
+        payload: {
+          kind: "day_marker_update",
+          type: "REST",
+          dates: ["2026-12-26"],
+          note: "赛前主动安排恢复日",
+        },
+        createdAt: "2026-12-11T00:00:00Z",
+      },
       {
         id: "prop-comp",
         category: "competitions",
@@ -245,27 +269,52 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
       </NextIntlClientProvider>,
     );
 
-    // Competition proposal opens compact Dialog (NOT openLocal)
+    // Fitness metric proposal opens compact Dialog with undo button and NO open-full-page link
+    fireEvent.click(
+      document.querySelector(
+        '[data-pending-proposal-id="prop-fitness"] button',
+      )!,
+    );
+    expect(openLocal).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toHaveAttribute(
+      "data-coach-proposal-dialog",
+    );
+    expect(screen.queryByRole("link", { name: "在完整页面打开" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "撤销这项变更" }));
+    expect(onWithdraw).toHaveBeenCalledWith("prop-fitness");
+
+    // Day marker proposal opens compact Dialog with undo button and NO open-full-page link
+    fireEvent.click(
+      document.querySelector(
+        '[data-pending-proposal-id="prop-marker"] button',
+      )!,
+    );
+    expect(openLocal).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toHaveAttribute(
+      "data-coach-proposal-dialog",
+    );
+    expect(screen.queryByRole("link", { name: "在完整页面打开" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "撤销这项变更" }));
+    expect(onWithdraw).toHaveBeenCalledWith("prop-marker");
+
+    // Competition proposal opens compact Dialog (NOT openLocal) without open-full-page link
     fireEvent.click(screen.getByRole("button", { name: /^新增 Spring Half/ }));
     expect(openLocal).not.toHaveBeenCalled();
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveAttribute("data-coach-proposal-dialog");
-    expect(screen.getByRole("link", { name: "在完整页面打开" })).toHaveAttribute(
-      "href",
-      "/competitions?eventId=ev-88&year=2027",
-    );
+    expect(screen.queryByRole("link", { name: "在完整页面打开" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "撤销这项变更" }));
     expect(onWithdraw).toHaveBeenCalledWith("prop-comp");
 
-    // Hashless activity_delete opens compact Dialog with fallback link to /activities (NOT /analysis)
+    // Hashless activity_delete opens compact Dialog with red warning, undo button, and NO open-full-page link
     fireEvent.click(screen.getByRole("button", { name: /^删除 Duplicate Run/ }));
     expect(openLocal).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveAttribute(
       "data-activity-delete-warning",
     );
-    const activitiesLink = screen.getByRole("link", { name: "在完整页面打开" });
-    expect(activitiesLink).toHaveAttribute("href", "/activities");
-    fireEvent.click(activitiesLink);
+    expect(screen.queryByRole("link", { name: "在完整页面打开" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "撤销这项变更" }));
+    expect(onWithdraw).toHaveBeenCalledWith("prop-del-no-hash");
 
     // activity_delete WITH hashId opens right-hand split panel with red warning + activities/:hashId target
     fireEvent.click(screen.getByRole("button", { name: /^删除 上午跑步/ }));
@@ -367,7 +416,7 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
     expect(openPublishedCalendar).toHaveBeenCalledWith("", "2026-12-14");
   });
 
-  it("disables click navigation on ProfileZonesCard and CoachHealthCard while keeping CompetitionEventsCard clickable", async () => {
+  it("silently retires ProfileZones and CompetitionEvents while keeping CoachHealthCard inline without click navigation", async () => {
     const openLocal = vi.fn();
     render(
       <NextIntlClientProvider locale="zh" messages={zh}>
@@ -424,17 +473,11 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
       </NextIntlClientProvider>,
     );
 
-    expect(screen.getByText("阈值与区间")).toBeVisible();
+    expect(screen.queryByText("阈值与区间")).toBeNull();
+    expect(screen.queryByText("2026 年终 10K 精英赛")).toBeNull();
     expect(await screen.findByText("HRV")).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
-    const links = screen.getAllByRole("link");
-    expect(links.map((el) => el.getAttribute("href"))).toEqual([
-      "/competitions?year=2026",
-      "/competitions?year=2026",
-    ]);
-    for (const link of links) {
-      fireEvent.click(link);
-    }
+    expect(screen.queryByRole("link")).toBeNull();
     expect(openLocal).not.toHaveBeenCalled();
   });
 });

@@ -147,6 +147,7 @@ describe("CalendarWorkoutExternalSyncIcons", () => {
     renderWithQuery(<CalendarWorkoutExternalSyncIcons workoutId="w-1" />);
 
     const group = await screen.findByTestId("workout-external-sync-icons");
+    expect(group).toHaveClass("grid-cols-3");
     const garminBtn = group.querySelector(
       'button[data-provider="garmin"]',
     ) as HTMLButtonElement;

@@ -495,8 +495,7 @@ describe('strength.summary & P1 metric card tools', () => {
       periodB: { from: '2026-11-01', to: '2026-11-30' },
       presentCard: true,
     });
-    expect(isCoachMetricCardPayload(cmp.metricCard)).toBe(true);
-    expect(cmp.metricCard?.archetype).toBe('period_comparison');
+    expect(cmp.metricCard).toBeUndefined();
 
     const bests = await bestsSummaryTool.execute(ctx, {
       sportType: 'RUN',
@@ -527,8 +526,7 @@ describe('strength.summary & P1 metric card tools', () => {
       metric: 'ftp',
       presentCard: true,
     });
-    expect(isCoachMetricCardPayload(mCmp.metricCard)).toBe(true);
-    expect(mCmp.metricCard?.archetype).toBe('period_comparison');
+    expect(mCmp.metricCard).toBeUndefined();
 
     const fc = await metricForecastTool.execute(ctx, {
       metric: 'vo2Max',
@@ -542,19 +540,17 @@ describe('strength.summary & P1 metric card tools', () => {
     });
     expect(await trainingWeekSummaryTool.summarizeForModel!({ input: {}, output: wk, ctx, maxChars: 4096 })).toMatchObject({
       plan: {completed: 2, assessableDue: 4, linked: ['w1'], manual:['w2'], unknown:['w5']},
+      cardPresented: false,
     });
-    expect(isCoachMetricCardPayload(wk.metricCard)).toBe(true);
-    expect(wk.metricCard?.archetype).toBe('period_comparison');
+    expect(wk.metricCard).toBeUndefined();
 
     const ready = await trainingReadinessTool.execute(ctx, {
       presentCard: true,
     });
-    expect(isCoachMetricCardPayload(ready.metricCard)).toBe(true);
-    expect(ready.metricCard?.archetype).toBe('kpi_snapshot');
+    expect(ready.metricCard).toBeUndefined();
 
     const pz = await zonesProfileTool.execute(ctx, { presentCard: true });
-    expect(isCoachMetricCardPayload(pz.metricCard)).toBe(true);
-    expect(pz.metricCard?.archetype).toBe('kpi_snapshot');
+    expect(pz.metricCard).toBeUndefined();
 
     const pzr = await zoneRangesProfileTool.execute(ctx, { presentCard: true });
     expect(isCoachMetricCardPayload(pzr.metricCard)).toBe(true);

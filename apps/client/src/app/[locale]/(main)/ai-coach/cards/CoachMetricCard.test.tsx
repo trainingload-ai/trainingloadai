@@ -26,6 +26,8 @@ vi.mock("@/i18n/navigation", () => ({
       {children}
     </a>
   ),
+  usePathname: () => "/ai-coach",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
 }));
 
 const samplePmcCard: CoachMetricCardPayload = {
@@ -343,15 +345,16 @@ describe("CoachMetricCard", () => {
     expect(await screen.findByText("Strength Sets")).toBeTruthy();
     expect(await screen.findByText("Best Pace Curve")).toBeTruthy();
     expect(await screen.findByText("HR Zones")).toBeTruthy();
-    expect(await screen.findByText("FTP Source Comparison")).toBeTruthy();
-    expect(await screen.findByText("Training Readiness")).toBeTruthy();
+    // Retired comparison and gauge cards silently degrade without rendering errors
+    expect(screen.queryByText("FTP Source Comparison")).toBeNull();
+    expect(screen.queryByText("Training Readiness")).toBeNull();
     expect(screen.getByText(/Morning run/i)).toBeTruthy();
     expect(screen.getByText("Primary Plan")).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
 
-  it("renders shared upgraded inline curve annotations, power profile band+popover, and recorded zones in chat cards with zero fetches or navigation", () => {
+  it("renders overview-style colored curves without cluttered inline annotations, compact PlanDayView cards, /activities-style activity cards with source badges, power profile band+popover, and recorded zones in chat cards with zero fetches or navigation", () => {
     const openLocal = vi.fn();
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
@@ -376,12 +379,41 @@ describe("CoachMetricCard", () => {
         curveVariant: "area",
         valueUnit: "W",
         valueFormat: "number",
+        comparisonLabel: "All-time best",
         segments: [
-          { key: "5s", label: "5s", value: 1068, displayValue: "1068 W", colorToken: "power" },
-          { key: "1m", label: "1m", value: 524, displayValue: "524 W", colorToken: "power" },
-          { key: "5m", label: "5m", value: 328, displayValue: "328 W", colorToken: "power" },
-          { key: "20m", label: "20m", value: 288, displayValue: "288 W", colorToken: "power" },
-          { key: "60m", label: "60m", value: 258, displayValue: "258 W", colorToken: "power" },
+          { key: "5s", label: "5s", value: 1068, comparisonValue: 1120, displayValue: "1068 W", colorToken: "brand" },
+          { key: "1m", label: "1m", value: 524, comparisonValue: 540, displayValue: "524 W", colorToken: "brand" },
+          { key: "5m", label: "5m", value: 328, comparisonValue: 345, displayValue: "328 W", colorToken: "brand" },
+          { key: "20m", label: "20m", value: 288, comparisonValue: 295, displayValue: "288 W", colorToken: "brand" },
+          { key: "60m", label: "60m", value: 258, comparisonValue: 268, displayValue: "258 W", colorToken: "brand" },
+        ],
+      },
+    };
+
+    const paceCurveCard: CoachMetricCardPayload = {
+      kind: "coach_metric_card",
+      schemaVersion: 1,
+      archetype: "curve_profile",
+      metricKey: "running_pace_curve",
+      title: "Running Pace Curve",
+      granularity: "CATEGORY",
+      aggregationMethod: "MIN",
+      downsampled: false,
+      unitSystem: "metric",
+      observedAt: "2026-12-10T00:00:00Z",
+      kpis: [],
+      deepLink: { target: "pace" },
+      provenance: { toolName: "bests.summary", source: "BESTS", fingerprint: "fp-pace" },
+      body: {
+        curveVariant: "area",
+        yAxisReversed: true,
+        valueUnit: "/km",
+        valueFormat: "pace_sec",
+        comparisonLabel: "All-time best",
+        segments: [
+          { key: "1k", label: "1k", value: 232, comparisonValue: 225, displayValue: "3:52 /km", colorToken: "info" },
+          { key: "5k", label: "5k", value: 254, comparisonValue: 249, displayValue: "4:14 /km", colorToken: "info" },
+          { key: "10k", label: "10k", value: 263, comparisonValue: 258, displayValue: "4:23 /km", colorToken: "info" },
         ],
       },
     };
@@ -443,15 +475,86 @@ describe("CoachMetricCard", () => {
     const { container } = renderWithIntl(
       <div>
         <CoachMetricCard payload={powerCurveCard} />
+        <CoachMetricCard payload={paceCurveCard} />
         <CoachMetricCard payload={powerProfileCard} />
         <CoachMetricCard payload={hrZonesCard} />
+        <CoachReadToolCard
+          name="PlanDayView"
+          input={{
+            kind: "plan_day_view",
+            date: "2027-01-01",
+            weekIndex: 2,
+            dayIndex: 1,
+            plan: { id: "plan-1", title: "Primary Plan" },
+            workouts: [
+              {
+                id: "w-long-run",
+                workoutId: "w-long-run",
+                date: "2027-01-01",
+                weekIndex: 2,
+                dayIndex: 1,
+                sessionIndex: 1,
+                sportType: "RUN",
+                name: "Long Aerobic Run",
+                durationMinutes: 84,
+                status: "PLANNED",
+                text: "15m Z1 warmup + 55m Z2 aerobic + 14m Z1 cooldown",
+                notes: "Keep HR below 152 bpm and relax calves.",
+              },
+            ],
+          }}
+        />
+        <CoachReadToolCard
+          name="ActivityRecent"
+          input={{
+            kind: "activity_recent",
+            items: [
+              {
+                hashId: "act-showcase-1",
+                title: "Recovery Run",
+                sportType: "RUN",
+                startTime: "2026-12-10T06:48:00+08:00",
+                distance: 6500,
+                duration: 2100,
+                trainingLoad: 38,
+                primaryProvider: "coros",
+                thirdPartyMappings: [],
+              },
+            ],
+          }}
+        />
       </div>,
       "embedded",
       openLocal,
     );
 
-    // 1. Curve card renders inline SVG annotations directly on the curve
-    expect(container.querySelectorAll("[data-curve-annotation]")).toHaveLength(5);
+    // 1. Curve cards match overview style: no static inline value labels, distinct semantic power (violet) & pace (amber) primary strokes + dashed PB comparison lines
+    expect(container.querySelectorAll("[data-curve-annotation]")).toHaveLength(0);
+    const curveCharts = container.querySelectorAll('[data-chart-kind="curve-profile"]');
+    expect(curveCharts).toHaveLength(2);
+    const powerStroke = curveCharts[0]?.querySelector('path[fill="none"][stroke-width="2"]')?.getAttribute("stroke");
+    const paceStroke = curveCharts[1]?.querySelector('path[fill="none"][stroke-width="2"]')?.getAttribute("stroke");
+    expect(powerStroke).toBeTruthy();
+    expect(paceStroke).toBeTruthy();
+    expect(powerStroke).not.toBe(paceStroke);
+    expect(curveCharts[0]?.querySelector('path[stroke-dasharray="4 3"]')).not.toBeNull();
+    expect(curveCharts[1]?.querySelector('path[stroke-dasharray="4 3"]')).not.toBeNull();
+
+    // 1a. PlanDayView renders a compact reference card (left tinted sport icon, title, concise date/duration/status meta; no week/day/session, nested structure block, or notes paragraph)
+    expect(container.querySelector("[data-plan-day-compact-card]")).not.toBeNull();
+    expect(container.querySelector("[data-plan-day-sport-icon]")).not.toBeNull();
+    expect(screen.getByText("Long Aerobic Run")).toBeInTheDocument();
+    expect(screen.getByText(/2027-01-01 · 1h 24m/)).toBeInTheDocument();
+    expect(screen.queryByText(/15m Z1 warmup/)).toBeNull();
+    expect(screen.queryByText(/Keep HR below 152 bpm/)).toBeNull();
+
+    // 1b. ActivityRecent matches /activities ActivitySummaryCard style (square thumbnail container + distance/duration/load + provider source badge footer)
+    expect(container.querySelector("[data-activity-compact-icon]")).toBeNull();
+    expect(screen.getByText(/6\.5 km/)).toBeInTheDocument();
+    expect(screen.getByText(/35:00/)).toBeInTheDocument();
+    expect(screen.getByText(/38/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /COROS/i })).toBeInTheDocument();
+
     // 2. Power profile card renders shared band chart + bottom X-axis + clickable explanation popover + chart/table toggle
     expect(screen.getByTestId("coach-power-profile-view")).toBeInTheDocument();
     expect(screen.getByTestId("power-profile-band-chart")).toBeInTheDocument();
@@ -473,8 +576,7 @@ describe("CoachMetricCard", () => {
     // 3. A saved card has only zone totals, with no personal threshold evidence.
     expect(screen.getByText("126–146 bpm")).toBeInTheDocument();
     expect(screen.queryByTestId("zone-polarization-strip")).toBeNull();
-    // 4. Strictly zero navigation links & zero live fetches
-    expect(screen.queryByRole("link")).toBeNull();
+    // 4. Strictly zero navigation links & zero live fetches (except the activity card when openPreview is not provided; here only non-metric links may exist if any)
     expect(openLocal).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();

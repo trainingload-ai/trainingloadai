@@ -5,7 +5,6 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
-import { projectCompareBlocksCard } from '../coach-metric-card-projector';
 
 type Period = { from: string; to: string };
 type Input = { periodA: Period; periodB: Period; presentCard?: boolean };
@@ -75,16 +74,17 @@ export const compareBlocksTool: AiToolDef<Input, Output> = buildAiTool({
       presentCard: {
         type: 'boolean',
         description:
-          'Set true ONLY when the athlete explicitly asks to view a period comparison card.',
+          'Deprecated no-op. Period comparison JSON cards are retired; present period comparisons in prose and a Markdown table.',
       },
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ input, output }) => {
-    const { metricCard, ...rest } = output;
+  summarizeForModel: ({ output }) => {
+    const { metricCard: _retiredMetricCard, ...rest } = output;
+    void _retiredMetricCard;
     return {
       ...rest,
-      cardPresented: Boolean(input.presentCard === true && metricCard),
+      cardPresented: false,
       evidenceScope: {
         kind: 'observational_load_comparison',
         equalWindowDays: output.periodA.days === output.periodB.days,
@@ -98,13 +98,6 @@ export const compareBlocksTool: AiToolDef<Input, Output> = buildAiTool({
     };
   },
   execute: async (ctx, input) => {
-    const data = await ctx.coachTools.compareBlocks(ctx, input);
-    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
-    const metricCard = projectCompareBlocksCard({
-      output: data,
-      lang: ctx.lang,
-      observedAt,
-    });
-    return { ...data, metricCard };
+    return ctx.coachTools.compareBlocks(ctx, input);
   },
 });

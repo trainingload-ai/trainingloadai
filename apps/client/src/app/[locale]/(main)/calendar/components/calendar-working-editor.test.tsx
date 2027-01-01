@@ -41,6 +41,7 @@ vi.mock("./calendar-move-preview-calendar", () => ({
       data-testid="calendar"
       data-count={Object.keys(props.draft.value?.entries ?? {}).length}
       data-follow={props.followDate ?? ""}
+      data-hide-compact-undo={props.hideCompactUndo ? "true" : "false"}
     >
       {props.renderActions?.()}
       <button onClick={() => props.onBrowse?.()}>Browse</button>
@@ -642,5 +643,27 @@ describe("Item 266: Unified /ai-coach preview calendar bottom action bar (Cancel
         undefined,
       );
     });
+  });
+
+  it("forwards hideCompactUndo to CalendarMovePreviewCalendar when enabled", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CalendarWorkingEditor
+            planId="plan"
+            initialDate="2099-12-01"
+            hideConfirmActions
+            hideCompactUndo
+            showStatus={false}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    const calendar = await screen.findByTestId("calendar");
+    expect(calendar).toHaveAttribute("data-hide-compact-undo", "true");
   });
 });

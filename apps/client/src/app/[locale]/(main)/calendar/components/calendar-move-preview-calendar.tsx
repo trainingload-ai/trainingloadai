@@ -90,6 +90,7 @@ export function CalendarMovePreviewCalendar({
   followDate,
   followDateSeq,
   onBrowse,
+  hideCompactUndo = false,
 }: {
   initialDate: string;
   instanceId?: string;
@@ -120,6 +121,8 @@ export function CalendarMovePreviewCalendar({
   followDate?: string;
   followDateSeq?: number;
   onBrowse?: () => void;
+  /** Hide the inline per-card undo button in compact preview when another undo entry (e.g. pending-changes bar) is already visible alongside the calendar. */
+  hideCompactUndo?: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations("CalendarExperience");
@@ -395,7 +398,12 @@ export function CalendarMovePreviewCalendar({
             onRequestMoveWorkout={stageMove ? requestMove : undefined}
             workoutChangeMarks={projected.marks}
             workoutActions={
-              draft ? { disabled: draft.disabled, undo: draft.undo } : undefined
+              draft
+                ? {
+                    disabled: draft.disabled,
+                    undo: hideCompactUndo ? undefined : draft.undo,
+                  }
+                : undefined
             }
             activitiesByDate={{}}
             workoutsByDate={projected.workoutsByDate}

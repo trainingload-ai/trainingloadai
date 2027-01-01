@@ -744,7 +744,7 @@ it("reserves right margin on workout preview title and places close button above
   const heading = screen.getByRole("heading", {
     name: "Weekend Progressive Long Run With Extra Long Title",
   });
-  expect(heading.className).toContain("me-10");
+  expect(heading.closest(".me-10")).not.toBeNull();
 
   const closeBtn = screen.getByRole("button", { name: "close" });
   expect(closeBtn.className).toContain("z-20");

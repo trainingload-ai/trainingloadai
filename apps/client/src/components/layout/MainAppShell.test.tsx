@@ -7,6 +7,7 @@ import {
   USER_LOCAL_STORAGE_KEYS,
 } from "@/lib/clear-user-browser-state";
 import { MainAppShell, QuerySessionCacheGuard } from "./MainAppShell";
+import { WorkspaceToolbarOutlet } from "./workspace-toolbar-outlet";
 
 const shellMocks = vi.hoisted(() => ({
   queryClientClear: vi.fn(),
@@ -346,6 +347,36 @@ describe("MainAppShell workspace navigation subscription", () => {
 
     expect(backButton).toBeEnabled();
     expect(forwardButton).toBeEnabled();
+  });
+
+  it("portals WorkspaceToolbar into WorkspaceToolbarOutlet when mounted and restores it on unmount", () => {
+    const { container, rerender } = render(
+      <MainAppShell disableCoachSidePanel>
+        <div data-testid="left-pane">
+          <WorkspaceToolbarOutlet />
+        </div>
+      </MainAppShell>,
+    );
+
+    const outlet = container.querySelector("[data-workspace-toolbar-outlet]");
+    expect(outlet).not.toBeNull();
+    expect(
+      outlet?.querySelector('[aria-label="navigation"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelectorAll('[aria-label="navigation"]'),
+    ).toHaveLength(1);
+
+    rerender(
+      <MainAppShell disableCoachSidePanel>
+        <div data-testid="plain-page">overview</div>
+      </MainAppShell>,
+    );
+
+    expect(container.querySelector("[data-workspace-toolbar-outlet]")).toBeNull();
+    expect(
+      container.querySelectorAll('[aria-label="navigation"]'),
+    ).toHaveLength(1);
   });
 });
 

@@ -280,7 +280,7 @@ describe('metric-card-policy & Owner D2 horizon rules', () => {
       ],
       deepLink: { target: 'analysis' },
       provenance: {
-        toolName: 'training.readiness',
+        toolName: 'metric.history',
         source: 'PMC',
         fingerprint: `fp-${idx}`,
       },
@@ -289,12 +289,12 @@ describe('metric-card-policy & Owner D2 horizon rules', () => {
 
     const calls = [1, 2, 3, 4, 5].map((idx) => ({
       id: `call-${idx}`,
-      name: 'training.readiness',
+      name: 'metric.history',
       input: { presentCard: true },
     }));
     const results = [1, 2, 3, 4, 5].map((idx) => ({
       id: `call-${idx}`,
-      name: 'training.readiness',
+      name: 'metric.history',
       input: { presentCard: true },
       output: { metricCard: makeCard(idx) },
       ok: true,

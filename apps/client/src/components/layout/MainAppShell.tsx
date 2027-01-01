@@ -2,6 +2,7 @@
 
 import { useGuestAccessText } from "@deployment/managed-ui";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
@@ -24,6 +25,7 @@ import { MainScrollRecovery } from "@/components/layout/MainScrollRecovery";
 import { CalendarToolbarSkeleton } from "@/components/layout/MainPageSkeleton";
 import { SidebarToggleIcon } from "@/components/layout/SidebarToggleIcon";
 import { WorkspaceBreadcrumb } from "@/components/layout/WorkspaceBreadcrumb";
+import { WorkspaceToolbarOutletContext } from "@/components/layout/workspace-toolbar-outlet";
 import { MobileNavigationHeader } from "@/components/mobile-app/components/MobileNavigationHeader";
 import { MobileNavigationProvider } from "@/components/mobile-app/components/MobileNavigationProvider";
 import { MobileRouteTransition } from "@/components/mobile-app/components/MobileRouteTransition";
@@ -149,10 +151,12 @@ function WorkspaceToolbar({
   toolbarRef,
   isCalendar,
   disableCoachSidePanel = false,
+  embeddedInPane = false,
 }: {
   isCalendar: boolean;
   toolbarRef: React.RefObject<HTMLDivElement | null>;
   disableCoachSidePanel?: boolean;
+  embeddedInPane?: boolean;
 }) {
   const { collapsed, toggleCollapsed } = useWorkspaceSidebarCollapsed();
   const t = useTranslations("sidebar");
@@ -190,7 +194,14 @@ function WorkspaceToolbar({
         >
           <SidebarToggleIcon collapsed={collapsed} />
         </Button>
-        <div className="ms-1 hidden items-center gap-1 @min-[440px]/toolbar:flex">
+        <div
+          className={cn(
+            "ms-1 hidden items-center gap-1",
+            embeddedInPane
+              ? "@min-[180px]/toolbar:flex"
+              : "@min-[440px]/toolbar:flex",
+          )}
+        >
           <Button
             variant="ghost"
             size="icon-compact"
@@ -241,6 +252,9 @@ export function MainAppShell({
   const isMobileViewport = useMobileViewport();
   const usesDesktopWorkspaceTitleBar = usesDesktopTitleBar && isMobileViewport === false;
   const [mobileSidePageOpen, setMobileSidePageOpen] = useState(false);
+  const [toolbarOutlet, setToolbarOutlet] = useState<HTMLDivElement | null>(
+    null,
+  );
   const mainContentRef = useRef<HTMLElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const pathname = usePathname();
@@ -293,7 +307,17 @@ export function MainAppShell({
       window.removeEventListener(MOBILE_SIDE_PAGE_EVENT, handleSidePage);
   }, []);
 
+  const toolbarNode = !usesDesktopTitleBar ? (
+    <WorkspaceToolbar
+      toolbarRef={toolbarRef}
+      isCalendar={isCalendar}
+      disableCoachSidePanel={disableCoachSidePanel}
+      embeddedInPane={toolbarOutlet !== null}
+    />
+  ) : null;
+
   return (
+    <WorkspaceToolbarOutletContext.Provider value={setToolbarOutlet}>
     <CoachPanelProvider>
       <MobileNavigationProvider>
       {/* 新用户 onboarding 跳转 */}
@@ -380,13 +404,11 @@ export function MainAppShell({
                   data-calendar-popover-boundary=""
                   className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
                 >
-                  {!usesDesktopTitleBar ? (
-                    <WorkspaceToolbar
-                      toolbarRef={toolbarRef}
-                      isCalendar={isCalendar}
-                      disableCoachSidePanel={disableCoachSidePanel}
-                    />
-                  ) : null}
+                  {toolbarNode
+                    ? toolbarOutlet
+                      ? createPortal(toolbarNode, toolbarOutlet)
+                      : toolbarNode
+                    : null}
                   <MobileTopBarContent
                     ref={mainContentRef}
                     id="main-content"
@@ -413,5 +435,6 @@ export function MainAppShell({
       </div>
     </MobileNavigationProvider>
     </CoachPanelProvider>
+    </WorkspaceToolbarOutletContext.Provider>
   );
 }

@@ -6,30 +6,25 @@ import { useTranslations } from "next-intl";
 import {
   Activity01Icon,
   ArrowRight01Icon,
-  Bicycle01Icon,
   Calendar03Icon,
   ChartBarLineIcon,
-  CheckmarkCircle02Icon,
-  DashboardSpeed01Icon,
   DashboardSquare01Icon,
-  Dumbbell01Icon,
-  RemoveCircleIcon,
-  RunningShoesIcon,
-  StretchHorizontalIcon,
-  SwimmingIcon,
   Task01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { ActivitySportIcon } from "@/components/icons/sport-icon";
+import { getActivitySportVisual } from "@shared/activity-visual";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useContext, useId, useState } from "react";
 import { getSportDisplayName } from "@/api/sports";
 import { getPlanStatusLabel } from "@/components/plan/detail/plan-detail-utils";
-import { Link } from "@/i18n/navigation";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { ActivitySummaryCard } from "@/components/activities/activity-summary-card";
+import { ActivityCardFooter } from "@/components/activities/activity-card-footer";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import type { V2ActivityListItem, V2ActivityThirdPartyMapping } from "@/api/v2-activities";
 import { CoachCourseChangeTarget } from "@/components/coach-panel/CoachCourseChangeTarget";
 import { Pagination } from "@/components/ui/Pagination";
-import type { WorkoutRendererValue } from "@/components/workout/WorkoutRenderer";
 import { cn } from "@/lib/utils";
 import { clockIntlOptions } from "@/lib/time-format";
 import { useStore } from "@/lib/store";
@@ -42,13 +37,11 @@ import { CoachInvalidStructuredCard } from "./coach-invalid-structured-card";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import type { TrainingVisualizationV1 } from "@shared/training-visualization";
 import { resolveCoachActivityLoad } from "./coach-activity-load";
-import { parseCoachCompetitionEvents } from "@shared/coach-competition-events";
 import { isCoachActivitySection, readCoachActivityView, readCoachEntityView, type CoachActivitySection, type CoachActivityView, type CoachEntityView } from "@shared/ai-coach-schema";
 import {
   CoachActivityPreviewContext,
   CoachConversationVariantContext,
   CoachLocalPreviewContext,
-  CoachSidePanelDismissContext,
 } from "./coach-preview-panel";
 import { CoachNavigationCard } from "./cards/coach-navigation-card";
 import { CoachPreviewCard, CoachPreviewMetrics } from "./cards/coach-preview-card";
@@ -95,22 +88,6 @@ const FitnessTrackingCard = dynamic(
   { ssr: false },
 );
 
-const ProfileZoneRangesCard = dynamic(
-  () =>
-    import("./profile-zone-ranges-card").then(
-      (module) => module.ProfileZoneRangesCard,
-    ),
-  { ssr: false },
-);
-
-const WorkoutRenderer = dynamic(
-  () =>
-    import("@/components/workout/WorkoutRenderer").then(
-      (module) => module.WorkoutRenderer,
-    ),
-  { ssr: false },
-);
-
 const TrainingVisualizationCard = dynamic(
   () =>
     import("./training-visualization-card").then(
@@ -132,10 +109,90 @@ function asRecord(v: unknown): Record<string, unknown> | null {
   return v as Record<string, unknown>;
 }
 
-function getSportIcon(sportType?: string) {
-  if (sportType === "CYCLING") return Bicycle01Icon;
-  if (sportType === "SWIM") return SwimmingIcon;
-  return RunningShoesIcon;
+function getPlanWorkoutSportIconChrome(
+  sportType: string,
+  structureKind?: unknown,
+  subSportType?: string | null,
+): { sportType: string; className: string } {
+  const effectiveSport =
+    structureKind === "STRENGTH" ? "STRENGTH" : sportType;
+  const visual = getActivitySportVisual(effectiveSport, subSportType);
+  if (visual === "strength" || visual === "hiit") {
+    return {
+      sportType: effectiveSport,
+      className: "bg-warning-soft text-warning",
+    };
+  }
+  if (visual === "swim" || visual === "rowing") {
+    return {
+      sportType: effectiveSport,
+      className: "bg-info-soft text-info",
+    };
+  }
+  if (visual === "stretching" || visual === "yoga") {
+    return {
+      sportType: effectiveSport,
+      className: "bg-load-soft text-load",
+    };
+  }
+  if (visual === "cycling") {
+    return {
+      sportType: effectiveSport,
+      className: "bg-secondary text-slate-600 dark:text-slate-300",
+    };
+  }
+  if (visual === "unknown") {
+    return {
+      sportType: effectiveSport,
+      className: "bg-muted text-muted-foreground",
+    };
+  }
+  return {
+    sportType: effectiveSport,
+    className: "bg-success-soft text-success",
+  };
+}
+
+function resolvePlanWorkoutDurationSeconds(
+  row: Record<string, unknown>,
+): number | null {
+  const summary = asRecord(row.summary);
+  const secondsCandidates = [
+    row.plannedDurationSeconds,
+    row.durationSeconds,
+    row.durationSec,
+    summary?.durationSeconds,
+  ];
+  for (const candidate of secondsCandidates) {
+    if (
+      typeof candidate === "number" &&
+      Number.isFinite(candidate) &&
+      candidate > 0
+    ) {
+      return Math.round(candidate);
+    }
+  }
+  const minutesCandidates = [row.durationMinutes, row.durationMin];
+  for (const candidate of minutesCandidates) {
+    if (
+      typeof candidate === "number" &&
+      Number.isFinite(candidate) &&
+      candidate > 0
+    ) {
+      return Math.round(candidate * 60);
+    }
+  }
+  return null;
+}
+
+function formatCompactPlanDuration(seconds: number | null): string | null {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return null;
+  const totalMinutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
+  if (hours > 0) return `${hours}h`;
+  return `${minutes}m`;
 }
 
 function formatActivityStart(startTime: unknown, timeFormat: string) {
@@ -228,7 +285,6 @@ const WIDE_READ_TOOL_CARDS = new Set([
   "PmcRange",
   "TrainingVisualization",
   "CoachHealthVisualization",
-  "ProfileZoneRanges",
 ]);
 
 export function CoachReadToolCard({
@@ -246,6 +302,13 @@ export function CoachReadToolCard({
 }) {
   const variant = useContext(CoachConversationVariantContext);
   const isEmbedded = variant === "embedded";
+  if (
+    name === "ProfileZones" ||
+    name === "ProfileZoneRanges" ||
+    name === "CompetitionEvents"
+  ) {
+    return null;
+  }
   const expectedKind: Record<string, string> = {
     CoachMetricCard: "coach_metric_card",
     PlanDayView: "plan_day_view",
@@ -254,9 +317,6 @@ export function CoachReadToolCard({
     PmcRange: "pmc_range",
     TrainingVisualization: "training_visualization",
     CoachHealthVisualization: "coach_health_visualization",
-    ProfileZones: "profile_zones",
-    ProfileZoneRanges: "profile_zone_ranges",
-    CompetitionEvents: "competition_events",
   };
   const payloadKind = asRecord(input)?.kind;
   if (expectedKind[name] && payloadKind !== expectedKind[name]) {
@@ -305,12 +365,6 @@ export function CoachReadToolCard({
       );
     case "CoachDetailView":
       return <CoachDetailLink payload={input} />;
-    case "ProfileZones":
-      return <ProfileZonesCard payload={input} />;
-    case "ProfileZoneRanges":
-      return wrapWide(<ProfileZoneRangesCard payload={input} />);
-    case "CompetitionEvents":
-      return <CompetitionEventsCard payload={input} />;
     default:
       return null;
   }
@@ -378,64 +432,6 @@ function CoachPlanDetailCard({ view }: { view: Extract<CoachEntityView, { kind: 
   );
 }
 
-function buildCompetitionEventsHref(date?: string): string {
-  const year =
-    typeof date === "string" && /^\d{4}-/.test(date.trim())
-      ? date.trim().slice(0, 4)
-      : "";
-  return year ? `/competitions?year=${year}` : "/competitions";
-}
-
-function CompetitionEventsCard({ payload }: { payload: unknown }) {
-  const t = useTranslations("AiCoachPage.readCards.competitionEvents");
-  const dismissSidePanel = useContext(CoachSidePanelDismissContext);
-  const data = parseCoachCompetitionEvents(payload);
-  if (!data) return <CoachInvalidStructuredCard />;
-  const cardHref = buildCompetitionEventsHref(
-    data.events[0]?.startDate ?? data.startDate,
-  );
-  const eventsList = data.events.length ? (
-    <ul className="space-y-2">
-      {data.events.map((event, index) => (
-        <li key={`${event.startDate}:${index}`}>
-          <Link
-            href={buildCompetitionEventsHref(event.startDate)}
-            onClick={() => dismissSidePanel?.()}
-            className="relative z-10 block rounded-control bg-surface px-3 py-2 transition-colors hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <p className="text-sm font-medium text-foreground">{event.title}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {event.startDate}
-              {event.endDate && event.endDate !== event.startDate
-                ? ` — ${event.endDate}`
-                : ""}
-            </p>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  ) : (
-    <p className="text-sm text-muted-foreground">{t("empty")}</p>
-  );
-
-  return (
-    <CoachPreviewCard
-      icon={Calendar03Icon}
-      title={t("title")}
-      subtitle={`${data.startDate} — ${data.endDate}`}
-      href={cardHref}
-      onNavigate={() => dismissSidePanel?.()}
-    >
-      {eventsList}
-      {data.total > data.events.length ? (
-        <p className="text-xs text-muted-foreground">
-          {t("limited", { count: data.events.length, total: data.total })}
-        </p>
-      ) : null}
-    </CoachPreviewCard>
-  );
-}
-
 function PlanDayViewCard({ payload }: { payload: unknown }) {
   const t = useTranslations("AiCoachPage.readCards.planDay");
   const td = useTranslations("AiCoachPage.decision");
@@ -449,14 +445,6 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
   const workouts =
     o?.kind === "plan_day_view" && Array.isArray(o.workouts) ? o.workouts : [];
   const outside = o?.kind === "plan_day_view" && o.outsidePlanRange === true;
-  const wk =
-    o?.kind === "plan_day_view" && o.weekIndex != null
-      ? Number(o.weekIndex)
-      : null;
-  const dk =
-    o?.kind === "plan_day_view" && o.dayIndex != null
-      ? Number(o.dayIndex)
-      : null;
   const sportLabel = (sportType: string) => {
     if (sportType === "CYCLING") return tw("cycling");
     if (sportType === "SWIM") return tw("swim");
@@ -481,13 +469,15 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
         </p>
       ) : null}
       {workouts.length === 0 ? (
-        <div className="flex items-start gap-3 rounded-card bg-surface px-4 py-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
+        <div className="flex items-center gap-3 rounded-card bg-card px-4 py-3 shadow-card">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
             <HugeIcon icon={Calendar03Icon} className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold">{date}</p>
-            <p className="mt-1 text-mobile-caption text-muted-foreground pc:text-xs">
+            <p className="truncate text-sm font-semibold leading-5 text-foreground">
+              {date}
+            </p>
+            <p className="mt-1 truncate text-mobile-caption text-muted-foreground pc:text-caption">
               {t("emptyDay")}
             </p>
           </div>
@@ -498,42 +488,22 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
             const row = asRecord(w);
             if (!row) return null;
             const sportType = String(row.sportType ?? "RUN");
-            const sportIcon =
-              row.structureKind === "STRENGTH"
-                ? Dumbbell01Icon
-                : sportType === "STRETCHING"
-                  ? StretchHorizontalIcon
-                  : getSportIcon(sportType);
+            const subSportType =
+              typeof row.subSportType === "string"
+                ? row.subSportType
+                : typeof row.sportDefinitionCode === "string"
+                  ? row.sportDefinitionCode
+                  : undefined;
+            const sportBadge = getPlanWorkoutSportIconChrome(
+              sportType,
+              row.structureKind,
+              subSportType,
+            );
             const label =
               String(row.name ?? "").trim() ||
               String(row.notes ?? "").trim() ||
               sportLabel(sportType);
             const status = String(row.status ?? "");
-            const sessionIndex =
-              typeof row.sessionIndex === "number" ? row.sessionIndex : null;
-            const workoutWeek =
-              typeof row.weekIndex === "number" ? row.weekIndex : wk;
-            const workoutDay =
-              typeof row.dayIndex === "number" ? row.dayIndex : dk;
-            const meta = [
-              date,
-              workoutWeek != null && workoutDay != null
-                ? t("weekDay", { week: workoutWeek, day: workoutDay })
-                : null,
-              sessionIndex != null
-                ? t("session", { index: sessionIndex })
-                : sportLabel(sportType),
-            ]
-              .filter(Boolean)
-              .join(" · ");
-            const rendererWorkout = {
-              sportType,
-              text: String(row.text ?? ""),
-              structureKind: row.structureKind,
-              structure: row.structure,
-              summary: row.summary,
-              blocks: row.blocks,
-            } as WorkoutRendererValue;
             const targetId =
               String(row.workoutId ?? row.draftItemId ?? row.id ?? "").trim() ||
               undefined;
@@ -541,6 +511,21 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
               typeof row.date === "string" && row.date.trim()
                 ? row.date.trim().slice(0, 10)
                 : date;
+            const durationLabel = formatCompactPlanDuration(
+              resolvePlanWorkoutDurationSeconds(row),
+            );
+            const showDurationInMeta =
+              Boolean(durationLabel) &&
+              !label.toLowerCase().includes(durationLabel!.toLowerCase());
+            const meta =
+              [
+                targetDate || date,
+                showDurationInMeta ? durationLabel : null,
+                status ? statusLabel(status) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ") || sportLabel(sportType);
+
             return (
               <CoachCourseChangeTarget
                 key={String(targetId ?? idx)}
@@ -548,50 +533,39 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
                 date={targetDate}
                 side="after"
                 aria-label={label}
-                className="w-full min-w-0 rounded-card bg-surface p-4 text-left transition-colors hover:bg-muted"
+                className="w-full min-w-0 rounded-card bg-card px-4 py-3 text-left shadow-card transition-colors hover:bg-muted/60"
               >
-                <div className="flex items-start gap-3">
-                  <div className="mt-1 shrink-0 text-muted-foreground">
-                    <HugeIcon icon={sportIcon} className="h-4 w-4" />
-                  </div>
+                <div
+                  data-plan-day-compact-card=""
+                  className="flex items-center gap-3"
+                >
+                  <span
+                    data-plan-day-sport-icon=""
+                    className={cn(
+                      "flex size-9 shrink-0 items-center justify-center rounded-control",
+                      sportBadge.className,
+                    )}
+                  >
+                    <ActivitySportIcon
+                      sportType={sportBadge.sportType}
+                      subSportType={subSportType}
+                      className="h-4 w-4"
+                    />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <div className="break-words text-sm font-medium">
-                            {label}
-                          </div>
-                          {status ? (
-                            <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-mobile-caption pc:text-caption font-medium text-muted-foreground">
-                              {statusLabel(status)}
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="mt-1 text-mobile-caption text-muted-foreground pc:text-xs">
-                          {meta}
-                        </div>
-                      </div>
-                      <HugeIcon
-                        icon={ArrowRight01Icon}
-                        aria-hidden
-                        className="mt-1 h-4 w-4 shrink-0 opacity-60"
-                      />
+                    <div className="truncate text-sm font-semibold leading-5 text-foreground">
+                      {label}
+                    </div>
+                    <div className="mt-1 truncate text-mobile-caption tabular-nums text-muted-foreground pc:text-caption">
+                      {meta}
                     </div>
                   </div>
+                  <HugeIcon
+                    icon={ArrowRight01Icon}
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted-foreground opacity-60 rtl:rotate-180"
+                  />
                 </div>
-                <WorkoutRenderer
-                  workout={rendererWorkout}
-                  density="COMPACT"
-                  chartHeight={72}
-                  className="mt-3 overflow-hidden rounded-md"
-                />
-                {typeof row.notes === "string" &&
-                row.notes.trim() &&
-                row.notes !== label ? (
-                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    {row.notes}
-                  </p>
-                ) : null}
               </CoachCourseChangeTarget>
             );
           })}
@@ -739,6 +713,71 @@ function ActivitySummaryList({
           : openPreview ? { onOpen: () => openPreview(activityView, title) }
             : { href: `/activities/${encodeURIComponent(activityView.hashId)}` };
 
+        const distanceMeters =
+          typeof item.distanceKm === "number" && Number.isFinite(item.distanceKm)
+            ? item.distanceKm * 1000
+            : typeof item.distanceMeters === "number" &&
+                Number.isFinite(item.distanceMeters)
+              ? item.distanceMeters
+              : typeof item.distance === "number" &&
+                  Number.isFinite(item.distance)
+                ? item.distance
+                : undefined;
+        const durationSeconds =
+          typeof item.durationMin === "number" && Number.isFinite(item.durationMin)
+            ? item.durationMin * 60
+            : typeof item.durationSeconds === "number" &&
+                Number.isFinite(item.durationSeconds)
+              ? item.durationSeconds
+              : typeof item.durationSec === "number" &&
+                  Number.isFinite(item.durationSec)
+                ? item.durationSec
+                : typeof item.duration === "number" &&
+                    Number.isFinite(item.duration)
+                  ? item.duration
+                  : undefined;
+        const rawPrimaryProvider =
+          typeof item.primaryProvider === "string"
+            ? item.primaryProvider.trim().toLowerCase()
+            : typeof item.thirdPartyProvider === "string"
+              ? item.thirdPartyProvider.trim().toLowerCase()
+              : typeof item.provider === "string"
+                ? item.provider.trim().toLowerCase()
+                : typeof item.source === "string"
+                  ? item.source.trim().toLowerCase()
+                  : undefined;
+        const rawMappings = Array.isArray(item.thirdPartyMappings)
+          ? (item.thirdPartyMappings as V2ActivityThirdPartyMapping[]).map(
+              (mapping) =>
+                typeof mapping?.provider === "string"
+                  ? {
+                      ...mapping,
+                      provider: mapping.provider.trim().toLowerCase(),
+                    }
+                  : mapping,
+            )
+          : [];
+        const hasSourceInfo =
+          Boolean(rawPrimaryProvider) || rawMappings.length > 0;
+        const footer = hasSourceInfo ? (
+          <TooltipProvider delayDuration={200}>
+            <ActivityCardFooter
+              activity={{
+                hashId: String(item.hashId ?? idx),
+                status:
+                  (typeof item.status === "string"
+                    ? item.status
+                    : "READY") as V2ActivityListItem["status"],
+                primaryProvider:
+                  rawPrimaryProvider as V2ActivityListItem["primaryProvider"],
+                thirdPartyMappings: rawMappings,
+                planLinkUiVisible: false,
+                linkedPlanWorkout: null,
+              }}
+            />
+          </TooltipProvider>
+        ) : undefined;
+
         return (
           <ActivitySummaryCard
             key={String(item.hashId ?? idx)}
@@ -747,8 +786,8 @@ function ActivitySummaryList({
             subSportType={subSportType}
             sportLabel={getSportDisplayName([], { sportType, subSportType }, tSports)}
             startLabel={formatActivityStart(item.startTime, timeFormat)}
-            distanceMeters={typeof item.distanceKm === "number" ? item.distanceKm * 1000 : undefined}
-            durationSeconds={typeof item.durationMin === "number" ? item.durationMin * 60 : undefined}
+            distanceMeters={distanceMeters}
+            durationSeconds={durationSeconds}
             load={resolveCoachActivityLoad(item)}
             loadLabel={tActivityCommon("load")}
             mapThumbnailUrl={
@@ -757,6 +796,7 @@ function ActivitySummaryList({
             mapThumbnailDarkUrl={
               typeof item.mapThumbnailDarkUrl === "string" ? item.mapThumbnailDarkUrl : null
             }
+            footer={footer}
             {...destination}
           />
         );
@@ -846,47 +886,6 @@ function PmcRangeCard({ payload }: { payload: unknown }) {
       ), { kind: "chart", measure: "PMC", source: "PMC" }) : undefined}>
       <CoachPreviewMetrics items={summaryItems} />
       {!openPreview ? detail : null}
-    </CoachPreviewCard>
-  );
-}
-
-function ProfileZonesCard({ payload }: { payload: unknown }) {
-  const t = useTranslations("AiCoachPage.readCards.profileZones");
-  const o = asRecord(payload);
-  if (!o || o.kind !== "profile_zones") return null;
-  const za = asRecord(o.zoneAvailability);
-  const status = asRecord(o.zoneStatus);
-  const available = [
-    { label: t("zonesHr"), enabled: za?.hasHeartRateZones === true || asRecord(status?.heartRate)?.configured === true },
-    { label: t("zonesPace"), enabled: za?.hasPaceZones === true || asRecord(status?.pace)?.configured === true },
-    { label: t("zonesPower"), enabled: za?.hasPowerZones === true || asRecord(status?.power)?.configured === true },
-  ];
-  const metricItems = [
-    { label: "FTP", value: String(o.ftp ?? "—") },
-    { label: "LTHR", value: String(o.lthr ?? "—") },
-    { label: t("maxHr"), value: String(o.maxHeartRate ?? "—") },
-    ...(o.cp != null ? [{ label: "CP", value: String(o.cp) }] : []),
-  ];
-  return (
-    <CoachPreviewCard
-      icon={DashboardSpeed01Icon} title={t("title")}
-      subtitle={[o.timezone, o.heartRateZoneModel]
-        .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
-        .join(" · ")}
-    >
-      <CoachPreviewMetrics items={metricItems} />
-      <ul className="flex flex-wrap gap-2">
-        {available.map(({ label, enabled }) => {
-          const icon = enabled ? CheckmarkCircle02Icon : RemoveCircleIcon;
-          return (
-            <li key={label} className={cn("inline-flex items-center gap-2 rounded-control px-2 py-1 text-xs",
-              enabled ? "bg-success-soft text-success" : "bg-surface text-muted-foreground")}>
-              <HugeIcon icon={icon} size={13} role="img" aria-label={enabled ? "✓" : "—"} />
-              {label}
-            </li>
-          );
-        })}
-      </ul>
     </CoachPreviewCard>
   );
 }

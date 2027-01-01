@@ -1,8 +1,7 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import type { CurveProfileBody } from "@shared/coach-metric-card";
-import { ZoneProgressBar } from "@/components/charts/zone-progress-bar";
 import {
   buildAreaPath,
   buildMonotonePath,
@@ -12,6 +11,7 @@ import {
   useSvgChartSize,
 } from "@/components/charts/svg/SvgChartPrimitives";
 import { useChartPalette } from "@/hooks/useChartPalette";
+import { getMetricColorGroup } from "@/lib/chart-data-utils";
 import { cn } from "@/lib/utils";
 import { MinimalTooltipCard } from "./MetricCardShell";
 import { resolveMetricColorToken } from "./metric-card-color";
@@ -80,7 +80,12 @@ const CANONICAL_SWIM_PACE_ANNOTATIONS = [
 export function deriveDefaultCurveAnnotations(
   body: CurveProfileBody,
 ): CurveInlineAnnotation[] {
-  if (body.curveVariant !== "area") return [];
+  if (
+    body.curveVariant === "profile_bars" &&
+    analyzePowerProfileFromCurveBody(body) != null
+  ) {
+    return [];
+  }
   const validSegments = body.segments.filter(
     (seg): seg is typeof seg & { value: number } =>
       seg.value != null && Number.isFinite(seg.value),
@@ -153,6 +158,43 @@ export function deriveDefaultCurveAnnotations(
   });
 }
 
+const EXPLICIT_CURVE_COLOR_TOKENS = new Set([
+  "fitness",
+  "fatigue",
+  "form",
+  "recovery",
+  "optimal",
+  "warning",
+  "danger",
+  "actual",
+  "zone1",
+  "zone2",
+  "zone3",
+  "zone4",
+  "zone5",
+  "zone6",
+  "zone7",
+]);
+
+function resolveCurveSemanticToken(body: CurveProfileBody): string {
+  const rawToken = body.segments[0]?.colorToken?.trim();
+  if (
+    rawToken &&
+    (EXPLICIT_CURVE_COLOR_TOKENS.has(rawToken) ||
+      getMetricColorGroup(rawToken) !== "neutral")
+  ) {
+    return rawToken;
+  }
+  if (body.valueFormat === "pace_sec" || body.yAxisReversed) {
+    return "speed";
+  }
+  const unitLower = (body.valueUnit || "").trim().toLowerCase();
+  if (unitLower === "bpm") {
+    return "heartRate";
+  }
+  return "power";
+}
+
 export function PureCurveProfileChart({
   body,
   density = "page",
@@ -163,6 +205,7 @@ export function PureCurveProfileChart({
   powerProfileCopy,
   highlightedKey = null,
   onHoverKeyChange,
+  onPointSelect,
   labels,
 }: {
   body: CurveProfileBody;
@@ -174,6 +217,7 @@ export function PureCurveProfileChart({
   powerProfileCopy?: PowerProfileCopy;
   highlightedKey?: string | null;
   onHoverKeyChange?: (key: string | null) => void;
+  onPointSelect?: (key: string) => void;
   labels: {
     profile: string;
     level: string;
@@ -199,6 +243,7 @@ export function PureCurveProfileChart({
     heightPx ?? (isCompact ? (hasAnnotations ? 172 : 156) : 200);
   const { ref, size } = useSvgChartSize(420, resolvedHeight);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const beforePress = useRef<string | null>(null);
   const [profileViewMode, setProfileViewMode] = useState<"chart" | "table">(
     "chart",
   );
@@ -212,7 +257,7 @@ export function PureCurveProfileChart({
   );
 
   const strokeColor = resolveMetricColorToken(
-    body.segments[0]?.colorToken ?? (body.yAxisReversed ? "speed" : "power"),
+    resolveCurveSemanticToken(body),
     palette,
   );
   const hasComparison = useMemo(
@@ -232,122 +277,58 @@ export function PureCurveProfileChart({
     [body.segments],
   );
 
-  if (body.curveVariant === "profile_bars") {
-    if (profileAnalysis && powerProfileCopy) {
-      return (
-        <div
-          data-testid="coach-power-profile-view"
-          className="flex min-h-0 flex-1 flex-col gap-2"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <PowerProfileBadgePopover
-              analysis={profileAnalysis}
-              copy={powerProfileCopy}
-            />
-            <div
-              role="group"
-              aria-label={labels.primary}
-              data-testid="power-profile-mode-toggle"
-              className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption"
-            >
-              {(["chart", "table"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={profileViewMode === mode}
-                  onClick={() => setProfileViewMode(mode)}
-                  className={cn(
-                    "rounded-control px-2 py-1 transition-all",
-                    profileViewMode === mode
-                      ? "bg-card font-medium text-foreground shadow-card"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {mode === "chart"
-                    ? powerProfileCopy.viewChart
-                    : powerProfileCopy.viewTable}
-                </button>
-              ))}
-            </div>
-          </div>
-          {profileViewMode === "table" ? (
-            <div data-testid="power-profile-reference-table">
-              <PurePowerProfileTable
-                analysis={profileAnalysis}
-                copy={powerProfileCopy}
-              />
-            </div>
-          ) : (
-            <PurePowerProfileBandChart
-              analysis={profileAnalysis}
-              copy={powerProfileCopy}
-              title={labels.primary}
-              density={density}
-            />
-          )}
-        </div>
-      );
-    }
-
+  if (body.curveVariant === "profile_bars" && profileAnalysis && powerProfileCopy) {
     return (
       <div
-        className={cn(
-          "flex min-h-0 flex-1 flex-col overflow-hidden rounded-control",
-          !isCompact && "h-full",
-        )}
+        data-testid="coach-power-profile-view"
+        className="flex min-h-0 flex-1 flex-col gap-2"
       >
-        <div className="grid shrink-0 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_60px] items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground">
-          <div>{labels.profile}</div>
-          <div>{labels.level}</div>
-          <div className="text-right">{labels.value}</div>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col">
-          {body.segments.map((seg) => {
-            const color = resolveMetricColorToken(seg.colorToken, palette);
-            const safePct = Math.min(100, Math.max(0, seg.percentOfMax ?? 0));
-            const barText = seg.accessoryText || `${Math.round(safePct)}%`;
-            return (
-              <div
-                key={seg.key}
-                className="relative grid min-h-0 flex-1 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_60px] items-center bg-card px-2 py-1 text-caption"
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <PowerProfileBadgePopover
+            analysis={profileAnalysis}
+            copy={powerProfileCopy}
+          />
+          <div
+            role="group"
+            aria-label={labels.primary}
+            data-testid="power-profile-mode-toggle"
+            className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption"
+          >
+            {(["chart", "table"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={profileViewMode === mode}
+                onClick={() => setProfileViewMode(mode)}
+                className={cn(
+                  "rounded-control px-2 py-1 transition-all",
+                  profileViewMode === mode
+                    ? "bg-card font-medium text-foreground shadow-card"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
               >
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08]"
-                  style={{ backgroundColor: color }}
-                />
-                <div className="relative z-[1] flex min-w-0 items-center gap-2 pr-2">
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 shrink-0"
-                    style={{ backgroundColor: color }}
-                  />
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-medium leading-tight text-foreground">
-                      {seg.label}
-                    </div>
-                    {seg.subtitle ? (
-                      <div className="truncate text-caption leading-tight text-muted-foreground">
-                        {seg.subtitle}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-                <div className="relative z-[1] pr-2">
-                  <ZoneProgressBar
-                    percent={safePct}
-                    color={color}
-                    ariaLabel={`${seg.label} ${barText}`}
-                    valueLabel={barText}
-                  />
-                </div>
-                <div className="relative z-[1] text-right text-caption font-medium tabular-nums text-foreground">
-                  {seg.displayValue}
-                </div>
-              </div>
-            );
-          })}
+                {mode === "chart"
+                  ? powerProfileCopy.viewChart
+                  : powerProfileCopy.viewTable}
+              </button>
+            ))}
+          </div>
         </div>
+        {profileViewMode === "table" ? (
+          <div data-testid="power-profile-reference-table">
+            <PurePowerProfileTable
+              analysis={profileAnalysis}
+              copy={powerProfileCopy}
+            />
+          </div>
+        ) : (
+          <PurePowerProfileBandChart
+            analysis={profileAnalysis}
+            copy={powerProfileCopy}
+            title={labels.primary}
+            density={density}
+          />
+        )}
       </div>
     );
   }
@@ -422,7 +403,7 @@ export function PureCurveProfileChart({
     return found >= 0 ? found : null;
   }, [chartData, highlightedKey]);
 
-  const effectiveIdx = hoverIdx ?? linkedIdx;
+  const effectiveIdx = onPointSelect ? linkedIdx : hoverIdx ?? linkedIdx;
   const hoveredPoint = effectiveIdx != null ? chartData[effectiveIdx] : null;
   const activeSvgPt = effectiveIdx != null ? primaryPoints[effectiveIdx] : null;
   const activeCompPt =
@@ -506,13 +487,67 @@ export function PureCurveProfileChart({
     (node) => node.textAnchor === "start",
   )?.textY;
 
+  function selectAt(clientX: number) {
+    const bounds = ref.current?.getBoundingClientRect();
+    if (!bounds?.width || !onPointSelect) return;
+    const x = ((clientX - bounds.left) * size.width) / bounds.width;
+    const fraction = Math.max(0, Math.min(1, (x - margin.left) / plotW));
+    const point = chartData[Math.round(fraction * (chartData.length - 1))];
+    if (point && point.key !== highlightedKey) onPointSelect(point.key);
+  }
+
   return (
     <div
       ref={ref}
       data-chart-kind="curve-profile"
       data-active-key={hoveredPoint?.key ?? undefined}
-      className="relative w-full select-none tabular-nums"
+      className={cn(
+        "relative w-full select-none tabular-nums",
+        onPointSelect && "touch-pan-y touch-pinch-zoom focus-visible:outline-ring",
+      )}
       style={{ height: resolvedHeight }}
+      {...(onPointSelect && hoveredPoint && effectiveIdx != null && {
+        role: "slider",
+        tabIndex: 0,
+        "aria-label": labels.primary,
+        "aria-valuemin": 0,
+        "aria-valuemax": chartData.length - 1,
+        "aria-valuenow": effectiveIdx,
+        "aria-valuetext": `${hoveredPoint.label} · ${hoveredPoint.displayValue}`,
+        onKeyDown(event) {
+          const next = {
+            ArrowLeft: effectiveIdx - 1,
+            ArrowDown: effectiveIdx - 1,
+            ArrowRight: effectiveIdx + 1,
+            ArrowUp: effectiveIdx + 1,
+            Home: 0,
+            End: chartData.length - 1,
+          }[event.key];
+          if (next == null) return;
+          event.preventDefault();
+          if (chartData[next]) onPointSelect(chartData[next].key);
+        },
+        onPointerDown(event) {
+          if (event.button !== 0 || !event.isPrimary) return;
+          beforePress.current = highlightedKey;
+          selectAt(event.clientX);
+        },
+        onPointerMove(event) {
+          if (!event.isPrimary || beforePress.current == null) return;
+          // WebKit can synthesize unpressed mouse moves as a card scrolls into view.
+          if (event.pointerType === "mouse" && !(event.buttons & 1)) return;
+          selectAt(event.clientX);
+        },
+        onPointerUp(event) {
+          if (event.isPrimary) beforePress.current = null;
+        },
+        onPointerCancel(event) {
+          if (!event.isPrimary) return;
+          // Native vertical scrolling cancels the preview.
+          if (beforePress.current) onPointSelect(beforePress.current);
+          beforePress.current = null;
+        },
+      })}
       onMouseLeave={() => {
         setHoverIdx(null);
         onHoverKeyChange?.(null);
@@ -520,6 +555,7 @@ export function PureCurveProfileChart({
     >
       <svg
         role="img"
+        aria-hidden={onPointSelect ? true : undefined}
         aria-label={labels.primary}
         width={size.width}
         height={resolvedHeight}
@@ -712,7 +748,12 @@ export function PureCurveProfileChart({
               width={Math.min(plotW, halfW * 2)}
               height={plotH}
               fill="transparent"
+              onClick={onPointSelect && ((event) => {
+                // A pointer click can target the start of a completed swipe.
+                if (event.detail === 0) onPointSelect(pt.key);
+              })}
               onMouseEnter={() => {
+                if (onPointSelect) return;
                 setHoverIdx(idx);
                 onHoverKeyChange?.(pt.key);
               }}
@@ -721,7 +762,7 @@ export function PureCurveProfileChart({
         })}
       </svg>
 
-      {hoveredPoint && effectiveIdx != null ? (
+      {!onPointSelect && hoveredPoint && effectiveIdx != null ? (
         <SvgTooltipPortal
           x={xPos(effectiveIdx)}
           y={Math.min(

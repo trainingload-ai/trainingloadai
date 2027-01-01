@@ -7,7 +7,6 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import { SportType } from '@prisma/client';
-import { projectProfileZonesCard } from '../coach-metric-card-projector';
 
 type Output = {
   kind: 'profile_zones';
@@ -67,7 +66,7 @@ export const zonesProfileTool: AiToolDef<
       presentCard: {
         type: 'boolean',
         description:
-          'Set true ONLY when the athlete explicitly asks to inspect their threshold/zone summary card. Omit or set false for silent background lookups.',
+          'Deprecated no-op. Threshold summary strip JSON cards are retired; summarize thresholds in prose or use profile.zone_ranges for zone boundaries.',
       },
     },
   },
@@ -77,21 +76,16 @@ export const zonesProfileTool: AiToolDef<
       ? aiToolError('Invalid sportType', 'INVALID_INPUT')
       : { ok: true },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ input, output }) => {
-    const { metricCard, ...rest } = output;
+  summarizeForModel: ({ output }) => {
+    const { metricCard: _retiredMetricCard, ...rest } = output;
+    void _retiredMetricCard;
     return {
       ...rest,
-      cardPresented: Boolean(input.presentCard === true && metricCard),
+      cardPresented: false,
     };
   },
   execute: async (ctx, { sportType }) => {
     const data = await ctx.coachTools.zonesProfile(ctx, { sportType });
-    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
-    const metricCard = projectProfileZonesCard({
-      output: data,
-      lang: ctx.lang,
-      observedAt,
-    });
-    return { kind: 'profile_zones' as const, ...data, metricCard };
+    return { kind: 'profile_zones' as const, ...data };
   },
 });

@@ -173,8 +173,8 @@ describe('evidence projection and final delivery', () => {
   it('preserves tool call IDs even when parallel evidence payloads are equal when presentCard is true', () => {
     const calls = ['one', 'two'].map((id) => ({
       id,
-      name: 'competition.events.list',
-      input: { ...range, presentCard: true },
+      name: 'plan.day_view',
+      input: { date: '2026-12-10', presentCard: true },
     }));
     const result = buildCoachUiCardToolUseBlocks({
       tools: [],
@@ -182,28 +182,29 @@ describe('evidence projection and final delivery', () => {
       results: calls.map((call) => ({
         ...call,
         ok: true,
-        output: { events: [] },
+        output: { kind: 'plan_day_view', date: '2026-12-10', workouts: [] },
       })),
     });
     expect(result).toEqual(
       calls.map((call) => ({
         type: 'tool_use',
         id: call.id,
-        name: 'CompetitionEvents',
-        input: { kind: 'competition_events', ...range, events: [], total: 0 },
+        name: 'PlanDayView',
+        input: { kind: 'plan_day_view', date: '2026-12-10', workouts: [] },
       })),
     );
   });
 
-  it('keeps background dual-purpose read lookups silent unless presentCard:true (or activity.day_view section) is set', () => {
+  it('keeps background dual-purpose read lookups silent unless presentCard:true (or activity.day_view section) is set, and keeps retired card tools silent', () => {
     const silentCalls = [
       { id: 'c1', name: 'plan.day_view', input: { date: '2026-12-10' } },
       { id: 'c2', name: 'activity.recent', input: { limit: 5 } },
       { id: 'c3', name: 'activity.day_view', input: { date: '2026-12-10' } },
       { id: 'c4', name: 'pmc.range', input: { from: '2026-11-01', to: '2026-12-09' } },
-      { id: 'c5', name: 'profile.zones', input: { sportType: 'RUN' } },
+      { id: 'c5', name: 'profile.zones', input: { sportType: 'RUN', presentCard: true } },
       { id: 'c6', name: 'profile.zone_ranges', input: { sportType: 'RUN', presentCard: false } },
-      { id: 'c7', name: 'competition.events.list', input: range },
+      { id: 'c7', name: 'competition.events.list', input: { ...range, presentCard: true } },
+      { id: 'c8', name: 'compare.blocks', input: { periodA: range, periodB: range, presentCard: true } },
     ];
     const silentBlocks = buildCoachUiCardToolUseBlocks({
       tools: [],
@@ -221,7 +222,7 @@ describe('evidence projection and final delivery', () => {
     const explicitCalls = [
       { id: 'e1', name: 'plan.day_view', input: { date: '2026-12-10', presentCard: true } },
       { id: 'e2', name: 'activity.day_view', input: { date: '2026-12-10', section: 'timeline' } },
-      { id: 'e3', name: 'profile.zones', input: { sportType: 'RUN', presentCard: true } },
+      { id: 'e3', name: 'profile.zone_ranges', input: { sportType: 'RUN', presentCard: true } },
     ];
     const explicitBlocks = buildCoachUiCardToolUseBlocks({
       tools: [],
@@ -235,7 +236,7 @@ describe('evidence projection and final delivery', () => {
     expect(explicitBlocks.map((b) => (b.type === 'tool_use' ? b.name : ''))).toEqual([
       'PlanDayView',
       'ActivityDayView',
-      'ProfileZones',
+      'ProfileZoneRanges',
     ]);
   });
   it.each([

@@ -278,10 +278,10 @@ describe("MobileHomeHeaderControls", () => {
     expect(presets).toBeEnabled();
   });
 
-  it("renders pure-icon preset trigger and edit trigger in MobileTopBar and syncs preset updates live", async () => {
+  it("shows the current sport in the top bar and updates its visible and accessible names after selection", async () => {
     function Harness() {
       const [presetId, setPresetId] =
-        useState<HomeWorkbenchPresetId>("cycling");
+        useState<HomeWorkbenchPresetId>("triathlon");
       const workbench = createMockWorkbench(presetId, {
         selectPreset: (next) => setPresetId(next),
       });
@@ -296,11 +296,13 @@ describe("MobileHomeHeaderControls", () => {
     render(<Harness />);
 
     const presetBtn = await screen.findByRole("button", {
-      name: "切换首页预设: 骑行",
+      name: "切换首页预设: 铁三",
     });
-    expect(presetBtn).toHaveAttribute("data-preset-id", "cycling");
-    expect(presetBtn).toHaveAttribute("title", "切换首页预设: 骑行");
-    expect(presetBtn).toHaveTextContent("");
+    expect(presetBtn).toHaveAttribute("data-preset-id", "triathlon");
+    expect(presetBtn).toHaveAttribute("title", "切换首页预设: 铁三");
+    expect(presetBtn).toHaveAttribute("aria-haspopup", "dialog");
+    expect(presetBtn).toHaveTextContent(/^铁三$/);
+    expect(presetBtn.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByTestId("theme-logo")).toBeInTheDocument();
 
     const editBtn = screen.getByRole("button", { name: "编辑首页布局" });
@@ -310,7 +312,7 @@ describe("MobileHomeHeaderControls", () => {
     fireEvent.click(presetBtn);
 
     expect(
-      await screen.findByRole("option", { name: "骑行", selected: true }),
+      await screen.findByRole("option", { name: "铁三", selected: true }),
     ).toBeInTheDocument();
 
     // MobilePresetSheet uses the unified compact-sheet chrome matching MetricDetailDialog
@@ -345,7 +347,8 @@ describe("MobileHomeHeaderControls", () => {
       expect(presetBtn).toHaveAttribute("data-preset-id", "running");
       expect(presetBtn).toHaveAttribute("aria-label", "切换首页预设: 跑步");
       expect(presetBtn).toHaveAttribute("title", "切换首页预设: 跑步");
-      expect(presetBtn).toHaveTextContent("");
+      expect(presetBtn).toHaveTextContent(/^跑步$/);
+      expect(presetBtn).toHaveAttribute("aria-expanded", "false");
     });
   });
 

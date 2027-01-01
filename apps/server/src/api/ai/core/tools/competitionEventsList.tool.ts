@@ -35,7 +35,7 @@ export const competitionEventsListTool: AiToolDef<Input, unknown> = buildAiTool(
       presentCard: {
         type: 'boolean',
         description:
-          'Set true ONLY when the athlete explicitly asks to view/list their races as a card. Omit or set false for silent background planning/analysis lookups.',
+          'Deprecated no-op. Race list JSON cards are retired; present upcoming races cleanly in prose or a Markdown table.',
       },
     },
   },

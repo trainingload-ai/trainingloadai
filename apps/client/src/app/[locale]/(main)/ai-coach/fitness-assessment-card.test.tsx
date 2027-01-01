@@ -132,14 +132,14 @@ describe("fitness assessment user actions", () => {
 
 describe("generic fitness result presentation", () => {
   it.each([
-    ["CS", "SWIM", "critical-speed", 1.5, "m/s"],
-    ["TP", "RUN", "running-5k-threshold-pace", 260, "s/km"],
-    ["VO2_MAX", "RUN", "running-performance-vdot", 49.81, "ml/kg/min"],
-    ["VO2_MAX", "RUN", "running-effective-vo2max", 50, "ml/kg/min"],
-    ["RESTING_HR", "UNKNOWN", "daily-resting-hr", 52, "bpm"],
+    ["CS", "SWIM", "critical-speed", 1.5, "m/s", "CS — → 1.5 m/s"],
+    ["TP", "RUN", "running-5k-threshold-pace", 260, "s/km", "TP — → 4:20/km"],
+    ["VO2_MAX", "RUN", "running-performance-vdot", 49.81, "ml/kg/min", "最大摄氧量 — → 49.81 ml/kg/min"],
+    ["VO2_MAX", "RUN", "running-effective-vo2max", 50, "ml/kg/min", "最大摄氧量 — → 50 ml/kg/min"],
+    ["RESTING_HR", "UNKNOWN", "daily-resting-hr", 52, "bpm", "RESTING_HR — → 52 bpm"],
   ] as const)(
     "renders %s through the shared preview card without adoption",
-    (metric, sport, method, value, unit) => {
+    (metric, sport, method, value, unit, expectedText) => {
       const r = fixture();
       r.sport = sport;
       r.method.id = method;
@@ -147,11 +147,7 @@ describe("generic fitness result presentation", () => {
       r.applyOptions = [];
       r.nextActions = [];
       render(<FitnessAssessmentCard input={r} onAction={() => {}} />);
-      expect(
-        screen.getByText(
-          `${metric === "VO2_MAX" ? "最大摄氧量" : metric} — → ${value} ${unit}`,
-        ),
-      ).toBeInTheDocument();
+      expect(screen.getByText(expectedText)).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "确认采用" }),
       ).not.toBeInTheDocument();

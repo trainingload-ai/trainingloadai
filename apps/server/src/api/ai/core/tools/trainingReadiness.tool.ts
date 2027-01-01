@@ -11,7 +11,6 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import {
-  projectTrainingReadinessCard,
   READINESS_STALE_OBSERVATION_DAYS,
   readinessObservationAgeDays,
 } from '../coach-metric-card-projector';
@@ -113,7 +112,7 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
       presentCard: {
         type: 'boolean',
         description:
-          'Set true ONLY when the athlete asks to view a readiness gauge/snapshot card.',
+          'Deprecated no-op. Readiness gauge/strip JSON cards are retired; summarize readiness metrics in prose.',
       },
     },
   },
@@ -131,8 +130,13 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
     }
     return { ok: true };
   },
-  summarizeForModel: ({ ctx, input, output }) => {
-    const { metricCard, recentActivities, ...rest } = output;
+  summarizeForModel: ({ ctx, output }) => {
+    const {
+      metricCard: _retiredMetricCard,
+      recentActivities,
+      ...rest
+    } = output;
+    void _retiredMetricCard;
     const athleteTz = ctx?.currentTurnCalendar?.timezone ?? 'UTC';
     const anchorDate = ctx?.currentTurnCalendar?.date ?? output.asOf ?? null;
     const observationDate = output.latestAvailableDate ?? null;
@@ -193,21 +197,14 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
       isStaleObservation:
         observationAgeDays != null &&
         observationAgeDays > READINESS_STALE_OBSERVATION_DAYS,
-      cardPresented: Boolean(input.presentCard === true && metricCard),
+      cardPresented: false,
     };
   },
   execute: async (ctx, input) => {
     const normalizedSport = normalizeReadinessSportType(input.sportType);
-    const data = await ctx.coachTools.trainingReadiness(ctx, {
+    return ctx.coachTools.trainingReadiness(ctx, {
       ...input,
       ...(normalizedSport ? { sportType: normalizedSport } : {}),
     });
-    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
-    const metricCard = projectTrainingReadinessCard({
-      output: data,
-      lang: ctx.lang,
-      observedAt,
-    });
-    return { ...data, metricCard };
   },
 });

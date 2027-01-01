@@ -10,18 +10,14 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { getActivePlan } from "@/api/plans";
-import { Button } from "@/components/ui/button";
-import { HugeIcon } from "@/components/ui/huge-icon";
 import { useRouter } from "@/i18n/navigation";
 import { usePcViewport } from "@/hooks/use-mobile";
 import { resolveActivityDetailSectionParam } from "@/lib/activity-detail-policy";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { queryKeys } from "@/lib/query-keys";
-import { cn } from "@/lib/utils";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
 import { CoachCourseDetailProvider } from "@/components/coach-panel/CoachCourseChangeTarget";
@@ -131,6 +127,7 @@ export function CoachEditableCalendar({
     <CalendarEditor
       {...editor}
       hideConfirmActions
+      hideCompactUndo
       coachRunning={coachRunning}
       askCoachDisabled={publicDemo.active}
       onAskCoach={(draft) => {
@@ -254,16 +251,6 @@ export function CoachConversationWorkspace({
       ) ?? allArtifacts.at(-1),
     [allArtifacts],
   );
-  const calendarTargetKey = calendarTarget
-    ? calendarArtifactKey(calendarTarget)
-    : undefined;
-  const isCalendarDrawerOpen = Boolean(
-    workspace.visible &&
-      !read.activeId &&
-      activeCalendarKey &&
-      calendarTargetKey &&
-      activeCalendarKey === calendarTargetKey,
-  );
   const openCalendar = useCallback(
     (
       kind:
@@ -317,19 +304,6 @@ export function CoachConversationWorkspace({
     },
     [openingCalendar, queryClient],
   );
-
-  const toggleCalendarDrawer = () => {
-    if (isCalendarDrawerOpen) {
-      if (closeEditor.current) closeEditor.current();
-      else read.close();
-      return;
-    }
-    if (calendarTargetKey) {
-      workspace.openTab(calendarTargetKey);
-      return;
-    }
-    void ensureActivePlanAndOpen();
-  };
 
   const openSplitCalendar = useCallback(
     (date?: string) => {
@@ -425,34 +399,10 @@ export function CoachConversationWorkspace({
           ...workspace.tabs.map((artifact) => {
             const key = calendarArtifactKey(artifact);
             const focus = workspace.focusDates[key];
-            const artifactDate =
-              focus?.date ??
-              (artifact.kind === "schedule-calendar"
-                ? (artifact.presentation.rows.find(
-                    (row) => row.changeKind === "CHANGED",
-                  )?.scheduledDate ??
-                  artifact.presentation.range?.from)
-                : artifact.kind === "published-calendar" ||
-                    artifact.kind === "calendar-adjustment"
-                  ? artifact.initialDate
-                  : artifact.kind === "plan-draft-calendar"
-                    ? artifact.draft.qualityContract?.startDate
-                    : undefined);
-            const normalizedDate =
-              typeof artifactDate === "string"
-                ? artifactDate.trim().slice(0, 10)
-                : undefined;
-            const validDate = isCalendarDate(normalizedDate)
-              ? normalizedDate
-              : undefined;
             return {
               id: key,
               kind: artifact.kind,
               fillHeight: artifact.kind === "plan-generation-calendar",
-              fullPageHref: buildCalendarDateHref(validDate),
-              onFullPageClick: validDate
-                ? () => coachWorkspaceBridge.setFocusDate(validDate)
-                : undefined,
               label:
                 artifact.kind === "plan-generation-calendar"
                   ? generationT("title")
@@ -544,32 +494,8 @@ export function CoachConversationWorkspace({
               >
                 <CoachCourseDetailProvider mode="page">
                   <CoachConversationLayout
+                    embedWorkspaceToolbar
                     conversation={children}
-                    conversationHeaderAction={
-                      calendarTargetKey || isPc === true ? (
-                        <Button
-                          type="button"
-                          variant={isCalendarDrawerOpen ? "secondary" : "ghost"}
-                          size="sm"
-                          disabled={openingCalendar}
-                          className={cn(
-                            "h-8 gap-2 rounded-control px-3 text-caption font-medium",
-                            !isCalendarDrawerOpen &&
-                              "text-muted-foreground hover:text-foreground",
-                          )}
-                          aria-pressed={isCalendarDrawerOpen}
-                          aria-label={workspaceT("calendar")}
-                          onClick={toggleCalendarDrawer}
-                        >
-                          <HugeIcon
-                            icon={Calendar03Icon}
-                            className="size-4"
-                            aria-hidden="true"
-                          />
-                          <span>{workspaceT("calendar")}</span>
-                        </Button>
-                      ) : null
-                    }
                     conversationRef={workspace.conversationRef}
                     mobileView={workspace.mobileView}
                     onMobileViewChange={workspace.setMobileView}
