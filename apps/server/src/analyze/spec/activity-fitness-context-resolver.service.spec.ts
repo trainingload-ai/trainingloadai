@@ -265,32 +265,34 @@ describe('ActivityFitnessContextResolverService', () => {
   });
 
   it('loadReplayZoneSettingVersions projects only raw_payload->>action via $queryRaw, scopes to the replay window + baseline, and preserves delete tombstones', async () => {
-    const queryRaw = jest.fn(async () => [
-      {
-        id: 'z-tombstone-baseline',
-        sportType: SportType.RUN,
-        zoneType: 'HEART_RATE',
-        benchmark: 'MHR',
-        zones: [{ order: 1, name: 'Z1', min: 100, max: 130 }],
-        rawAction: 'delete',
-        createdAt: new Date('2026-05-01T00:00:00.000Z'),
-        changeSource: 'USER_MANUAL',
-        originProvider: null,
-        originExternalId: null,
-      },
-      {
-        id: 'z-live-unknown',
-        sportType: SportType.UNKNOWN,
-        zoneType: 'HEART_RATE',
-        benchmark: 'MHR',
-        zones: [{ order: 1, name: 'Z1', min: 95, max: 125 }],
-        rawAction: null,
-        createdAt: new Date('2026-04-01T00:00:00.000Z'),
-        changeSource: 'USER_MANUAL',
-        originProvider: null,
-        originExternalId: null,
-      },
-    ]);
+    const queryRaw = jest.fn<(...args: unknown[]) => Promise<unknown[]>>(
+      async () => [
+        {
+          id: 'z-tombstone-baseline',
+          sportType: SportType.RUN,
+          zoneType: 'HEART_RATE',
+          benchmark: 'MHR',
+          zones: [{ order: 1, name: 'Z1', min: 100, max: 130 }],
+          rawAction: 'delete',
+          createdAt: new Date('2026-05-01T00:00:00.000Z'),
+          changeSource: 'USER_MANUAL',
+          originProvider: null,
+          originExternalId: null,
+        },
+        {
+          id: 'z-live-unknown',
+          sportType: SportType.UNKNOWN,
+          zoneType: 'HEART_RATE',
+          benchmark: 'MHR',
+          zones: [{ order: 1, name: 'Z1', min: 95, max: 125 }],
+          rawAction: null,
+          createdAt: new Date('2026-04-01T00:00:00.000Z'),
+          changeSource: 'USER_MANUAL',
+          originProvider: null,
+          originExternalId: null,
+        },
+      ],
+    );
     const findMany = jest.fn();
 
     const rows = await loadReplayZoneSettingVersions(
