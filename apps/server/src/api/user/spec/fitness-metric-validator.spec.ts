@@ -1,6 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 import { MetricSource, SportType, UserFitnessMetricType } from '@prisma/client';
-import { validateFitnessMetricCandidate } from '../fitness-metric-validator';
+import {
+  formatFitnessMetricValidationError,
+  validateFitnessMetricCandidate,
+} from '../fitness-metric-validator';
 
 describe('validateFitnessMetricCandidate', () => {
   it('rejects impossible CP before it can become an effective threshold', () => {
@@ -315,6 +318,149 @@ describe('validateFitnessMetricCandidate', () => {
         valid: false,
         reason: 'value2_outside_intrinsic_range:10-2000',
       });
+    });
+  });
+
+  describe('I-36 AUTO/ESTIMATED reference vs MANUAL metric validation', () => {
+    it('allows MANUAL FTP=130 W when conflicting CP=116 W comes from AUTO or ESTIMATED', () => {
+      expect(
+        validateFitnessMetricCandidate(
+          {
+            type: UserFitnessMetricType.FTP,
+            value: 130,
+            sport: SportType.CYCLING,
+            source: MetricSource.MANUAL,
+          },
+          {
+            [UserFitnessMetricType.CP]: 116,
+            sources: { [UserFitnessMetricType.CP]: MetricSource.AUTO },
+          },
+        ),
+      ).toEqual({ valid: true });
+
+      expect(
+        validateFitnessMetricCandidate(
+          {
+            type: UserFitnessMetricType.FTP,
+            value: 130,
+            sport: SportType.CYCLING,
+            source: MetricSource.MANUAL,
+          },
+          {
+            [UserFitnessMetricType.CP]: 116,
+            sources: { [UserFitnessMetricType.CP]: MetricSource.ESTIMATED },
+          },
+        ),
+      ).toEqual({ valid: true });
+    });
+
+    it('still blocks MANUAL FTP=130 W when conflicting CP=116 W is also MANUAL', () => {
+      expect(
+        validateFitnessMetricCandidate(
+          {
+            type: UserFitnessMetricType.FTP,
+            value: 130,
+            sport: SportType.CYCLING,
+            source: MetricSource.MANUAL,
+          },
+          {
+            [UserFitnessMetricType.CP]: 116,
+            sources: { [UserFitnessMetricType.CP]: MetricSource.MANUAL },
+          },
+        ),
+      ).toEqual({
+        valid: false,
+        reason: 'ftp_not_consistent_with_cp',
+      });
+    });
+
+    it('still enforces cross-metric consistency when candidate is AUTO against AUTO or MANUAL reference', () => {
+      expect(
+        validateFitnessMetricCandidate(
+          {
+            type: UserFitnessMetricType.FTP,
+            value: 130,
+            sport: SportType.CYCLING,
+            source: MetricSource.AUTO,
+          },
+          {
+            [UserFitnessMetricType.CP]: 116,
+            sources: { [UserFitnessMetricType.CP]: MetricSource.AUTO },
+          },
+        ),
+      ).toEqual({
+        valid: false,
+        reason: 'ftp_not_consistent_with_cp',
+      });
+    });
+
+    it('allows MANUAL HR metrics against AUTO HR references while enforcing intrinsic bounds and MANUAL-vs-MANUAL conflicts', () => {
+      expect(
+        validateFitnessMetricCandidate(
+          {
+            type: UserFitnessMetricType.LTHR,
+            value: 176,
+            sport: SportType.RUN,
+            source: MetricSource.MANUAL,
+          },
+          {
+            [UserFitnessMetricType.MAX_HR]: 170,
+            sources: { [UserFitnessMetricType.MAX_HR]: MetricSource.AUTO },
+          },
+        ),
+      ).toEqual({ valid: true });
+
+      expect(
+        validateFitnessMetricCandidate(
+          {
+            type: UserFitnessMetricType.LTHR,
+            value: 176,
+            sport: SportType.RUN,
+            source: MetricSource.MANUAL,
+          },
+          {
+            [UserFitnessMetricType.MAX_HR]: 170,
+            sources: { [UserFitnessMetricType.MAX_HR]: MetricSource.MANUAL },
+          },
+        ),
+      ).toEqual({
+        valid: false,
+        reason: 'lthr_not_consistent_with_max_hr',
+      });
+
+      expect(
+        validateFitnessMetricCandidate(
+          {
+            type: UserFitnessMetricType.FTP,
+            value: 20,
+            sport: SportType.CYCLING,
+            source: MetricSource.MANUAL,
+          },
+          {
+            [UserFitnessMetricType.CP]: 116,
+            sources: { [UserFitnessMetricType.CP]: MetricSource.AUTO },
+          },
+        ),
+      ).toEqual({
+        valid: false,
+        reason: 'outside_intrinsic_range:30-2000',
+      });
+    });
+
+    it('formats structured English validation error messages with reason code and reference values', () => {
+      const msg = formatFitnessMetricValidationError({
+        type: UserFitnessMetricType.FTP,
+        value: 130,
+        reason: 'ftp_not_consistent_with_cp',
+        context: {
+          [UserFitnessMetricType.CP]: 116,
+          sources: { [UserFitnessMetricType.CP]: MetricSource.MANUAL },
+        },
+      });
+      expect(msg).toContain('FTP=130');
+      expect(msg).toContain('ftp_not_consistent_with_cp');
+      expect(msg).toContain('MANUAL CP=116 W');
+      expect(msg).not.toContain('体能指标校验');
     });
   });
 });

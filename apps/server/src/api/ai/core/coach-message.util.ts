@@ -265,6 +265,99 @@ export function textFromCoachUserMessage(
   );
 }
 
+export type CoachQuestionResponseEvidenceInput = {
+  declinedAll?: boolean;
+  skippedQuestionIds?: readonly string[];
+  answers?: Readonly<Record<string, string | readonly string[]>>;
+  notes?: Readonly<Record<string, string>>;
+  optionLabels?: readonly string[];
+};
+
+type ReferencedAskQuestionShape = {
+  questions?: ReadonlyArray<{
+    id?: string;
+    options?: ReadonlyArray<{
+      value?: string;
+      label?: string;
+    }>;
+  }>;
+};
+
+/**
+ * Resolve the visible option labels corresponding to the athlete's selected
+ * answers in a `coach_question_reply` against the referenced `AskUserQuestion`
+ * payload so downstream tools can verify explicit user choices.
+ */
+export function extractCoachQuestionResponseOptionLabels(
+  answers: Readonly<Record<string, string | readonly string[]>> | undefined,
+  question: unknown,
+): string[] {
+  if (!answers || !question || typeof question !== 'object') return [];
+  const questions = (question as ReferencedAskQuestionShape).questions;
+  if (!Array.isArray(questions)) return [];
+  const labels: string[] = [];
+  const seen = new Set<string>();
+  for (const [questionId, rawSelection] of Object.entries(answers)) {
+    const selectedValues = Array.isArray(rawSelection)
+      ? rawSelection
+      : typeof rawSelection === 'string'
+        ? [rawSelection]
+        : [];
+    if (selectedValues.length === 0) continue;
+    const matchedQuestion = questions.find((q) => q?.id === questionId);
+    const candidateQuestions = matchedQuestion ? [matchedQuestion] : questions;
+    for (const candidateQ of candidateQuestions) {
+      if (!Array.isArray(candidateQ?.options)) continue;
+      for (const selected of selectedValues) {
+        const trimmedSelected = String(selected ?? '').trim();
+        if (!trimmedSelected) continue;
+        const matchedOption = candidateQ.options.find(
+          (opt) =>
+            opt?.value === trimmedSelected || opt?.label === trimmedSelected,
+        );
+        const label = matchedOption?.label?.trim();
+        if (label && !seen.has(label)) {
+          seen.add(label);
+          labels.push(label);
+        }
+      }
+    }
+  }
+  return labels;
+}
+
+/**
+ * Collect all athlete-authored answer values, free-text notes, and selected
+ * option labels from a structured question response for tool input verification.
+ */
+export function collectCoachQuestionResponseEvidenceTexts(
+  response: CoachQuestionResponseEvidenceInput | undefined,
+): string[] {
+  if (!response) return [];
+  const out: string[] = [];
+  const pushText = (raw: unknown) => {
+    if (typeof raw !== 'string') return;
+    const trimmed = raw.trim();
+    if (trimmed) out.push(trimmed);
+  };
+  if (response.answers) {
+    for (const val of Object.values(response.answers)) {
+      if (Array.isArray(val)) {
+        for (const item of val) pushText(item);
+      } else {
+        pushText(val);
+      }
+    }
+  }
+  if (response.notes) {
+    for (const note of Object.values(response.notes)) pushText(note);
+  }
+  if (response.optionLabels) {
+    for (const label of response.optionLabels) pushText(label);
+  }
+  return out;
+}
+
 export function writeCoachSse(res: Response, data: unknown): void {
   res.write(`data: ${JSON.stringify(data)}\n\n`);
 }

@@ -2,7 +2,10 @@ import { MetricSource, SportType, UserFitnessMetricType } from '@prisma/client';
 
 export type FitnessMetricValidationContext = Partial<
   Record<UserFitnessMetricType, number | null | undefined>
->;
+> & {
+  /** Optional effective source per reference metric (MANUAL vs AUTO/ESTIMATED). */
+  sources?: Partial<Record<UserFitnessMetricType, string | null | undefined>>;
+};
 
 export type FitnessMetricCandidate = {
   type: UserFitnessMetricType;
@@ -71,12 +74,25 @@ export function validateFitnessMetricCandidate(
     return invalid(`auto_max_hr_above_maximum:${AUTO_MAX_HR_CEILING}`);
   }
 
-  const maxHr = positive(context[UserFitnessMetricType.MAX_HR]);
-  const restingHr = positive(context[UserFitnessMetricType.RESTING_HR]);
-  const lthr = positive(context[UserFitnessMetricType.LTHR]);
-  const cp = positive(context[UserFitnessMetricType.CP]);
-  const ftp = positive(context[UserFitnessMetricType.FTP]);
-  const pMax = positive(context[UserFitnessMetricType.P_MAX]);
+  const candidateIsManual = candidate.source === MetricSource.MANUAL;
+  const resolveReference = (refType: UserFitnessMetricType): number | null => {
+    const val = positive(context[refType]);
+    if (val === null) return null;
+    if (
+      candidateIsManual &&
+      isAutoOrEstimatedSource(context.sources?.[refType])
+    ) {
+      return null;
+    }
+    return val;
+  };
+
+  const maxHr = resolveReference(UserFitnessMetricType.MAX_HR);
+  const restingHr = resolveReference(UserFitnessMetricType.RESTING_HR);
+  const lthr = resolveReference(UserFitnessMetricType.LTHR);
+  const cp = resolveReference(UserFitnessMetricType.CP);
+  const ftp = resolveReference(UserFitnessMetricType.FTP);
+  const pMax = resolveReference(UserFitnessMetricType.P_MAX);
 
   if (type === UserFitnessMetricType.LTHR) {
     if (options.requireReferenceMetrics && !maxHr) {
@@ -201,6 +217,57 @@ function intrinsicSecondaryBounds(
     default:
       return null;
   }
+}
+
+function isAutoOrEstimatedSource(source: string | null | undefined): boolean {
+  return source === MetricSource.AUTO || source === MetricSource.ESTIMATED;
+}
+
+export function formatFitnessMetricValidationError(args: {
+  type: UserFitnessMetricType;
+  value: number;
+  reason: string;
+  context?: FitnessMetricValidationContext;
+}): string {
+  const { type, value, reason, context } = args;
+  const refDetails: string[] = [];
+  const describeRef = (refType: UserFitnessMetricType, unit: string): void => {
+    const refVal = positive(context?.[refType]);
+    if (refVal === null) return;
+    const refSource = context?.sources?.[refType];
+    const sourceLabel = refSource ? `${refSource} ` : '';
+    refDetails.push(`${sourceLabel}${refType}=${refVal} ${unit}`);
+  };
+  if (reason === 'ftp_not_consistent_with_cp') {
+    describeRef(UserFitnessMetricType.CP, 'W');
+  } else if (reason === 'cp_not_consistent_with_ftp') {
+    describeRef(UserFitnessMetricType.FTP, 'W');
+  } else if (
+    reason === 'lthr_not_consistent_with_max_hr' ||
+    reason === 'resting_hr_too_close_to_max_hr'
+  ) {
+    describeRef(UserFitnessMetricType.MAX_HR, 'bpm');
+  } else if (
+    reason === 'lthr_too_close_to_resting_hr' ||
+    reason === 'max_hr_too_close_to_resting_hr' ||
+    reason === 'aet_hr_too_close_to_resting_hr'
+  ) {
+    describeRef(UserFitnessMetricType.RESTING_HR, 'bpm');
+  } else if (
+    reason === 'max_hr_below_lthr' ||
+    reason === 'resting_hr_too_close_to_lthr' ||
+    reason === 'aet_hr_not_below_lthr'
+  ) {
+    describeRef(UserFitnessMetricType.LTHR, 'bpm');
+  } else if (reason === 'threshold_power_above_pmax') {
+    describeRef(UserFitnessMetricType.P_MAX, 'W');
+  } else if (reason === 'pmax_below_threshold_power') {
+    describeRef(UserFitnessMetricType.CP, 'W');
+    describeRef(UserFitnessMetricType.FTP, 'W');
+  }
+  const suffix =
+    refDetails.length > 0 ? ` (conflicts with ${refDetails.join(', ')})` : '';
+  return `Invalid fitness metric ${type}=${value}: ${reason}${suffix}`;
 }
 
 function positive(value: number | null | undefined): number | null {

@@ -478,6 +478,7 @@ function dsmlLeakFallbackResult(args: {
 function unbackedActionPromiseFallbackResult(args: {
   ctx: Pick<AiToolContext, 'lang'>;
   reason: UnbackedActionPromiseReason;
+  deliveryOnly?: boolean;
 }): CoachQueryYield {
   return {
     type: 'result',
@@ -488,7 +489,11 @@ function unbackedActionPromiseFallbackResult(args: {
       errorCategory: COACH_UNBACKED_ACTION_PROMISE_ERROR_CATEGORY,
       reason: args.reason,
     },
-    result: resolveCoachUnbackedActionPromiseFallbackCopy(args.ctx.lang),
+    result: resolveCoachUnbackedActionPromiseFallbackCopy(
+      args.ctx.lang,
+      args.reason,
+      { deliveryOnly: args.deliveryOnly },
+    ),
   };
 }
 
@@ -3824,7 +3829,6 @@ export async function* streamCoachAnswer(args: {
             const unbackedPromiseOnStep =
               !ctx.backgroundTask &&
               !serverOwnedTask &&
-              !deliveryOnly &&
               !pausedForUi &&
               stepCalls.length === 0
                 ? detectUnbackedActionPromise({
@@ -3839,8 +3843,9 @@ export async function* streamCoachAnswer(args: {
               stepTextBuf = '';
               stepDsmlGuard = createCoachDsmlLeakStreamGuard();
               if (
+                !deliveryOnly &&
                 actionPromiseCorrectionAttempt <
-                MAX_ACTION_PROMISE_CORRECTION_RETRIES
+                  MAX_ACTION_PROMISE_CORRECTION_RETRIES
               ) {
                 actionPromiseCorrectionAttempt += 1;
                 retryForActionPromise = true;
@@ -3860,11 +3865,12 @@ export async function* streamCoachAnswer(args: {
                 };
               }
               logger.warn(
-                `[AI][coach][unbacked_action_promise] returning safe fallback after retry exhausted reason=${unbackedPromiseOnStep.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+                `[AI][coach][unbacked_action_promise] returning safe fallback ${deliveryOnly ? 'in deliveryOnly mode' : 'after retry exhausted'} reason=${unbackedPromiseOnStep.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
               );
               yield unbackedActionPromiseFallbackResult({
                 ctx,
                 reason: unbackedPromiseOnStep.reason,
+                deliveryOnly,
               });
               return;
             }
@@ -4114,7 +4120,6 @@ export async function* streamCoachAnswer(args: {
             const unbackedPromiseOnFinish =
               !ctx.backgroundTask &&
               !serverOwnedTask &&
-              !deliveryOnly &&
               !pausedForUi &&
               stepCalls.length === 0
                 ? detectUnbackedActionPromise({
@@ -4129,8 +4134,9 @@ export async function* streamCoachAnswer(args: {
               stepTextBuf = '';
               stepDsmlGuard = createCoachDsmlLeakStreamGuard();
               if (
+                !deliveryOnly &&
                 actionPromiseCorrectionAttempt <
-                MAX_ACTION_PROMISE_CORRECTION_RETRIES
+                  MAX_ACTION_PROMISE_CORRECTION_RETRIES
               ) {
                 actionPromiseCorrectionAttempt += 1;
                 retryForActionPromise = true;
@@ -4149,11 +4155,12 @@ export async function* streamCoachAnswer(args: {
                 };
               }
               logger.warn(
-                `[AI][coach][unbacked_action_promise] returning safe fallback on finish after retry exhausted reason=${unbackedPromiseOnFinish.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+                `[AI][coach][unbacked_action_promise] returning safe fallback on finish ${deliveryOnly ? 'in deliveryOnly mode' : 'after retry exhausted'} reason=${unbackedPromiseOnFinish.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
               );
               yield unbackedActionPromiseFallbackResult({
                 ctx,
                 reason: unbackedPromiseOnFinish.reason,
+                deliveryOnly,
               });
               return;
             }
@@ -4450,7 +4457,6 @@ export async function* streamCoachAnswer(args: {
         const unbackedPromisePostStream =
           !ctx.backgroundTask &&
           !serverOwnedTask &&
-          !deliveryOnly &&
           !pausedForUi &&
           stepCalls.length === 0
             ? detectUnbackedActionPromise({
@@ -4465,8 +4471,9 @@ export async function* streamCoachAnswer(args: {
           stepTextBuf = '';
           stepDsmlGuard = createCoachDsmlLeakStreamGuard();
           if (
+            !deliveryOnly &&
             actionPromiseCorrectionAttempt <
-            MAX_ACTION_PROMISE_CORRECTION_RETRIES
+              MAX_ACTION_PROMISE_CORRECTION_RETRIES
           ) {
             actionPromiseCorrectionAttempt += 1;
             logger.warn(
@@ -4484,11 +4491,12 @@ export async function* streamCoachAnswer(args: {
             };
           }
           logger.warn(
-            `[AI][coach][unbacked_action_promise] returning safe fallback after stream end retry exhausted reason=${unbackedPromisePostStream.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+            `[AI][coach][unbacked_action_promise] returning safe fallback after stream end ${deliveryOnly ? 'in deliveryOnly mode' : 'after retry exhausted'} reason=${unbackedPromisePostStream.reason} model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
           );
           yield unbackedActionPromiseFallbackResult({
             ctx,
             reason: unbackedPromisePostStream.reason,
+            deliveryOnly,
           });
           return;
         }

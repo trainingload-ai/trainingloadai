@@ -38,7 +38,11 @@ import {
 import { isCoachHealthVisualization } from '@shared/ai-coach-schema';
 import { buildTrainingVisualization } from './core/training-analytics';
 import { readCoachHealthVisualization } from './core/coach-health-visualization';
-import type { AiToolContext } from './core/tool.types';
+import type {
+  AiToolContext,
+  CoachQuestionResponseState,
+} from './core/tool.types';
+import { extractCoachQuestionResponseOptionLabels } from './core/coach-message.util';
 import {
   Injectable,
   ConflictException,
@@ -1369,9 +1373,7 @@ export class AiService {
       ? await this.fitnessCalculations.currentTask(assessmentContext)
       : null;
     let restoredSkill: string | null = null;
-    let questionResponse:
-      | { declinedAll: boolean; skippedQuestionIds: string[] }
-      | undefined;
+    let questionResponse: CoachQuestionResponseState | undefined;
     let fitnessConfirmation: FitnessConfirmation | undefined;
     let fitnessTrackingReply: FitnessTrackingReply | undefined;
     let protocolResult: unknown;
@@ -1401,20 +1403,31 @@ export class AiService {
       ) {
         const parsedReply =
           parseCoachQuestionReplyLikeToolResultPayload(content);
-        if (parsedReply.ok) {
-          questionResponse = {
-            declinedAll: parsedReply.data.kind === 'coach_question_skip',
-            skippedQuestionIds:
-              parsedReply.data.kind === 'coach_question_reply'
-                ? (parsedReply.data.skippedQuestionIds ?? [])
-                : [],
-          };
-        }
         const question = await loadReferencedCoachQuestion(
           this.prisma,
           assessmentContext,
           content,
         );
+        if (parsedReply.ok) {
+          if (parsedReply.data.kind === 'coach_question_skip') {
+            questionResponse = {
+              declinedAll: true,
+              skippedQuestionIds: [],
+            };
+          } else {
+            const optionLabels = extractCoachQuestionResponseOptionLabels(
+              parsedReply.data.answers,
+              question,
+            );
+            questionResponse = {
+              declinedAll: false,
+              skippedQuestionIds: parsedReply.data.skippedQuestionIds ?? [],
+              answers: parsedReply.data.answers,
+              notes: parsedReply.data.notes,
+              ...(optionLabels.length > 0 ? { optionLabels } : {}),
+            };
+          }
+        }
         restoreReferencedQuestion(historyRows, question, block.tool_use_id);
         restoredSkill =
           question?.metadata?.skill ??

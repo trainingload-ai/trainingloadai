@@ -339,6 +339,108 @@ describe('coach visible output policy', () => {
         }),
       ).toBeNull();
     });
+
+    it.each([
+      [
+        "I've logged that RPE against today's ride",
+        'unbacked_mutation_completion_claim',
+      ],
+      [
+        'I’ve logged that RPE against today’s ride.',
+        'unbacked_mutation_completion_claim',
+      ],
+      [
+        'I just updated your max HR to 203 bpm on your profile.',
+        'unbacked_mutation_completion_claim',
+      ],
+      ['已为你记录本次 RPE。', 'unbacked_mutation_completion_claim'],
+      [
+        '我已经把你的档案里的最大心率更新为 203 bpm。',
+        'unbacked_mutation_completion_claim',
+      ],
+      [
+        "I haven't updated your FTP yet. I've logged that RPE against today's ride.",
+        'unbacked_mutation_completion_claim',
+      ],
+      [
+        "I'll get that corrected to 203 on your profile rather than per-sport; nothing for you to do right now.",
+        'unilateral_background_action_promise',
+      ],
+      [
+        'I will update your FTP to 130 W on your profile.',
+        'unilateral_background_action_promise',
+      ],
+      [
+        'There is nothing else for you to do right now.',
+        'unilateral_background_action_promise',
+      ],
+      [
+        '我来帮你把档案里的数字改掉，你这边不用管了。',
+        'unilateral_background_action_promise',
+      ],
+      ['你这边不用做任何操作。', 'unilateral_background_action_promise'],
+    ])(
+      'I-36 flags unbacked active completion or unilateral promise: %s',
+      (text, expectedReason) => {
+        expect(
+          detectUnbackedActionPromise({
+            text,
+            hasToolCalls: false,
+            stagedActionReceiptCount: 0,
+            committedWrite: false,
+            hasPreExistingPendingChanges: false,
+          }),
+        ).toEqual({
+          detected: true,
+          reason: expectedReason,
+        });
+      },
+    );
+
+    it.each([
+      "I haven't logged that RPE yet.",
+      "I didn't update your profile.",
+      'No, nothing has been changed.',
+      '我还没有记录这次 RPE。',
+      'Would you like me to log that RPE?',
+      'Should I update your FTP to 130 W?',
+      '需要我帮你把最大心率更新到档案里吗？',
+      'If I set your FTP to 130 W, your zones will shift.',
+      'I will not update your profile without confirmation.',
+    ])(
+      'I-36 preserves negation and question exemptions in detectUnbackedActionPromise: %s',
+      (text) => {
+        expect(
+          detectUnbackedActionPromise({
+            text,
+            hasToolCalls: false,
+            stagedActionReceiptCount: 0,
+            committedWrite: false,
+            hasPreExistingPendingChanges: false,
+          }),
+        ).toBeNull();
+      },
+    );
+
+    it('I-36 finishes 5KB+ ReDoS stress inputs in detectUnbackedActionPromise in under 50ms', () => {
+      const enAdversarial = `I've logged ${'a '.repeat(2600)}end`;
+      const enFutureAdversarial = `I'll update ${'word '.repeat(1200)}done`;
+      const zhAdversarial = `我已经为你把${'训练'.repeat(2600)}结束`;
+
+      const startedAt = Date.now();
+      for (const text of [enAdversarial, enFutureAdversarial, zhAdversarial]) {
+        expect(
+          detectUnbackedActionPromise({
+            text,
+            hasToolCalls: false,
+            stagedActionReceiptCount: 0,
+            committedWrite: false,
+            hasPreExistingPendingChanges: false,
+          }),
+        ).toBeNull();
+      }
+      expect(Date.now() - startedAt).toBeLessThan(50);
+    });
   });
 
   it('includes I-30 and I-31 tool-boundary instructions in the base system prompt', () => {

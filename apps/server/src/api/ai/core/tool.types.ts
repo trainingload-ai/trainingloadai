@@ -1,5 +1,9 @@
 import type { FitnessCalculationService } from '@/fitness-calculation/fitness-calculation.service';
-import type { PlanPhaseTarget, PlanQualityContract, PlanWeekTarget } from '@shared/plan-quality';
+import type {
+  PlanPhaseTarget,
+  PlanQualityContract,
+  PlanWeekTarget,
+} from '@shared/plan-quality';
 import type { CoachPlanDraftData } from '@shared/ai-coach-schema';
 import type { FitnessAssessmentApplyService } from '../fitness-assessment-apply.service';
 import type { FitnessAssessmentFollowupService } from '../fitness-assessment-followup.service';
@@ -47,6 +51,14 @@ export type JsonSchemaObject = {
   required?: string[];
   additionalProperties?: boolean;
   allOf?: Record<string, unknown>[];
+};
+
+export type CoachQuestionResponseState = {
+  declinedAll: boolean;
+  skippedQuestionIds: readonly string[];
+  answers?: Readonly<Record<string, string | readonly string[]>>;
+  notes?: Readonly<Record<string, string>>;
+  optionLabels?: readonly string[];
 };
 
 export type AiToolContext = {
@@ -125,10 +137,7 @@ export type AiToolContext = {
   currentUserPrompt?: string;
   currentUserMessageId?: string;
   /** Structured-question response state for this resumed turn. */
-  questionResponse?: {
-    declinedAll: boolean;
-    skippedQuestionIds: readonly string[];
-  };
+  questionResponse?: CoachQuestionResponseState;
   confirmedDecisionId?: string;
   confirmedAssistantMessageId?: string;
   currentTurnStartedAt?: Date;
@@ -257,7 +266,9 @@ export type AiToolContext = {
   onActivity?: (
     event: import('@shared/ai-coach-run-contract').CoachActivityEvent,
   ) => Promise<void>;
-  onPlanGeneration?: (generation: import('@shared/coach-plan-generation').CoachPlanGeneration) => Promise<void>;
+  onPlanGeneration?: (
+    generation: import('@shared/coach-plan-generation').CoachPlanGeneration,
+  ) => Promise<void>;
   /**
    * 当前执行的 OpenAI `tool_calls[].id`（orchestrator 在每次 `execute` 前浅拷贝 ctx 时写入；供 mutation 入账关联 messageId）
    */
@@ -308,8 +319,19 @@ export type PlanValidationFeedback = {
       equation: string;
       outsideRepeatsSeconds: number;
       hasRepeats: boolean;
-      workRestSet?: { count: number; workSeconds: number; restSeconds: number; endsWithRest: boolean; expanded: boolean };
-      editableSteps: { kind: 'work' | 'cooldown'; seconds: number; count: number; stepIndex: number }[];
+      workRestSet?: {
+        count: number;
+        workSeconds: number;
+        restSeconds: number;
+        endsWithRest: boolean;
+        expanded: boolean;
+      };
+      editableSteps: {
+        kind: 'work' | 'cooldown';
+        seconds: number;
+        count: number;
+        stepIndex: number;
+      }[];
     };
   }>;
 };
@@ -443,7 +465,10 @@ export type AiToolDef<Input extends object = object, Output = unknown> = {
    */
   execute: (ctx: AiToolContext, input: Input) => Promise<Output>;
   /** Read a committed result for the same trusted invocation without starting a new write. */
-  replayCommittedInvocation?: (ctx: AiToolContext, input: Input) => Promise<Output | null>;
+  replayCommittedInvocation?: (
+    ctx: AiToolContext,
+    input: Input,
+  ) => Promise<Output | null>;
 };
 
 export type AiToolCall = {
@@ -522,7 +547,9 @@ export function matchesAiToolSkill(
   if (!activeSkillName || !tool.applicableSkills?.length)
     return !tool.requiresActiveSkill;
   const activeName = activeSkillName.toLowerCase();
-  return tool.applicableSkills.some((name) => name.toLowerCase() === activeName);
+  return tool.applicableSkills.some(
+    (name) => name.toLowerCase() === activeName,
+  );
 }
 
 function resolveFlag<Input extends object>(
@@ -576,7 +603,10 @@ export function checkAiToolActiveSkill<Input extends object>(
   tool: AiToolDef<Input>,
   ctx: AiToolContext,
 ): AiToolPermissionResult {
-  if (tool.requiresActiveSkill && !matchesAiToolSkill(tool, ctx.activeSkillName))
+  if (
+    tool.requiresActiveSkill &&
+    !matchesAiToolSkill(tool, ctx.activeSkillName)
+  )
     return aiToolError(
       `Use skill.activate before calling ${tool.name}. Supported skills: ${tool.applicableSkills?.join(', ')}.`,
       'ACTIVE_SKILL_REQUIRED',

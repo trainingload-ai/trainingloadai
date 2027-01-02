@@ -706,6 +706,12 @@ export type ProposedMetricZonePreviewInput = {
   value?: number;
   value2?: number | null;
   effectiveDate: string;
+  /** Optional athlete-local YYYY-MM-DD for today; resolved from timezone/now when omitted. */
+  athleteToday?: string;
+  /** Optional athlete IANA timezone; resolved from user body metrics (fallback UTC) when omitted. */
+  timezone?: string | null;
+  /** Optional reference instant for "now"; defaults to new Date(). */
+  now?: Date;
 };
 
 export type ProjectedZoneLevelSummary = {
@@ -718,6 +724,17 @@ export type ProjectedZoneLevelSummary = {
   paceRangePerMi?: string;
 };
 
+export type ProjectedZonePreviewShadowingMetric = {
+  value: number;
+  source: string;
+  recordedAt: string;
+  sport: string;
+};
+
+export type ProjectedZoneUnchangedReason =
+  | 'SHADOWED_BY_NEWER_METRIC'
+  | 'SAME_EFFECTIVE_ANCHOR';
+
 export type ProjectedZonePreview = {
   zoneType: ZoneType;
   sportType: SportType;
@@ -729,8 +746,13 @@ export type ProjectedZonePreview = {
   reason?:
     | 'EXPLICIT_FIXED_ZONES'
     | 'BENCHMARK_UNRELATED'
+    | 'SHADOWED_BY_NEWER_METRIC'
+    | 'SAME_EFFECTIVE_ANCHOR'
     | 'UNSUPPORTED_METRIC'
     | 'NO_ZONES_GENERATED';
+  unchangedReason?: ProjectedZoneUnchangedReason;
+  shadowedByNewerMetric?: boolean;
+  shadowingMetric?: ProjectedZonePreviewShadowingMetric;
   currentZones: ProjectedZoneLevelSummary[];
   projectedZones: ProjectedZoneLevelSummary[];
 };
@@ -840,8 +862,39 @@ function zonesDiffer(
   return false;
 }
 
-function sameUtcDate(date: Date, ymd: string): boolean {
-  return date.toISOString().slice(0, 10) === ymd;
+function localYmdFor(date: Date, timezone?: string | null): string {
+  if (timezone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(date);
+      const y = parts.find((p) => p.type === 'year')?.value;
+      const m = parts.find((p) => p.type === 'month')?.value;
+      const d = parts.find((p) => p.type === 'day')?.value;
+      if (y && m && d) return `${y}-${m}-${d}`;
+    } catch {
+      // Fall back to UTC below.
+    }
+  }
+  return date.toISOString().slice(0, 10);
+}
+
+function isUtcMidnight(date: Date): boolean {
+  return (
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
+  );
+}
+
+function manualEffectiveDateFor(date: Date, timezone?: string | null): string {
+  return isUtcMidnight(date)
+    ? date.toISOString().slice(0, 10)
+    : localYmdFor(date, timezone);
 }
 
 function isBenchmarkDrivenByMetric(
@@ -893,13 +946,14 @@ export async function previewZonesWithProposedMetric(
     return null;
   }
 
+  const nowInstant = input.now ?? new Date();
   const effectiveEndMs = new Date(
     `${input.effectiveDate}T23:59:59.999Z`,
   ).getTime();
   const asOf = new Date(
     Number.isFinite(effectiveEndMs)
-      ? Math.max(Date.now(), effectiveEndMs)
-      : Date.now(),
+      ? Math.max(nowInstant.getTime(), effectiveEndMs)
+      : nowInstant.getTime(),
   );
   const composedSport = resolveComposedProfileSport(target.sport);
 
@@ -910,6 +964,8 @@ export async function previewZonesWithProposedMetric(
     preloadedProfile?.unitSystem === undefined ||
     (target.sport === SportType.SWIM &&
       preloadedProfile?.swimPoolLengthUnit === undefined);
+  const needsTimezone =
+    input.timezone === undefined && input.athleteToday === undefined;
 
   const loaded = await readEffectiveZoneInputs({
     tx,
@@ -921,7 +977,13 @@ export async function previewZonesWithProposedMetric(
     needsFitnessMetrics,
     needsSavedSettings,
     needsSettings,
+    needsTimezone,
   });
+
+  const resolvedTimezone = input.timezone ?? loaded.timezone ?? 'UTC';
+  const resolvedAthleteToday =
+    input.athleteToday ?? localYmdFor(nowInstant, resolvedTimezone);
+  const isAthleteToday = input.effectiveDate === resolvedAthleteToday;
 
   let unitSystem: PaceUnitSystem = preloadedProfile?.unitSystem ?? 'METRIC';
   let swimPoolLengthUnit = preloadedProfile?.swimPoolLengthUnit;
@@ -973,7 +1035,22 @@ export async function previewZonesWithProposedMetric(
     input.metricType === UserFitnessMetricType.VO2_MAX
       ? SportType.UNKNOWN
       : input.sportType;
-  const recordedAt = new Date(`${input.effectiveDate}T00:00:00.000Z`);
+  const latestMatchingAutoMs = (baseProfile.fitnessMetrics ?? []).reduce(
+    (latest, row) => {
+      if (
+        row.source === MetricSource.AUTO &&
+        row.type === input.metricType &&
+        row.sport === metricSport
+      ) {
+        return Math.max(latest, row.recordedAt.getTime());
+      }
+      return latest;
+    },
+    0,
+  );
+  const recordedAt = isAthleteToday
+    ? new Date(Math.max(asOf.getTime(), latestMatchingAutoMs))
+    : new Date(`${input.effectiveDate}T00:00:00.000Z`);
 
   const projectedFitnessMetrics: EffectiveFitnessMetricCandidate[] = [
     ...(baseProfile.fitnessMetrics ?? []).filter((row) => {
@@ -981,7 +1058,8 @@ export async function previewZonesWithProposedMetric(
         row.source === MetricSource.MANUAL &&
         row.type === input.metricType &&
         row.sport === metricSport &&
-        sameUtcDate(row.recordedAt, input.effectiveDate)
+        manualEffectiveDateFor(row.recordedAt, resolvedTimezone) ===
+          input.effectiveDate
       ) {
         return false;
       }
@@ -989,8 +1067,9 @@ export async function previewZonesWithProposedMetric(
     }),
   ];
 
+  let proposedRow: EffectiveFitnessMetricCandidate | null = null;
   if (input.action === 'UPSERT' && typeof input.value === 'number') {
-    projectedFitnessMetrics.push({
+    proposedRow = {
       sport: metricSport,
       type: input.metricType,
       source: MetricSource.MANUAL,
@@ -1002,15 +1081,21 @@ export async function previewZonesWithProposedMetric(
           ? input.value2
           : null,
       recordedAt,
-      createdAt: new Date(asOf.getTime() + 1000),
-    });
+      createdAt: new Date(
+        Math.max(asOf.getTime(), recordedAt.getTime()) + 1000,
+      ),
+    };
+    projectedFitnessMetrics.push(proposedRow);
   }
 
+  const effectiveProjectedAsOf = new Date(
+    Math.max(asOf.getTime(), recordedAt.getTime()),
+  );
   const projectedGroups = await resolveEffectiveZonesForSport(
     tx,
     userId,
     target.sport,
-    asOf,
+    effectiveProjectedAsOf,
     {
       ...baseProfile,
       fitnessMetrics: projectedFitnessMetrics,
@@ -1019,6 +1104,30 @@ export async function previewZonesWithProposedMetric(
   const projectedGroup = projectedGroups.find(
     (g) => g.zoneType === target.zoneType,
   );
+
+  const selectedEffectiveAfter =
+    proposedRow !== null
+      ? selectEffectiveFitnessMetric(
+          projectedFitnessMetrics,
+          input.metricType,
+          composedSport ?? metricSport,
+        )
+      : undefined;
+  const isShadowedByNewerMetric = Boolean(
+    proposedRow &&
+    input.effectiveDate < resolvedAthleteToday &&
+    selectedEffectiveAfter &&
+    selectedEffectiveAfter !== proposedRow,
+  );
+  const shadowingMetric: ProjectedZonePreviewShadowingMetric | undefined =
+    isShadowedByNewerMetric && selectedEffectiveAfter
+      ? {
+          value: Number(selectedEffectiveAfter.value),
+          source: selectedEffectiveAfter.source,
+          recordedAt: selectedEffectiveAfter.recordedAt.toISOString(),
+          sport: selectedEffectiveAfter.sport,
+        }
+      : undefined;
 
   const currentZones = summarizeZoneGroupLevels(currentGroup);
   const projectedZones = summarizeZoneGroupLevels(projectedGroup);
@@ -1039,6 +1148,9 @@ export async function previewZonesWithProposedMetric(
             : 'sec_per_meter',
       willRecalculate: false,
       reason: 'NO_ZONES_GENERATED',
+      ...(isShadowedByNewerMetric
+        ? { shadowedByNewerMetric: true, shadowingMetric }
+        : {}),
       currentZones,
       projectedZones,
     };
@@ -1058,6 +1170,9 @@ export async function previewZonesWithProposedMetric(
       unit: activeGroup.unit,
       willRecalculate: false,
       reason: 'EXPLICIT_FIXED_ZONES',
+      ...(isShadowedByNewerMetric
+        ? { shadowedByNewerMetric: true, shadowingMetric }
+        : {}),
       currentZones,
       projectedZones,
     };
@@ -1068,7 +1183,18 @@ export async function previewZonesWithProposedMetric(
     activeGroup.benchmark,
     input.metricType,
   );
-  const willRecalculate = changed || drivenByMetric;
+  const willRecalculate = changed;
+  const unchangedReason: ProjectedZoneUnchangedReason | undefined =
+    !willRecalculate && drivenByMetric
+      ? isShadowedByNewerMetric
+        ? 'SHADOWED_BY_NEWER_METRIC'
+        : 'SAME_EFFECTIVE_ANCHOR'
+      : undefined;
+  const reason = !willRecalculate
+    ? drivenByMetric
+      ? unchangedReason
+      : ('BENCHMARK_UNRELATED' as const)
+    : undefined;
 
   return {
     zoneType: activeGroup.zoneType,
@@ -1078,7 +1204,11 @@ export async function previewZonesWithProposedMetric(
     benchmark: activeGroup.benchmark,
     unit: activeGroup.unit,
     willRecalculate,
-    ...(!willRecalculate ? { reason: 'BENCHMARK_UNRELATED' as const } : {}),
+    ...(reason ? { reason } : {}),
+    ...(unchangedReason ? { unchangedReason } : {}),
+    ...(isShadowedByNewerMetric
+      ? { shadowedByNewerMetric: true, shadowingMetric }
+      : {}),
     currentZones,
     projectedZones,
   };
