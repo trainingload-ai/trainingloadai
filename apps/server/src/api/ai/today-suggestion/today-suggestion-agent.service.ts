@@ -38,7 +38,7 @@ import type {
 } from './today-suggestion.types';
 
 export const TODAY_SUGGESTION_ALLOWED_TOOLS = [
-  'activity.recent',
+  'activity.search',
   'activity.day_view',
   'activity.byHashId',
   'training.readiness',
@@ -855,13 +855,14 @@ function buildTodaySuggestionTaskInstructions(
     '# Autonomous read-only investigation',
     'Start from `triggerEvent` and `baseContext`. Call read-only tools ONLY when extra detail will materially sharpen your coaching cue—never treat tools as a mandatory checklist:',
     '- On `ACTIVITY_SYNCED`: optionally inspect `activity.byHashId` for workout details, `training.readiness` for fatigue/load trend, `health.summary` (e.g. `days: 7`) for recent sleep/HRV, or `plan.schedule_view` for upcoming sessions.',
-    '- On `PLAN_CHANGED` or `DAY_ROLLOVER`: optionally inspect `plan.schedule_view`, `training.readiness`, `health.summary`, `activity.recent`, `calendar.day_markers.list`, or `competition.events.list` when useful.',
+    '- On `PLAN_CHANGED` or `DAY_ROLLOVER`: optionally inspect `plan.schedule_view`, `training.readiness`, `health.summary`, `activity.search` (e.g. with `from`/`to` YYYY-MM-DD and `limit`), `calendar.day_markers.list`, or `competition.events.list` when useful.',
     '- When the athlete has zero recorded activities or `baseContext` + `triggerEvent` already give you everything needed, submit directly without redundant tool calls.',
     '',
     '# Calendar-first model & hard guardrails',
     '- The underlying plan container is invisible to the athlete: NEVER mention "Training Plan" or generic container titles (e.g., "your training plan" in any language). Refer directly to today’s/tomorrow’s calendar workouts, actual activities, and recovery.',
     '- NEVER call an unscheduled day (no workouts in `todayWorkouts` and no `REST` day marker) a "planned rest day" or "scheduled rest day"; if relevant, say plainly that nothing is on the calendar yet.',
     '- Respect safety and explicit constraints: never recommend `TRAIN` or `HARD` intensity when today has a `REST`/`SICK`/`INJURED`/`VACATION` marker, under `HIGH_CONCERN`, when today’s scheduled workouts are `COMPLETED`, or after `REST_TODAY`/`TRAINED_ELSEWHERE`/`DATA_PENDING` feedback. Any `TRAIN` duration must fit within `minutesUntilDayEnd`.',
+    '- Strictly obey every injury redline, route/intensity restriction, and standing schedule negative constraint in `baseContext.athleteMemory` (for example, routes where heart rate cannot be controlled, or avoiding hard lower-body sessions the day before heavy leg strength). Never recommend a concrete workout, route, or action that violates a documented athlete memory constraint.',
     '- Never quote extreme or low-baseline weekly percentage spikes (such as +150% or higher); describe volume with absolute training load points, session count, or duration instead. Do not fabricate numbers, workouts, URLs, or claim unconfirmed pending draft edits are already applied. NEVER refer to any workout inside `baseContext.unconfirmedCalendarDraft` as a scheduled or planned workout on today’s or tomorrow’s calendar (it is an unconfirmed draft, not on the calendar yet; at most gently mention an unconfirmed draft is waiting for review).',
     '- For activity timestamps, ALWAYS read `localDate`, `dayOfWeek`, `localTime`, `localTimeOfDay` (`predawn`/`early_morning`/`morning`/`afternoon`/`evening`/`late_night`), and `relativeDay` directly—NEVER infer time-of-day or weekday by converting timestamps manually.',
     '- Past workouts (`date < baseContext.date`) with `executionState === "MISSED_OR_UNLINKED"` (or `status === "PLANNED"` and `linkedActivityCount === 0`) were NOT completed—NEVER narrate them as completed sessions (e.g., never say "after yesterday’s easy run"). Before asking about any past `MISSED_OR_UNLINKED` workout, ALWAYS check `baseContext.recentChatDigest` (including `recentTurns`) and `baseContext.athleteMemory` first: if the athlete already explained in recent chat or memory that they missed it, forgot, could not do it, or decided not to make it up, acknowledge that naturally and focus on today’s training—NEVER ask again whether they missed it or forgot to sync. Only if neither recent chat nor memory explains that session, at most ask gently whether they missed / could not do it, or completed it without syncing yet.',

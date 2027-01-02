@@ -225,7 +225,7 @@ const PROMPT_FIELD_NAMES: Record<string, string> = {
   ftp: 'functionalThresholdPowerWatts',
   cp: 'criticalPowerWatts',
   cs: 'criticalSpeedMetersPerSecond',
-  thresholdPace: 'thresholdPaceSecondsPerKilometer',
+  thresholdSpeedMps: 'thresholdSpeedMetersPerSecond',
   vo2max: 'vo2MaxMillilitersPerKilogramPerMinute',
 };
 
@@ -247,8 +247,14 @@ const METRIC_DEFINITIONS = {
   criticalPowerWatts: 'Estimated critical power in watts.',
   criticalSpeedMetersPerSecond:
     'Estimated critical speed in meters per second.',
-  thresholdPaceSecondsPerKilometer:
-    'Estimated running threshold pace in seconds per kilometer; a smaller value is faster.',
+  thresholdSpeedMetersPerSecond:
+    'Estimated threshold speed in meters per second; a larger value is faster.',
+  thresholdPaceSecPerKm:
+    'Estimated running threshold pace in seconds per kilometer (RUN only); a smaller value is faster. Quote thresholdPaceFormatted verbatim.',
+  thresholdPaceSecPer100m:
+    'Estimated swimming threshold pace in seconds per 100 meters (SWIM only); a smaller value is faster. Quote thresholdPaceFormatted verbatim.',
+  thresholdPaceFormatted:
+    'Pre-formatted threshold pace string (e.g. "4:40/km" for RUN, "1:40/100m" for SWIM). Quote verbatim instead of hand-converting.',
   vo2MaxMillilitersPerKilogramPerMinute:
     'Estimated VO2max in milliliters of oxygen per kilogram per minute.',
   nullValues:

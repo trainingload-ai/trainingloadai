@@ -3,6 +3,7 @@ import {
   hasCoachQuestionReplyToolResult,
   resolveCoachActiveSkill,
 } from '../coach-skill-resolution';
+import { getCoachSkillByName } from '../skill.registry';
 
 describe('coach skill resolution', () => {
   it('does not invent a plan task from an unbound question reply', () => {
@@ -102,6 +103,19 @@ describe('coach skill resolution', () => {
       })?.name,
     ).toBe('schedule-management');
   });
+
+  it.each(['plan-day-review', 'plan-cycle-review', 'plan-month-review'])(
+    'resolves legacy review alias %s to plan-week-review via both getCoachSkillByName and resolveCoachActiveSkill (P2-3)',
+    (alias) => {
+      expect(getCoachSkillByName(alias)?.name).toBe('plan-week-review');
+      expect(
+        resolveCoachActiveSkill({
+          prompt: 'Review my training.',
+          intent: alias,
+        })?.name,
+      ).toBe('plan-week-review');
+    },
+  );
   it('detects coach question reply tool results', () => {
     expect(
       hasCoachQuestionReplyToolResult({

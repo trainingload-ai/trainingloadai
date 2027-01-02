@@ -57,6 +57,7 @@ import {
   type CalendarWorkingDraft,
   type CalendarWorkingEdit,
   type CalendarDateContext,
+  type RecentlyAppliedCalendarDraft,
 } from '@shared/plan-calendar-draft';
 import {
   calendarWeekContext,
@@ -466,6 +467,79 @@ export class PlanCalendarDraftService {
       this.prisma,
     );
     return draft;
+  }
+
+  async latestRecentlyApplied(
+    userId: string,
+    planId: string,
+    sessionId: string,
+    options?: { windowMinutes?: number; nowMs?: number },
+  ): Promise<RecentlyAppliedCalendarDraft | null> {
+    const normalizedSessionId = String(sessionId ?? '').trim();
+    if (!userId || !planId || !normalizedSessionId) return null;
+    const windowMinutes = options?.windowMinutes ?? 60;
+    const windowMs = Math.max(1, windowMinutes) * 60 * 1000;
+    const nowMs = options?.nowMs ?? this.nowMs();
+    const rows = await this.prisma.planCalendarDraft.findMany({
+      where: {
+        userId,
+        planId,
+        current: null,
+        updatedAt: {
+          gte: new Date(nowMs - windowMs),
+          lt: new Date(nowMs),
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 50,
+    });
+    for (const row of rows) {
+      const draft = this.view(row);
+      if (draft.stage !== 'APPLIED') continue;
+      if (String(draft.sourceSessionId ?? '').trim() !== normalizedSessionId) {
+        continue;
+      }
+      const appliedAt =
+        typeof draft.appliedAt === 'string' && draft.appliedAt.trim()
+          ? draft.appliedAt.trim()
+          : draft.updatedAt;
+      const appliedAtMs = Date.parse(appliedAt);
+      if (
+        !Number.isFinite(appliedAtMs) ||
+        appliedAtMs >= nowMs ||
+        nowMs - appliedAtMs > windowMs
+      ) {
+        continue;
+      }
+      const receipt = draft.receipt;
+      const receiptCount = receipt
+        ? receipt.addedWorkoutCount +
+          receipt.changedWorkoutCount +
+          receipt.deletedWorkoutCount +
+          (receipt.skippedWorkoutCount ?? 0)
+        : 0;
+      const appliedCount =
+        receiptCount > 0 ? receiptCount : draft.edits.length;
+      const parts: string[] = [];
+      if (receipt?.addedWorkoutCount)
+        parts.push(`${receipt.addedWorkoutCount} added`);
+      if (receipt?.changedWorkoutCount)
+        parts.push(`${receipt.changedWorkoutCount} updated`);
+      if (receipt?.deletedWorkoutCount)
+        parts.push(`${receipt.deletedWorkoutCount} removed`);
+      if (receipt?.skippedWorkoutCount)
+        parts.push(`${receipt.skippedWorkoutCount} skipped`);
+      const summary = parts.length
+        ? `Applied ${appliedCount} calendar change${appliedCount === 1 ? '' : 's'} (${parts.join(', ')})`
+        : `Applied ${appliedCount} calendar change${appliedCount === 1 ? '' : 's'}`;
+      return {
+        id: draft.id,
+        appliedAt,
+        appliedCount,
+        summary,
+      };
+    }
+    return null;
   }
 
   async dateContext(
@@ -1007,10 +1081,20 @@ export class PlanCalendarDraftService {
     id: string | null | undefined,
     revision: number | null | undefined,
     tx: PlanDb,
+    sessionId?: string | null,
   ) {
+    const normalizedSessionId = String(sessionId ?? '').trim() || undefined;
     const normalizedId = id?.trim() || null;
     if (normalizedId && typeof revision === 'number') {
-      return this.require(userId, planId, normalizedId, revision, tx);
+      const existing = await this.require(
+        userId,
+        planId,
+        normalizedId,
+        revision,
+        tx,
+      );
+      if (normalizedSessionId) existing.sourceSessionId = normalizedSessionId;
+      return existing;
     }
     const prior = await tx.planCalendarDraft.findFirst({
       where: { userId, planId, current: true },
@@ -1026,7 +1110,9 @@ export class PlanCalendarDraftService {
           current: prior,
         });
       }
-      return this.view(prior);
+      const existing = this.view(prior);
+      if (normalizedSessionId) existing.sourceSessionId = normalizedSessionId;
+      return existing;
     }
     const plan = await this.storage.findPlan(tx, {
       where: { id: planId, userId },
@@ -1046,6 +1132,9 @@ export class PlanCalendarDraftService {
             edits: [],
             workouts: {},
             progress: { completed: 0, total: 0 },
+            ...(normalizedSessionId
+              ? { sourceSessionId: normalizedSessionId }
+              : {}),
             createdAt: nowIso,
             lastUserEditAt: nowIso,
           }),
@@ -1187,13 +1276,24 @@ export class PlanCalendarDraftService {
     id: string | null,
     revision: number | null,
     edits: CalendarWorkingEdit[],
-    options?: { skipLoadPreview?: boolean; cancelWorkoutIds?: string[] },
+    options?: {
+      skipLoadPreview?: boolean;
+      cancelWorkoutIds?: string[];
+      sessionId?: string | null;
+    },
   ) {
     await this.reconcile(userId, planId);
     const { saved, publishedWorkouts } = await this.transaction(
       userId,
       async (tx) => {
-      const draft = await this.requireOrCreate(userId, planId, id, revision, tx);
+      const draft = await this.requireOrCreate(
+        userId,
+        planId,
+        id,
+        revision,
+        tx,
+        options?.sessionId,
+      );
       if (
         draft.stage === 'ARRANGING' ||
         (options?.cancelWorkoutIds?.length && draft.stage === 'CHECKING')
@@ -1480,6 +1580,7 @@ export class PlanCalendarDraftService {
     operation: CalendarDraftOperation,
     progress?: (draft: CalendarWorkingDraft) => Promise<void>,
     signal?: AbortSignal,
+    options?: { sessionId?: string | null },
   ) {
     await this.reconcile(userId, planId);
     const hash = fingerprint(operation);
@@ -1490,6 +1591,7 @@ export class PlanCalendarDraftService {
         id,
         revision,
         tx,
+        options?.sessionId,
       );
       const completed = current.operationHistory?.find((o) => o.key === key);
       if (completed) {
@@ -1869,6 +1971,7 @@ export class PlanCalendarDraftService {
     id: string,
     revision: number,
     workoutIds: string[],
+    options?: { sessionId?: string | null },
   ) {
     await this.reconcile(userId, planId);
     return this.transaction(userId, async (tx) => {
@@ -1878,6 +1981,10 @@ export class PlanCalendarDraftService {
           code: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
           message: 'Wait for the current operation before undoing changes',
         });
+      const normalizedSessionId = String(options?.sessionId ?? '').trim();
+      if (normalizedSessionId) {
+        draft.sourceSessionId = normalizedSessionId;
+      }
       const ids = new Set(workoutIds);
       for (const workoutId of ids) {
         delete draft.afterWorkouts?.[workoutId];
@@ -2732,6 +2839,7 @@ export class PlanCalendarDraftService {
           throw error;
         }
       }
+      draft.appliedAt = this.nowIso();
       draft.stage = 'APPLIED';
       return this.save(draft, tx, true);
     }).catch(async (error) => {

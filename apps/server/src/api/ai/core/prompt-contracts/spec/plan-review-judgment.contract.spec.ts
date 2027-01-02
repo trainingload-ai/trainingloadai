@@ -11,7 +11,23 @@ describe('plan-review-judgment v4 prompt contract', () => {
   it('wraps evidence as data and uses model-facing metric names and units', () => {
     const context = {
       reviewFactHash: 'fact-1',
-      athlete: { sportProfiles: [{ lthr: 176, thresholdPace: 285 }] },
+      athlete: {
+        sportProfiles: [
+          {
+            sportType: 'RUN',
+            lthr: 176,
+            thresholdSpeedMps: 3.57,
+            thresholdPaceSecPerKm: 280,
+            thresholdPaceFormatted: '4:40/km',
+          },
+          {
+            sportType: 'SWIM',
+            thresholdSpeedMps: 1,
+            thresholdPaceSecPer100m: 100,
+            thresholdPaceFormatted: '1:40/100m',
+          },
+        ],
+      },
       recent7Days: [
         {
           date: '2026-08-25',
@@ -28,7 +44,12 @@ describe('plan-review-judgment v4 prompt contract', () => {
     expect(serialized).toContain('"recentSevenDays"');
     expect(serialized).toContain('"performanceManagement"');
     expect(serialized).toContain('"lactateThresholdHeartRateBpm":176');
-    expect(serialized).toContain('"thresholdPaceSecondsPerKilometer":285');
+    expect(serialized).toContain('"thresholdSpeedMetersPerSecond":3.57');
+    expect(serialized).toContain('"thresholdPaceSecPerKm":280');
+    expect(serialized).toContain('"thresholdPaceFormatted":"4:40/km"');
+    expect(serialized).toContain('"thresholdPaceSecPer100m":100');
+    expect(serialized).toContain('"thresholdPaceFormatted":"1:40/100m"');
+    expect(serialized).not.toContain('thresholdPaceSecondsPerKilometer');
     expect(serialized).toContain('"sessionRatingOfPerceivedExertion1To10":5');
     expect(serialized).toContain('"trainingStressBalance":-3');
     expect(serialized).not.toContain('"lthr"');

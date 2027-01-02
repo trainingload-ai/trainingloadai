@@ -24,6 +24,7 @@ import { readyActivityWhere } from '@/utils/activity-ready-where';
 import type { WorkoutSummary } from '@shared/workout-summary';
 import type { WorkoutStructureKind } from '@shared/workout-structure';
 import { athleteTodayFromPeriodEnd } from '@/api/ai/core/athlete-relative-day';
+import { formatPaceFromSpeedMps } from '@/api/ai/core/pace-zone-formatting';
 import { PLAN_REVIEW_JUDGMENT_PROMPT_VERSION } from '@/api/ai/core/prompt-contracts/plan-review-judgment.contract';
 import {
   readPrimaryActivityFitContext,
@@ -100,7 +101,10 @@ export type CoachReviewContext = {
       ftp: number | null;
       cp: number | null;
       cs: number | null;
-      thresholdPace: number | null;
+      thresholdSpeedMps: number | null;
+      thresholdPaceSecPerKm?: number | null;
+      thresholdPaceSecPer100m?: number | null;
+      thresholdPaceFormatted?: string | null;
       vo2max: number | null;
     }>;
   };
@@ -543,17 +547,45 @@ export class CoachReviewContextService {
         profile: await this.users.getComposedUserProfile(userId, sportType, at),
       })),
     );
-    return profiles.map(({ sportType, profile }) => ({
-      sportType,
-      maxHeartRate: round(profile?.maxHeartRate),
-      restingHeartRate: round(profile?.restingHeartRate),
-      lthr: round(profile?.lthr),
-      ftp: round(profile?.ftp),
-      cp: round(profile?.cp),
-      cs: round(profile?.cs),
-      thresholdPace: round(profile?.tp),
-      vo2max: round(profile?.vo2max),
-    }));
+    return profiles.map(({ sportType, profile }) => {
+      const rawTp = profile?.tp;
+      const tp =
+        typeof rawTp === 'number' && Number.isFinite(rawTp) && rawTp > 0
+          ? rawTp
+          : null;
+      const thresholdSpeedMps = tp != null ? round(tp, 3) : null;
+      const paceFields =
+        sportType === SportType.RUN
+          ? {
+              thresholdPaceSecPerKm: tp != null ? Math.round(1000 / tp) : null,
+              thresholdPaceFormatted:
+                tp != null
+                  ? (formatPaceFromSpeedMps(tp, 'RUN', 'METRIC') ?? null)
+                  : null,
+            }
+          : sportType === SportType.SWIM
+            ? {
+                thresholdPaceSecPer100m:
+                  tp != null ? Math.round(100 / tp) : null,
+                thresholdPaceFormatted:
+                  tp != null
+                    ? (formatPaceFromSpeedMps(tp, 'SWIM', 'METRIC') ?? null)
+                    : null,
+              }
+            : {};
+      return {
+        sportType,
+        maxHeartRate: round(profile?.maxHeartRate),
+        restingHeartRate: round(profile?.restingHeartRate),
+        lthr: round(profile?.lthr),
+        ftp: round(profile?.ftp),
+        cp: round(profile?.cp),
+        cs: round(profile?.cs),
+        thresholdSpeedMps,
+        ...paceFields,
+        vo2max: round(profile?.vo2max),
+      };
+    });
   }
 }
 

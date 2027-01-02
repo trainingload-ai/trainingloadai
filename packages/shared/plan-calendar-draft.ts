@@ -174,7 +174,18 @@ export type CalendarWorkingDraft = {
   lastUserEditAt?: string;
   /** Optional machine-readable reason when a draft is automatically discarded. */
   discardReason?: string;
+  /** Coach chat session ID that last edited this draft (used for same-session applied receipts). */
+  sourceSessionId?: string;
+  /** ISO timestamp when this working draft was confirmed and applied. */
+  appliedAt?: string;
   updatedAt: string;
+};
+
+export type RecentlyAppliedCalendarDraft = {
+  id: string;
+  appliedAt: string;
+  appliedCount: number;
+  summary: string;
 };
 export type CalendarDraftActivity = {
   planId: string;

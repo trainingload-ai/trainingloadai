@@ -570,4 +570,118 @@ describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
       draftStage: 'READY',
     });
   });
+
+  it('forwards resolved branch/session isolation key to patch, operate, and undo and omits it for synthetic default sid (P1-1, P2-1, P2-2)', async () => {
+    const { ctx, drafts } = setup();
+    const branchedCtx = {
+      ...ctx,
+      sid: 'sess-42',
+      branchId: 'branch-A',
+    };
+
+    // 1. patch via EDIT
+    drafts.patch.mockResolvedValue({ ...ready, stage: 'EDITING', revision: 5 });
+    await planCalendarEditTool.execute(branchedCtx, {
+      action: 'EDIT',
+      edits: [
+        {
+          kind: 'MOVE',
+          workoutId: 'course',
+          expectedRevision: 1,
+          targetDate: '2026-12-12',
+        },
+      ],
+    });
+    expect(drafts.patch).toHaveBeenCalledWith(
+      'athlete',
+      'plan',
+      'draft',
+      5,
+      expect.any(Array),
+      { skipLoadPreview: true, sessionId: 'sess-42::branch:branch-A' },
+    );
+
+    // 2. undo via CANCEL_DRAFT_ITEM action
+    drafts.undo.mockResolvedValue({ ...ready, stage: 'EDITING', revision: 5 });
+    await planCalendarEditTool.execute(branchedCtx, {
+      action: 'CANCEL_DRAFT_ITEM',
+      workoutId: 'course',
+    });
+    expect(drafts.undo).toHaveBeenCalledWith(
+      'athlete',
+      'plan',
+      'draft',
+      5,
+      ['course'],
+      { sessionId: 'sess-42::branch:branch-A' },
+    );
+
+    // 3. undo via EDIT with pure CANCEL_DRAFT_ITEM edit
+    drafts.undo.mockClear();
+    await planCalendarEditTool.execute(branchedCtx, {
+      action: 'EDIT',
+      edits: [{ kind: 'CANCEL_DRAFT_ITEM', workoutId: 'course' }],
+    });
+    expect(drafts.undo).toHaveBeenCalledWith(
+      'athlete',
+      'plan',
+      'draft',
+      5,
+      ['course'],
+      { sessionId: 'sess-42::branch:branch-A' },
+    );
+
+    // 4. operate via EDIT operation
+    drafts.operate.mockResolvedValue({ ...ready, stage: 'EDITING', revision: 5 });
+    await planCalendarEditTool.execute(branchedCtx, {
+      action: 'EDIT',
+      operation: {
+        kind: 'POSTPONE',
+        selection: { from: '2026-12-10', to: '2026-12-16' },
+        days: 1,
+      },
+    });
+    expect(drafts.operate).toHaveBeenCalledWith(
+      'athlete',
+      'plan',
+      'draft',
+      5,
+      expect.any(String),
+      expect.objectContaining({ kind: 'POSTPONE' }),
+      expect.any(Function),
+      undefined,
+      { sessionId: 'sess-42::branch:branch-A' },
+    );
+
+    // 5. synthetic 'default' sid without branchId must NOT forward sessionId
+    drafts.patch.mockClear();
+    drafts.undo.mockClear();
+    const defaultCtx = { ...ctx, sid: 'default', branchId: null };
+    await planCalendarEditTool.execute(defaultCtx, {
+      action: 'EDIT',
+      edits: [
+        {
+          kind: 'MOVE',
+          workoutId: 'course',
+          expectedRevision: 1,
+          targetDate: '2026-12-12',
+        },
+      ],
+    });
+    expect(drafts.patch).toHaveBeenCalledWith(
+      'athlete',
+      'plan',
+      'draft',
+      5,
+      expect.any(Array),
+      { skipLoadPreview: true },
+    );
+    await planCalendarEditTool.execute(defaultCtx, {
+      action: 'CANCEL_DRAFT_ITEM',
+      workoutId: 'course',
+    });
+    expect(drafts.undo).toHaveBeenCalledWith('athlete', 'plan', 'draft', 5, [
+      'course',
+    ]);
+  });
 });

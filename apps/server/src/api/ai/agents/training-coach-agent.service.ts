@@ -59,12 +59,7 @@ export class TrainingCoachAgent {
     replayed: boolean;
   }> {
     const scale = params.scale ?? 'daily';
-    const skillName =
-      scale === 'daily'
-        ? 'plan-day-review'
-        : scale === 'weekly'
-          ? 'plan-week-review'
-          : 'plan-cycle-review';
+    const skillName = 'plan-week-review';
     const usageKind =
       scale === 'daily'
         ? AiUsageKind.REVIEW_DAILY
@@ -98,6 +93,14 @@ export class TrainingCoachAgent {
         'metric.history',
         'metric.current',
         'bests.summary',
+        ...(scale === 'monthly'
+          ? [
+              'plan.schedule_view',
+              'training.aggregate',
+              'compare.blocks',
+              'pmc.range',
+            ]
+          : []),
       ],
       instructions: [
         buildPlanReviewJudgmentSystemPrompt({
