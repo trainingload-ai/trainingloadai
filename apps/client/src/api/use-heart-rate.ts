@@ -94,6 +94,8 @@ export interface HeartRateZonesDistributionByRange {
   timeRange: { start?: string; end?: string };
   zones: HeartRateZoneValue[];
   benchmark?: unknown;
+  zoneEffectiveFrom?: string | null;
+  truncatedByZoneChange?: boolean;
 }
 
 async function getHeartRateZonesDistributionByTimeRanges(

@@ -5677,7 +5677,9 @@
         "climber": "La tua potenza sui 5 minuti in salita e il VO2max spiccano sulle pendenze ripide e nelle salite selettive. Abbinare ritmo medio e intervalli lunghi in soglia a qualche breve sprint ti renderà più solido su salite lunghe e finali.",
         "timeTrialist": "La tua capacità di spingere in modo costante e prolungato è molto solida, ideale per salite lunghe, vento contrario e granfondo. Inserire intervalli intensi di 1–5 minuti ti aiuterà a rispondere agli scatti improvvisi del gruppo."
       },
-      "tableMeasuredLegend": "Le celle evidenziate mostrano i tuoi W/kg misurati (watt / rif. livello)"
+      "tableMeasuredLegend": "Le celle evidenziate mostrano i tuoi W/kg misurati (watt / rif. livello)",
+      "zonesTruncatedSinceDate": "Mostra le attività dall'aggiornamento delle zone del {date}",
+      "zonesActiveSinceDatePendingActivity": "Nuove zone attive dal {date}; il tempo si accumulerà dopo la prossima attività"
     }
   },
   "PlanActivationDialog": {

@@ -6072,7 +6072,9 @@
         "climber": "你的 5 分钟高强度爬坡与最大摄氧能力最亮眼，在中短距离陡坡和拉扯路段特别吃香。接下来可以多练节奏骑行和长间歇来拉高持续阈值能力，再补一点短时冲刺，长坡与终点都会更稳。",
         "timeTrialist": "你的长距离巡航和稳定高输出能力很扎实，擅长长坡匀速推进、顶风领骑和耐力骑行。平时可以适当加入 1–5 分钟高强度间歇，帮你在集团突然提速或短坡进攻时更容易咬住节奏。"
       },
-      "tableMeasuredLegend": "绿底为当前实测 W/kg（附实测功率 / 档位参考）"
+      "tableMeasuredLegend": "绿底为当前实测 W/kg（附实测功率 / 档位参考）",
+      "zonesTruncatedSinceDate": "仅统计 {date} 区间更新后的活动",
+      "zonesActiveSinceDatePendingActivity": "新区间已于 {date} 生效，将在下次活动后开始累计"
     }
   },
   "PlanActivationDialog": {

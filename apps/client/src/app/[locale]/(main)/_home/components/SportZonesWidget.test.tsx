@@ -12,7 +12,7 @@ const mockPowerDist = vi.fn();
 
 vi.mock("next-intl", () => ({
   useLocale: () => "zh",
-  useTranslations: () => (key: string) => {
+  useTranslations: () => (key: string, values?: Record<string, string>) => {
     const map: Record<string, string> = {
       paceZonesRun: "跑步配速区间",
       paceZonesCycling: "骑行配速区间",
@@ -22,8 +22,16 @@ vi.mock("next-intl", () => ({
       hrZonesRun: "跑步心率区间",
       hrZonesCycling: "骑行心率区间",
       hrZonesSwim: "游泳心率区间",
+      zonesTruncatedSinceDate: "仅统计 {date} 区间更新后的活动",
+      zonesActiveSinceDatePendingActivity:
+        "新区间已于 {date} 生效，将在下次活动后开始累计",
     };
-    return map[key] ?? key;
+    const template = map[key] ?? key;
+    if (!values) return template;
+    return Object.entries(values).reduce(
+      (acc, [param, val]) => acc.replaceAll(`{${param}}`, String(val)),
+      template,
+    );
   },
 }));
 
@@ -624,4 +632,161 @@ it("keeps the configured zones but shows an empty detail when neither period has
   expect(screen.getByText("120–140 bpm")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "心率区间" }));
   expect(screen.getByRole("dialog")).toHaveTextContent("所选时间范围内暂无数据");
+});
+
+describe("SportZonesWidget effective-window truncation notice", () => {
+  it("shows localized post-update notice without raw ISO timestamps when truncatedByZoneChange is true with activity data", () => {
+    const effectiveIso = "2026-12-27T20:19:00.000Z";
+    const expectedDate = dayjs(effectiveIso).format("YYYY-MM-DD");
+    mockHrDist.mockReturnValue({
+      data: [
+        {
+          zoneEffectiveFrom: effectiveIso,
+          truncatedByZoneChange: true,
+          zones: [
+            { name: "Z1", min: 110, max: 123, duration: 600, percent: 40 },
+            { name: "Z2", min: 123, max: 136, duration: 900, percent: 60 },
+          ],
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+
+    render(<SportZonesWidget metricKey="hrZonesRun" />);
+    const notice = screen.getByTestId("zone-effective-window-notice");
+    expect(notice).toHaveTextContent(`仅统计 ${expectedDate} 区间更新后的活动`);
+    expect(notice.textContent).not.toContain("T20:19");
+    expect(notice).toHaveClass("shrink-0");
+
+    const wrapper = notice.parentElement;
+    expect(wrapper).not.toBeNull();
+    expect(wrapper).toHaveClass("flex", "h-full", "min-h-0", "flex-col");
+
+    const listRoot = wrapper?.firstElementChild;
+    expect(listRoot).not.toBeNull();
+    expect(listRoot).not.toBe(notice);
+    expect(listRoot).toHaveClass("h-auto", "min-h-0", "flex-1");
+    expect(listRoot).not.toHaveClass("h-full");
+    expect(wrapper?.lastElementChild).toBe(notice);
+
+    // Compact frame reserves +2rem extra minHeight for the footer notice (5 zones: 2 + 5*2.375 + 2 = 15.875rem).
+    const cardBody = notice.closest("article")?.querySelector<HTMLElement>(
+      '[style*="min-height"]',
+    );
+    expect(cardBody?.style.minHeight).toBe("15.875rem");
+  });
+
+  it("reserves extra minHeight for 7-zone power cards when notice is shown and avoids clipping list rows", () => {
+    mockPowerDist.mockReturnValue({
+      data: [
+        {
+          zoneEffectiveFrom: "2026-12-27T20:19:00.000Z",
+          truncatedByZoneChange: true,
+          zones: Array.from({ length: 7 }, (_, i) => ({
+            name: `Z${i + 1}`,
+            order: i + 1,
+            min: i * 40,
+            max: (i + 1) * 40,
+            duration: 120,
+            percent: 100 / 7,
+          })),
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+
+    render(<SportZonesWidget metricKey="powerZonesCycling" />);
+    const notice = screen.getByTestId("zone-effective-window-notice");
+    const wrapper = notice.parentElement;
+    expect(wrapper).toHaveClass("flex", "h-full", "min-h-0", "flex-col");
+    expect(wrapper?.firstElementChild).toHaveClass("h-auto", "min-h-0", "flex-1");
+    expect(wrapper?.firstElementChild).not.toHaveClass("h-full");
+    // 7 zones: 2 + 7*2.375 + 2 = 20.625rem.
+    const cardBody = notice.closest("article")?.querySelector<HTMLElement>(
+      '[style*="min-height"]',
+    );
+    expect(cardBody?.style.minHeight).toBe("20.625rem");
+  });
+
+  it("renders current zone ranges with pending-activity notice when truncatedByZoneChange is true and total duration is 0", () => {
+    const effectiveIso = "2027-01-01T19:14:21.805Z";
+    const expectedDate = dayjs(effectiveIso).format("YYYY-MM-DD");
+    mockPaceDist.mockReturnValue({
+      data: [
+        {
+          zoneEffectiveFrom: effectiveIso,
+          truncatedByZoneChange: true,
+          zones: [
+            {
+              name: "Z1",
+              min: 490,
+              max: 566,
+              boundUnit: "SEC_PER_KM",
+              boundSource: "SETTING_CUSTOM",
+              duration: 0,
+              percent: 0,
+            },
+            {
+              name: "Z5",
+              min: 320,
+              max: 360,
+              boundUnit: "SEC_PER_KM",
+              boundSource: "SETTING_CUSTOM",
+              duration: 0,
+              percent: 0,
+            },
+          ],
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+
+    render(<SportZonesWidget metricKey="paceZonesRun" />);
+    expect(screen.getByText("8:10–9:26/km")).toBeInTheDocument();
+    expect(screen.getByText("5:20–6:00/km")).toBeInTheDocument();
+    expect(screen.getByTestId("zone-effective-window-notice")).toHaveTextContent(
+      `新区间已于 ${expectedDate} 生效，将在下次活动后开始累计`,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "跑步配速区间" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      `新区间已于 ${expectedDate} 生效，将在下次活动后开始累计`,
+    );
+  });
+
+  it("omits notice when truncatedByZoneChange is false or omitted", () => {
+    mockHrDist.mockReturnValue({
+      data: [
+        {
+          zoneEffectiveFrom: "2026-12-27T20:19:00.000Z",
+          truncatedByZoneChange: false,
+          zones: [
+            { name: "Z1", min: 110, max: 123, duration: 600, percent: 100 },
+          ],
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+
+    const { rerender } = render(<SportZonesWidget metricKey="hrZonesRun" />);
+    expect(screen.queryByTestId("zone-effective-window-notice")).toBeNull();
+
+    mockHrDist.mockReturnValue({
+      data: [
+        {
+          zones: [
+            { name: "Z1", min: 110, max: 123, duration: 600, percent: 100 },
+          ],
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+    rerender(<SportZonesWidget metricKey="hrZonesRun" />);
+    expect(screen.queryByTestId("zone-effective-window-notice")).toBeNull();
+  });
 });

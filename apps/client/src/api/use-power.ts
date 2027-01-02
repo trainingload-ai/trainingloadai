@@ -301,6 +301,8 @@ export interface PowerZonesDistributionByRange {
   timeRange: { start?: string; end?: string };
   zones: PowerZoneValue[];
   benchmark?: unknown;
+  zoneEffectiveFrom?: string | null;
+  truncatedByZoneChange?: boolean;
 }
 
 async function getPowerZonesDistributionByTimeRanges(
