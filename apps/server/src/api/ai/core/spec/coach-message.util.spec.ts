@@ -7,6 +7,8 @@ import {
   coachSsePayloadForModelUnavailable,
   coachSsePayloadForUiSurfaceFallback,
   coachSsePayloadForUnsafeOutput,
+  collectCoachQuestionResponseEvidenceTexts,
+  extractCoachQuestionResponseOptionLabels,
   hasCoachMetaOnlyToolResult,
   isCoachUiSurfaceToolName,
   normalizeCoachUserMessage,
@@ -271,5 +273,37 @@ describe('coach-message util', () => {
       error_code: 'model_unavailable',
       result: 'de:common.error.ai_coach_model_unavailable',
     });
+  });
+
+  it('extracts selected option labels and evidence texts from structured question responses', () => {
+    const question = {
+      questions: [
+        {
+          id: 'maxhr_scope',
+          header: 'Scope',
+          question: 'Which profile should be updated?',
+          options: [
+            { value: 'all_sports', label: 'All sports (default profile)' },
+            { value: 'run', label: 'Running only' },
+          ],
+        },
+      ],
+    };
+    const labels = extractCoachQuestionResponseOptionLabels(
+      { maxhr_scope: ['all_sports'] },
+      question,
+    );
+    expect(labels).toEqual(['All sports (default profile)']);
+
+    const texts = collectCoachQuestionResponseEvidenceTexts({
+      answers: { maxhr_scope: ['all_sports'] },
+      notes: { maxhr_scope: 'Use overall profile' },
+      optionLabels: labels,
+    });
+    expect(texts).toEqual([
+      'all_sports',
+      'Use overall profile',
+      'All sports (default profile)',
+    ]);
   });
 });

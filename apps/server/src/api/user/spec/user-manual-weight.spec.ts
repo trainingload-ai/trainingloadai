@@ -252,4 +252,77 @@ describe('UserService Coach fitness metric history', () => {
       }),
     );
   });
+
+  it('allows MANUAL FTP=130 W in replaceManualFitnessMetricsForDialog when stored CP=116 W is AUTO', async () => {
+    const fixture = fitnessFixture();
+    fixture.delegate.findMany.mockImplementation(async (args?: unknown) => {
+      const where = (args as { where?: { source?: unknown } })?.where;
+      if (where?.source === 'MANUAL') return [];
+      return [
+        {
+          id: 'auto-cp-1',
+          userId: 'athlete-1',
+          type: 'CP',
+          sport: 'CYCLING',
+          source: 'AUTO',
+          value: 116,
+          value2: null,
+          recordedAt: new Date('2026-10-12T18:00:00.000Z'),
+        },
+      ];
+    });
+
+    await expect(
+      fixture.service.replaceManualFitnessMetricsForDialog({
+        userId: 'athlete-1',
+        type: 'FTP' as never,
+        sportType: 'CYCLING' as never,
+        metrics: [{ effectiveDate: '2026-10-13', value: '130' }],
+        preserveOtherDates: true,
+        tx: fixture.tx as never,
+      }),
+    ).resolves.toBeDefined();
+    expect(fixture.delegate.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects MANUAL FTP=130 W with an English structured error when stored CP=116 W is MANUAL', async () => {
+    const fixture = fitnessFixture();
+    fixture.delegate.findMany.mockImplementation(async (args?: unknown) => {
+      const where = (args as { where?: { source?: unknown } })?.where;
+      if (where?.source === 'MANUAL') return [];
+      return [
+        {
+          id: 'manual-cp-1',
+          userId: 'athlete-1',
+          type: 'CP',
+          sport: 'CYCLING',
+          source: 'MANUAL',
+          value: 116,
+          value2: null,
+          recordedAt: new Date('2026-10-12T00:00:00.000Z'),
+        },
+      ];
+    });
+
+    let caughtError: unknown;
+    try {
+      await fixture.service.replaceManualFitnessMetricsForDialog({
+        userId: 'athlete-1',
+        type: 'FTP' as never,
+        sportType: 'CYCLING' as never,
+        metrics: [{ effectiveDate: '2026-10-13', value: '130' }],
+        preserveOtherDates: true,
+        tx: fixture.tx as never,
+      });
+    } catch (error) {
+      caughtError = error;
+    }
+
+    expect(caughtError).toBeInstanceOf(Error);
+    const message = (caughtError as Error).message;
+    expect(message).toContain('ftp_not_consistent_with_cp');
+    expect(message).toContain('MANUAL CP=116 W');
+    expect(message).not.toContain('体能指标校验');
+    expect(fixture.delegate.upsert).not.toHaveBeenCalled();
+  });
 });

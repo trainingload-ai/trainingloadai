@@ -10,12 +10,16 @@ import {
   type FitnessMetricSwimPoolUnit,
   type FitnessMetricUnitSystem,
 } from '@shared/fitness-metric-display';
-import { validateFitnessMetricCandidate } from '@/api/user/fitness-metric-validator';
+import {
+  formatFitnessMetricValidationError,
+  validateFitnessMetricCandidate,
+} from '@/api/user/fitness-metric-validator';
 import {
   previewZonesWithProposedMetric,
   type ProjectedZoneLevelSummary,
   type ProjectedZonePreview,
 } from '@/api/user/resolved-zones.query';
+import { collectCoachQuestionResponseEvidenceTexts } from '../coach-message.util';
 import {
   aiToolError,
   buildAiTool,
@@ -86,15 +90,18 @@ function strictDateKey(value: string): string | null {
 }
 
 async function resolveEffectiveDate(ctx: AiToolContext, requested?: string) {
+  const now = ctx.currentTurnStartedAt ?? new Date();
   const clock = await resolveAthleteClock({
     userService: ctx.userService,
     userId: ctx.session?.user?.id,
-    now: ctx.currentTurnStartedAt,
+    now,
   });
   const raw = String(requested ?? '').trim();
   return {
     effectiveDate: raw ? strictDateKey(raw) : clock.athleteLocalToday,
     athleteToday: clock.athleteLocalToday,
+    timezone: clock.timezone,
+    now,
   };
 }
 
@@ -301,9 +308,23 @@ const INFERABLE_SPORTS: SportType[] = [
   SportType.CYCLING,
   SportType.SWIM,
 ];
+const ACCOUNT_WIDE_CAPABLE_METRICS: ReadonlySet<UserFitnessMetricType> =
+  new Set([
+    UserFitnessMetricType.MAX_HR,
+    UserFitnessMetricType.RESTING_HR,
+    UserFitnessMetricType.VO2_MAX,
+  ]);
 const SPORT_EVIDENCE_LOOKBACK_DAYS = 90;
 const SPORT_EVIDENCE_MIN_ACTIVITIES = 5;
 const SPORT_EVIDENCE_MIN_SHARE = 0.8;
+
+const SPECIFIC_SPORTS: readonly SportType[] = [
+  SportType.RUN,
+  SportType.CYCLING,
+  SportType.SWIM,
+  SportType.STRETCHING,
+  SportType.STRENGTH,
+];
 
 function promptNamesSport(
   prompt: string | undefined,
@@ -331,7 +352,7 @@ function promptNamesSport(
         text,
       );
     case SportType.UNKNOWN:
-      return /(?:\bdefault\b|\bgeneral\b|默认档案|默认资料|通用档案|預設檔案|通用檔案)/i.test(
+      return /(?:\ball[_\s-]?sports?\b|\boverall\b|\baccount[_\s-]?wide\b|\bacross\s+sports?\b|\bdefault(?:\s+profile)?\b|\bgeneral(?:\s+profile)?\b|所有运动|全部运动|全项目|全局|通用|默认档案|默认资料|預設檔案|通用檔案|所有運動|全部運動|全項目)/i.test(
         text,
       );
   }
@@ -342,10 +363,47 @@ async function hasServerVerifiedSportEvidence(
   metricType: UserFitnessMetricType,
   sport: SportType,
 ): Promise<boolean> {
-  if (promptNamesSport(ctx.currentUserPrompt, sport)) return true;
-  if (!INFERABLE_SPORTS.includes(sport)) return false;
+  if (
+    sport === SportType.UNKNOWN &&
+    !ACCOUNT_WIDE_CAPABLE_METRICS.has(metricType)
+  ) {
+    return false;
+  }
+
+  const evidenceTexts = [
+    ctx.currentUserPrompt,
+    ...collectCoachQuestionResponseEvidenceTexts(ctx.questionResponse),
+  ].filter((text): text is string => Boolean(text && text.trim()));
+
+  if (sport === SportType.UNKNOWN) {
+    const mentionsSpecificSport = evidenceTexts.some((text) =>
+      SPECIFIC_SPORTS.some((specific) => promptNamesSport(text, specific)),
+    );
+    if (mentionsSpecificSport) {
+      return false;
+    }
+  }
+
+  if (evidenceTexts.some((text) => promptNamesSport(text, sport))) {
+    return true;
+  }
+
   const athleteId = ctx.session?.user?.id ?? '';
   if (!athleteId) return false;
+
+  if (sport === SportType.UNKNOWN) {
+    const recordedSports =
+      await ctx.userService.listRecordedFitnessMetricSports(
+        athleteId,
+        metricType,
+        { includeUnknown: true },
+      );
+    return (
+      recordedSports.length === 1 && recordedSports[0] === SportType.UNKNOWN
+    );
+  }
+
+  if (!INFERABLE_SPORTS.includes(sport)) return false;
 
   const recordedSports = await ctx.userService.listRecordedFitnessMetricSports(
     athleteId,
@@ -394,6 +452,7 @@ async function lookupTargetDateMetricSnapshot(
   metricType: UserFitnessMetricType,
   sport: SportType,
   effectiveDate: string,
+  options?: { athleteToday?: string; now?: Date },
 ): Promise<TargetDateMetricSnapshot> {
   const empty: TargetDateMetricSnapshot = {
     previousValue: null,
@@ -409,6 +468,15 @@ async function lookupTargetDateMetricSnapshot(
   if (!metricRepo?.findFirst) return empty;
   try {
     const targetDay = new Date(`${effectiveDate}T00:00:00.000Z`);
+    const effectiveUpperBound =
+      options?.athleteToday && effectiveDate === options.athleteToday
+        ? new Date(
+            Math.max(
+              (options.now ?? new Date()).getTime(),
+              targetDay.getTime(),
+            ),
+          )
+        : targetDay;
     const manualOnDate = await metricRepo.findFirst({
       where: {
         userId,
@@ -424,7 +492,7 @@ async function lookupTargetDateMetricSnapshot(
         userId,
         type: metricType,
         sport,
-        recordedAt: { lte: targetDay },
+        recordedAt: { lte: effectiveUpperBound },
       },
       orderBy: [{ recordedAt: 'desc' }, { createdAt: 'desc' }],
       select: { value: true, value2: true },
@@ -519,7 +587,7 @@ export const metricProposeMutationTool: AiToolDef<
         type: 'string',
         enum: [...SPORT_ENUM],
         description:
-          'Required for all metrics except VO2_MAX. May be explicit or based on a server-verifiable unique/dominant sport; do not guess from generic context.',
+          'Required for all metrics except VO2_MAX. Use UNKNOWN for account-wide/default profile (e.g. MAX_HR/RESTING_HR across all sports). May be explicit or based on a server-verifiable unique/dominant sport; do not guess from generic context.',
       },
       effectiveDate: {
         type: 'string',
@@ -615,19 +683,41 @@ export const metricProposeMutationTool: AiToolDef<
         (metricType as UserFitnessMetricType) === UserFitnessMetricType.VO2_MAX
           ? SportType.UNKNOWN
           : (sport ?? SportType.UNKNOWN);
-      const intrinsic = validateFitnessMetricCandidate({
-        type: metricType as UserFitnessMetricType,
-        value: resolvedVal.value,
-        value2:
-          input.value2 !== undefined && Number.isFinite(input.value2)
-            ? input.value2
-            : undefined,
-        sport: effectiveSport,
-      });
-      if (intrinsic.valid === false) {
+      const validationContext =
+        ctx.session?.user?.id &&
+        typeof ctx.userService?.getFitnessMetricValidationContext === 'function'
+          ? await ctx.userService.getFitnessMetricValidationContext(
+              ctx.session.user.id,
+              effectiveSport,
+            )
+          : {};
+      const validation = validateFitnessMetricCandidate(
+        {
+          type: metricType as UserFitnessMetricType,
+          value: resolvedVal.value,
+          value2:
+            input.value2 !== undefined && Number.isFinite(input.value2)
+              ? input.value2
+              : undefined,
+          sport: effectiveSport,
+          source: MetricSource.MANUAL,
+        },
+        validationContext,
+      );
+      if (validation.valid === false) {
+        const isIntrinsicReason =
+          validation.reason === 'value_not_finite' ||
+          validation.reason === 'value2_not_finite' ||
+          validation.reason.startsWith('outside_intrinsic_range:') ||
+          validation.reason.startsWith('value2_outside_intrinsic_range:');
         return aiToolError(
-          `Invalid value for ${metricType} (${metricUnit(metricType as UserFitnessMetricType) ?? 'canonical unit'}): ${intrinsic.reason}`,
-          'INVALID_INPUT',
+          formatFitnessMetricValidationError({
+            type: metricType as UserFitnessMetricType,
+            value: resolvedVal.value,
+            reason: validation.reason,
+            context: validationContext,
+          }),
+          isIntrinsicReason ? 'INVALID_INPUT' : 'METRIC_VALIDATION_CONFLICT',
         );
       }
     }
@@ -668,6 +758,10 @@ export const metricProposeMutationTool: AiToolDef<
         metricType,
         sport,
         effectiveDate,
+        {
+          athleteToday: resolvedDate.athleteToday,
+          now: resolvedDate.now,
+        },
       ),
       typeof ctx.userService?.getUnitSystem === 'function'
         ? ctx.userService
@@ -750,6 +844,9 @@ export const metricProposeMutationTool: AiToolDef<
                   ? input.value2
                   : null,
             effectiveDate,
+            athleteToday: resolvedDate.athleteToday,
+            timezone: resolvedDate.timezone,
+            now: resolvedDate.now,
           },
         );
       } catch {
@@ -803,6 +900,16 @@ export const metricProposeMutationTool: AiToolDef<
       }
       if (projectedZones.reason === 'EXPLICIT_FIXED_ZONES') {
         return 'Active training zones use explicit fixed custom bounds (willRecalculate=false) and will NOT auto-recalculate from this metric change. State this truthfully and advise manual zone editing if desired; never claim zones will auto-recalculate or invent new ranges.';
+      }
+      if (projectedZones.unchangedReason === 'SHADOWED_BY_NEWER_METRIC') {
+        const shadowing = projectedZones.shadowingMetric;
+        const shadowDesc = shadowing
+          ? `${shadowing.source} ${shadowing.value} recorded ${shadowing.recordedAt}`
+          : 'a newer metric record';
+        return `This historical ${metricType} entry on ${effectiveDate} is shadowed by ${shadowDesc}, so active training zones will NOT recalculate (willRecalculate=false, unchangedReason=SHADOWED_BY_NEWER_METRIC). State this truthfully without presenting current zones as newly recalculated ranges, and if referencing current zones quote verbatim from projectedZones.currentZones.`;
+      }
+      if (projectedZones.unchangedReason === 'SAME_EFFECTIVE_ANCHOR') {
+        return `Active training zones will NOT change (willRecalculate=false, unchangedReason=SAME_EFFECTIVE_ANCHOR) because the effective benchmark anchor is unchanged. State this truthfully without claiming zones will recalculate, and if referencing current zones quote verbatim from projectedZones.currentZones.`;
       }
       return `Active training zones are not driven by ${metricType} (willRecalculate=false, benchmark=${projectedZones.benchmark ?? 'none'}, model=${projectedZones.model ?? 'none'}). State this truthfully without claiming auto-recalculation, and if referencing current zones quote verbatim from projectedZones.currentZones.`;
     })();

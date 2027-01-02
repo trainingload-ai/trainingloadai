@@ -352,4 +352,115 @@ describe('I-30 unbacked action-promise runtime guard and self-healing retry', ()
     expect(mockModel.doStreamCalls).toHaveLength(1);
     expect(collectEmittedText(events)).toBe(reply);
   });
+
+  it('I-36 intercepts unbacked active RPE logging claim even when user prompt has no imperative verb', async () => {
+    const hallucinated = "I've logged that RPE against today's ride.";
+    const honestRetry =
+      "I haven't logged that RPE yet. Would you like me to save RPE 7 for today's ride?";
+
+    const responses = [
+      makeTextStream([hallucinated]),
+      makeTextStream([honestRetry]),
+    ];
+    let idx = 0;
+    mockModel = new MockLanguageModelV3({
+      doStream: async () => responses[idx++] ?? responses[responses.length - 1],
+    });
+
+    const events: CoachQueryYield[] = [];
+    for await (const ev of streamCoachAnswer({
+      ctx: createCtx({ lang: 'en' }),
+      tools: [createPlanCalendarTool(jest.fn(async () => ({})))],
+      messages: [{ role: 'user', content: "today's ride was RPE 7" }],
+    })) {
+      events.push(ev);
+    }
+
+    expect(mockModel.doStreamCalls).toHaveLength(2);
+    const emittedText = collectEmittedText(events);
+    expect(emittedText).toBe(honestRetry);
+    expect(emittedText).not.toContain("I've logged that RPE");
+  });
+
+  it('I-36 blocks unilateral background-fix promise after tool_loop_breaker enters deliveryOnly without reopening tools', async () => {
+    const failingMetricTool: AiToolDef = {
+      name: 'metric.propose_mutation',
+      aliases: ['metric_propose_mutation'],
+      kind: 'draft',
+      cost: 'low',
+      description: 'Propose fitness metric mutation',
+      parameters: {
+        type: 'object',
+        properties: {
+          metricType: { type: 'string' },
+          value: { type: 'number' },
+          sportType: { type: 'string' },
+        },
+        additionalProperties: false,
+      },
+      validateInput: async () => ({
+        ok: false,
+        code: 'MISSING_SPORT_EVIDENCE',
+        message: 'Missing sportType evidence',
+      }),
+      execute: jest.fn(async () => ({})),
+    };
+
+    const hallucinatedAfterBreaker =
+      "I'll get that corrected to 203 on your profile rather than per-sport; nothing for you to do right now.";
+
+    const responses = [
+      makeToolCallStream({
+        toolCallId: 'call-fail-1',
+        toolName: 'metric_propose_mutation',
+        input: { metricType: 'MAX_HR', value: 203, sportType: 'UNKNOWN' },
+      }),
+      makeToolCallStream({
+        toolCallId: 'call-fail-2',
+        toolName: 'metric_propose_mutation',
+        input: { metricType: 'MAX_HR', value: 203, sportType: 'UNKNOWN' },
+      }),
+      // Step 3 runs in deliveryOnly=true after repeatedToolFailure breaker
+      makeTextStream([hallucinatedAfterBreaker]),
+      // Must never reopen tools or invoke another model step
+      makeTextStream(['should never be called']),
+    ];
+    let idx = 0;
+    mockModel = new MockLanguageModelV3({
+      doStream: async () => responses[idx++] ?? responses[responses.length - 1],
+    });
+
+    const events: CoachQueryYield[] = [];
+    for await (const ev of streamCoachAnswer({
+      ctx: createCtx({ lang: 'en' }),
+      tools: [failingMetricTool],
+      messages: [{ role: 'user', content: 'Update my max HR to 203' }],
+    })) {
+      events.push(ev);
+    }
+
+    // Exactly 3 calls (2 failing tool calls + 1 deliveryOnly reply), zero retry loop reopening tools
+    expect(mockModel.doStreamCalls).toHaveLength(3);
+    expect(failingMetricTool.execute).not.toHaveBeenCalled();
+
+    const emittedText = collectEmittedText(events);
+    expect(emittedText).toBe('');
+    expect(emittedText).not.toContain('nothing for you to do');
+    expect(emittedText).not.toContain("I'll get that corrected");
+
+    const result = events.find((ev) => ev.type === 'result');
+    expect(result).toMatchObject({
+      type: 'result',
+      subtype: 'error_during_execution',
+      is_error: true,
+      error_code: 'business',
+      data: {
+        errorCategory: COACH_UNBACKED_ACTION_PROMISE_ERROR_CATEGORY,
+        reason: 'unilateral_background_action_promise',
+      },
+    });
+    expect((result as { result?: string }).result).toContain(
+      'have NOT been modified',
+    );
+  });
 });

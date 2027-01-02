@@ -91,6 +91,7 @@ import { localDateKeyToUtcDate } from '@/training-load/activity-local-date';
 import {
   AUTO_MAX_HR_CEILING,
   type FitnessMetricValidationContext,
+  formatFitnessMetricValidationError,
   validateFitnessMetricCandidate,
 } from './fitness-metric-validator';
 import {
@@ -1682,14 +1683,20 @@ export class UserService {
           { requireReferenceMetrics: source !== MetricSource.MANUAL },
         );
         if (validation.valid === false) {
-          const message = `[体能指标校验] 拒绝写入：用户ID=${userId}, 类型=${type}, 运动=${sport}, 值=${value}, 原因=${validation.reason}`;
           if (source === MetricSource.AUTO) {
-            this.logger.warn(message);
+            this.logger.warn(
+              `[fitness-metric-validation] rejected AUTO write: userId=${userId}, type=${type}, sport=${sport}, value=${value}, reason=${validation.reason}`,
+            );
             return null;
           }
           throw new BusinessException({
             code: BUSINESS_ERROR_CODE.COMMON,
-            message,
+            message: formatFitnessMetricValidationError({
+              type,
+              value,
+              reason: validation.reason,
+              context: validationContext,
+            }),
           });
         }
 
@@ -1746,9 +1753,13 @@ export class UserService {
           recordedAt,
           tx,
         );
+        const contextSources = { ...(validationContext.sources ?? {}) };
         for (const candidate of candidates) {
           validationContext[candidate.type] = candidate.value;
+          contextSources[candidate.type] =
+            candidate.source ?? MetricSource.AUTO;
         }
+        validationContext.sources = contextSources;
         for (const candidate of candidates) {
           const validation = validateFitnessMetricCandidate(
             {
@@ -1871,7 +1882,7 @@ export class UserService {
     );
   }
 
-  private async getFitnessMetricValidationContext(
+  async getFitnessMetricValidationContext(
     userId: string,
     sport: SportType,
     at?: Date,
@@ -1889,10 +1900,21 @@ export class UserService {
       }),
     );
     const context: FitnessMetricValidationContext = {};
+    const sources: Partial<Record<UserFitnessMetricType, MetricSource>> = {};
     for (const type of Object.values(UserFitnessMetricType)) {
       const selected = selectEffectiveFitnessMetric(candidates, type, sport);
-      if (selected?.value != null) context[type] = Number(selected.value);
+      if (selected?.value != null) {
+        context[type] = Number(selected.value);
+        if (
+          selected.source === MetricSource.MANUAL ||
+          selected.source === MetricSource.AUTO ||
+          selected.source === MetricSource.ESTIMATED
+        ) {
+          sources[type] = selected.source;
+        }
+      }
     }
+    context.sources = sources;
     return context;
   }
 
@@ -3177,13 +3199,16 @@ export class UserService {
   async listRecordedFitnessMetricSports(
     userId: string,
     type: UserFitnessMetricType,
+    options?: { includeUnknown?: boolean },
   ): Promise<SportType[]> {
     const rows = await this.users.fitnessMetrics().findMany({
       where: {
         userId,
         type,
         source: { in: [MetricSource.AUTO, MetricSource.MANUAL] },
-        sport: { not: SportType.UNKNOWN },
+        ...(options?.includeUnknown
+          ? {}
+          : { sport: { not: SportType.UNKNOWN } }),
       },
       distinct: ['sport'],
       select: { sport: true },
@@ -3714,13 +3739,19 @@ export class UserService {
           value: roundedValue,
           value2,
           sport,
+          source: MetricSource.MANUAL,
         },
         validationContext,
       );
       if (validation.valid === false) {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
-          message: `[体能指标校验] ${options.type}=${roundedValue} 无效：${validation.reason}`,
+          message: formatFitnessMetricValidationError({
+            type: options.type,
+            value: roundedValue,
+            reason: validation.reason,
+            context: validationContext,
+          }),
         });
       }
       rowsByTime.set(recordedAt.getTime(), {
