@@ -386,7 +386,14 @@ describe('coach visible output policy', () => {
       ],
       ['我会替您把档案里的FTP更新。', 'unilateral_background_action_promise'],
       ['这就给您把课表调整好。', 'unilateral_background_action_promise'],
+      ['我这就给你把最大心率改成203。', 'unilateral_background_action_promise'],
+      ['我现在就替你把FTP改成260。', 'unilateral_background_action_promise'],
+      ['我这就给你把最大心率改为203。', 'unilateral_background_action_promise'],
+      ['我会替您把最大心率设为203。', 'unilateral_background_action_promise'],
+      ['我来帮你把FTP设成260。', 'unilateral_background_action_promise'],
       ['我已经替你把FTP改好了。', 'unbacked_mutation_completion_claim'],
+      ['我已经给你把最大心率设为203。', 'unbacked_mutation_completion_claim'],
+      ['我已经替你把FTP设成260。', 'unbacked_mutation_completion_claim'],
       ['已给你记录本次 RPE。', 'unbacked_mutation_completion_claim'],
       [
         '我已经替您把最大心率更新为 203 bpm。',
@@ -417,9 +424,12 @@ describe('coach visible output policy', () => {
       'No, nothing has been changed.',
       '我还没有记录这次 RPE。',
       '要我替你把FTP改掉吗？',
+      '要我给你把最大心率改成203吗？',
       '我还没有替你改FTP',
       '我还没有替你把FTP改好。',
+      '我还没有替你把FTP改成260。',
       '需要我给你把最大心率更新到档案里吗？',
+      '需要我替您把最大心率设为203吗？',
       'Would you like me to log that RPE?',
       'Should I update your FTP to 130 W?',
       '需要我帮你把最大心率更新到档案里吗？',
@@ -444,9 +454,15 @@ describe('coach visible output policy', () => {
       const enAdversarial = `I've logged ${'a '.repeat(2600)}end`;
       const enFutureAdversarial = `I'll update ${'word '.repeat(1200)}done`;
       const zhAdversarial = `我已经为你把${'训练'.repeat(2600)}结束`;
+      const zhUnilateralAdversarial = `我这就给你把${'最大心率'.repeat(1400)}结束`;
 
       const startedAt = Date.now();
-      for (const text of [enAdversarial, enFutureAdversarial, zhAdversarial]) {
+      for (const text of [
+        enAdversarial,
+        enFutureAdversarial,
+        zhAdversarial,
+        zhUnilateralAdversarial,
+      ]) {
         expect(
           detectUnbackedActionPromise({
             text,
