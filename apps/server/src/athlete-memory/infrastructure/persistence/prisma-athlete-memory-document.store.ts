@@ -23,6 +23,7 @@ import type {
 import {
   applyMemoryLinePatch,
   computeMemoryLineDiff,
+  isMarkdownHeadingLine,
   MemoryDocumentConflictError,
   refreshMemoryDocument,
   validateMemoryDocument,
@@ -159,7 +160,9 @@ export async function findMemoryAppliedSourceMessageIds(
   userId: string,
   messageIds: string[],
 ): Promise<Set<string>> {
-  const uniqueIds = [...new Set(messageIds.map((id) => id.trim()).filter(Boolean))];
+  const uniqueIds = [
+    ...new Set(messageIds.map((id) => id.trim()).filter(Boolean)),
+  ];
   const applied = new Set<string>();
   if (uniqueIds.length === 0) return applied;
 
@@ -1089,19 +1092,22 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
                   );
                   return {
                     text,
-                    sourceMessageIds: currentNormalizedLines.has(text)
-                      ? (currentProvenanceByLine.get(text) ?? [])
-                      : [
-                          ...new Set([
-                            ...(lineageItem?.previousLines ?? []).flatMap(
-                              (previousLine) =>
-                                currentProvenanceByLine.get(previousLine) ?? [],
-                            ),
-                            ...(lineageItem?.usesSourceMessage
-                              ? [source.id]
-                              : []),
-                          ]),
-                        ],
+                    sourceMessageIds: isMarkdownHeadingLine(text)
+                      ? []
+                      : currentNormalizedLines.has(text)
+                        ? (currentProvenanceByLine.get(text) ?? [])
+                        : [
+                            ...new Set([
+                              ...(lineageItem?.previousLines ?? []).flatMap(
+                                (previousLine) =>
+                                  currentProvenanceByLine.get(previousLine) ??
+                                  [],
+                              ),
+                              ...(lineageItem?.usesSourceMessage
+                                ? [source.id]
+                                : []),
+                            ]),
+                          ],
                   };
                 }),
             ),

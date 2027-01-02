@@ -7,6 +7,12 @@ export const MEMORY_POLICY_VERSION = 'athlete-document-v1';
 
 export const MEMORY_DOCUMENT_MAX_LENGTH = 32_000;
 
+const MARKDOWN_HEADING_RE = /^\s*#{1,6}[ \t]+\S/;
+
+export function isMarkdownHeadingLine(line: string): boolean {
+  return MARKDOWN_HEADING_RE.test(line);
+}
+
 const READ_REFRESH_SUFFIX_RE =
   / _\(status needs confirmation(?: as of \d{4}-\d{2}-\d{2})?\)_$/;
 
@@ -160,7 +166,7 @@ export function validateMemoryDocumentSemanticDates(args: {
     : null;
 
   for (const line of currentLines) {
-    if (previousTrimmed.has(line) || /^#{1,6}\s+/.test(line)) continue;
+    if (previousTrimmed.has(line) || isMarkdownHeadingLine(line)) continue;
 
     if (maxAllowedReportedMs != null) {
       REPORTED_DATE_RE.lastIndex = 0;
@@ -253,7 +259,10 @@ function createLineResolver(
     const trimmed = line.trim();
     if (!trimmed) continue;
     registerUniqueLine(byTrimmed, trimmed, line);
-    if (options.allowReadRefreshSuffix && READ_REFRESH_SUFFIX_RE.test(trimmed)) {
+    if (
+      options.allowReadRefreshSuffix &&
+      READ_REFRESH_SUFFIX_RE.test(trimmed)
+    ) {
       const base = trimmed.replace(READ_REFRESH_SUFFIX_RE, '').trim();
       registerUniqueLine(byRefreshBase, base, line);
     }
@@ -394,7 +403,11 @@ export function validateMemoryDocumentUpdate(
         `lineage[${index}].previousLines must be an array of complete line strings from input document.markdown.`,
       );
     }
-    for (let prevIndex = 0; prevIndex < item.previousLines.length; prevIndex++) {
+    for (
+      let prevIndex = 0;
+      prevIndex < item.previousLines.length;
+      prevIndex++
+    ) {
       if (typeof item.previousLines[prevIndex] !== 'string') {
         throw lineageError(
           'INVALID_PREVIOUS_LINES_TYPE',
@@ -424,7 +437,11 @@ export function validateMemoryDocumentUpdate(
     }
 
     const normalizedPreviousLines: string[] = [];
-    for (let prevIndex = 0; prevIndex < item.previousLines.length; prevIndex++) {
+    for (
+      let prevIndex = 0;
+      prevIndex < item.previousLines.length;
+      prevIndex++
+    ) {
       const rawPrevious = item.previousLines[prevIndex];
       if (!rawPrevious.trim()) continue;
       const resolvedPrevious = previousResolver.resolve(rawPrevious);
@@ -461,7 +478,7 @@ export function validateMemoryDocumentUpdate(
     if (
       !entry.usesSourceMessage &&
       entry.previousLines.length === 0 &&
-      !/^#{1,6} /.test(entry.text)
+      !isMarkdownHeadingLine(entry.text)
     ) {
       throw lineageError(
         'UNGROUNDED_NEW_LINE',
@@ -474,6 +491,15 @@ export function validateMemoryDocumentUpdate(
   let missingCount = 0;
   for (const line of current) {
     if (!previous.has(line) && !mergedByTarget.has(line)) {
+      if (isMarkdownHeadingLine(line)) {
+        mergedByTarget.set(line, {
+          text: line,
+          previousLines: [],
+          usesSourceMessage: false,
+          firstIndex: -1,
+        });
+        continue;
+      }
       missingCount += 1;
     }
   }
@@ -481,7 +507,7 @@ export function validateMemoryDocumentUpdate(
     throw lineageError(
       'MISSING_LINEAGE_FOR_CHANGED_LINE',
       `missingCount=${missingCount}`,
-      `${missingCount} new or rewritten nonempty line(s) in markdown are missing from lineage. Add a lineage entry for every new or rewritten line in markdown using its exact complete line text (including any leading "- ").`,
+      `${missingCount} new or rewritten non-heading line(s) in markdown are missing from lineage. Add a lineage entry for every new or rewritten non-heading line in markdown using its exact complete line text (including any leading "- ").`,
     );
   }
 
@@ -507,10 +533,7 @@ export function validateMemoryDocumentUpdate(
     if (!rule.validUntil) continue;
     const key = rule.text.trim();
     const existingRule = previousTimingByText.get(key);
-    if (
-      previous.has(key) &&
-      existingRule?.validUntil === rule.validUntil
-    ) {
+    if (previous.has(key) && existingRule?.validUntil === rule.validUntil) {
       // Preserve legacy untouched timing entries without breaking reads/unrelated edits.
       continue;
     }
@@ -712,11 +735,13 @@ export function applyMemoryLinePatch(args: {
     .filter(Boolean);
 
   if (normalizedAdds.length === 0) {
-    return filtered.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return filtered
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
   }
 
-  const section =
-    args.section?.trim() || 'Preferences and regular constraints';
+  const section = args.section?.trim() || 'Preferences and regular constraints';
   const heading = `## ${section}`;
   const headingIdx = filtered.findIndex(
     (line) => line.trim().toLowerCase() === heading.toLowerCase(),
@@ -729,7 +754,10 @@ export function applyMemoryLinePatch(args: {
     (line) => !existingSet.has(line.toLowerCase()),
   );
   if (toInsert.length === 0) {
-    return filtered.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return filtered
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
   }
 
   if (headingIdx === -1) {
@@ -738,7 +766,10 @@ export function applyMemoryLinePatch(args: {
       result.push('');
     }
     result.push(heading, ...toInsert);
-    return result.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return result
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
   }
 
   let insertAt = headingIdx + 1;
@@ -757,7 +788,10 @@ export function applyMemoryLinePatch(args: {
     ...toInsert,
     ...filtered.slice(insertAt),
   ];
-  return next.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return next
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 /** Expiry only touches exact lines whose metadata still matches the document. */

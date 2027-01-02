@@ -100,13 +100,18 @@ describe('athlete.md merge contract', () => {
       'Lineage must list ONLY new or rewritten nonempty lines; never include unchanged existing lines or deleted lines.',
     );
     expect(request.messages[0].content).toContain(
+      'Markdown heading lines (starting with #) may be omitted from lineage',
+    );
+    expect(request.messages[0].content).toContain(
       'Copy both text and previousLines verbatim as exact complete single lines, including any leading "- " Markdown list prefix.',
     );
     expect(request.messages[0].content).toContain(
       'previousLines may ONLY reference complete lines that exist in the input document.markdown; never quote chat history, partial substrings, or empty strings.',
     );
     const submitTool = request.tools[0].function.parameters.properties;
-    expect(submitTool.lineage.description).toBeTruthy();
+    expect(submitTool.lineage.description).toContain(
+      'Markdown heading lines (starting with #) may also be omitted',
+    );
     expect(submitTool.lineage.items.properties.text.description).toBeTruthy();
     expect(
       submitTool.lineage.items.properties.previousLines.description,
@@ -189,6 +194,91 @@ describe('athlete.md merge contract', () => {
     expect(systemPrompt).toContain('## Recent context');
     expect(systemPrompt).toContain(
       "never in permanent sections ('## Training background', '## Preferences and regular constraints', '## Current goals')",
+    );
+  });
+
+  it('accepts initializing an empty document when the model omits all 5 template headings from lineage', async () => {
+    const markdown = [
+      '# Athlete memory',
+      '',
+      '## Training background',
+      '',
+      '## Preferences and regular constraints',
+      '- Prefers morning runs',
+      '',
+      '## Current goals',
+      '',
+      '## Recent context',
+    ].join('\n');
+    respond({
+      operation: 'UPDATE',
+      markdown,
+      timing: [],
+      lineage: [
+        {
+          text: '- Prefers morning runs',
+          previousLines: [],
+          usesSourceMessage: true,
+        },
+      ],
+    });
+
+    const emptyInput: MemoryDocumentJudgeInput = {
+      document: { markdown: '', timing: [] },
+      sourceMessage: {
+        id: 'source-empty-init',
+        content: 'I prefer running in the morning.',
+        createdAt: '2026-12-09T10:00:00+08:00',
+      },
+      conversationClock: {
+        timezone: 'Asia/Shanghai',
+        localDateTime: '2026-12-09 10:00:00',
+      },
+      recentConversation: [],
+    };
+    const result = await new MemoryJudgeService().reviseDocument(emptyInput);
+    expect(result.decision).toMatchObject({
+      operation: 'UPDATE',
+      markdown,
+      timing: [],
+    });
+    if (result.decision.operation !== 'UPDATE') {
+      throw new Error('Expected UPDATE decision');
+    }
+    expect(result.decision.lineage).toHaveLength(6);
+    expect(result.decision.lineage).toEqual(
+      expect.arrayContaining([
+        {
+          text: '- Prefers morning runs',
+          previousLines: [],
+          usesSourceMessage: true,
+        },
+        {
+          text: '# Athlete memory',
+          previousLines: [],
+          usesSourceMessage: false,
+        },
+        {
+          text: '## Training background',
+          previousLines: [],
+          usesSourceMessage: false,
+        },
+        {
+          text: '## Preferences and regular constraints',
+          previousLines: [],
+          usesSourceMessage: false,
+        },
+        {
+          text: '## Current goals',
+          previousLines: [],
+          usesSourceMessage: false,
+        },
+        {
+          text: '## Recent context',
+          previousLines: [],
+          usesSourceMessage: false,
+        },
+      ]),
     );
   });
 
