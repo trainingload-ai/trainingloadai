@@ -18,13 +18,16 @@ import { ActivityReadService } from '../activity/activity-read.service';
 import { UserService } from '../user/user.service';
 import {
   fillValueToPaceZones,
-  isSameZones,
   resolvePaceZoneSettings,
   UserZoneSetting,
   UserZoneValue,
   type ZoneBoundSource,
   type ZoneBoundUnit,
 } from '@/utils/zones';
+import {
+  resolveEffectiveDistributionWindow,
+  resolveZoneEffectiveFrom,
+} from '@/utils/zone-effective-window';
 import { detectSampleSec } from '@/algorithm/utils';
 import { SensorDataService } from '@/sensor/sensor-data.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
@@ -140,9 +143,13 @@ export class PaceService {
       );
       // 2. 如果活动不存在，则返回空区间
       if (!activity) return { zones: [] };
-      // 3. 获取活动对应的配速区间配置
+      // 3. Return persisted activity pace zones strictly read-only when present.
       const persistedZones = await this.getZonesByActivity(activity);
-      // 4. 获取当前分析日真正生效的 VO2MAX/TP/CS
+      if (persistedZones?.zones?.length) {
+        return persistedZones;
+      }
+
+      // 4. Only backfill when no pace zones have been persisted for this activity.
       const profile = await this.userService.getComposedUserProfile(
         userId,
         activity.sportType,
@@ -155,25 +162,16 @@ export class PaceService {
         profile,
       );
       if (!userZones?.zones?.length) {
-        return persistedZones ?? { zones: [] };
+        return { zones: [] };
       }
-      // 5. 比对 persistedZones 和 targetZones 是否相同，如果相同则直接返回 persistedZones
-      if (
-        persistedZones &&
-        userZones &&
-        isSameZones(persistedZones, userZones)
-      ) {
-        return persistedZones;
-      }
-      // 6. 如果 userZones 存在，则重新计算并保存配速区间配置
-      if (userZones) {
-        return await this.recalculateAndPersistPaceZonesByActivity(
+
+      return (
+        (await this.recalculateAndPersistPaceZonesByActivity(
           activity.id,
           userZones,
           { persist: !opts?.readOnly },
-        );
-      }
-      return persistedZones ?? { zones: [] };
+        )) ?? { zones: [] }
+      );
     }
 
     // 如果 hashId 不存在，则获取用户配置的配速区间配置（缺省默认 RUN，避免传 undefined 触发 Prisma 500）
@@ -467,6 +465,8 @@ export class PaceService {
       zones: UserZoneValue[];
       intensity?: ZoneIntensity;
       benchmark?: $Enums.ZoneBase;
+      zoneEffectiveFrom?: string | null;
+      truncatedByZoneChange?: boolean;
     }>
   > {
     const querySportType =
@@ -512,14 +512,22 @@ export class PaceService {
       return { min: pLow, max: pHigh };
     };
 
-    const setting = await this.prisma.userZoneSetting.findFirst({
-      where: {
+    const [setting, effectiveFrom] = await Promise.all([
+      this.prisma.userZoneSetting.findFirst({
+        where: {
+          userId,
+          sportType: effectiveSport,
+          zoneType: ZoneType.PACE,
+        },
+        include: { zones: { orderBy: { order: 'asc' } } },
+      }),
+      resolveZoneEffectiveFrom(this.prisma, {
         userId,
-        sportType: querySportType,
         zoneType: ZoneType.PACE,
-      },
-      include: { zones: { orderBy: { order: 'asc' } } },
-    });
+        sportType: effectiveSport,
+        fallbackToUnknown: false,
+      }),
+    ]);
 
     let resolvedSettingZones: UserZoneValue[] | undefined;
     if (setting && (setting.zones?.length ?? 0) > 0) {
@@ -561,7 +569,17 @@ export class PaceService {
           : null;
     }
 
-    const fallbackZeroZones: UserZoneValue[] = (
+    type BasePaceZone = {
+      order: number;
+      name: string;
+      color?: string;
+      min?: number;
+      max?: number;
+      boundUnit: ZoneBoundUnit;
+      boundSource: ZoneBoundSource;
+    };
+
+    const fallbackBaseZones: BasePaceZone[] = (
       resolvedFallbackSetting?.zones ?? []
     ).map((z, idx) => {
       const order =
@@ -570,15 +588,12 @@ export class PaceService {
       return {
         order,
         name: z.name || `z${idx + 1}`,
-        color: z.color,
+        color: z.color ?? undefined,
         min: converted.min,
         max: converted.max,
         boundUnit: canonicalDisplayUnit,
         boundSource: 'SETTING_RESOLVED',
-        duration: 0,
-        percent: 0,
-        avg: undefined,
-      } as UserZoneValue;
+      };
     });
 
     const effectiveBenchmark =
@@ -586,69 +601,118 @@ export class PaceService {
       (resolvedFallbackSetting?.benchmark as $Enums.ZoneBase) ||
       undefined;
 
-    const baseZones: Array<{
-      order: number;
-      name: string;
-      min?: number;
-      max?: number;
-      boundUnit: ZoneBoundUnit;
-      boundSource: ZoneBoundSource;
-    }> = (setting?.zones ?? []).map((z, idx) => {
-      const order = Number(z.order ?? idx + 1);
-      const resolved = resolvedSettingZones?.[idx];
-      if (resolved && (resolved.min != null || resolved.max != null)) {
-        const converted = convertSecPerMeterBoundsToCanonical(
-          resolved.min,
-          resolved.max,
-        );
+    const settingBaseZones: BasePaceZone[] = (setting?.zones ?? []).map(
+      (z, idx) => {
+        const order = Number(z.order ?? idx + 1);
+        const resolved = resolvedSettingZones?.[idx];
+        if (resolved && (resolved.min != null || resolved.max != null)) {
+          const converted = convertSecPerMeterBoundsToCanonical(
+            resolved.min,
+            resolved.max,
+          );
+          return {
+            order,
+            name: z.name || `z${idx + 1}`,
+            color: z.color ?? undefined,
+            min: converted.min,
+            max: converted.max,
+            boundUnit: canonicalDisplayUnit,
+            boundSource:
+              setting?.benchmark && setting.benchmark !== $Enums.ZoneBase.CUSTOM
+                ? 'SETTING_RESOLVED'
+                : 'SETTING_CUSTOM',
+          };
+        }
+        if (
+          setting?.benchmark &&
+          setting.benchmark !== $Enums.ZoneBase.CUSTOM
+        ) {
+          return {
+            order,
+            name: z.name || `z${idx + 1}`,
+            color: z.color ?? undefined,
+            min: z.min ?? undefined,
+            max: z.max ?? undefined,
+            boundUnit: 'PERCENT',
+            boundSource: 'SETTING_PERCENT',
+          };
+        }
         return {
           order,
           name: z.name || `z${idx + 1}`,
-          min: converted.min,
-          max: converted.max,
-          boundUnit: canonicalDisplayUnit,
-          boundSource:
-            setting?.benchmark && setting.benchmark !== $Enums.ZoneBase.CUSTOM
-              ? 'SETTING_RESOLVED'
-              : 'SETTING_CUSTOM',
-        };
-      }
-      if (setting?.benchmark && setting.benchmark !== $Enums.ZoneBase.CUSTOM) {
-        return {
-          order,
-          name: z.name || `z${idx + 1}`,
+          color: z.color ?? undefined,
           min: z.min ?? undefined,
           max: z.max ?? undefined,
-          boundUnit: 'PERCENT',
-          boundSource: 'SETTING_PERCENT',
+          boundUnit: canonicalDisplayUnit,
+          boundSource: 'SETTING_CUSTOM',
         };
-      }
-      return {
-        order,
-        name: z.name || `z${idx + 1}`,
-        min: z.min ?? undefined,
-        max: z.max ?? undefined,
-        boundUnit: canonicalDisplayUnit,
-        boundSource: 'SETTING_CUSTOM',
-      };
-    });
+      },
+    );
+
+    const effectiveBaseZones =
+      settingBaseZones.length > 0 ? settingBaseZones : fallbackBaseZones;
+    const baseByOrder = new Map(
+      effectiveBaseZones.map((zone) => [zone.order, zone]),
+    );
+    const buildZeroZones = (): UserZoneValue[] =>
+      effectiveBaseZones.map(
+        (zone) =>
+          ({
+            order: zone.order,
+            name: zone.name,
+            color: zone.color,
+            min: zone.min,
+            max: zone.max,
+            boundUnit: zone.boundUnit,
+            boundSource: zone.boundSource,
+            duration: 0,
+            percent: 0,
+            avg: undefined,
+          }) as UserZoneValue,
+      );
+    const zoneEffectiveFromIso = effectiveFrom
+      ? effectiveFrom.toISOString()
+      : null;
 
     const results: {
       timeRange: { start?: string; end?: string };
       zones: UserZoneValue[];
       intensity?: ZoneIntensity;
       benchmark?: $Enums.ZoneBase;
+      zoneEffectiveFrom?: string | null;
+      truncatedByZoneChange?: boolean;
     }[] = [];
 
     for (const range of timeRanges) {
       const startDate = parseAnalyticsRangeBoundary(range?.start, 'start');
       const endDate = parseAnalyticsRangeBoundary(range?.end, 'end');
+      const {
+        effectiveStart,
+        truncatedByZoneChange,
+        isRangeCompletelyBeforeEffectiveFrom,
+      } = resolveEffectiveDistributionWindow({
+        rangeStart: startDate,
+        rangeEnd: endDate,
+        effectiveFrom,
+      });
+
+      if (isRangeCompletelyBeforeEffectiveFrom) {
+        results.push({
+          timeRange: { start: range?.start, end: range?.end },
+          zones: buildZeroZones(),
+          intensity: undefined,
+          benchmark: effectiveBenchmark,
+          zoneEffectiveFrom: zoneEffectiveFromIso,
+          truncatedByZoneChange,
+        });
+        continue;
+      }
 
       const startTimeFilter =
-        startDate || endDate
+        effectiveStart || endDate
           ? {
               startTime: {
-                ...(startDate ? { gte: startDate } : {}),
+                ...(effectiveStart ? { gte: effectiveStart } : {}),
                 ...(endDate ? { lte: endDate } : {}),
               },
             }
@@ -663,6 +727,11 @@ export class PaceService {
             ...startTimeFilter,
           }),
         },
+        orderBy: [
+          { activity: { startTime: 'desc' } },
+          { activityId: 'desc' },
+          { order: 'asc' },
+        ],
         select: {
           activity: { select: { sportType: true, startTime: true } },
           order: true,
@@ -691,6 +760,14 @@ export class PaceService {
 
       const validRows: typeof rows = [];
       for (const r of rows) {
+        if (
+          effectiveStart &&
+          r.activity?.startTime instanceof Date &&
+          r.activity.startTime.getTime() < effectiveStart.getTime()
+        ) {
+          continue;
+        }
+
         const order = Number(r.order ?? 0);
         if (!Number.isFinite(order) || order <= 0) continue;
 
@@ -732,21 +809,26 @@ export class PaceService {
 
       // Preserve recorded time when an athlete later reduces the number of zones.
       const orders = Array.from(
-        new Set([...baseZones.map((zone) => zone.order), ...agg.keys()]),
+        new Set([
+          ...effectiveBaseZones.map((zone) => zone.order),
+          ...agg.keys(),
+        ]),
       ).sort((a, b) => a - b);
 
       const zones: UserZoneValue[] =
         orders.length > 0
           ? orders.map((order) => {
-              const base = baseZones.find((z) => z.order === order);
+              const base = baseByOrder.get(order);
               const a = agg.get(order);
               const duration = a?.duration ?? 0;
               const percent =
                 totalDuration > 0 ? (duration / totalDuration) * 100 : 0;
               const avg =
                 a && a.avgWeight > 0 ? a.avgSum / a.avgWeight : undefined;
+              const hasBaseBounds =
+                base != null && (base.min != null || base.max != null);
               const hasActivityBounds =
-                a != null && (a.min != null || a.max != null);
+                !hasBaseBounds && a != null && (a.min != null || a.max != null);
               const activityConverted = hasActivityBounds
                 ? convertSecPerMeterBoundsToCanonical(a.min, a.max)
                 : null;
@@ -754,21 +836,23 @@ export class PaceService {
               return {
                 order,
                 name: base?.name || a?.name || `z${order}`,
-                color: a?.color,
-                min: hasActivityBounds ? activityConverted?.min : base?.min,
-                max: hasActivityBounds ? activityConverted?.max : base?.max,
-                boundUnit: hasActivityBounds
-                  ? canonicalDisplayUnit
-                  : (base?.boundUnit ?? canonicalDisplayUnit),
-                boundSource: hasActivityBounds
-                  ? 'ACTIVITY'
-                  : (base?.boundSource ?? 'SETTING_CUSTOM'),
+                color: base?.color ?? a?.color,
+                min: hasBaseBounds ? base.min : activityConverted?.min,
+                max: hasBaseBounds ? base.max : activityConverted?.max,
+                boundUnit: hasBaseBounds
+                  ? base.boundUnit
+                  : canonicalDisplayUnit,
+                boundSource: hasBaseBounds
+                  ? base.boundSource
+                  : hasActivityBounds
+                    ? 'ACTIVITY'
+                    : (base?.boundSource ?? 'SETTING_CUSTOM'),
                 duration,
                 percent,
                 avg,
               } as UserZoneValue;
             })
-          : fallbackZeroZones.map((zone) => ({ ...zone }));
+          : buildZeroZones();
 
       results.push({
         timeRange: { start: range?.start, end: range?.end },
@@ -780,6 +864,8 @@ export class PaceService {
           validRows,
         ),
         benchmark: effectiveBenchmark,
+        zoneEffectiveFrom: zoneEffectiveFromIso,
+        truncatedByZoneChange,
       });
     }
 

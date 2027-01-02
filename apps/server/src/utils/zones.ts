@@ -64,8 +64,7 @@ export function findMatchingZoneIndex(
 ): number {
   if (!Number.isFinite(value)) return -1;
   return zones.findIndex((zone) => {
-    const min =
-      zone.min != null && Number.isFinite(zone.min) ? zone.min : 0;
+    const min = zone.min != null && Number.isFinite(zone.min) ? zone.min : 0;
     const max =
       zone.max != null && Number.isFinite(zone.max)
         ? zone.max
@@ -533,23 +532,26 @@ export const fillValueToPaceZones = (
 };
 
 /**
- * 判断 zones 区间有没有更新过
- * @param persistedZones
- * @param targetZones
- * @returns
+ * Compares persisted zone boundaries against target zone boundaries using
+ * 4-decimal precision so sec/m pace deltas (~0.1 s/km) are never masked.
  */
 export const isSameZones = (
   persistedZones: UserZoneSetting,
   targetZones: UserZoneSetting,
 ) => {
+  const sameBound = (a?: number, b?: number) => {
+    const aValid = typeof a === 'number' && Number.isFinite(a);
+    const bValid = typeof b === 'number' && Number.isFinite(b);
+    if (!aValid && !bValid) return true;
+    if (!aValid || !bValid) return false;
+    return round(a, 4) === round(b, 4);
+  };
+
   return (
     persistedZones.zones.length === targetZones.zones.length &&
     persistedZones.zones.every((z, i) => {
       const t = targetZones.zones[i];
-      return (
-        round(z.min, 2) === round(t.min, 2) &&
-        round(z.max, 2) === round(t.max, 2)
-      );
+      return sameBound(z.min, t.min) && sameBound(z.max, t.max);
     })
   );
 };

@@ -23,10 +23,13 @@ import { UserService } from '../api/user/user.service';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
 import {
   fillValueToPowerZones,
-  isSameZones,
   UserZoneSetting,
   UserZoneValue,
 } from '@/utils/zones';
+import {
+  resolveEffectiveDistributionWindow,
+  resolveZoneEffectiveFrom,
+} from '@/utils/zone-effective-window';
 import { detectSampleSec } from '@/algorithm/utils';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { replaceActivityZoneRows } from '@/prisma/activity-zone-write';
@@ -82,20 +85,19 @@ export class powerService {
         hashId,
       );
       if (!activity) return undefined;
-      // 1. 先获取 activity 缓存的 power zones
+      // 1. Return persisted activity power zones strictly read-only when present.
       const persistedZones = await this.getZonesByActivity(activity);
-      // 2. 使用当前分析日真正生效的 FTP/CP 组合档案
+      if (persistedZones?.zones?.length) {
+        return persistedZones;
+      }
+
+      // 2. Only backfill when no power zones have been persisted for this activity.
       const profile = await this.userService.getComposedUserProfile(
         userId,
         activity.sportType,
         activity.startTime ?? undefined,
       );
-      // 如果没有 FTP 或 CP，则直接返回 persistedZones
-      // if (!profile.ftp || !profile.cp) {
-      //   return persistedZones;
-      // }
 
-      // 3. Resolve current effective power zones for the activity date.
       const userZones = await this.userService.getPowerZoneSettingResolved(
         userId,
         activity.sportType || params?.sportType,
@@ -106,26 +108,14 @@ export class powerService {
         },
       );
       if (!userZones?.zones?.length) {
-        return persistedZones;
-      }
-      // 比对 persistedZones 和 targetZones 是否相同，如果相同则直接返回 persistedZones
-      if (
-        persistedZones &&
-        userZones &&
-        isSameZones(persistedZones, userZones)
-      ) {
-        return persistedZones;
+        return undefined;
       }
 
-      // 5. 生成新的 power zones 并保存
-      if (userZones) {
-        return this.recalculateAndPersistPowerZonesByActivity(
-          activity.id,
-          userZones,
-          { persist: !params?.readOnly },
-        );
-      }
-      return persistedZones || undefined;
+      return this.recalculateAndPersistPowerZonesByActivity(
+        activity.id,
+        userZones,
+        { persist: !params?.readOnly },
+      );
     }
 
     return await this.userService.getPowerZoneSettingResolved(
@@ -601,12 +591,15 @@ export class powerService {
       zones: UserZoneValue[];
       intensity?: ZoneIntensity;
       benchmark?: ZoneBase;
+      zoneEffectiveFrom?: string | null;
+      truncatedByZoneChange?: boolean;
     }[]
   > {
     const querySportType =
       sportType && sportType !== 'all' ? (sportType as SportType) : undefined;
 
     let effectiveSetting: UserZoneSetting | null = null;
+    let effectiveSettingSport: SportType = querySportType ?? SportType.CYCLING;
     if (typeof this.userService?.getPowerZoneSettingResolved === 'function') {
       const candidateSports = querySportType
         ? [querySportType]
@@ -617,10 +610,18 @@ export class powerService {
           .catch(() => null);
         if (resolved && (resolved.zones?.length ?? 0) > 0) {
           effectiveSetting = resolved;
+          effectiveSettingSport = candidateSport;
           break;
         }
       }
     }
+
+    const effectiveFrom = await resolveZoneEffectiveFrom(this.prisma, {
+      userId,
+      zoneType: ZoneType.POWER,
+      sportType: effectiveSettingSport,
+      fallbackToUnknown: false,
+    });
 
     const fallbackZeroZones: UserZoneValue[] = (
       effectiveSetting?.zones ?? []
@@ -634,22 +635,51 @@ export class powerService {
       percent: 0,
       avg: undefined,
     }));
+    const baseByOrder = new Map(
+      fallbackZeroZones.map((zone) => [zone.order!, zone]),
+    );
+    const zoneEffectiveFromIso = effectiveFrom
+      ? effectiveFrom.toISOString()
+      : null;
 
     const results: {
       timeRange: { start?: string; end?: string };
       zones: UserZoneValue[];
       intensity?: ZoneIntensity;
       benchmark?: ZoneBase;
+      zoneEffectiveFrom?: string | null;
+      truncatedByZoneChange?: boolean;
     }[] = [];
     for (const range of timeRanges) {
       const startDate = parseAnalyticsRangeBoundary(range?.start, 'start');
       const endDate = parseAnalyticsRangeBoundary(range?.end, 'end');
+      const {
+        effectiveStart,
+        truncatedByZoneChange,
+        isRangeCompletelyBeforeEffectiveFrom,
+      } = resolveEffectiveDistributionWindow({
+        rangeStart: startDate,
+        rangeEnd: endDate,
+        effectiveFrom,
+      });
+
+      if (isRangeCompletelyBeforeEffectiveFrom) {
+        results.push({
+          timeRange: { start: range?.start, end: range?.end },
+          zones: fallbackZeroZones.map((zone) => ({ ...zone })),
+          intensity: undefined,
+          benchmark: effectiveSetting?.benchmark ?? undefined,
+          zoneEffectiveFrom: zoneEffectiveFromIso,
+          truncatedByZoneChange,
+        });
+        continue;
+      }
 
       const startTimeFilter =
-        startDate || endDate
+        effectiveStart || endDate
           ? {
               startTime: {
-                ...(startDate ? { gte: startDate } : {}),
+                ...(effectiveStart ? { gte: effectiveStart } : {}),
                 ...(endDate ? { lte: endDate } : {}),
               },
             }
@@ -662,9 +692,16 @@ export class powerService {
           ...startTimeFilter,
         }),
       };
-      this.logger.debug(`[功率分区分布] 查询条件：${JSON.stringify(where)}`);
+      this.logger.debug(
+        `[power-zones-distribution] query filter: ${JSON.stringify(where)}`,
+      );
       const rows = await this.activityRead.zones().findMany({
         where: where,
+        orderBy: [
+          { activity: { startTime: 'desc' } },
+          { activityId: 'desc' },
+          { order: 'asc' },
+        ],
         select: {
           activity: { select: { sportType: true, startTime: true } },
           order: true,
@@ -676,7 +713,9 @@ export class powerService {
           avg: true,
         },
       });
-      this.logger.debug(`[功率分区分布] 查询结果行数：${rows.length}`);
+      this.logger.debug(
+        `[power-zones-distribution] matched rows: ${rows.length}`,
+      );
       const agg = new Map<
         number,
         {
@@ -693,6 +732,14 @@ export class powerService {
 
       const validRows: typeof rows = [];
       for (const r of rows) {
+        if (
+          effectiveStart &&
+          r.activity?.startTime instanceof Date &&
+          r.activity.startTime.getTime() < effectiveStart.getTime()
+        ) {
+          continue;
+        }
+
         const order = Number(r.order ?? 0);
         if (!Number.isFinite(order) || order <= 0) continue;
 
@@ -732,24 +779,32 @@ export class powerService {
         0,
       );
 
-      const orders = Array.from(agg.keys()).sort((a, b) => a - b);
+      const orders = Array.from(
+        new Set([
+          ...fallbackZeroZones.map((zone) => zone.order!),
+          ...agg.keys(),
+        ]),
+      ).sort((a, b) => a - b);
 
       const zones: UserZoneValue[] =
         orders.length > 0
           ? orders.map((order, idx) => {
+              const base = baseByOrder.get(order);
               const a = agg.get(order);
               const duration = a?.duration ?? 0;
               const percent =
                 totalDuration > 0 ? (duration / totalDuration) * 100 : 0;
               const avg =
                 a && a.avgWeight > 0 ? a.avgSum / a.avgWeight : undefined;
+              const hasBaseBounds =
+                base != null && (base.min != null || base.max != null);
 
               return {
                 order,
-                name: a?.name || `z${idx + 1}`,
-                color: a?.color,
-                min: a?.min,
-                max: a?.max,
+                name: base?.name || a?.name || `z${idx + 1}`,
+                color: base?.color ?? a?.color,
+                min: hasBaseBounds ? base.min : a?.min,
+                max: hasBaseBounds ? base.max : a?.max,
                 duration,
                 percent,
                 avg,
@@ -767,6 +822,8 @@ export class powerService {
           validRows,
         ),
         benchmark: effectiveSetting?.benchmark ?? undefined,
+        zoneEffectiveFrom: zoneEffectiveFromIso,
+        truncatedByZoneChange,
       });
     }
 
