@@ -18,7 +18,7 @@ const DOCS_PUBLIC = resolve(process.cwd(), "../docs/public");
 const BASE_URL = process.env.DOCS_DEMO_BASE_URL ?? "http://localhost:3102";
 const DIALOG_BASE_URL = process.env.DOCS_DIALOG_BASE_URL ?? "";
 const INTERVAL_RUN_HASH_ID =
-  process.env.DOCS_DEMO_INTERVAL_RUN_HASH_ID ?? "17971760298517942521";
+  process.env.DOCS_DEMO_INTERVAL_RUN_HASH_ID ?? "17988919960039507166";
 
 const DOCS_LOCALES = ["en", "zh"] as const;
 const MARKETING_LOCALES = ["en", "zh", "zh-hant", "ja"] as const;
@@ -43,6 +43,9 @@ async function assertNoRawLocalizedJson(page: Page, relativePath: string) {
     if (/500\s*\/\s*(恢复模式|RECOVERY MODE)/i.test(text)) {
       return "500_ERROR_PAGE";
     }
+    if (/Demo 暂时无法加载|Demo is temporarily unavailable|Retry Demo|重试 Demo/i.test(text)) {
+      return "DEMO_UNAVAILABLE";
+    }
     const match = text.match(/\{\s*"(?:zh|en)"\s*:[^}\n]{0,80}/);
     return match ? match[0] : null;
   });
@@ -62,6 +65,14 @@ async function saveCapture(
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+  // Wait for any rendered Mapbox/MapLibre canvas tiles to settle before capture.
+  const mapCount = await page
+    .locator("canvas.mapboxgl-canvas, canvas.maplibregl-canvas")
+    .count();
+  if (mapCount > 0) {
+    await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
+    await page.waitForTimeout(1_200);
+  }
   await page.waitForTimeout(250);
   await assertNoRawLocalizedJson(page, relativePath);
   const rawPng = await page.screenshot({
@@ -70,19 +81,23 @@ async function saveCapture(
     style: CLEAN_CAPTURE_CSS,
   });
 
+  const dpr = await page.evaluate(() => window.devicePixelRatio || 1);
+  const targetWidth = options?.width ? Math.round(options.width * dpr) : undefined;
+  const targetHeight = options?.height ? Math.round(options.height * dpr) : undefined;
+
   if (relativePath.endsWith(".webp")) {
     let pipeline = sharp(rawPng);
-    if (options?.width && options?.height) {
-      pipeline = pipeline.resize(options.width, options.height, {
+    if (targetWidth && targetHeight) {
+      pipeline = pipeline.resize(targetWidth, targetHeight, {
         fit: "cover",
         position: "top",
       });
     }
-    await pipeline.webp({ quality: 90 }).toFile(fullPath);
+    await pipeline.webp({ quality: 88 }).toFile(fullPath);
   } else {
     let pipeline = sharp(rawPng);
-    if (options?.width && options?.height) {
-      pipeline = pipeline.resize(options.width, options.height, {
+    if (targetWidth && targetHeight) {
+      pipeline = pipeline.resize(targetWidth, targetHeight, {
         fit: "cover",
         position: "top",
       });
@@ -104,14 +119,26 @@ async function applyThemeAndNavigate(
 ) {
   const viewport = options?.viewport ?? { width: 1280, height: 960 };
   await page.setViewportSize(viewport);
-  await page.clock.setFixedTime(new Date("2026-12-14T10:00:00+08:00"));
+  await page.clock.setFixedTime(new Date("2027-01-02T10:00:00+08:00"));
   await page.addInitScript((selectedTheme: ThemeMode) => {
     window.localStorage.setItem("theme", selectedTheme);
   }, theme);
 
   const origin = options?.baseUrl ?? BASE_URL;
   if (!options?.baseUrl) {
-    await page.request.post(`${origin}/api/public-demo/session`).catch(() => {});
+    const existingCookies = await page.context().cookies(origin).catch(() => []);
+    const hasDemoCookie = existingCookies.some((c) =>
+      /demo/i.test(c.name),
+    );
+    if (!hasDemoCookie) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const res = await page.request
+          .post(`${origin}/api/public-demo/session`)
+          .catch(() => null);
+        if (res && res.ok()) break;
+        await page.waitForTimeout(2_000 * (attempt + 1));
+      }
+    }
   }
   await page.goto(`${origin}${urlPath}`, {
     waitUntil: "domcontentloaded",
@@ -303,11 +330,17 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
           extraWaitMs: 1800,
         });
         await waitNoMainSkeleton(page);
-        // Select 90d range for rich 91d history + 21d forecast
-        const btn90d = page.getByRole("button", { name: "90d", exact: true }).first();
-        if (await btn90d.isVisible().catch(() => false)) {
-          await btn90d.click();
-          await page.waitForTimeout(800);
+        // Select 30d (max range on Overview PMC widget) inside PMC Performance Chart card
+        const pmcRangeBtn = page
+          .locator("div")
+          .filter({ has: page.getByText(/PMC Performance Chart|PMC 综合曲线/) })
+          .filter({ has: page.getByRole("button", { name: /^30d$|^90d$/ }) })
+          .last()
+          .getByRole("button", { name: /^30d$|^90d$/ })
+          .first();
+        if (await pmcRangeBtn.isVisible().catch(() => false)) {
+          await pmcRangeBtn.click();
+          await page.waitForTimeout(900);
         }
         await saveCapture(page, `docs/captures/${locale}/analysis-hub-tools${suffix}.webp`);
         await saveCapture(page, `docs/analysis/${locale}/pmc-forecast-overview${suffix}.webp`);
@@ -396,7 +429,8 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
         const completedCard = page
           .locator("main button")
           .filter({
-            hasText: /Easy Recovery Jog|Key Threshold Session|Progressive Long Run|10K Tune-up|Easy Shakeout/i,
+            hasText:
+              /Threshold Cruise Intervals|Easy Aerobic Base Run|Riverside Progressive Long Run|Sweet-Spot & Threshold Power Ride|Aerobic Base Run|Easy Recovery Jog|Key Threshold Session|Progressive Long Run|10K Tune-up|Easy Shakeout|阈值巡航间歇|轻松有氧基础跑|滨江渐进长距离|甜区与阈值功率骑行/i,
           })
           .first();
         if (await completedCard.count()) {
@@ -418,13 +452,13 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
         await saveCapture(page, `docs/captures/${locale}/primary-plan-calendar-execution${suffix}.webp`);
         await dismissOverlays();
 
-        // Re-center calendar on today week before triggering Dec 15 menu
+        // Re-center calendar on today week before triggering T+1 (2027-01-03) menu
         await centerCalendarOnToday(page, locale);
         const add15 = page
           .locator(
             isZh
-              ? 'button[aria-label="添加到 2026-12-15"]'
-              : 'button[aria-label="Add to 2026-12-15"]',
+              ? 'button[aria-label="添加到 2027-01-03"]'
+              : 'button[aria-label="Add to 2027-01-03"]',
           )
           .first();
 
@@ -526,7 +560,14 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
         await waitNoMainSkeleton(page);
         await saveCapture(page, `docs/captures/${locale}/ai-coach-contextual-review${suffix}.webp`);
 
-        // 22. coach-pending-changes-grouped (expand 6-group CoachPendingChangesBar with 1 REST conflict)
+        // 22. coach-pending-changes-grouped (featured demo-preconfirm-recovery-swap with expanded CoachPendingChangesBar + REST conflict)
+        await applyThemeAndNavigate(
+          page,
+          `/${locale}/ai-coach?sid=demo-preconfirm-recovery-swap`,
+          theme,
+          { extraWaitMs: 1800 },
+        );
+        await waitNoMainSkeleton(page);
         const pendingBtn = page
           .getByRole("button", { name: isZh ? /待确认变更/ : /Pending changes/i })
           .first();
@@ -815,10 +856,16 @@ test.describe("Group B: Marketing Home & 5K/10K/Half-Marathon/Marathon Web PNGs 
           extraWaitMs: 1800,
         });
         await waitNoMainSkeleton(page);
-        const btn90d = page.getByRole("button", { name: "90d", exact: true }).first();
+        const btn90d = page
+          .locator("div")
+          .filter({ has: page.getByText(/PMC Performance Chart|PMC 综合曲线|PMC パフォーマンス|PMC 綜合曲線/) })
+          .filter({ has: page.getByRole("button", { name: /^30d$|^90d$/ }) })
+          .last()
+          .getByRole("button", { name: /^30d$|^90d$/ })
+          .first();
         if (await btn90d.isVisible().catch(() => false)) {
           await btn90d.click();
-          await page.waitForTimeout(700);
+          await page.waitForTimeout(900);
         }
         await saveCapture(
           page,
@@ -920,10 +967,16 @@ test.describe("Group C & D: Calculators (5 WebP) + README / Desktop / Blog (9 PN
       viewport,
       extraWaitMs: 1800,
     });
-    const btn90dDark = page.getByRole("button", { name: "90d", exact: true }).first();
+    const btn90dDark = page
+      .locator("div")
+      .filter({ has: page.getByText(/PMC Performance Chart|PMC 综合曲线/) })
+      .filter({ has: page.getByRole("button", { name: /^30d$|^90d$/ }) })
+      .last()
+      .getByRole("button", { name: /^30d$|^90d$/ })
+      .first();
     if (await btn90dDark.isVisible().catch(() => false)) {
       await btn90dDark.click();
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(900);
     }
     await saveCapture(page, "ftp-calculator/web-pmc.webp", viewport);
 
@@ -932,10 +985,16 @@ test.describe("Group C & D: Calculators (5 WebP) + README / Desktop / Blog (9 PN
       viewport,
       extraWaitMs: 1800,
     });
-    const btn90dLight = page.getByRole("button", { name: "90d", exact: true }).first();
+    const btn90dLight = page
+      .locator("div")
+      .filter({ has: page.getByText(/PMC Performance Chart|PMC 综合曲线/) })
+      .filter({ has: page.getByRole("button", { name: /^30d$|^90d$/ }) })
+      .last()
+      .getByRole("button", { name: /^30d$|^90d$/ })
+      .first();
     if (await btn90dLight.isVisible().catch(() => false)) {
       await btn90dLight.click();
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(900);
     }
     await saveCapture(page, "blog/ctl-atl-tsb/pmc-demo.png", viewport);
   });
@@ -965,14 +1024,21 @@ test.describe("Group C & D: Calculators (5 WebP) + README / Desktop / Blog (9 PN
         viewport,
       );
 
-      // readme/web-coach-dark-v2-{loc}.png
+      // readme/web-coach-dark-v2-{loc}.png (featured pre-commit recovery swap + PMC/ActivityDayView)
       await applyThemeAndNavigate(
         page,
-        `/${locale}/ai-coach?sid=demo-week-review`,
+        `/${locale}/ai-coach?sid=demo-preconfirm-recovery-swap`,
         "dark",
-        { viewport, extraWaitMs: 1500 },
+        { viewport, extraWaitMs: 1800 },
       );
       await waitNoMainSkeleton(page);
+      const readmePendingBtn = page
+        .getByRole("button", { name: locale === "zh" ? /待确认变更/ : /Pending changes/i })
+        .first();
+      if (await readmePendingBtn.isVisible().catch(() => false)) {
+        await readmePendingBtn.click();
+        await page.waitForTimeout(500);
+      }
       await saveCapture(
         page,
         `readme/web-coach-dark-v2-${locale}.png`,
@@ -993,21 +1059,34 @@ test.describe("Group C & D: Calculators (5 WebP) + README / Desktop / Blog (9 PN
 
 if (DIALOG_BASE_URL) {
   test.describe("Group A2: Interactive Modal Dialogs (6 sets = 24 WebP, synthetic fixture auth)", () => {
+    let cachedDemoToken: string | null = null;
+
     async function installDialogMocks(page: Page) {
       const apiOrigin =
         process.env.DOCS_DEMO_API_URL ?? "http://127.0.0.1:3101";
-      const demoRes = await fetch(`${apiOrigin}/demo/session`, {
-        method: "POST",
-      });
-      const demoJson = (await demoRes.json()) as {
-        data: { token: string };
-      };
-      const demoToken = demoJson.data.token;
+      if (!cachedDemoToken) {
+        const demoRes = await fetch(`${apiOrigin}/demo/session`, {
+          method: "POST",
+        });
+        const demoJson = (await demoRes.json()) as {
+          data: { token: string };
+        };
+        cachedDemoToken = demoJson.data.token;
+      }
+      const demoToken = cachedDemoToken;
+
+      const customCookie = process.env.DOCS_DIALOG_SESSION_COOKIE?.trim();
+      const [cookieName, cookieValue] = customCookie
+        ? [
+            customCookie.slice(0, customCookie.indexOf("=")),
+            customCookie.slice(customCookie.indexOf("=") + 1),
+          ]
+        : ["better-auth.session_token", "docs-capture-synthetic-session"];
 
       await page.context().addCookies([
         {
-          name: "better-auth.session_token",
-          value: "docs-capture-synthetic-session",
+          name: cookieName,
+          value: cookieValue,
           domain: new URL(DIALOG_BASE_URL).hostname,
           path: "/",
           sameSite: "Lax",
@@ -1030,7 +1109,7 @@ if (DIALOG_BASE_URL) {
             session: {
               id: "docs-capture-session",
               userId: "demo_guest",
-              expiresAt: "2027-01-01T00:00:00.000Z",
+              expiresAt: "2028-01-01T00:00:00.000Z",
             },
             user: {
               id: "demo_guest",
