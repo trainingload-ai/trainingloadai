@@ -4637,7 +4637,10 @@ export class UserService {
   }> {
     const snapshots = tx.activityFitnessMetricsSnapshot?.findMany
       ? await tx.activityFitnessMetricsSnapshot.findMany({
-          where: { userId },
+          where: {
+            userId,
+            activity: readyActivityWhere({ userId }),
+          },
           select: {
             activityId: true,
             pmcLocalDate: true,

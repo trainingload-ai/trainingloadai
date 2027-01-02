@@ -100,7 +100,7 @@ describe('Activity sensor import', () => {
         where: {
           AND: [
             expect.objectContaining({ userId: 'user-1' }),
-            { state: 1 },
+            { state: 1, mergedIntoActivityId: null },
             {
               OR: [{ processingStatus: 'READY' }, { readyAt: { not: null } }],
             },

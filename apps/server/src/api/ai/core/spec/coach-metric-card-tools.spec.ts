@@ -103,7 +103,7 @@ describe('strength.summary & P1 metric card tools', () => {
               userId: 'u1',
               mergedIntoActivityId: null,
             }),
-            { state: 1 },
+            { state: 1, mergedIntoActivityId: null },
             { OR: [{ processingStatus: 'READY' }, { readyAt: { not: null } }] },
           ],
         },

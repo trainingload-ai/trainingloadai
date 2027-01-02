@@ -2,6 +2,7 @@ import { inheritedImportAuthorization } from '@/importing/import-publication-aut
 import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
+import { unlinkActivePlanLinksForHiddenActivities } from '@/api/plan/persistence/plan-activity-link.repository';
 
 export type HiddenActivityLinkCleaner = (
   activityIds: number[],
@@ -665,12 +666,20 @@ export class ActivitySourceLifecycleService {
                 },
               })
             : { count: 0 };
-          if (hiddenActivityIds.length > 0 && hiddenActivityLinkCleaner) {
-            await hiddenActivityLinkCleaner(
-              hiddenActivityIds,
-              tx,
-              processingUpdatedAt,
-            );
+          if (hiddenActivityIds.length > 0) {
+            if (hiddenActivityLinkCleaner) {
+              await hiddenActivityLinkCleaner(
+                hiddenActivityIds,
+                tx,
+                processingUpdatedAt,
+              );
+            } else {
+              await unlinkActivePlanLinksForHiddenActivities(
+                tx,
+                hiddenActivityIds,
+                processingUpdatedAt,
+              );
+            }
           }
           for (const activityId of hiddenActivityIds) {
             const fact = activityFacts.get(activityId);

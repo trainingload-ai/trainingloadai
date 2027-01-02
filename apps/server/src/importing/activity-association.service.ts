@@ -185,6 +185,8 @@ export class ActivityAssociationService {
     const candidates = await db.activity.findMany({
       where: {
         userId: args.userId,
+        state: 1,
+        mergedIntoActivityId: null,
         ...sportFilter,
         startTime: {
           gte: new Date(
@@ -596,6 +598,10 @@ export class ActivityAssociationService {
           dedupeKey,
           isActive: true,
           sourceKind: { not: args.payload.source.kind },
+          activity: {
+            state: 1,
+            mergedIntoActivityId: null,
+          },
         },
         include: { activity: true },
         orderBy: { createdAt: 'asc' },
@@ -603,7 +609,13 @@ export class ActivityAssociationService {
       const candidates = Array.from(
         new Map(
           dedupeSources
-            .filter((source) => source.activity)
+            .filter(
+              (source) =>
+                source.activity &&
+                (source.activity.state === undefined ||
+                  source.activity.state === 1) &&
+                source.activity.mergedIntoActivityId == null,
+            )
             .map((source) => [source.activityId, source.activity]),
         ).values(),
       );

@@ -218,7 +218,7 @@ describe('ActivityQueryService', () => {
     expect(prisma.activity.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { AND: [
         { userId: 'user-1', hashId: { in: ['matched-ride', 'missing-ride'] } },
-        { state: 1 },
+        { state: 1, mergedIntoActivityId: null },
         { OR: [{ processingStatus: 'READY' }, { readyAt: { not: null } }] },
       ] },
     }));

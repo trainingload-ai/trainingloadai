@@ -286,6 +286,10 @@ export async function retractInferredLinksForFailedActivities(
 /**
  * Inside a transaction, migrates active plan links from an absorbed strength
  * activity onto the surviving watch activity if the survivor is not yet linked.
+ * When the survivor already holds an active SECONDARY link on a workout where
+ * the absorbed activity holds the PRIMARY link, promotes the survivor link to
+ * PRIMARY (preserving `autoMarkedWorkoutDone`) before the absorbed activity's
+ * links are unlinked so DONE workouts are never falsely reverted to PLANNED.
  */
 export async function migrateActivePlanLinksForActivityFusion(
   tx: PlanDb,
@@ -300,15 +304,24 @@ export async function migrateActivePlanLinksForActivityFusion(
         activityId: args.survivorActivityId,
         unlinkedAt: null,
       },
-      select: { id: true },
-      take: 1,
+      select: {
+        id: true,
+        planWorkoutId: true,
+        role: true,
+        autoMarkedWorkoutDone: true,
+      },
     }),
     tx.planWorkoutActivityLink.findMany({
       where: {
         activityId: args.absorbedActivityId,
         unlinkedAt: null,
       },
-      select: { id: true },
+      select: {
+        id: true,
+        planWorkoutId: true,
+        role: true,
+        autoMarkedWorkoutDone: true,
+      },
     }),
   ]);
   const migratedPlanLinkIds: string[] = [];
@@ -319,6 +332,35 @@ export async function migrateActivePlanLinksForActivityFusion(
         data: { activityId: args.survivorActivityId },
       });
       migratedPlanLinkIds.push(link.id);
+    }
+    return migratedPlanLinkIds;
+  }
+
+  if (survivorActiveLinks.length > 0 && absorbedActiveLinks.length > 0) {
+    const survivorPrimaryWorkouts = new Set(
+      survivorActiveLinks
+        .filter((link) => link.role === 'PRIMARY')
+        .map((link) => link.planWorkoutId),
+    );
+    for (const gymLink of absorbedActiveLinks) {
+      if (gymLink.role !== 'PRIMARY') continue;
+      if (survivorPrimaryWorkouts.has(gymLink.planWorkoutId)) continue;
+      const watchSecondary = survivorActiveLinks.find(
+        (link) =>
+          link.planWorkoutId === gymLink.planWorkoutId &&
+          link.role === 'SECONDARY',
+      );
+      if (!watchSecondary) continue;
+      await tx.planWorkoutActivityLink.update({
+        where: { id: watchSecondary.id },
+        data: {
+          role: 'PRIMARY',
+          autoMarkedWorkoutDone:
+            watchSecondary.autoMarkedWorkoutDone ||
+            gymLink.autoMarkedWorkoutDone,
+        },
+      });
+      survivorPrimaryWorkouts.add(gymLink.planWorkoutId);
     }
   }
   return migratedPlanLinkIds;
@@ -347,4 +389,89 @@ export async function restoreMigratedPlanLinksForActivityUnmerge(
       activityId: args.restoredActivityId,
     },
   });
+}
+
+/**
+ * Transaction-scoped safety fallback that unlinks active plan workout links
+ * for activities hidden (`state = 0`) or merged inside the same transaction,
+ * and restores any auto-completed workouts that no longer have an active
+ * PRIMARY link.
+ *
+ * Lives in `api/plan/persistence` so Sync and Importing write paths can invoke
+ * it directly without violating table-ownership boundaries or depending on
+ * whether `PlanModule` was bootstrapped in the current process.
+ */
+export async function unlinkActivePlanLinksForHiddenActivities(
+  tx: Prisma.TransactionClient,
+  activityIds: readonly number[],
+  unlinkedAt: Date = new Date(),
+  options?: { onlyStateZero?: boolean },
+): Promise<number> {
+  const sortedIds = Array.from(
+    new Set(
+      activityIds.filter(
+        (id) => Number.isInteger(id) && Number.isSafeInteger(id) && id > 0,
+      ),
+    ),
+  ).sort((a, b) => a - b);
+  if (sortedIds.length === 0 || !tx.planWorkoutActivityLink) return 0;
+
+  const baseWhere: Prisma.PlanWorkoutActivityLinkWhereInput = {
+    activityId: { in: sortedIds },
+    unlinkedAt: null,
+    ...(options?.onlyStateZero ? { activity: { state: 0 } } : {}),
+  };
+
+  let autoCompletedWorkoutIds: string[] = [];
+  if (typeof tx.planWorkoutActivityLink.findMany === 'function') {
+    const autoCompletedLinks = await tx.planWorkoutActivityLink.findMany({
+      where: {
+        ...baseWhere,
+        role: 'PRIMARY',
+        autoMarkedWorkoutDone: true,
+      },
+      select: { planWorkoutId: true },
+    });
+    autoCompletedWorkoutIds = Array.from(
+      new Set(autoCompletedLinks.map((link) => link.planWorkoutId)),
+    ).sort();
+  }
+
+  const updated = await tx.planWorkoutActivityLink.updateMany({
+    where: baseWhere,
+    data: { unlinkedAt },
+  });
+
+  if (
+    autoCompletedWorkoutIds.length > 0 &&
+    tx.planWorkout &&
+    typeof tx.planWorkoutActivityLink.findMany === 'function'
+  ) {
+    const stillLinked = await tx.planWorkoutActivityLink.findMany({
+      where: {
+        planWorkoutId: { in: autoCompletedWorkoutIds },
+        unlinkedAt: null,
+        role: 'PRIMARY',
+      },
+      select: { planWorkoutId: true },
+    });
+    const stillLinkedIds = new Set(
+      stillLinked.map((link) => link.planWorkoutId),
+    );
+    const orphanedIds = autoCompletedWorkoutIds.filter(
+      (workoutId) => !stillLinkedIds.has(workoutId),
+    );
+    if (orphanedIds.length > 0) {
+      await tx.planWorkout.updateMany({
+        where: { id: { in: orphanedIds }, status: 'DONE' },
+        data: {
+          status: 'PLANNED',
+          completedAt: null,
+          revision: { increment: 1 },
+        },
+      });
+    }
+  }
+
+  return updated.count;
 }

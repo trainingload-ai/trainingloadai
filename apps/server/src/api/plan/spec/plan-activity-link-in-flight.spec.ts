@@ -14,7 +14,12 @@ import {
   PlanWorkoutActivityLinkSource,
 } from '@prisma/client';
 import { ActivityController } from '@/api/activity/activity.controller';
+import { previewCalendar } from '../application/calendar-preview.query';
 import { PlanWriteSupport } from '../application/plan-write.support';
+import {
+  migrateActivePlanLinksForActivityFusion,
+  unlinkActivePlanLinksForHiddenActivities,
+} from '../persistence/plan-activity-link.repository';
 import { linkableActivityWhere } from '@/utils/activity-ready-where';
 
 type MockActivityRow = {
@@ -249,6 +254,13 @@ describe('BUG-05: in-flight activity plan-workout linking', () => {
       },
     },
     {
+      label: 'PARTIAL_FAILED activity',
+      patch: {
+        processingStatus: ActivityProcessingStatus.PARTIAL_FAILED,
+        readyAt: null,
+      },
+    },
+    {
       label: 'deleted activity (state=0)',
       patch: { state: 0 },
     },
@@ -376,5 +388,250 @@ describe('BUG-05: in-flight activity plan-workout linking', () => {
       'bindRecordedActivityToWorkout',
       'getActivityPlanLinkByHash',
     ]);
+  });
+
+  it('uses linkableActivityWhere in previewCalendar and PlanWriteSupport occupancy/link-display checks so in-flight linked workouts remain ACTIVITY_LINKED protected', async () => {
+    const planWorkoutFindMany = jest.fn(async () => [
+      {
+        id: 'wo_inflight',
+        planId: 'plan_1',
+        scheduledDate: new Date('2026-12-20T00:00:00.000Z'),
+        sessionIndex: 1,
+        name: 'Threshold Run',
+        sportType: 'RUN',
+        status: 'PLANNED',
+        revision: 2,
+        plannedDurationSeconds: 1800,
+        plannedSessionRpe: null,
+        estimatedLoad: 55,
+        origin: 'TRAININGLOADAI',
+        links: [{ id: 'link_inflight' }],
+      },
+    ]);
+    const db = {
+      $queryRaw: jest.fn(async () => []),
+      userBodyMetric: { findFirst: jest.fn(async () => null) },
+      userSetting: { findUnique: jest.fn(async () => ({ value: 'UTC' })) },
+      plan: {
+        findFirst: jest.fn(async () => ({
+          id: 'plan_1',
+          title: '10K Plan',
+          startDate: new Date('2026-12-14T00:00:00.000Z'),
+          endDate: new Date('2026-12-27T00:00:00.000Z'),
+          periodWeeks: 2,
+          planningMode: 'FIXED',
+          generatedThrough: null,
+          scheduleConstraints: null,
+          scheduleRulePeriods: [],
+          weekGenerations: [],
+          workouts: [],
+        })),
+      },
+      planWorkout: { findMany: planWorkoutFindMany },
+      calendarDayMarker: { findMany: jest.fn(async () => []) },
+      competitionEvent: { findMany: jest.fn(async () => []) },
+      activity: { findMany: jest.fn(async () => []) },
+    };
+
+    const preview = await previewCalendar(db as never, 'user_1', {
+      edits: [
+        { type: 'delete', workoutId: 'wo_inflight', expectedRevision: 2 },
+      ],
+      asOf: new Date('2026-12-20T12:00:00.000Z'),
+      markers: false,
+      competitions: false,
+      activities: false,
+    });
+
+    expect(planWorkoutFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          links: expect.objectContaining({
+            where: {
+              unlinkedAt: null,
+              activity: linkableActivityWhere({ userId: 'user_1' }),
+            },
+          }),
+        }),
+      }),
+    );
+    expect(preview.edits[0]?.blockers).toContain('ACTIVITY_LINKED');
+
+    // Verify PlanWriteSupport.listActivityPlanCandidatesByHash occupancy query uses linkableActivityWhere
+    const inFlightRow: MockActivityRow = {
+      id: 301,
+      hashId: 'hash_inflight_cand',
+      userId: 'user_1',
+      state: 1,
+      mergedIntoActivityId: null,
+      processingStatus: ActivityProcessingStatus.ANALYZING,
+      readyAt: null,
+      startTime: new Date('2026-12-20T01:00:00.000Z'),
+      sportType: 'RUN',
+      timezone: 'Asia/Shanghai',
+    };
+    const { support } = createPlanWriteHarness([inFlightRow]);
+    (support as unknown as { plans: Record<string, unknown> }).plans = {
+      findMany: jest.fn(async () => [{ id: 'plan_1' }]),
+    };
+    (support as unknown as { workouts: Record<string, unknown> }).workouts = {
+      findMany: jest.fn(async () => [
+        {
+          id: 'wo_1',
+          planId: 'plan_1',
+          name: 'Threshold Run',
+          sportType: 'RUN',
+          structureKind: 'STRUCTURED',
+          status: 'PLANNED',
+          scheduledDate: new Date('2026-12-20T00:00:00.000Z'),
+          plannedDurationSeconds: 1800,
+          plan: { id: 'plan_1', title: '10K Plan' },
+        },
+      ]),
+    };
+    const linksFindFirst = jest.fn(async () => null);
+    (support as unknown as { links: Record<string, unknown> }).links = {
+      findFirst: linksFindFirst,
+    };
+
+    await support.listActivityPlanCandidatesByHash(
+      'user_1',
+      inFlightRow.hashId,
+      'Asia/Shanghai',
+    );
+
+    expect(linksFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          planWorkoutId: 'wo_1',
+          unlinkedAt: null,
+          role: 'PRIMARY',
+          activity: linkableActivityWhere(),
+        }),
+      }),
+    );
+  });
+
+  it('promotes watch survivor SECONDARY link to PRIMARY during dual-record fusion so hiding absorbed gym activity never reverts DONE workout', async () => {
+    const linkRows = [
+      {
+        id: 'link-watch-sec',
+        activityId: 1001,
+        planWorkoutId: 'wo-strength-1',
+        role: 'SECONDARY' as 'PRIMARY' | 'SECONDARY',
+        autoMarkedWorkoutDone: false,
+        unlinkedAt: null as Date | null,
+      },
+      {
+        id: 'link-gym-pri',
+        activityId: 1002,
+        planWorkoutId: 'wo-strength-1',
+        role: 'PRIMARY' as 'PRIMARY' | 'SECONDARY',
+        autoMarkedWorkoutDone: true,
+        unlinkedAt: null as Date | null,
+      },
+    ];
+    const planWorkoutUpdateMany = jest.fn(async () => ({ count: 0 }));
+    const tx = {
+      planWorkoutActivityLink: {
+        findMany: jest.fn(
+          async ({ where }: { where: Record<string, unknown> }) => {
+            return linkRows.filter((row) => {
+              if (where.unlinkedAt === null && row.unlinkedAt !== null) {
+                return false;
+              }
+              if (
+                typeof where.activityId === 'number' &&
+                row.activityId !== where.activityId
+              ) {
+                return false;
+              }
+              const actIn = (where.activityId as { in?: number[] } | undefined)
+                ?.in;
+              if (Array.isArray(actIn) && !actIn.includes(row.activityId)) {
+                return false;
+              }
+              const woIn = (
+                where.planWorkoutId as { in?: string[] } | undefined
+              )?.in;
+              if (Array.isArray(woIn) && !woIn.includes(row.planWorkoutId)) {
+                return false;
+              }
+              if (typeof where.role === 'string' && row.role !== where.role) {
+                return false;
+              }
+              if (
+                typeof where.autoMarkedWorkoutDone === 'boolean' &&
+                row.autoMarkedWorkoutDone !== where.autoMarkedWorkoutDone
+              ) {
+                return false;
+              }
+              return true;
+            });
+          },
+        ),
+        update: jest.fn(
+          async ({
+            where,
+            data,
+          }: {
+            where: { id: string };
+            data: Partial<(typeof linkRows)[number]>;
+          }) => {
+            const target = linkRows.find((r) => r.id === where.id)!;
+            Object.assign(target, data);
+            return target;
+          },
+        ),
+        updateMany: jest.fn(
+          async ({
+            where,
+            data,
+          }: {
+            where: { activityId: { in: number[] }; unlinkedAt: null };
+            data: { unlinkedAt: Date };
+          }) => {
+            let count = 0;
+            for (const row of linkRows) {
+              if (
+                where.activityId.in.includes(row.activityId) &&
+                row.unlinkedAt === null
+              ) {
+                row.unlinkedAt = data.unlinkedAt;
+                count += 1;
+              }
+            }
+            return { count };
+          },
+        ),
+      },
+      planWorkout: {
+        updateMany: planWorkoutUpdateMany,
+      },
+    };
+
+    const migrated = await migrateActivePlanLinksForActivityFusion(
+      tx as never,
+      {
+        survivorActivityId: 1001,
+        absorbedActivityId: 1002,
+      },
+    );
+    expect(migrated).toEqual([]);
+    expect(linkRows[0]).toMatchObject({
+      id: 'link-watch-sec',
+      role: 'PRIMARY',
+      autoMarkedWorkoutDone: true,
+    });
+
+    const unlinkedCount = await unlinkActivePlanLinksForHiddenActivities(
+      tx as never,
+      [1002],
+      new Date('2026-12-30T12:00:00.000Z'),
+    );
+    expect(unlinkedCount).toBe(1);
+    expect(linkRows[1]!.unlinkedAt).not.toBeNull();
+    // Because watch survivor was promoted to PRIMARY, DONE workout must NOT be reverted
+    expect(planWorkoutUpdateMany).not.toHaveBeenCalled();
   });
 });

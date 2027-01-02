@@ -160,7 +160,8 @@ export class PlanLinkMatcherService {
   /**
    * Matchable activities include READY activities and in-flight FINISHED/ANALYZING activities,
    * while explicitly excluding activities whose initial post-processing terminally
-   * failed (`processingStatus = 'FAILED'` and `readyAt = null`).
+   * failed or partially failed without ever becoming ready
+   * (`processingStatus IN ('FAILED', 'PARTIAL_FAILED')` and `readyAt = null`).
    */
   private matchableActivityStatusWhere(): Prisma.ActivityWhereInput {
     return {
@@ -169,7 +170,10 @@ export class PlanLinkMatcherService {
         { processingStatus: 'ANALYZING' },
         {
           status: 'FINISHED',
-          NOT: { processingStatus: 'FAILED', readyAt: null },
+          NOT: {
+            processingStatus: { in: ['FAILED', 'PARTIAL_FAILED'] },
+            readyAt: null,
+          },
         },
       ],
     };
@@ -716,7 +720,10 @@ export class PlanLinkMatcherService {
             {
               status: 'FINISHED',
               startTime: { gte: cutoff },
-              NOT: { processingStatus: 'FAILED', readyAt: null },
+              NOT: {
+                processingStatus: { in: ['FAILED', 'PARTIAL_FAILED'] },
+                readyAt: null,
+              },
             },
           ],
         },

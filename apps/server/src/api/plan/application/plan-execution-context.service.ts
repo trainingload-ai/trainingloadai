@@ -434,7 +434,10 @@ type ExecutionActivityRow = Prisma.ActivityGetPayload<{
 
 const EXECUTION_WORKOUT_INCLUDE = {
   links: {
-    where: { unlinkedAt: null },
+    where: {
+      unlinkedAt: null,
+      activity: readyActivityWhere(),
+    },
     include: {
       activity: {
         select: EXECUTION_ACTIVITY_SELECT,

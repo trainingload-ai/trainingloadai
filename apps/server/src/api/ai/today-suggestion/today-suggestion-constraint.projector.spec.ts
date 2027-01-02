@@ -3,6 +3,7 @@ import {
   todaySuggestionTimeContext,
   todaySuggestionValidUntil,
 } from './today-suggestion-constraint.projector';
+import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { buildTodaySuggestionSeedContext } from './today-suggestion-agent.service';
 import { makeBaseProjection } from './today-suggestion-projection.test-util';
 
@@ -2087,5 +2088,94 @@ describe('TodaySuggestionConstraintProjector readRecentChatDigest', () => {
       'Updated chat turn about missed run',
     );
     expect(second.whitelistTriggerHash).toBe(first.whitelistTriggerHash);
+  });
+
+  it('filters standalone workout link counts by readyActivityWhere so hidden/failed activities do not inflate linkedActivityCount', async () => {
+    const workoutFindMany = jest.fn(async () => []);
+    const projector = new TodaySuggestionConstraintProjector(
+      {
+        buildContext: jest.fn(async () => ({
+          factHash: 'exec-hash',
+          contextId: null,
+          recentEvents: [],
+          plan: null,
+          anchor: { anchorDate: '2026-12-09', timezone: 'Asia/Shanghai' },
+          day: {
+            plannedWorkouts: [],
+            linkedActivities: [],
+            unlinkedActivities: [],
+            completionState: 'NO_WORKOUT',
+          },
+          tomorrow: { plannedWorkouts: [] },
+          recentLoad: {},
+          competitionContext: {},
+        })),
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+      } as never,
+      {
+        build: jest.fn(async () => ({
+          decisions: [],
+          athleteState: null,
+          decisionReadStatus: 'AVAILABLE',
+          recentReviews: [],
+        })),
+      } as never,
+      { pendingInquiry: jest.fn(async () => null) } as never,
+      {
+        activityEvidence: jest.fn(async () => ({
+          activities: {
+            latestReadyAt: '2026-12-08T10:00:00.000Z',
+            readyCount: 12,
+            processing: [],
+          },
+        })),
+        recentActivityFacts: jest.fn(async () => [
+          { hashId: 'act-1', startTime: '2026-12-08T10:00:00.000Z' },
+        ]),
+      } as never,
+      {} as never,
+      {
+        snapshot: () => ({
+          capabilities: { ai: { state: 'enabled', provider: 'test' } },
+        }),
+      } as never,
+      {
+        evaluate: async () => ({
+          features: { 'ai.todaySuggestion': { allowed: true } },
+        }),
+      } as never,
+      { feedbackForDate: jest.fn(async () => null) } as never,
+      { findMany: workoutFindMany } as never,
+      undefined,
+      {
+        calendarDayMarker: { findMany: jest.fn(async () => []) },
+      } as never,
+      {
+        current: jest.fn(async () => null),
+      } as never,
+    );
+
+    await projector.project({
+      userId: 'u-ready-count',
+      locale: 'en',
+      allowAi: false,
+    });
+
+    expect(workoutFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          _count: {
+            select: {
+              links: {
+                where: {
+                  unlinkedAt: null,
+                  activity: readyActivityWhere({ userId: 'u-ready-count' }),
+                },
+              },
+            },
+          },
+        }),
+      }),
+    );
   });
 });

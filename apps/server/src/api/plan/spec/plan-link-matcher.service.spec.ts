@@ -760,4 +760,56 @@ describe('PlanLinkMatcherService.tryAutoLinkForActivity', () => {
       }),
     );
   });
+
+  it('excludes PARTIAL_FAILED never-ready activities in both tryAutoLinkForActivity and rescanPendingMatches', async () => {
+    const { prisma } = createPrisma();
+    prisma.activity.findUnique.mockResolvedValue(null);
+    const findManyActivities = jest.fn(async () => []);
+    const findManyMatchStates = jest.fn(async () => []);
+    (prisma.activity as Record<string, unknown>).findMany = findManyActivities;
+    (prisma.planActivityMatchState as Record<string, unknown>).findMany =
+      findManyMatchStates;
+
+    const service = createService(prisma);
+    await service.tryAutoLinkForActivity(999);
+
+    expect(prisma.activity.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 999,
+          state: 1,
+          mergedIntoActivityId: null,
+          OR: expect.arrayContaining([
+            expect.objectContaining({
+              status: 'FINISHED',
+              NOT: {
+                processingStatus: { in: ['FAILED', 'PARTIAL_FAILED'] },
+                readyAt: null,
+              },
+            }),
+          ]),
+        }),
+      }),
+    );
+
+    await service.rescanPendingMatches();
+
+    expect(findManyActivities).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          state: 1,
+          mergedIntoActivityId: null,
+          OR: expect.arrayContaining([
+            expect.objectContaining({
+              status: 'FINISHED',
+              NOT: {
+                processingStatus: { in: ['FAILED', 'PARTIAL_FAILED'] },
+                readyAt: null,
+              },
+            }),
+          ]),
+        }),
+      }),
+    );
+  });
 });

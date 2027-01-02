@@ -108,14 +108,21 @@ export function resolveActivityEvidenceAt(
 }
 
 /**
- * Unified MANUAL sovereignty guard for all automatic activity-estimated metrics.
+ * Unified causal MANUAL sovereignty guard for all automatic activity-estimated metrics.
  *
- * Product policy:
- * - If the athlete has a MANUAL value, automatic estimation only recommends
+ * Causal timeline policy:
+ * - At or after a MANUAL record's effective timestamp (`effectiveAt >= manual.recordedAt`,
+ *   where `previous.origin === 'MANUAL'`), automatic estimation only recommends
  *   (ESTIMATED track) and NEVER promotes/overwrites with AUTO, regardless of
  *   direction, magnitude, breakthrough ratio, or elapsed time.
- * - If no MANUAL value exists (or after the athlete deletes all MANUAL rows),
- *   automatic estimation both recommends (ESTIMATED) and applies (AUTO).
+ * - For historical activities strictly earlier than the first MANUAL record
+ *   (`effectiveAt < manual.recordedAt`), `previous.origin` is not `MANUAL`, so
+ *   chronological replay may still reconstruct historical `AUTO` baseline points
+ *   prior to `manual.recordedAt`; these earlier points never override or supersede
+ *   the later `MANUAL` value on the read path.
+ * - If no MANUAL value exists at or before `effectiveAt` (or after the athlete
+ *   deletes all MANUAL rows), automatic estimation both recommends (ESTIMATED)
+ *   and applies (AUTO).
  */
 export function isManualFitnessProtectedFromAuto(args: {
   previous: ManualProtectionPrevious | null | undefined;

@@ -126,18 +126,19 @@ describe('Activity metric summaries', () => {
             CREATE TYPE enum_sport_type AS ENUM ('RUN','CYCLING');
             CREATE TABLE t_activity (
               user_id text, sport_type enum_sport_type, start_time timestamp,
-              state int, processing_status text, ready_at timestamp,
+              state int, merged_into_activity_id int, processing_status text, ready_at timestamp,
               avg_power double precision, max_power double precision, distance double precision
             );
             INSERT INTO t_activity VALUES
-              ('owner','RUN','2026-12-01 10:00',1,'READY',NULL,100,150,20),
-              ('owner','RUN','2026-12-01 11:00',1,'READY',NULL,NULL,NULL,40),
-              ('owner','RUN','2026-12-03 10:00',1,NULL,'2026-12-03',200,220,70),
-              ('other','RUN','2026-12-01 10:00',1,'READY',NULL,900,900,900),
-              ('owner','CYCLING','2026-12-01 10:00',1,'READY',NULL,900,900,900),
-              ('owner','RUN','2026-12-01 10:00',0,'READY',NULL,900,900,900),
-              ('owner','RUN','2026-12-01 10:00',1,'ANALYZING',NULL,900,900,900),
-              ('owner','RUN','2026-11-29 10:00',1,'READY',NULL,900,900,900);
+              ('owner','RUN','2026-12-01 10:00',1,NULL,'READY',NULL,100,150,20),
+              ('owner','RUN','2026-12-01 11:00',1,NULL,'READY',NULL,NULL,NULL,40),
+              ('owner','RUN','2026-12-03 10:00',1,NULL,NULL,'2026-12-03',200,220,70),
+              ('other','RUN','2026-12-01 10:00',1,NULL,'READY',NULL,900,900,900),
+              ('owner','CYCLING','2026-12-01 10:00',1,NULL,'READY',NULL,900,900,900),
+              ('owner','RUN','2026-12-01 10:00',0,NULL,'READY',NULL,900,900,900),
+              ('owner','RUN','2026-12-01 10:00',1,99,'READY',NULL,900,900,900),
+              ('owner','RUN','2026-12-01 10:00',1,NULL,'ANALYZING',NULL,900,900,900),
+              ('owner','RUN','2026-11-29 10:00',1,NULL,'READY',NULL,900,900,900);
           \`);
           const results = [];
           for (const q of statements) results.push((await db.query(q.text, q.values)).rows);

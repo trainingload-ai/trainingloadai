@@ -41,7 +41,7 @@ Replay 合并三类事件：
 
 局部候选必须归属本次活动、运动类型匹配、估算时点对应活动结束，并经过既有实测功率、模型和统一指标范围／关系校验。原始 eFTP/eCP 兜底不因出现其他候选而获得覆盖旧 AUTO 的权限。自身最大心率候选不降低已有最大心率。依赖 HEAVY 结果的自身 VO2Max 不进入本次局部上下文，仍在 HEAVY 后刷新并于 END 投影，避免重复重放自引用。局部候选不会回填全局历史生效时间；后续活动仍只消费此前成功结束的活动观测。关闭某项自动更新时保留已有生效值；没有值时仍允许本次 bootstrap，不影响 ESTIMATED 轨道留存。
 
-MANUAL 只在相同生效时刻优先于 AUTO。若自动更新仍开启，之后产生的新 AUTO change point 可以继续演进时间线。
+在因果时间线上，当某 `(sport, metric)` 在 `manual.recordedAt` 存在有效 `MANUAL` 值时，所有 `effectiveAt >= manual.recordedAt` 的活动观测严格受 `MANUAL` 保护：自动估算仅写入 `ESTIMATED` 轨道作为建议，绝不产生或晋升新的 `AUTO` change point 覆盖 `MANUAL`（无论数值增减、突破幅度或经过时长）。对于严格早于 `manual.recordedAt` 的历史活动（`effectiveAt < manual.recordedAt`），该历史时刻尚无 `MANUAL` 生效，顺序重放仍允许按因果顺序还原历史 `AUTO` 基线，且绝不会覆盖后续 `MANUAL` 的当前生效值（若 `MANUAL` 作为 `1970-01-01` 初始基线写入，则覆盖全部历史时刻）。当用户删除所有 `MANUAL` 记录后，自动估算重新恢复向 `AUTO` 轨道投影。
 
 ## 3. 指标窗口与传播规则
 

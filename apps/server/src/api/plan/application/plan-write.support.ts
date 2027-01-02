@@ -28,6 +28,10 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import {
+  linkableActivityWhere,
+  readyActivityWhere,
+} from '@/utils/activity-ready-where';
+import {
   assessRollingPlanQuality,
   parsePlanAssessment,
   parsePlanQualityContract,
@@ -61,7 +65,6 @@ import {
 } from '../dto/create-scheduled-workout.dto';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
-import { linkableActivityWhere } from '@/utils/activity-ready-where';
 import { resolveLthrForCalculation } from '@shared/lthr';
 import { I18nService } from 'nestjs-i18n';
 import type { PlanStatus, PlanWorkoutStatus } from '../plan.constants';
@@ -144,7 +147,11 @@ const PLAN_LIST_WORKOUT_SELECT = {
   estimatedLoad: true,
   sportType: true,
   links: {
-    where: { unlinkedAt: null, role: 'PRIMARY' },
+    where: {
+      unlinkedAt: null,
+      role: 'PRIMARY',
+      activity: readyActivityWhere(),
+    },
     select: {
       role: true,
       unlinkedAt: true,
@@ -164,7 +171,10 @@ const SCHEDULE_VALIDATION_SELECT = {
 const MUTABILITY_SELECT = {
   ...SCHEDULE_VALIDATION_SELECT,
   origin: true,
-  links: { where: { unlinkedAt: null }, select: { id: true } },
+  links: {
+    where: { unlinkedAt: null, activity: linkableActivityWhere() },
+    select: { id: true },
+  },
 } satisfies Prisma.PlanWorkoutSelect;
 
 type ScheduleValidationRow = Prisma.PlanWorkoutGetPayload<{
@@ -462,7 +472,7 @@ export class PlanWriteSupport {
   /** 未解绑链接 + 关联活动摘要（计划页展示） */
   private buildWorkoutLinksInclude() {
     return {
-      where: { unlinkedAt: null },
+      where: { unlinkedAt: null, activity: linkableActivityWhere() },
       orderBy: { linkedAt: 'asc' as const },
       include: {
         activity: {
@@ -5982,6 +5992,7 @@ export class PlanWriteSupport {
           planWorkoutId: w.id,
           unlinkedAt: null,
           role: PlanWorkoutActivityLinkRole.PRIMARY,
+          activity: linkableActivityWhere(),
         },
         include: {
           activity: {

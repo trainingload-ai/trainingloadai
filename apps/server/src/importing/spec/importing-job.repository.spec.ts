@@ -411,4 +411,108 @@ describe('ImportingJobRepository.rejectFutureActivities', () => {
       },
     });
   });
+
+  it('unlinks active plan links for soft-deleted future orphan activities inside the same transaction', async () => {
+    const cutoff = new Date('2026-12-30T15:18:10.000Z');
+    const linkFindMany = jest
+      .fn<AsyncFn>()
+      .mockResolvedValueOnce([{ planWorkoutId: 'w-future-orphan' }])
+      .mockResolvedValueOnce([]);
+    const linkUpdateMany = jest.fn<AsyncFn>(async () => ({ count: 1 }));
+    const workoutUpdateMany = jest.fn<AsyncFn>(async () => ({ count: 1 }));
+    const queryRaw = jest
+      .fn<AsyncFn>()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'batch-1' }])
+      .mockResolvedValueOnce([
+        {
+          id: 'post-1',
+          summary: {
+            batchStatus: 'COMPLETED',
+            totalCount: 1,
+            successCount: 1,
+            failedCount: 0,
+            skippedCount: 0,
+          },
+        },
+      ]);
+
+    const tx = {
+      $queryRaw: queryRaw,
+      importItemJob: {
+        findFirst: jest.fn<AsyncFn>(async () => ({ id: 'item-future' })),
+        findMany: jest.fn<AsyncFn>(async () => [
+          {
+            id: 'item-future',
+            sourceObjectId: 'source-future',
+            activity: { id: 502 },
+          },
+        ]),
+        updateMany: jest.fn<AsyncFn>(async () => ({ count: 1 })),
+        count: jest.fn<AsyncFn>(async () => 0),
+      },
+      activity: {
+        updateMany: jest
+          .fn<AsyncFn>()
+          .mockResolvedValueOnce({ count: 1 })
+          .mockResolvedValueOnce({ count: 1 }),
+      },
+      planWorkoutActivityLink: {
+        findMany: linkFindMany,
+        updateMany: linkUpdateMany,
+      },
+      planWorkout: {
+        updateMany: workoutUpdateMany,
+      },
+      userPostProcessJob: {
+        update: jest.fn<AsyncFn>(async () => ({})),
+      },
+    };
+    const prisma = {
+      ...tx,
+      $transaction: jest.fn(
+        async (work: (client: unknown) => Promise<unknown>) => work(tx),
+      ),
+    };
+    const moduleRef = await Test.createTestingModule({
+      imports: [ImportingJobModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .compile();
+    const repository = moduleRef.get(ImportingJobRepository);
+    jest.spyOn(repository, 'refreshBatchProgress').mockResolvedValue({
+      id: 'batch-1',
+      status: 'FAILED',
+      totalCount: 1,
+      successCount: 0,
+      failedCount: 1,
+      skippedCount: 0,
+    } as never);
+
+    await repository.rejectFutureActivities({
+      jobId: 'post-1',
+      batchJobId: 'batch-1',
+      userId: 'user-1',
+      lockToken: 'lease-1',
+      cutoff,
+    });
+
+    expect(linkUpdateMany).toHaveBeenCalledWith({
+      where: {
+        activityId: { in: [502] },
+        unlinkedAt: null,
+        activity: { state: 0 },
+      },
+      data: { unlinkedAt: expect.any(Date) },
+    });
+    expect(workoutUpdateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['w-future-orphan'] }, status: 'DONE' },
+      data: {
+        status: 'PLANNED',
+        completedAt: null,
+        revision: { increment: 1 },
+      },
+    });
+  });
 });

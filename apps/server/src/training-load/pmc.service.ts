@@ -1295,14 +1295,14 @@ export class PMCService {
         scaleType: ScaleType.TIME,
         scaleValue: { gte: 180 },
         sport: sportType,
-        activity: {
+        activity: readyActivityWhere({
           userId,
           startTime: {
             gte: normalStartDate,
             lte: normalEndDate,
           },
           sportType,
-        },
+        }),
       },
       select: {
         activityId: true,

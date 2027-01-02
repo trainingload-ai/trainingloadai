@@ -35,7 +35,7 @@ describe('ThirdPartyActivityExportService mapping direction', () => {
       activitySources: { none: { isActive: true } },
       thirdPartyMappings: { none: { isActive: true } },
     });
-    expect(where.AND[1]).toEqual({ state: 1 });
+    expect(where.AND[1]).toEqual({ state: 1, mergedIntoActivityId: null });
   });
 
   it('upgrades an inbound mapping to BIDIRECTIONAL after export', async () => {

@@ -13,6 +13,7 @@ import { CoachContextRepository } from '../persistence/coach-context.repository'
 import { ActivityReadService } from '../../activity/activity-read.service';
 import { UserQueryService } from '../../user/user-query.service';
 import { UserIdentityRepository } from '../../user/persistence/user-identity.repository';
+import { readyActivityWhere } from '@/utils/activity-ready-where';
 
 function date(ymd: string) {
   const [year, month, day] = ymd.split('-').map(Number);
@@ -884,5 +885,50 @@ describe('PlanExecutionContextService', () => {
       startDate: '2027-01-10',
       dayOfWeek: 'Sunday',
     });
+  });
+
+  it('filters workout.links by readyActivityWhere so hidden, merged, or PARTIAL_FAILED activities never leak into execution context', async () => {
+    const prisma = createPrisma();
+    prisma.userSetting.findUnique.mockResolvedValue({ value: 'UTC' });
+    prisma.plan.findFirst.mockResolvedValue({
+      id: 'p1',
+      title: 'Cycling Build',
+      goal: null,
+      status: 'ACTIVE',
+      startDate: date('2026-12-28'),
+      endDate: date('2027-01-25'),
+      periodWeeks: 4,
+      updatedAt: new Date('2026-12-28T00:00:00.000Z'),
+    });
+    prisma.planWorkout.findMany.mockResolvedValue([
+      workout({
+        id: 'w-today',
+        scheduledDate: date('2027-01-01'),
+        links: [],
+      }),
+    ]);
+    prisma.activity.findMany.mockResolvedValue([]);
+    prisma.coachContext.findFirst.mockResolvedValue(null);
+
+    const service = createService(prisma);
+    await service.buildContext({
+      userId: 'user-ready-guard',
+      surface: 'COACH_CHAT',
+      anchorDate: '2027-01-01',
+      timezone: 'UTC',
+    });
+
+    expect(prisma.planWorkout.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          links: expect.objectContaining({
+            where: expect.objectContaining({
+              unlinkedAt: null,
+              activity: readyActivityWhere(),
+            }),
+          }),
+        }),
+      }),
+    );
   });
 });

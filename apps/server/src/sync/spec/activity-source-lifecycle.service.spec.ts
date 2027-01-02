@@ -2,6 +2,7 @@ import { importingJobRepository } from '@/importing/spec/importing-job.fixture';
 import { describe, expect, it, jest } from '@jest/globals';
 import {
   ActivitySourceLifecycleService,
+  registerHiddenActivityLinkCleaner,
   selectFallbackActivitySource,
 } from '../activity-source-lifecycle.service';
 import { ImportingJobService } from '../../importing/importing-job.service';
@@ -702,5 +703,94 @@ describe('delayed provider cleanup scope', () => {
         }),
       }),
     );
+  });
+
+  it('unlinks active plan workout links directly inside the transaction when hiding activities without PlanModule cleaner registered', async () => {
+    registerHiddenActivityLinkCleaner(null);
+    const removed = {
+      id: 'source-only',
+      activityId: 901,
+      sourceKind: 'INTERVALS_ICU',
+      sourceUid: 'intervals:901',
+      provider: 'intervals_icu',
+      externalId: '901',
+      sourceObjectId: 'obj-901',
+      isPrimary: true,
+      createdAt: new Date('2026-12-30T00:00:00Z'),
+      metadata: null,
+      canonicalSnapshot: null,
+    };
+    const linkFindMany = jest
+      .fn<(...args: unknown[]) => Promise<unknown[]>>()
+      .mockResolvedValueOnce([{ planWorkoutId: 'w-auto-done' }])
+      .mockResolvedValueOnce([]);
+    const linkUpdateMany = jest.fn(async () => ({ count: 1 }));
+    const workoutUpdateMany = jest.fn(async () => ({ count: 1 }));
+    const tx = {
+      $queryRaw: jest.fn(async () => []),
+      activitySource: {
+        findMany: jest
+          .fn<(...args: unknown[]) => Promise<unknown[]>>()
+          .mockResolvedValueOnce([removed])
+          .mockResolvedValueOnce([]),
+        updateMany: jest.fn(async () => ({ count: 1 })),
+      },
+      activityThirdPartyMapping: {
+        findMany: jest.fn(async () => []),
+        updateMany: jest.fn(async () => ({ count: 1 })),
+      },
+      thirdPartyActivity: {
+        updateMany: jest.fn(async () => ({ count: 1 })),
+      },
+      activity: {
+        findMany: jest.fn(async () => [
+          {
+            id: 901,
+            state: 1,
+            sportType: 'CYCLING',
+            startTime: new Date('2026-12-30T10:00:00Z'),
+          },
+        ]),
+        updateMany: jest.fn(async () => ({ count: 1 })),
+      },
+      planWorkoutActivityLink: {
+        findMany: linkFindMany,
+        updateMany: linkUpdateMany,
+      },
+      planWorkout: {
+        updateMany: workoutUpdateMany,
+      },
+      activityRecomputeJob: {
+        findFirst: jest.fn(async () => null),
+        create: jest.fn(async () => ({ id: 'replay-901' })),
+      },
+    };
+    const service = createService({
+      thirdPartyActivity: { findMany: jest.fn(async () => []) },
+      $transaction: jest.fn(async (callback: (client: typeof tx) => unknown) =>
+        callback(tx),
+      ),
+    } as never);
+
+    await service.deactivateProviderData({
+      userId: 'user-hide-fallback',
+      provider: 'intervals_icu' as never,
+    });
+
+    expect(linkUpdateMany).toHaveBeenCalledWith({
+      where: {
+        activityId: { in: [901] },
+        unlinkedAt: null,
+      },
+      data: { unlinkedAt: expect.any(Date) },
+    });
+    expect(workoutUpdateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['w-auto-done'] }, status: 'DONE' },
+      data: {
+        status: 'PLANNED',
+        completedAt: null,
+        revision: { increment: 1 },
+      },
+    });
   });
 });
