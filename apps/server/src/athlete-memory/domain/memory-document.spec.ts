@@ -1,4 +1,5 @@
 import {
+  isMarkdownHeadingLine,
   refreshMemoryDocument,
   validateMemoryDocument,
   validateMemoryDocumentUpdate,
@@ -467,5 +468,215 @@ describe('Current document lifecycle', () => {
       'MISSING_LINEAGE_FOR_CHANGED_LINE',
       'missingCount=1',
     );
+  });
+
+  describe('Markdown heading lineage exemption', () => {
+    const TEMPLATE_HEADINGS = [
+      '# Athlete memory',
+      '## Training background',
+      '## Preferences and regular constraints',
+      '## Current goals',
+      '## Recent context',
+    ];
+
+    it('identifies ATX Markdown headings consistently via isMarkdownHeadingLine', () => {
+      expect(isMarkdownHeadingLine('# Athlete memory')).toBe(true);
+      expect(isMarkdownHeadingLine('  ## Recent context')).toBe(true);
+      expect(isMarkdownHeadingLine('######\tDeep heading')).toBe(true);
+      expect(isMarkdownHeadingLine('#NoSpace')).toBe(false);
+      expect(isMarkdownHeadingLine('####### Seven hashes')).toBe(false);
+      expect(isMarkdownHeadingLine('- Prefers morning runs')).toBe(false);
+    });
+
+    it('auto-fills empty lineage for all 5 template headings when initializing from an empty document', () => {
+      const markdown = [
+        '# Athlete memory',
+        '',
+        '## Training background',
+        '',
+        '## Preferences and regular constraints',
+        '- Prefers morning runs',
+        '',
+        '## Current goals',
+        '',
+        '## Recent context',
+      ].join('\n');
+
+      const result = validateMemoryDocumentUpdate(
+        {
+          markdown,
+          timing: [],
+          lineage: [
+            {
+              text: '- Prefers morning runs',
+              previousLines: [],
+              usesSourceMessage: true,
+            },
+          ],
+        },
+        '',
+      );
+
+      expect(result.markdown).toBe(markdown);
+      expect(result.lineage).toHaveLength(6);
+      expect(result.lineage).toEqual(
+        expect.arrayContaining([
+          {
+            text: '- Prefers morning runs',
+            previousLines: [],
+            usesSourceMessage: true,
+          },
+          ...TEMPLATE_HEADINGS.map((heading) => ({
+            text: heading,
+            previousLines: [],
+            usesSourceMessage: false,
+          })),
+        ]),
+      );
+    });
+
+    it('auto-fills empty lineage when incrementally adding a new section heading', () => {
+      const previous = [
+        '# Athlete memory',
+        '',
+        '## Current goals',
+        '- Goal A',
+      ].join('\n');
+      const next = [
+        '# Athlete memory',
+        '',
+        '## Current goals',
+        '- Goal A',
+        '',
+        '## Recent context',
+        '- Traveling until Friday',
+      ].join('\n');
+
+      const result = validateMemoryDocumentUpdate(
+        {
+          markdown: next,
+          timing: [],
+          lineage: [
+            {
+              text: '- Traveling until Friday',
+              previousLines: [],
+              usesSourceMessage: true,
+            },
+          ],
+        },
+        previous,
+      );
+
+      expect(result.lineage).toEqual([
+        {
+          text: '- Traveling until Friday',
+          previousLines: [],
+          usesSourceMessage: true,
+        },
+        {
+          text: '## Recent context',
+          previousLines: [],
+          usesSourceMessage: false,
+        },
+      ]);
+    });
+
+    it('still rejects missing non-heading bullet lineage with missingCount=1 (excluding the 5 headings) and without leaking prose', () => {
+      const markdown = [
+        '# Athlete memory',
+        '',
+        '## Training background',
+        '- Secret omitted medical history',
+        '',
+        '## Preferences and regular constraints',
+        '- Prefers morning runs',
+        '',
+        '## Current goals',
+        '',
+        '## Recent context',
+      ].join('\n');
+
+      let caught: unknown;
+      try {
+        validateMemoryDocumentUpdate(
+          {
+            markdown,
+            timing: [],
+            lineage: [
+              {
+                text: '- Prefers morning runs',
+                previousLines: [],
+                usesSourceMessage: true,
+              },
+            ],
+          },
+          '',
+        );
+      } catch (err) {
+        caught = err;
+      }
+
+      expect(caught).toBeInstanceOf(MemoryValidationError);
+      const err = caught as MemoryValidationError;
+      expect(err.code).toBe('MISSING_LINEAGE_FOR_CHANGED_LINE');
+      expect(err.message).toContain('missingCount=1');
+      expect(err.message).not.toContain('missingCount=6');
+      expect(err.message).not.toContain('Secret');
+      expect(err.message).not.toContain('medical');
+      expect(err.validationFeedback).toContain(
+        '1 new or rewritten non-heading line(s) in markdown are missing from lineage.',
+      );
+    });
+
+    it('remains backward compatible with explicit heading lineage without producing duplicate entries', () => {
+      const previous = [
+        '# Athlete memory',
+        '',
+        '## Training background',
+        '- Runs 40 km/week',
+      ].join('\n');
+      const next = [
+        '# Athlete memory',
+        '',
+        '## Training background',
+        '- Runs 40 km/week',
+        '',
+        '## Current goals',
+        '- Target sub-3:30 marathon',
+      ].join('\n');
+
+      const result = validateMemoryDocumentUpdate(
+        {
+          markdown: next,
+          timing: [],
+          lineage: [
+            {
+              text: '## Current goals',
+              previousLines: [],
+              usesSourceMessage: false,
+            },
+            {
+              text: '- Target sub-3:30 marathon',
+              previousLines: [],
+              usesSourceMessage: true,
+            },
+          ],
+        },
+        previous,
+      );
+
+      expect(result.lineage).toEqual([
+        {
+          text: '## Current goals',
+          previousLines: [],
+          usesSourceMessage: false,
+        },
+        {
+          text: '- Target sub-3:30 marathon',
+          previousLines: [],
+          usesSourceMessage: true,
+        },
+      ]);
+    });
   });
 });
