@@ -384,6 +384,38 @@ describe('coach visible output policy', () => {
         'zh',
       ],
       ['什么时候改的？', '你的课表已于昨天更新，目前没有做新的调整。', 'zh'],
+      // Verify prompt exemption directly with non-negated historical answers
+      [
+        '有没有修改今天的训练？',
+        '是的，今天的训练已修改为间歇跑（来自昨天的确认）。',
+        'zh',
+      ],
+      ['什么时候改的？', '你的训练已经修改于昨天 18:00。', 'zh'],
+      [
+        '你是不是把明天训练推迟了？',
+        '是的，明天的训练已经推迟到周日（上次会话中已确认）。',
+        'zh',
+      ],
+      [
+        '是否已经取消了今天的训练？',
+        '是的，今天的训练已经取消，改为休息日。',
+        'zh',
+      ],
+      [
+        '你有没有把今天训练改成更难的课表？',
+        '是的，今天训练已经改成阈值间歇课表。',
+        'zh',
+      ],
+      [
+        '为什么把我的周五训练删除了？',
+        '周五训练已经删除，因为周四负荷偏高。',
+        'zh',
+      ],
+      [
+        '什么时候把我的FTP更新为250的？',
+        '你的 FTP 已经更新为 250 W，生效时间是昨天。',
+        'zh',
+      ],
     ])(
       'allows factual verification question "%s" with truthful answer',
       (currentUserPrompt, text, lang) => {
@@ -417,6 +449,31 @@ describe('coach visible output policy', () => {
       [
         'Set my weight to 70kg.',
         'No, neither session has been changed and nothing has been saved.',
+        'en',
+      ],
+      [
+        'Please update my workouts.',
+        'No changes or updates have been applied.',
+        'en',
+      ],
+      [
+        'Please update my workouts.',
+        'Nothing has been changed or updated.',
+        'en',
+      ],
+      [
+        'Please update my workouts.',
+        'Neither Monday nor Tuesday has been changed.',
+        'en',
+      ],
+      [
+        'Please update my workouts.',
+        'No workouts and no plans have been changed.',
+        'en',
+      ],
+      [
+        'Please update my workouts.',
+        'None of your runs and rides have been updated.',
         'en',
       ],
       [
@@ -469,10 +526,23 @@ describe('coach visible output policy', () => {
         'en',
       ],
       [
+        'Please update my schedule.',
+        "No changes were made to Monday and Tuesday's run has been moved to Wednesday.",
+        'en',
+      ],
+      [
         '请帮我调整本周课表。',
         '没有修改周一的训练，但已经把周二改成间歇跑。',
         'zh',
       ],
+      ['请帮我调整本周课表。', '周一没动但周二已经改成间歇跑了。', 'zh'],
+      [
+        '请帮我把今天训练改难好吗？',
+        '已经把今天训练改难为阈值间歇跑了。',
+        'zh',
+      ],
+      ['能不能帮我把明天训练推迟到周日？', '已经把明天训练推迟到周日。', 'zh'],
+      ['帮我把今天训练改轻一点。', '已将今天训练改轻为 30 分钟轻松跑。', 'zh'],
     ])(
       'still blocks unverified positive mutation claims for real mutation request "%s"',
       (currentUserPrompt, text, lang) => {
