@@ -1715,7 +1715,7 @@ export function validateZoneOverrideInput(
     model = rawModel as ZoneOverrideModel;
   }
 
-  // Mutual exclusion across pace/speed fields
+  // Mutual exclusion across pace/speed fields and power fields
   const paceFieldsPresent = [
     'thresholdPaceSecPerKm',
     'thresholdPaceSecPer100m',
@@ -1730,6 +1730,20 @@ export function validateZoneOverrideInput(
       error: `Provide at most one pace/speed override field (got mutually exclusive fields: ${paceFieldsPresent.join(', ')})`,
     };
   }
+  if (obj.vo2maxMlKgMin !== undefined && paceFieldsPresent.length > 0) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      error: `override.vo2maxMlKgMin is mutually exclusive with pace/speed fields (${paceFieldsPresent.join(', ')})`,
+    };
+  }
+  if (obj.ftpWatts !== undefined && obj.cpWatts !== undefined) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      error: 'Provide either ftpWatts or cpWatts, not both',
+    };
+  }
 
   // Sport-type compatibility checks
   if (sport === SportType.SWIM) {
@@ -1738,6 +1752,13 @@ export function validateZoneOverrideInput(
         ok: false,
         code: 'INVALID_INPUT',
         error: 'Power overrides (ftpWatts/cpWatts) are not supported for SWIM',
+      };
+    }
+    if (model === 'VANCE' || model === 'STRYD') {
+      return {
+        ok: false,
+        code: 'INVALID_INPUT',
+        error: `Power zone model "${model}" is not supported for SWIM`,
       };
     }
     if (obj.thresholdPaceSecPerKm !== undefined) {
@@ -1762,6 +1783,13 @@ export function validateZoneOverrideInput(
         code: 'INVALID_INPUT',
         error:
           'Pace/VO2max overrides are not supported for CYCLING; use ftpWatts, cpWatts, maxHrBpm, restingHrBpm, or lthrBpm',
+      };
+    }
+    if (model === 'DANIELS' || model === 'CS') {
+      return {
+        ok: false,
+        code: 'INVALID_INPUT',
+        error: `Pace zone model "${model}" is not supported for CYCLING`,
       };
     }
   } else if (sport === SportType.RUN) {
@@ -1981,12 +2009,15 @@ export function validateZoneOverrideInput(
     affected.add(ZoneType.PACE);
   }
 
-  if (model && affected.size === 0) {
-    if (model === 'VANCE' || model === 'STRYD') affected.add(ZoneType.POWER);
-    else if (model === 'DANIELS' || model === 'CS') affected.add(ZoneType.PACE);
-    else if (model === 'MHR' || model === 'KARVONEN')
+  if (model) {
+    if (model === 'VANCE' || model === 'STRYD') {
+      affected.add(ZoneType.POWER);
+    } else if (model === 'DANIELS' || model === 'CS') {
+      affected.add(ZoneType.PACE);
+    } else if (model === 'MHR' || model === 'KARVONEN') {
       affected.add(ZoneType.HEART_RATE);
-    else {
+    } else if (affected.size === 0) {
+      // Polymorphic FRIEL expands only when no explicit metric override scoped it.
       affected.add(ZoneType.POWER);
       affected.add(ZoneType.PACE);
       affected.add(ZoneType.HEART_RATE);
@@ -2037,17 +2068,64 @@ export type ResolvedZonesAnchorEnvelope = {
   hypotheticalPreviews?: HypotheticalZonePreview[];
 };
 
+function isZoneGroupBenchmarkOverridden(
+  group: ResolvedZoneGroup,
+  override: ValidatedZoneOverride | undefined,
+  resolvedPaceMetric?: UserFitnessMetricType,
+): boolean {
+  if (
+    !override ||
+    group.benchmark === ZoneBase.CUSTOM ||
+    group.benchmark == null
+  ) {
+    return false;
+  }
+  switch (group.benchmark) {
+    case ZoneBase.FTP:
+      return override.ftpWatts != null;
+    case ZoneBase.CP:
+      return override.cpWatts != null;
+    case ZoneBase.MHR:
+      return override.maxHrBpm != null;
+    case ZoneBase.HRR:
+      return override.maxHrBpm != null || override.restingHrBpm != null;
+    case ZoneBase.LTHR:
+      return (
+        override.lthrBpm != null ||
+        (group.benchmarkSource === 'ESTIMATED_MAX_HR' &&
+          override.maxHrBpm != null)
+      );
+    case ZoneBase.VO2MAX:
+      return override.vo2maxMlKgMin != null;
+    case ZoneBase.TP:
+      return (
+        override.thresholdSpeedMps != null &&
+        (resolvedPaceMetric ?? override.paceTargetMetric) ===
+          UserFitnessMetricType.TP
+      );
+    case ZoneBase.CS:
+      return (
+        override.thresholdSpeedMps != null &&
+        (resolvedPaceMetric ?? override.paceTargetMetric) ===
+          UserFitnessMetricType.CS
+      );
+    default:
+      return false;
+  }
+}
+
 function toAnchorEnvelopeItem(
   group: ResolvedZoneGroup | undefined,
   unitSystem: PaceUnitSystem,
   swimPoolLengthUnit?: 'METER' | 'YARD',
-  overriddenZoneTypes?: ReadonlySet<ZoneType>,
+  override?: ValidatedZoneOverride,
+  resolvedPaceMetric?: UserFitnessMetricType,
 ): ResolvedZoneAnchorEnvelopeItem | null {
   if (!group) return null;
-  const isOverriddenGroup = Boolean(
-    overriddenZoneTypes?.has(group.zoneType) &&
-    group.benchmark !== ZoneBase.CUSTOM &&
-    group.benchmark != null,
+  const isOverriddenGroup = isZoneGroupBenchmarkOverridden(
+    group,
+    override,
+    resolvedPaceMetric,
   );
   return {
     zoneType: group.zoneType,
@@ -2242,6 +2320,14 @@ export async function resolveZonesWithAnchorEnvelope(
   }
   if (override.maxHrBpm != null) {
     replaceMetric(UserFitnessMetricType.MAX_HR, sport, override.maxHrBpm);
+    if (
+      !override.model &&
+      override.lthrBpm == null &&
+      override.restingHrBpm == null &&
+      nextBase.heartRateZoneModel === HeartRateZoneModel.FRIEL
+    ) {
+      nextBase.heartRateZoneModel = HeartRateZoneModel.MHR;
+    }
   }
   if (override.restingHrBpm != null) {
     replaceMetric(
@@ -2273,21 +2359,32 @@ export async function resolveZonesWithAnchorEnvelope(
       nextBase.paceZoneModel = PaceZoneModel.DANIELS;
     }
   }
+  let resolvedPaceMetric: UserFitnessMetricType | undefined;
   if (override.thresholdSpeedMps != null) {
     const existingSavedPace = (baseProfile.savedSettings ?? []).find(
       (row) => row.sportType === sport && row.zoneType === ZoneType.PACE,
     );
-    const resolvedPaceMetric =
-      override.model === 'FRIEL' || existingSavedPace?.benchmark === ZoneBase.TP
-        ? UserFitnessMetricType.TP
-        : override.model === 'CS' ||
-            existingSavedPace?.benchmark === ZoneBase.CS
-          ? UserFitnessMetricType.CS
-          : (override.paceTargetMetric ?? UserFitnessMetricType.TP);
+    if (override.model === 'FRIEL') {
+      resolvedPaceMetric = UserFitnessMetricType.TP;
+    } else if (override.model === 'CS') {
+      resolvedPaceMetric = UserFitnessMetricType.CS;
+    } else if (existingSavedPace?.benchmark === ZoneBase.TP) {
+      resolvedPaceMetric = UserFitnessMetricType.TP;
+    } else if (existingSavedPace?.benchmark === ZoneBase.CS) {
+      resolvedPaceMetric = UserFitnessMetricType.CS;
+    } else {
+      resolvedPaceMetric =
+        override.paceTargetMetric ?? UserFitnessMetricType.TP;
+    }
     replaceMetric(resolvedPaceMetric, sport, override.thresholdSpeedMps);
     if (!override.model) {
       if (resolvedPaceMetric === UserFitnessMetricType.TP) {
         nextBase.paceZoneModel = PaceZoneModel.FRIEL;
+      } else if (
+        resolvedPaceMetric === UserFitnessMetricType.CS &&
+        sport === SportType.RUN
+      ) {
+        nextBase.paceZoneModel = 'CS' as unknown as PaceZoneModel;
       } else if (sport === SportType.SWIM) {
         // SWIM default DANIELS falls back to CS automatically.
         nextBase.paceZoneModel = PaceZoneModel.DANIELS;
@@ -2325,17 +2422,38 @@ export async function resolveZonesWithAnchorEnvelope(
   }
 
   const affectedZoneTypeSet = new Set<ZoneType>(override.affectedZoneTypes);
-  const filteredSavedSettings = (baseProfile.savedSettings ?? []).filter(
-    (row) => {
-      if (!affectedZoneTypeSet.has(row.zoneType)) {
-        return true;
-      }
-      // Keep explicit fixed CUSTOM rows protected (with hypotheticalPreviews below),
-      // while dropping non-CUSTOM model/benchmark-bound saved rows on overridden zone types
-      // so what-if threshold/model overrides are never silently ignored.
-      return row.benchmark === ZoneBase.CUSTOM || row.benchmark == null;
-    },
-  );
+  const allSavedSettings = baseProfile.savedSettings ?? [];
+  let activeHrSavedIsNonCustom = false;
+  if (
+    affectedZoneTypeSet.has(ZoneType.HEART_RATE) &&
+    sport !== SportType.UNKNOWN
+  ) {
+    const sportHrRow = allSavedSettings.find(
+      (row) =>
+        row.sportType === sport &&
+        row.zoneType === ZoneType.HEART_RATE &&
+        row.zones.length > 0,
+    );
+    if (
+      sportHrRow &&
+      sportHrRow.benchmark !== ZoneBase.CUSTOM &&
+      sportHrRow.benchmark != null
+    ) {
+      activeHrSavedIsNonCustom = true;
+    }
+  }
+  const filteredSavedSettings = allSavedSettings.filter((row) => {
+    if (!affectedZoneTypeSet.has(row.zoneType)) {
+      return true;
+    }
+    if (row.zoneType === ZoneType.HEART_RATE && activeHrSavedIsNonCustom) {
+      return false;
+    }
+    // Keep explicit fixed CUSTOM rows protected (with hypotheticalPreviews below),
+    // while dropping non-CUSTOM model/benchmark-bound saved rows on overridden zone types
+    // so what-if threshold/model overrides are never silently ignored.
+    return row.benchmark === ZoneBase.CUSTOM || row.benchmark == null;
+  });
 
   const overriddenProfile: PreloadedZoneProfile = {
     ...baseProfile,
@@ -2409,19 +2527,22 @@ export async function resolveZonesWithAnchorEnvelope(
       groups.find((g) => g.zoneType === ZoneType.PACE),
       unitSystem,
       swimPoolLengthUnit,
-      affectedZoneTypeSet,
+      override,
+      resolvedPaceMetric,
     ),
     heartRate: toAnchorEnvelopeItem(
       groups.find((g) => g.zoneType === ZoneType.HEART_RATE),
       unitSystem,
       swimPoolLengthUnit,
-      affectedZoneTypeSet,
+      override,
+      resolvedPaceMetric,
     ),
     power: toAnchorEnvelopeItem(
       groups.find((g) => g.zoneType === ZoneType.POWER),
       unitSystem,
       swimPoolLengthUnit,
-      affectedZoneTypeSet,
+      override,
+      resolvedPaceMetric,
     ),
     ...(hypotheticalPreviews.length > 0 ? { hypotheticalPreviews } : {}),
   };

@@ -151,11 +151,37 @@ export const fitnessCalculateTool = buildAiTool({
     properties: { calculationId: { type: 'string' } },
   },
   summarizeForModel: ({ output }) => {
+    const stripPaceBounds = (preview: unknown): unknown => {
+      if (!preview || typeof preview !== 'object') return preview;
+      const p = preview as ProjectedZonePreview;
+      if (p.zoneType !== 'PACE') return preview;
+      const stripLevels = (levels: ProjectedZonePreview['currentZones']) =>
+        Array.isArray(levels)
+          ? levels.map(({ min: _min, max: _max, ...rest }) => rest)
+          : levels;
+      return {
+        ...p,
+        currentZones: stripLevels(p.currentZones),
+        projectedZones: stripLevels(p.projectedZones),
+      };
+    };
+    const sanitizeAssessment = (value: unknown): unknown => {
+      if (!value || typeof value !== 'object') return value;
+      const rec = value as Record<string, unknown>;
+      if (!rec.projectedZones) return value;
+      return {
+        ...rec,
+        projectedZones: stripPaceBounds(rec.projectedZones),
+      };
+    };
     const record = output as Record<string, unknown>;
     if (record.kind === 'fitness_assessment_reference') {
-      return output;
+      return {
+        ...record,
+        assessment: sanitizeAssessment(record.assessment),
+      };
     }
-    return output;
+    return sanitizeAssessment(output);
   },
   execute: async (ctx, input: { calculationId: string }) => {
     const context = fitnessContext(ctx);

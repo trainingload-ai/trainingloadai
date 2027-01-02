@@ -997,4 +997,627 @@ describe('Zone envelope cross-tool parity (D-P0-3, D-P1-14, D-P1-15, D-P1-17)', 
     expect(out.heartRate.basis?.benchmarkSource).toBe('AUTO');
     expect(out.anchors?.heartRate?.benchmarkSource).toBe('AUTO');
   });
+
+  it('PR R1 P1-2: switches FRIEL->MHR when overriding maxHrBpm alone (keeping KARVONEN), and only labels genuinely consumed overrides as WHAT_IF_OVERRIDE', async () => {
+    const cfg: MockDbConfig = {
+      profile: {
+        paceZoneModel: PaceZoneModel.FRIEL,
+        powerZoneModel: PowerZoneModel.FRIEL,
+        heartRateZoneModel: HeartRateZoneModel.FRIEL,
+      },
+      fitnessMetrics: [
+        {
+          sport: SportType.RUN,
+          type: UserFitnessMetricType.TP,
+          source: MetricSource.MANUAL,
+          value: Number((1000 / 290).toFixed(6)),
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+        {
+          sport: SportType.UNKNOWN,
+          type: UserFitnessMetricType.LTHR,
+          source: MetricSource.MANUAL,
+          value: 168,
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+        {
+          sport: SportType.UNKNOWN,
+          type: UserFitnessMetricType.MAX_HR,
+          source: MetricSource.AUTO,
+          value: 188,
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+        {
+          sport: SportType.UNKNOWN,
+          type: UserFitnessMetricType.RESTING_HR,
+          source: MetricSource.MANUAL,
+          value: 52,
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+      ],
+      unitSystem: 'METRIC',
+    };
+
+    // 1) maxHrBpm override under FRIEL switches HR model to MHR so maxHrBpm actually takes effect
+    const { ctx } = createSharedContext(cfg, {});
+    const mhrOut = await zoneRangesProfileTool.execute(ctx, {
+      sportType: 'RUN',
+      override: { maxHrBpm: 196 },
+    });
+    expect(mhrOut.anchors?.heartRate).toMatchObject({
+      model: HeartRateZoneModel.MHR,
+      benchmark: ZoneBase.MHR,
+      benchmarkValue: 196,
+      benchmarkSource: 'WHAT_IF_OVERRIDE',
+    });
+    expect(mhrOut.heartRate.basis?.benchmarkSource).toBe('WHAT_IF_OVERRIDE');
+
+    // 2) Under KARVONEN, maxHrBpm keeps KARVONEN (HRR uses MAX_HR + RHR)
+    const { ctx: karvCtx } = createSharedContext(
+      {
+        ...cfg,
+        profile: {
+          ...cfg.profile,
+          heartRateZoneModel: HeartRateZoneModel.KARVONEN,
+        },
+      },
+      {},
+    );
+    const karvOut = await zoneRangesProfileTool.execute(karvCtx, {
+      sportType: 'RUN',
+      override: { maxHrBpm: 196 },
+    });
+    expect(karvOut.anchors?.heartRate).toMatchObject({
+      model: HeartRateZoneModel.KARVONEN,
+      benchmark: ZoneBase.HRR,
+      benchmarkSource: 'WHAT_IF_OVERRIDE',
+    });
+
+    // 3) Pure model switch { model: 'MHR' } keeps DB source AUTO (not WHAT_IF_OVERRIDE)
+    const modelOnlyOut = await zoneRangesProfileTool.execute(ctx, {
+      sportType: 'RUN',
+      override: { model: 'MHR' },
+    });
+    expect(modelOnlyOut.anchors?.heartRate?.benchmarkSource).toBe('AUTO');
+    expect(modelOnlyOut.heartRate.basis?.benchmarkSource).toBe('AUTO');
+
+    // 4) Mismatched metric/model { lthrBpm: 172, model: 'MHR' } does NOT mark DB MHR as WHAT_IF_OVERRIDE
+    const mismatchHrOut = await zoneRangesProfileTool.execute(ctx, {
+      sportType: 'RUN',
+      override: { lthrBpm: 172, model: 'MHR' },
+    });
+    expect(mismatchHrOut.anchors?.heartRate).toMatchObject({
+      benchmark: ZoneBase.MHR,
+      benchmarkValue: 188,
+      benchmarkSource: 'AUTO',
+    });
+    expect(mismatchHrOut.heartRate.basis?.benchmarkSource).toBe('AUTO');
+
+    // 5) Mismatched metric/model { vo2maxMlKgMin: 55, model: 'FRIEL' } does NOT mark DB TP as WHAT_IF_OVERRIDE
+    const mismatchPaceOut = await zoneRangesProfileTool.execute(ctx, {
+      sportType: 'RUN',
+      override: { vo2maxMlKgMin: 55, model: 'FRIEL' },
+    });
+    expect(mismatchPaceOut.anchors?.pace).toMatchObject({
+      benchmark: ZoneBase.TP,
+      benchmarkSource: 'MANUAL',
+    });
+    expect(mismatchPaceOut.pace.basis?.benchmarkSource).toBe('MANUAL');
+  });
+
+  it('PR R1 P1-3: prioritizes explicit override.model over saved pace benchmark and preserves CS model for RUN saved CS rows', async () => {
+    const savedAt = new Date('2026-12-10T00:00:00.000Z');
+    // Case A: Saved TP row exists, caller explicitly requests model: 'CS' with thresholdPaceSecPerKm: 280
+    const { prisma: prismaTp } = createReadOnlyPrismaMock({
+      profile: { paceZoneModel: PaceZoneModel.FRIEL },
+      fitnessMetrics: [],
+      savedSettings: [
+        {
+          sportType: SportType.RUN,
+          zoneType: ZoneType.PACE,
+          benchmark: ZoneBase.TP,
+          updatedAt: savedAt,
+          changeSource: 'USER_MANUAL',
+          originProvider: null,
+          zones: [{ order: 1, name: 'Saved TP Z1', min: 61, max: 64 }],
+        },
+      ],
+      unitSystem: 'METRIC',
+    });
+    const ovCs = validateZoneOverrideInput(SportType.RUN, {
+      thresholdPaceSecPerKm: 280,
+      model: 'CS',
+    });
+    expect(ovCs.ok).toBe(true);
+    if (!ovCs.ok) return;
+    const envCs = await resolveZonesWithAnchorEnvelope(
+      prismaTp as never,
+      'athlete-p1-3-a',
+      SportType.RUN,
+      { override: ovCs.override },
+    );
+    expect(envCs.pace).toMatchObject({
+      benchmark: ZoneBase.CS,
+      model: 'CS',
+      benchmarkDisplay: '4:40/km',
+      benchmarkSource: 'WHAT_IF_OVERRIDE',
+    });
+
+    // Case B: Saved RUN CS row exists (profile base model is DANIELS), caller omits model
+    const { prisma: prismaCs } = createReadOnlyPrismaMock({
+      profile: { paceZoneModel: PaceZoneModel.DANIELS },
+      fitnessMetrics: [
+        {
+          sport: SportType.UNKNOWN,
+          type: UserFitnessMetricType.VO2_MAX,
+          source: MetricSource.MANUAL,
+          value: 48,
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+      ],
+      savedSettings: [
+        {
+          sportType: SportType.RUN,
+          zoneType: ZoneType.PACE,
+          benchmark: ZoneBase.CS,
+          updatedAt: savedAt,
+          changeSource: 'USER_MANUAL',
+          originProvider: null,
+          zones: [{ order: 1, name: 'Saved CS Z1', min: 60, max: 80 }],
+        },
+      ],
+      unitSystem: 'METRIC',
+    });
+    const ovNoModel = validateZoneOverrideInput(SportType.RUN, {
+      thresholdPaceSecPerKm: 280,
+    });
+    expect(ovNoModel.ok).toBe(true);
+    if (!ovNoModel.ok) return;
+    const envFromSavedCs = await resolveZonesWithAnchorEnvelope(
+      prismaCs as never,
+      'athlete-p1-3-b',
+      SportType.RUN,
+      { override: ovNoModel.override },
+    );
+    expect(envFromSavedCs.pace).toMatchObject({
+      benchmark: ZoneBase.CS,
+      model: 'CS',
+      benchmarkDisplay: '4:40/km',
+      benchmarkSource: 'WHAT_IF_OVERRIDE',
+    });
+  });
+
+  it('PR R1 P1-4: excludes shadowed UNKNOWN CUSTOM HR row when sport-specific active HR row is non-CUSTOM (RUN MHR)', async () => {
+    const savedAt = new Date('2026-12-10T00:00:00.000Z');
+    const { prisma } = createReadOnlyPrismaMock({
+      profile: { heartRateZoneModel: HeartRateZoneModel.MHR },
+      fitnessMetrics: [
+        {
+          sport: SportType.UNKNOWN,
+          type: UserFitnessMetricType.MAX_HR,
+          source: MetricSource.MANUAL,
+          value: 185,
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+      ],
+      savedSettings: [
+        {
+          sportType: SportType.UNKNOWN,
+          zoneType: ZoneType.HEART_RATE,
+          benchmark: ZoneBase.CUSTOM,
+          updatedAt: savedAt,
+          changeSource: 'USER_MANUAL',
+          originProvider: null,
+          zones: [
+            { order: 1, name: 'Custom Global Z1', min: 100, max: 130 },
+            { order: 2, name: 'Custom Global Z2', min: 130, max: 160 },
+          ],
+        },
+        {
+          sportType: SportType.RUN,
+          zoneType: ZoneType.HEART_RATE,
+          benchmark: ZoneBase.MHR,
+          updatedAt: savedAt,
+          changeSource: 'USER_MANUAL',
+          originProvider: null,
+          zones: [
+            { order: 1, name: 'Run MHR Z1', min: 50, max: 60 },
+            { order: 2, name: 'Run MHR Z2', min: 60, max: 70 },
+          ],
+        },
+      ],
+      unitSystem: 'METRIC',
+    });
+
+    const ov = validateZoneOverrideInput(SportType.RUN, { maxHrBpm: 198 });
+    expect(ov.ok).toBe(true);
+    if (!ov.ok) return;
+
+    const env = await resolveZonesWithAnchorEnvelope(
+      prisma as never,
+      'athlete-p1-4',
+      SportType.RUN,
+      { override: ov.override },
+    );
+    expect(env.heartRate).toMatchObject({
+      benchmark: ZoneBase.MHR,
+      benchmarkValue: 198,
+      benchmarkSource: 'WHAT_IF_OVERRIDE',
+    });
+    expect(env.hypotheticalPreviews).toBeUndefined();
+  });
+
+  it('PR R1 P1-5: unconditionally adds non-polymorphic model domains, rejects cross-sport models, and enforces vo2max/pace and ftp/cp mutual exclusion', () => {
+    const ftpDaniels = validateZoneOverrideInput(SportType.RUN, {
+      ftpWatts: 250,
+      model: 'DANIELS',
+    });
+    expect(ftpDaniels.ok).toBe(true);
+    if (ftpDaniels.ok) {
+      expect(ftpDaniels.override.affectedZoneTypes).toEqual(
+        expect.arrayContaining([ZoneType.POWER, ZoneType.PACE]),
+      );
+    }
+
+    const hrVance = validateZoneOverrideInput(SportType.RUN, {
+      maxHrBpm: 190,
+      model: 'VANCE',
+    });
+    expect(hrVance.ok).toBe(true);
+    if (hrVance.ok) {
+      expect(hrVance.override.affectedZoneTypes).toEqual(
+        expect.arrayContaining([ZoneType.HEART_RATE, ZoneType.POWER]),
+      );
+    }
+
+    // Cross-sport model rejections
+    expect(
+      validateZoneOverrideInput(SportType.SWIM, { model: 'VANCE' }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+    expect(
+      validateZoneOverrideInput(SportType.SWIM, { model: 'STRYD' }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+    expect(
+      validateZoneOverrideInput(SportType.CYCLING, { model: 'DANIELS' }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+    expect(
+      validateZoneOverrideInput(SportType.CYCLING, { model: 'CS' }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+
+    // Mutual exclusions: vo2max + pace/speed, ftpWatts + cpWatts
+    expect(
+      validateZoneOverrideInput(SportType.RUN, {
+        vo2maxMlKgMin: 55,
+        thresholdPaceSecPerKm: 280,
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+    expect(
+      validateZoneOverrideInput(SportType.RUN, {
+        vo2maxMlKgMin: 55,
+        paceText: '4:40/km',
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+    expect(
+      validateZoneOverrideInput(SportType.CYCLING, {
+        ftpWatts: 280,
+        cpWatts: 290,
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+  });
+
+  it('PR R1 P1-6: loads sport-specific fitnessMetrics for UNKNOWN HR affectedSports preview so RUN LTHR does not fall back to ESTIMATED_MAX_HR', async () => {
+    const allMetrics = [
+      {
+        sport: SportType.UNKNOWN,
+        type: UserFitnessMetricType.MAX_HR,
+        source: MetricSource.MANUAL,
+        value: 190,
+        value2: null,
+        recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        createdAt: new Date('2026-12-01T00:00:00.000Z'),
+      },
+      {
+        sport: SportType.RUN,
+        type: UserFitnessMetricType.LTHR,
+        source: MetricSource.MANUAL,
+        value: 172,
+        value2: null,
+        recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        createdAt: new Date('2026-12-01T00:00:00.000Z'),
+      },
+    ];
+    const filteringFindMany = jest.fn(
+      async (args?: { where?: Record<string, unknown> }) => {
+        const where = args?.where ?? {};
+        const sportIn = (where.sport as { in?: SportType[] } | undefined)?.in;
+        const orClauses = where.OR as Array<{ sport?: SportType }> | undefined;
+        const allowedSports = sportIn
+          ? new Set(sportIn)
+          : orClauses
+            ? new Set(orClauses.map((c) => c.sport).filter(Boolean))
+            : null;
+        return allowedSports
+          ? allMetrics.filter((m) => allowedSports.has(m.sport))
+          : allMetrics;
+      },
+    );
+
+    const prisma = {
+      userProfile: {
+        findUnique: jest.fn(async () => ({
+          preferredSports: 'RUN',
+          loadSources: 'HEART_RATE',
+          heartRateZoneModel: HeartRateZoneModel.FRIEL,
+          paceZoneModel: PaceZoneModel.FRIEL,
+          powerZoneModel: PowerZoneModel.FRIEL,
+        })),
+      },
+      userFitnessMetric: { findMany: filteringFindMany },
+      userZoneSetting: {
+        findMany: jest.fn(async () => [
+          {
+            sportType: SportType.RUN,
+            zoneType: ZoneType.HEART_RATE,
+            benchmark: ZoneBase.LTHR,
+            updatedAt: new Date('2026-12-05T00:00:00.000Z'),
+            changeSource: 'USER_MANUAL',
+            originProvider: null,
+            zones: [
+              { order: 1, name: 'Z1', min: 0, max: 85 },
+              { order: 2, name: 'Z2', min: 85, max: 89 },
+            ],
+          },
+        ]),
+      },
+      userSetting: { findMany: jest.fn(async () => []) },
+      user: { findUnique: jest.fn(async () => ({ timezone: 'UTC' })) },
+    };
+
+    const preview = await previewZonesWithProposedMetric(
+      prisma as never,
+      'athlete-p1-6',
+      {
+        metricType: UserFitnessMetricType.MAX_HR,
+        sportType: SportType.UNKNOWN,
+        action: 'UPSERT',
+        value: 200,
+        effectiveDate: '2026-12-20',
+        athleteToday: '2026-12-20',
+        timezone: 'UTC',
+        now: new Date('2026-12-20T12:00:00.000Z'),
+      },
+    );
+
+    expect(preview).not.toBeNull();
+    const runAffected = preview?.affectedSports?.find(
+      (s) => s.sportType === SportType.RUN,
+    );
+    expect(runAffected).toBeDefined();
+    expect(runAffected?.benchmark).toBe(ZoneBase.LTHR);
+    expect(runAffected?.willRecalculate).toBe(false);
+    expect(runAffected?.reason).toBe('SAME_EFFECTIVE_ANCHOR');
+    expect(runAffected?.currentZones).toEqual(runAffected?.projectedZones);
+    // Verify real RUN LTHR (172 bpm -> Z1 max = 85% = 146) was used instead of ESTIMATED_MAX_HR (190*0.85*0.85 = 137)
+    expect(runAffected?.currentZones[0]?.max).toBe(146);
+  });
+
+  it('PR R1 P2-2: strips raw sec_per_meter min/max from PACE in zoneRangesProfile & fitnessCalculate summarizeForModel and keeps full RUN payload < 8000 chars', async () => {
+    const savedAt = new Date('2026-12-10T00:00:00.000Z');
+    const { ctx } = createSharedContext(
+      {
+        profile: {
+          paceZoneModel: PaceZoneModel.FRIEL,
+          powerZoneModel: PowerZoneModel.FRIEL,
+          heartRateZoneModel: HeartRateZoneModel.FRIEL,
+        },
+        fitnessMetrics: [
+          {
+            sport: SportType.RUN,
+            type: UserFitnessMetricType.TP,
+            source: MetricSource.MANUAL,
+            value: Number((1000 / 280).toFixed(6)),
+            recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+          },
+          {
+            sport: SportType.RUN,
+            type: UserFitnessMetricType.FTP,
+            source: MetricSource.MANUAL,
+            value: 260,
+            recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+          },
+          {
+            sport: SportType.UNKNOWN,
+            type: UserFitnessMetricType.LTHR,
+            source: MetricSource.MANUAL,
+            value: 170,
+            recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+          },
+        ],
+        savedSettings: [
+          {
+            sportType: SportType.RUN,
+            zoneType: ZoneType.PACE,
+            benchmark: ZoneBase.CUSTOM,
+            updatedAt: savedAt,
+            changeSource: 'USER_MANUAL',
+            originProvider: null,
+            zones: [
+              { order: 1, name: 'Custom Z1', min: 0.34, max: 0.42 },
+              { order: 2, name: 'Custom Z2', min: 0.3, max: 0.34 },
+              { order: 3, name: 'Custom Z3', min: 0.27, max: 0.3 },
+              { order: 4, name: 'Custom Z4', min: 0.25, max: 0.27 },
+              { order: 5, name: 'Custom Z5', min: 0.21, max: 0.25 },
+            ],
+          },
+        ],
+        unitSystem: 'METRIC',
+      },
+      {},
+    );
+
+    const rawOut = await zoneRangesProfileTool.execute(ctx, {
+      sportType: 'RUN',
+      override: { thresholdPaceSecPerKm: 270 },
+    });
+    const summarized = (await zoneRangesProfileTool.summarizeForModel!({
+      ctx,
+      input: { sportType: 'RUN', override: { thresholdPaceSecPerKm: 270 } },
+      output: rawOut,
+    })) as Record<string, unknown>;
+
+    // 1) Full RUN summarized payload stays well under 8000 chars
+    const serialized = JSON.stringify(summarized);
+    expect(serialized.length).toBeLessThan(8_000);
+
+    // 2) anchors omit duplicated levels while preserving metadata
+    const anchors = summarized.anchors as Record<
+      string,
+      Record<string, unknown>
+    >;
+    expect(anchors.pace.levels).toBeUndefined();
+    expect(anchors.heartRate.levels).toBeUndefined();
+    expect(anchors.power.levels).toBeUndefined();
+    expect(anchors.pace.benchmark).toBe(ZoneBase.CUSTOM);
+
+    // 3) pace.zones & PACE hypotheticalPreviews strip raw sec_per_meter min/max
+    const paceZones = (
+      summarized.pace as { zones: Array<Record<string, unknown>> }
+    ).zones;
+    for (const z of paceZones) {
+      expect(z.min).toBeUndefined();
+      expect(z.max).toBeUndefined();
+      expect(z.displayRange).toBeTruthy();
+    }
+    const previews = summarized.hypotheticalPreviews as Array<{
+      zoneType: ZoneType;
+      levels: Array<Record<string, unknown>>;
+    }>;
+    expect(previews.length).toBe(1);
+    for (const lvl of previews[0].levels) {
+      expect(lvl.min).toBeUndefined();
+      expect(lvl.max).toBeUndefined();
+      expect(lvl.displayRange).toBeTruthy();
+    }
+
+    // 4) fitness.calculate summarizeForModel strips PACE min/max on both direct & reference outputs
+    const fakePacePreview = {
+      zoneType: ZoneType.PACE,
+      sportType: SportType.RUN,
+      currentZones: [
+        {
+          level: 1,
+          name: 'Z1',
+          displayRange: '7:17–7:39/km',
+          min: 0.437,
+          max: 0.459,
+        },
+      ],
+      projectedZones: [
+        {
+          level: 1,
+          name: 'Z1',
+          displayRange: '7:02–7:22/km',
+          min: 0.422,
+          max: 0.442,
+        },
+      ],
+    };
+    const directFitSummary = (await fitnessCalculateTool.summarizeForModel!({
+      ctx,
+      input: { calculationId: 'calc-1' },
+      output: { status: 'ESTIMATED', projectedZones: fakePacePreview } as never,
+    })) as {
+      projectedZones: {
+        currentZones: Array<Record<string, unknown>>;
+        projectedZones: Array<Record<string, unknown>>;
+      };
+    };
+    expect(directFitSummary.projectedZones.currentZones[0].min).toBeUndefined();
+    expect(directFitSummary.projectedZones.currentZones[0].max).toBeUndefined();
+    expect(
+      directFitSummary.projectedZones.projectedZones[0].min,
+    ).toBeUndefined();
+    expect(
+      directFitSummary.projectedZones.projectedZones[0].max,
+    ).toBeUndefined();
+
+    const refFitSummary = (await fitnessCalculateTool.summarizeForModel!({
+      ctx,
+      input: { calculationId: 'calc-1' },
+      output: {
+        kind: 'fitness_assessment_reference',
+        assessment: { status: 'ESTIMATED', projectedZones: fakePacePreview },
+      } as never,
+    })) as {
+      assessment: {
+        projectedZones: { projectedZones: Array<Record<string, unknown>> };
+      };
+    };
+    expect(
+      refFitSummary.assessment.projectedZones.projectedZones[0].min,
+    ).toBeUndefined();
+    expect(
+      refFitSummary.assessment.projectedZones.projectedZones[0].max,
+    ).toBeUndefined();
+  });
+
+  it('PR R1 P2-3: allows "pace zones"/"配速区间" alongside valid m/s TP and blocks bare decimal swim CSS / 临界游速', async () => {
+    const { ctx } = createSharedContext(
+      {
+        profile: { paceZoneModel: PaceZoneModel.FRIEL },
+        fitnessMetrics: [],
+        unitSystem: 'METRIC',
+      },
+      {},
+    );
+
+    // Allowed: "pace zones" / "配速区间" with valid m/s TP
+    ctx.currentUserPrompt =
+      'Update my running TP to 3.57 and show my pace zones';
+    await expect(
+      validateAiToolInput(metricProposeMutationTool, ctx, {
+        metricType: 'TP',
+        sportType: 'RUN',
+        value: 3.57,
+      } as never),
+    ).resolves.toEqual({ ok: true });
+
+    ctx.currentUserPrompt = '把我的跑步 TP 更新为 3.57，展示配速区间';
+    await expect(
+      validateAiToolInput(metricProposeMutationTool, ctx, {
+        metricType: 'TP',
+        sportType: 'RUN',
+        value: 3.57,
+      } as never),
+    ).resolves.toEqual({ ok: true });
+
+    // Blocked: bare decimal swim CSS / 临界游速 without explicit m/s
+    ctx.currentUserPrompt = '把我的游泳临界游速设为 1.5';
+    await expect(
+      validateAiToolInput(metricProposeMutationTool, ctx, {
+        metricType: 'CS',
+        sportType: 'SWIM',
+        value: 1.5,
+      } as never),
+    ).resolves.toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+
+    ctx.currentUserPrompt = 'Set my swim CSS to 1.5';
+    await expect(
+      validateAiToolInput(metricProposeMutationTool, ctx, {
+        metricType: 'CS',
+        sportType: 'SWIM',
+        value: 1.5,
+      } as never),
+    ).resolves.toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+
+    // Allowed: explicit m/s with 临界游速
+    ctx.currentUserPrompt = '把我的游泳临界游速设为 1.5 m/s';
+    await expect(
+      validateAiToolInput(metricProposeMutationTool, ctx, {
+        metricType: 'CS',
+        sportType: 'SWIM',
+        value: 1.5,
+      } as never),
+    ).resolves.toEqual({ ok: true });
+  });
 });

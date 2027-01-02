@@ -5,6 +5,10 @@ import {
 } from '../tool.registry';
 import { validateAiToolInput, type AiToolContext } from '../tool.types';
 import {
+  parseStrictDurationSeconds,
+  parseStrictPaceText,
+} from '../pace-zone-formatting';
+import {
   calcTrainingMathTool,
   computeTrainingMath,
 } from '../tools/calcTrainingMath.tool';
@@ -179,10 +183,54 @@ describe('calc.training_math deterministic read-only tool (D-P0-3)', () => {
         label: 'speed above bounds',
         input: { mode: 'pace_speed', speedMps: 50 },
       },
+      {
+        label: 'inclinePercent with CYCLING (RUN only)',
+        input: {
+          mode: 'pace_speed',
+          sportType: 'CYCLING',
+          speedKmh: 32,
+          inclinePercent: 5,
+        },
+      },
+      {
+        label: 'inclinePercent with SWIM (RUN only)',
+        input: {
+          mode: 'pace_speed',
+          sportType: 'SWIM',
+          paceText: '1:40/100m',
+          inclinePercent: 2,
+        },
+      },
     ])('deterministically rejects $label', async ({ input }) => {
       await expect(
         validateAiToolInput(calcTrainingMathTool, createCtx(), input as never),
       ).resolves.toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+    });
+
+    it('PR R1 P1-1: rejects pathological whitespace strings in linear time (<20ms, zero ReDoS) and enforces schema maxLength=64', () => {
+      const evilPace = '4:40' + ' '.repeat(30_000) + '!';
+      const startPace = performance.now();
+      expect(parseStrictPaceText(evilPace)).toBeNull();
+      expect(performance.now() - startPace).toBeLessThan(20);
+
+      const evilDuration = '50:00' + ' '.repeat(30_000) + '!';
+      const startDur = performance.now();
+      expect(parseStrictDurationSeconds(evilDuration)).toBeNull();
+      expect(performance.now() - startDur).toBeLessThan(20);
+
+      // Valid min/km with spaces still parses cleanly within length cap
+      expect(parseStrictPaceText('4:40 min / km')).toMatchObject({
+        unit: 'km',
+        paceSeconds: 280,
+      });
+
+      const props = (
+        calcTrainingMathTool.parameters as {
+          properties: Record<string, { maxLength?: number }>;
+        }
+      ).properties;
+      expect(props.paceText.maxLength).toBe(64);
+      expect(props.timeText.maxLength).toBe(64);
     });
   });
 

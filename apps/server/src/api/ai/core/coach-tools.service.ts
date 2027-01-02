@@ -2033,6 +2033,7 @@ export class CoachToolsService {
       autoUpdateEnabled,
       unitSystem,
       preferredTimezone,
+      defaultSwimPool,
     ] = await Promise.all([
       ctx.userService.getUserFitnessMetric(
         userId,
@@ -2072,9 +2073,18 @@ export class CoachToolsService {
         : typeof ctx.userService?.getPreferredTimezone === 'function'
           ? ctx.userService.getPreferredTimezone(userId)
           : Promise.resolve('UTC'),
+      sportType === SportType.SWIM &&
+      typeof ctx.userService?.getDefaultSwimPool === 'function'
+        ? ctx.userService.getDefaultSwimPool(userId).catch(() => null)
+        : Promise.resolve(null),
     ]);
     const athleteTimezone =
       ctx.currentTurnCalendar?.timezone ?? preferredTimezone ?? 'UTC';
+    const swimPoolLengthUnit =
+      defaultSwimPool?.poolLengthUnit === 'YARD' ||
+      defaultSwimPool?.poolLengthUnit === 'METER'
+        ? defaultSwimPool.poolLengthUnit
+        : undefined;
 
     const manualValue =
       typeof manualMetric?.value === 'number'
@@ -2107,7 +2117,12 @@ export class CoachToolsService {
         value,
         sport: sportType,
       }).valid
-        ? formatPaceFromSpeedMps(value, sportType, unitSystem)
+        ? formatPaceFromSpeedMps(
+            value,
+            sportType,
+            unitSystem,
+            swimPoolLengthUnit,
+          )
         : undefined;
     const effectiveDisplayPace = formatCompareDisplayPace(effectiveValue);
 
@@ -2617,6 +2632,15 @@ export class CoachToolsService {
           : {}),
       };
 
+      const anchorByZoneType = new Map<
+        ZoneType,
+        ResolvedZoneAnchorEnvelopeItem | null
+      >([
+        [ZoneType.PACE, envelope.pace],
+        [ZoneType.HEART_RATE, envelope.heartRate],
+        [ZoneType.POWER, envelope.power],
+      ]);
+
       const buildBasis = (group: ResolvedZoneGroup | undefined) => {
         const setting = toUserSettingFromGroup(group);
         const baseBasis = describeCoachZoneBasis(
@@ -2631,21 +2655,15 @@ export class CoachToolsService {
           }>,
         );
         if (!group) return baseBasis;
-        const isOverriddenGroup = Boolean(
-          validatedOverride?.ok &&
-          validatedOverride.override.affectedZoneTypes.includes(
-            group.zoneType,
-          ) &&
-          group.benchmark !== ZoneBase.CUSTOM &&
-          group.benchmark != null,
-        );
+        const anchorItem = anchorByZoneType.get(group.zoneType);
         return {
           ...baseBasis,
           benchmarkValue: group.benchmarkValue ?? baseBasis.benchmarkValue,
           benchmarkUnit: group.benchmarkUnit ?? baseBasis.benchmarkUnit,
-          benchmarkSource: isOverriddenGroup
-            ? 'WHAT_IF_OVERRIDE'
-            : (group.benchmarkSource ?? baseBasis.benchmarkSource),
+          benchmarkSource:
+            anchorItem?.benchmarkSource ??
+            group.benchmarkSource ??
+            baseBasis.benchmarkSource,
         };
       };
 
@@ -5353,8 +5371,33 @@ export class CoachToolsService {
       });
     }
 
+    const normalizedSportTypes: string[] = [];
+    if (Array.isArray(input?.sportTypes)) {
+      for (const rawSport of input.sportTypes) {
+        const normalized =
+          input.source === 'ACTIVITIES'
+            ? this.normalizeActivityFilterSportType(rawSport)
+            : this.normalizeSportType(rawSport);
+        if (!normalized) {
+          throw new BusinessException({
+            code: BUSINESS_ERROR_CODE.COMMON,
+            message: `Unsupported sportType filter "${rawSport}" for ${input.source}`,
+          });
+        }
+        if (!normalizedSportTypes.includes(normalized)) {
+          normalizedSportTypes.push(normalized);
+        }
+      }
+    }
+
+    const inputToValidate: TrainingAnalysisQuery = Array.isArray(
+      input?.sportTypes,
+    )
+      ? { ...input, sportTypes: normalizedSportTypes }
+      : input;
+
     try {
-      assertTrainingAnalysisQuery(input);
+      assertTrainingAnalysisQuery(inputToValidate);
     } catch (error) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -5393,24 +5436,6 @@ export class CoachToolsService {
 
     const effectiveGroupBy =
       rangeDays > 365 && input.groupBy === 'DAY' ? 'MONTH' : input.groupBy;
-
-    const rawSportTypes = input.sportTypes ?? [];
-    const normalizedSportTypes: string[] = [];
-    for (const rawSport of rawSportTypes) {
-      const normalized =
-        input.source === 'ACTIVITIES'
-          ? this.normalizeActivityFilterSportType(rawSport)
-          : this.normalizeSportType(rawSport);
-      if (!normalized) {
-        throw new BusinessException({
-          code: BUSINESS_ERROR_CODE.COMMON,
-          message: `Unsupported sportType filter "${rawSport}" for ${input.source}`,
-        });
-      }
-      if (!normalizedSportTypes.includes(normalized)) {
-        normalizedSportTypes.push(normalized);
-      }
-    }
 
     const query: TrainingAnalysisQuery = {
       ...input,
@@ -5570,6 +5595,13 @@ export class CoachToolsService {
       });
     }
 
+    const preferredTimezone =
+      ctx.currentTurnCalendar?.timezone ??
+      (typeof ctx.userService?.getPreferredTimezone === 'function'
+        ? await ctx.userService.getPreferredTimezone(userId)
+        : null);
+    const athleteTimezone = preferredTimezone || 'UTC';
+
     const [pmcA, pmcB] = await Promise.all([
       ctx.pmc.listRange(userId, a.from.toDate(), a.to.endOf('day').toDate()),
       ctx.pmc.listRange(userId, b.from.toDate(), b.to.endOf('day').toDate()),
@@ -5585,11 +5617,13 @@ export class CoachToolsService {
     const activeDaysA = countActive(pmcA);
     const activeDaysB = countActive(pmcB);
 
-    const zoneSummary = async (from: dayjs.Dayjs, to: dayjs.Dayjs) => {
+    const zoneSummary = async (period: { from: string; to: string }) => {
+      const localFrom = dayjs.tz(period.from, athleteTimezone).startOf('day');
+      const localTo = dayjs.tz(period.to, athleteTimezone).endOf('day');
       const acts = await this.activityQuery.getActivitiesWithZonesForAi({
         userId,
-        from: from.toDate(),
-        to: to.endOf('day').toDate(),
+        from: localFrom.toDate(),
+        to: localTo.toDate(),
       });
 
       const byType = new Map<string, Map<string, number>>();
@@ -5640,8 +5674,8 @@ export class CoachToolsService {
     };
 
     const [zonesA, zonesB] = await Promise.all([
-      zoneSummary(a.from, a.to),
-      zoneSummary(b.from, b.to),
+      zoneSummary(input.periodA),
+      zoneSummary(input.periodB),
     ]);
 
     return {

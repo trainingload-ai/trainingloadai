@@ -73,7 +73,23 @@ export async function readEffectiveZoneInputs(args: {
       args.needsFitnessMetrics
         ? tx.userFitnessMetric.findMany({
             where: excludeSystemCalculatedManualMirror(
-              composedFitnessMetricWhere(userId, composedSport, asOf),
+              args.includeAllSportHrSettings
+                ? (() => {
+                    const { OR: _ignoredOr, ...baseWhere } =
+                      composedFitnessMetricWhere(userId, composedSport, asOf);
+                    return {
+                      ...baseWhere,
+                      sport: {
+                        in: [
+                          SportType.UNKNOWN,
+                          SportType.RUN,
+                          SportType.CYCLING,
+                          SportType.SWIM,
+                        ],
+                      },
+                    };
+                  })()
+                : composedFitnessMetricWhere(userId, composedSport, asOf),
             ),
             orderBy: [{ recordedAt: 'desc' }, { id: 'asc' }],
             distinct: ['sport', 'type', 'source'],

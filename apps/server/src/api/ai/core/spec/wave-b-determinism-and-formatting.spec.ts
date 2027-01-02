@@ -725,4 +725,304 @@ describe('Wave B determinism & formatting fixes (D-P1-8, 10, 16, 17 & D-P2-1)', 
       });
     });
   });
+
+  describe('PR R1 P1-7, P1-8 & P2-4, P2-5, P2-6 regressions', () => {
+    it('P1-7: mixed RUN + SWIM RELATIONSHIP keeps point pace values aligned with shared axis unit (no 10x/17.6x mismatch)', async () => {
+      const ctx = {
+        session: { user: { id: 'tri-1' } },
+        currentTurnCalendar: { timezone: 'UTC' },
+        lang: 'en',
+        activities: {
+          findMany: jest.fn(async () => [
+            {
+              hashId: 'run-1',
+              activityName: 'Easy Run',
+              startTime: new Date('2026-12-10T08:00:00.000Z'),
+              timezone: 'UTC',
+              sportType: SportType.RUN,
+              sportDefinitionCode: 'ROAD_RUNNING',
+              timerTime: 1800,
+              distance: 6000,
+              avgSpeed: 1000 / 300, // 5:00/km = 300 s/km
+              avgHeartRate: 145,
+              avgPower: null,
+              avgCadence: null,
+            },
+            {
+              hashId: 'swim-1',
+              activityName: 'Pool Swim',
+              startTime: new Date('2026-12-11T08:00:00.000Z'),
+              timezone: 'UTC',
+              sportType: SportType.SWIM,
+              sportDefinitionCode: 'POOL_SWIMMING',
+              timerTime: 1800,
+              distance: 1800,
+              avgSpeed: 1.0, // 1:40/100m = 1000 s/km = 16:40/km on shared s/km axis
+              avgHeartRate: 135,
+              avgPower: null,
+              avgCadence: null,
+            },
+          ]),
+        },
+        userService: {
+          getUnitSystem: jest.fn(async () => 'METRIC'),
+          getDefaultSwimPool: jest.fn(async () => ({
+            poolLength: 25,
+            poolLengthUnit: 'METER',
+            isCustomConfigured: true,
+          })),
+        },
+      } as unknown as AiToolContext;
+
+      const viz = await queryTrainingExploration(ctx, {
+        source: 'RELATIONSHIP',
+        from: '2026-12-01',
+        to: '2026-12-15',
+        measures: ['HEART_RATE', 'PACE'],
+        sportTypes: ['RUN', 'SWIM'],
+      });
+      expect(viz.panels[0].y.unit).toBe('s/km');
+      const swimSeries = viz.panels[0].series.find((s) => s.id === 'SWIM');
+      expect(swimSeries?.points[0].y).toBeCloseTo(1000, 1);
+
+      const summary = summarizeExploration(viz);
+      const swimSummary = summary.panels[0].series.find(
+        (s) => s.label === 'SWIM',
+      );
+      expect(swimSummary?.plottedRange?.displayMinPace).toBe('16:40/km');
+    });
+
+    it('P1-8: ZONE_DISTRIBUTION never passes WALKING/HIKING strings to Prisma userZoneSetting, and RELATIONSHIP classifies WALKING/HIKING series accurately', async () => {
+      const zoneSettingFindMany = jest.fn(
+        async (args?: { where?: { sportType?: unknown } }) => {
+          const sportFilter = args?.where?.sportType;
+          const serialized = JSON.stringify(sportFilter ?? '');
+          if (serialized.includes('WALKING') || serialized.includes('HIKING')) {
+            throw new Error(`Invalid Prisma SportType enum: ${serialized}`);
+          }
+          return [];
+        },
+      );
+      const findMany = jest.fn(async () => [
+        {
+          hashId: 'walk-1',
+          activityName: 'Morning Walk',
+          startTime: new Date('2026-12-10T08:00:00.000Z'),
+          timezone: 'UTC',
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'WALKING',
+          timerTime: 2400,
+          distance: 3200,
+          avgSpeed: 1.33,
+          avgHeartRate: 105,
+          avgPower: null,
+          avgCadence: null,
+          activityZones: [
+            { order: 1, name: 'Z1', duration: 2400, min: 90, max: 120 },
+          ],
+        },
+        {
+          hashId: 'hike-1',
+          activityName: 'Trail Hike',
+          startTime: new Date('2026-12-11T08:00:00.000Z'),
+          timezone: 'UTC',
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'HIKING',
+          timerTime: 3600,
+          distance: 4500,
+          avgSpeed: 1.25,
+          avgHeartRate: 118,
+          avgPower: null,
+          avgCadence: null,
+          activityZones: [
+            { order: 1, name: 'Z1', duration: 3600, min: 90, max: 120 },
+          ],
+        },
+      ]);
+
+      const ctx = {
+        session: { user: { id: 'walker-1' } },
+        currentTurnCalendar: { timezone: 'UTC' },
+        lang: 'en',
+        activities: { findMany },
+        prisma: {
+          userZoneSetting: { findMany: zoneSettingFindMany },
+          userProfile: { findUnique: jest.fn(async () => null) },
+          userFitnessMetric: { findMany: jest.fn(async () => []) },
+          userSetting: { findMany: jest.fn(async () => []) },
+        },
+        userService: {
+          getUnitSystem: jest.fn(async () => 'METRIC'),
+        },
+      } as unknown as AiToolContext;
+
+      const zoneViz = await queryTrainingExploration(ctx, {
+        source: 'ZONE_DISTRIBUTION',
+        from: '2026-12-01',
+        to: '2026-12-15',
+        zoneType: 'HEART_RATE',
+        sportTypes: ['WALKING', 'HIKING'],
+      });
+      expect(zoneViz.panels.length).toBeGreaterThan(0);
+
+      const relViz = await queryTrainingExploration(ctx, {
+        source: 'RELATIONSHIP',
+        from: '2026-12-01',
+        to: '2026-12-15',
+        measures: ['HEART_RATE', 'DURATION_MIN'],
+        sportTypes: ['WALKING', 'HIKING'],
+      });
+      const lastFindManyArg = findMany.mock.calls.at(-1)?.[0] as {
+        select?: Record<string, unknown>;
+      };
+      expect(lastFindManyArg?.select?.sportDefinitionCode).toBe(true);
+      const seriesLabels = relViz.panels[0].series.map((s) => s.label).sort();
+      expect(seriesLabels).toEqual(['HIKING', 'WALKING']);
+    });
+
+    it('P2-4: metricCompare passes swimPoolLengthUnit for SWIM METRIC + 25 YARD pool', async () => {
+      const service = new CoachToolsService(
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+      const ctx = {
+        session: { user: { id: 'swimmer-cmp-1' } },
+        i18n: { t: (k: string) => k },
+        currentTurnCalendar: { date: '2026-12-20', timezone: 'UTC' },
+        userService: {
+          isAutoUpdateMetricSupported: jest.fn(() => false),
+          getUserFitnessMetric: jest.fn(async (_u, _t, _d, _s, source) =>
+            source === 'MANUAL'
+              ? { value: 1.0, recordedAt: new Date('2026-12-10T00:00:00.000Z') }
+              : null,
+          ),
+          getEffectiveUserFitnessMetric: jest.fn(async () => ({
+            value: 1.0,
+            source: 'MANUAL',
+            recordedAt: new Date('2026-12-10T00:00:00.000Z'),
+          })),
+          getUnitSystem: jest.fn(async () => 'METRIC'),
+          getDefaultSwimPool: jest.fn(async () => ({
+            poolLength: 25,
+            poolLengthUnit: 'YARD',
+            isCustomConfigured: true,
+          })),
+        },
+      } as unknown as AiToolContext;
+
+      const cmp = await service.metricCompare(ctx, {
+        metric: 'cs',
+        sportType: 'SWIM',
+      });
+      expect(cmp.displayPace).toBe('1:31/100yd');
+      expect(cmp.manualCurrent?.displayPace).toBe('1:31/100yd');
+    });
+
+    it('P2-5: trainingAggregate normalizes sportType aliases before assertTrainingAnalysisQuery and rejects invalid sports', async () => {
+      const findMany = jest.fn(async () => []);
+      const service = new CoachToolsService(
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+      const ctx = {
+        session: { user: { id: 'alias-1' } },
+        i18n: { t: (k: string) => k },
+        currentTurnCalendar: { date: '2026-12-20', timezone: 'UTC' },
+        activities: { findMany },
+        userService: { getPreferredTimezone: jest.fn(async () => 'UTC') },
+      } as unknown as AiToolContext;
+
+      const res = await service.trainingAggregate(ctx, {
+        source: 'ACTIVITIES',
+        from: '2026-12-01',
+        to: '2026-12-20',
+        groupBy: 'SPORT',
+        measures: ['ACTIVITY_COUNT'],
+        sportTypes: [
+          'STRENGTH_TRAINING',
+          'WALK',
+          'HIKE',
+          'BIKE',
+          'strength',
+        ] as never,
+      });
+      expect(res.query.sportTypes).toEqual([
+        'STRENGTH',
+        'WALKING',
+        'HIKING',
+        'CYCLING',
+      ]);
+
+      await expect(
+        service.trainingAggregate(ctx, {
+          source: 'ACTIVITIES',
+          from: '2026-12-01',
+          to: '2026-12-20',
+          groupBy: 'DAY',
+          measures: ['ACTIVITY_COUNT'],
+          sportTypes: ['QUIDDITCH'] as never,
+        }),
+      ).rejects.toThrow(/Unsupported sportType/i);
+    });
+
+    it('P2-6: compareBlocks uses UTC calendar keys for PMC and athlete-local day bounds for activity zone queries', async () => {
+      const listRange = jest.fn(async () => []);
+      const getActivitiesWithZonesForAi = jest.fn(async () => [
+        {
+          activityZones: [
+            { zoneType: 'HEART_RATE', name: 'Z2', duration: 1800 },
+          ],
+        },
+      ]);
+      const service = new CoachToolsService(
+        {} as never,
+        { getActivitiesWithZonesForAi } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+      const ctx = {
+        session: { user: { id: 'la-athlete-1' } },
+        i18n: { t: (k: string) => k },
+        currentTurnCalendar: {
+          date: '2026-12-20',
+          timezone: 'America/Los_Angeles',
+        },
+        pmc: { listRange },
+        userService: {
+          getPreferredTimezone: jest.fn(async () => 'America/Los_Angeles'),
+        },
+      } as unknown as AiToolContext;
+
+      await service.compareBlocks(ctx, {
+        periodA: { from: '2026-12-08', to: '2026-12-15' },
+        periodB: { from: '2026-12-01', to: '2026-12-07' },
+      });
+
+      // PMC keeps UTC calendar boundaries
+      expect(listRange).toHaveBeenCalledWith(
+        'la-athlete-1',
+        new Date('2026-12-08T00:00:00.000Z'),
+        new Date('2026-12-15T23:59:59.999Z'),
+      );
+      // Activities use America/Los_Angeles (UTC-8 in Dec) local day bounds so evening local runs past UTC midnight are included
+      expect(getActivitiesWithZonesForAi).toHaveBeenCalledWith({
+        userId: 'la-athlete-1',
+        from: new Date('2026-12-08T08:00:00.000Z'),
+        to: new Date('2026-12-16T07:59:59.999Z'),
+      });
+    });
+  });
 });

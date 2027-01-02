@@ -1,4 +1,4 @@
-import { SportType } from '@prisma/client';
+import { SportType, ZoneType } from '@prisma/client';
 import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import type { RunPaceBenchmarkConflict } from '@/api/user/composed-user-profile';
 import {
@@ -246,11 +246,47 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   summarizeForModel: ({ input, output }) => {
-    const { metricCard, pace, unitHints, ...rest } = output;
+    const {
+      metricCard,
+      pace,
+      anchors,
+      hypotheticalPreviews,
+      unitHints,
+      ...rest
+    } = output;
     const unitSystem: PaceUnitSystem = pace.preferredUnitSystem ?? 'METRIC';
     const swimPoolLengthUnit = pace.swimPoolLengthUnit;
+    const summarizeAnchorMetadata = (
+      item: ResolvedZoneAnchorEnvelopeItem | null | undefined,
+    ) => {
+      if (!item) return null;
+      const { levels: _omittedLevels, ...meta } = item;
+      return meta;
+    };
+    const sanitizedAnchors = anchors
+      ? {
+          pace: summarizeAnchorMetadata(anchors.pace),
+          heartRate: summarizeAnchorMetadata(anchors.heartRate),
+          power: summarizeAnchorMetadata(anchors.power),
+        }
+      : undefined;
+    const sanitizedHypotheticalPreviews = hypotheticalPreviews?.map(
+      (preview) =>
+        preview.zoneType === ZoneType.PACE
+          ? {
+              ...preview,
+              levels: preview.levels.map(
+                ({ min: _min, max: _max, ...level }) => level,
+              ),
+            }
+          : preview,
+    );
     return {
       ...rest,
+      ...(sanitizedAnchors ? { anchors: sanitizedAnchors } : {}),
+      ...(sanitizedHypotheticalPreviews?.length
+        ? { hypotheticalPreviews: sanitizedHypotheticalPreviews }
+        : {}),
       unitHints: {
         ...unitHints,
         pace: 'formatted_pace (quote displayRange / paceRangePerKm / paceRangePerMi directly)',

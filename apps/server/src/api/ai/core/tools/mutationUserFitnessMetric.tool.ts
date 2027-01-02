@@ -150,7 +150,9 @@ const PROMPT_EXPLICIT_PACE_UNIT_RE =
 const PROMPT_CONTEXTUAL_PACE_MMSS_RE =
   /(?:(?:\b(?:threshold\s+pace|pace)\b|配速|阈值配速|閾值配速|临界游速)\s*(?:to|is|of|=|:|为|设为|是|改为|更新为)?\s*\d{1,2}\s*:\s*\d{2}|\d{1,2}\s*:\s*\d{2}\s*(?:pace|配速))/i;
 const PROMPT_PACE_WORDING_RE =
-  /(?:\b(?:threshold\s+pace|pace)\b|配速|阈值配速|閾值配速)/i;
+  /(?:\b(?:threshold\s+)?pace\b(?!\s*zones?\b)|(?:阈值|閾值)?配速(?!区间|區間))/i;
+const PROMPT_SWIM_CS_WORDING_RE =
+  /(?:\b(?:critical\s+swim\s+speed|css)\b|临界游速|臨界游速)/i;
 const PROMPT_EXPLICIT_MPS_RE =
   /(?:\bm\s*\/\s*s\b|meters?\s*per\s*second|metres?\s*per\s*second|米\s*\/\s*秒|米每秒|每秒\s*\d+(?:\.\d+)?\s*米)/i;
 
@@ -158,8 +160,9 @@ const PROMPT_EXPLICIT_MPS_RE =
  * D-P1-15: Guard against silent min/km or min/100m -> m/s coercion when a model
  * passes raw numeric `value` for TP/CS instead of `paceText` (e.g. `4.5` for
  * `4.5 min/km` / `4.5 minutes per km` / `"把我的跑步阈值配速设为 4.5"`, or `1.5` for
- * `1.5 minutes per 100m`), while never false-blocking clock times (`08:30`) or
- * race durations (`40:00` / `25:00`) when raw speed values are valid m/s.
+ * `1.5 minutes per 100m` / `"把我的游泳临界游速设为 1.5"`), while never false-blocking
+ * clock times (`08:30`), race durations (`40:00` / `25:00`), or `"pace zones"` / `"配速区间"`
+ * requests when raw speed values are valid m/s.
  */
 function hasAmbiguousPaceNumericValue(
   ctx: AiToolContext,
@@ -186,7 +189,9 @@ function hasAmbiguousPaceNumericValue(
   return (
     PROMPT_EXPLICIT_PACE_UNIT_RE.test(combined) ||
     PROMPT_CONTEXTUAL_PACE_MMSS_RE.test(combined) ||
-    PROMPT_PACE_WORDING_RE.test(combined)
+    PROMPT_PACE_WORDING_RE.test(combined) ||
+    (metricType === UserFitnessMetricType.CS &&
+      PROMPT_SWIM_CS_WORDING_RE.test(combined))
   );
 }
 

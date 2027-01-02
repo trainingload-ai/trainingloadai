@@ -59,6 +59,8 @@ export function formatDurationHms(
   return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+const MAX_STRICT_TIME_OR_PACE_TEXT_LEN = 64;
+
 const STRICT_DURATION_MM_SS_RE = /^\s*(\d{1,4})\s*:\s*(\d{2}(?:\.\d+)?)\s*$/;
 const STRICT_DURATION_HH_MM_SS_RE =
   /^\s*(\d{1,3})\s*:\s*(\d{2})\s*:\s*(\d{2}(?:\.\d+)?)\s*$/;
@@ -69,6 +71,7 @@ const STRICT_DURATION_HH_MM_SS_RE =
  */
 export function parseStrictDurationSeconds(raw: unknown): number | null {
   if (typeof raw !== 'string') return null;
+  if (raw.length > MAX_STRICT_TIME_OR_PACE_TEXT_LEN) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
@@ -114,7 +117,7 @@ export function parseStrictDurationSeconds(raw: unknown): number | null {
 }
 
 const STRICT_PACE_TEXT_RE =
-  /^\s*(\d{1,3})\s*:\s*(\d{2}(?:\.\d+)?)\s*(?:min)?\s*\/\s*(km|mi|mile|100m|100yd)\s*$/i;
+  /^\s*(\d{1,3})\s*:\s*(\d{2}(?:\.\d+)?)\s*(?:min\s*)?\/\s*(km|mi|mile|100m|100yd)\s*$/i;
 
 export type ParsedPaceUnit = 'km' | 'mi' | '100m' | '100yd';
 
@@ -131,6 +134,7 @@ export type ParsedStrictPace = {
  */
 export function parseStrictPaceText(raw: unknown): ParsedStrictPace | null {
   if (typeof raw !== 'string') return null;
+  if (raw.length > MAX_STRICT_TIME_OR_PACE_TEXT_LEN) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
   const match = trimmed.match(STRICT_PACE_TEXT_RE);

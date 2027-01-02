@@ -21,7 +21,10 @@ import {
   resolveEffectiveZonesForSport,
 } from '@/api/user/resolved-zones.query';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
-import { buildAiSportTypesPrismaFilter } from './ai-activity-sport.util';
+import {
+  buildAiSportTypesPrismaFilter,
+  resolveEffectiveAiSportType,
+} from './ai-activity-sport.util';
 import {
   getEffectiveFromForActivitySport,
   resolveZoneEffectiveFrom,
@@ -152,6 +155,8 @@ async function resolveExplorationUnits(
   return { unitSystem, swimPoolLengthUnit };
 }
 
+const VALID_PRISMA_SPORT_TYPES = new Set<string>(Object.values(SportType));
+
 function collectZoneTargetSports(
   requestedSports: readonly string[] | undefined,
   rows: ReadonlyArray<{ sportType: string | null }>,
@@ -159,7 +164,9 @@ function collectZoneTargetSports(
   const ordered: SportType[] = [];
   const seen = new Set<string>();
   const add = (value: string | null | undefined) => {
-    if (!value || seen.has(value)) return;
+    if (!value || seen.has(value) || !VALID_PRISMA_SPORT_TYPES.has(value)) {
+      return;
+    }
     seen.add(value);
     ordered.push(value as SportType);
   };
@@ -449,6 +456,7 @@ export async function queryTrainingExploration(
         startTime: true,
         timezone: true,
         sportType: true,
+        sportDefinitionCode: true,
         timerTime: true,
         distance: true,
         avgSpeed: true,
@@ -612,20 +620,15 @@ export async function queryTrainingExploration(
       const groups = new Map<string, ExplorationPanel['series'][number]>();
       for (const r of selected) {
         const speed = finite(r.avgSpeed);
-        const rowPaceBase =
-          isSwimQuery || r.sportType === SportType.SWIM
-            ? resolveRelationshipPaceUnit({
-                isSwim: true,
-                unitSystem,
-                swimPoolLengthUnit,
-              }).metersPerUnit
-            : paceConfig.metersPerUnit;
         const values = {
           HEART_RATE: finite(r.avgHeartRate),
           POWER: finite(r.avgPower),
           CADENCE: finite(r.avgCadence),
           SPEED: speed != null ? speed * speedFactor : null,
-          PACE: speed != null && speed > 0 ? rowPaceBase / speed : null,
+          PACE:
+            speed != null && speed > 0
+              ? paceConfig.metersPerUnit / speed
+              : null,
           DURATION_MIN: r.timerTime != null ? r.timerTime / 60 : null,
           DISTANCE_KM: r.distance != null ? r.distance / distanceDivisor : null,
         };
@@ -635,7 +638,10 @@ export async function queryTrainingExploration(
           missingCount++;
           continue;
         }
-        const key = r.sportType ?? 'OTHER';
+        const key =
+          r.sportType || r.sportDefinitionCode
+            ? resolveEffectiveAiSportType(r.sportType, r.sportDefinitionCode)
+            : 'OTHER';
         const series = groups.get(key) ?? { id: key, label: key, points: [] };
         const temporal = formatActivityTemporalFacts({
           startTime: r.startTime,

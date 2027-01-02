@@ -340,6 +340,13 @@ function resolvePaceSpeedInput(input: CalcTrainingMathInput):
 
   let inclinePercent: number | undefined;
   if (input.inclinePercent !== undefined) {
+    if (sportType !== 'RUN') {
+      return {
+        ok: false,
+        error:
+          'inclinePercent treadmill equivalence is only supported for sportType="RUN"',
+      };
+    }
     if (
       typeof input.inclinePercent !== 'number' ||
       !Number.isFinite(input.inclinePercent) ||
@@ -739,6 +746,7 @@ export const calcTrainingMathTool: AiToolDef<
       },
       paceText: {
         type: 'string',
+        maxLength: 64,
         description:
           'Human pace string with unit suffix, e.g. "4:40/km", "7:30/mi", "1:40/100m", "1:35/100yd" (seconds must be 00–59).',
       },
@@ -759,13 +767,14 @@ export const calcTrainingMathTool: AiToolDef<
       },
       timeText: {
         type: 'string',
+        maxLength: 64,
         description:
           'Elapsed net time as "mm:ss" or "hh:mm:ss" with valid minutes/seconds 00–59 (alternative to timeSeconds).',
       },
       inclinePercent: {
         type: 'number',
         description:
-          'Optional treadmill incline percentage (-15 to 30) to also compute flat-equivalent running speed/pace.',
+          'Optional treadmill incline percentage (-15 to 30, RUN only) to also compute flat-equivalent running speed/pace.',
       },
       splitDistancesMeters: {
         type: 'array',
