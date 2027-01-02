@@ -463,4 +463,74 @@ describe('I-30 unbacked action-promise runtime guard and self-healing retry', ()
       'have NOT been modified',
     );
   });
+
+  it('D-P1-18 retains delivery-only action-promise correction prompt when deliveryOnly activates after a prior correction attempt', async () => {
+    const failingMetricTool: AiToolDef = {
+      name: 'metric.propose_mutation',
+      aliases: ['metric_propose_mutation'],
+      kind: 'draft',
+      cost: 'low',
+      description: 'Propose fitness metric mutation',
+      parameters: {
+        type: 'object',
+        properties: {
+          metricType: { type: 'string' },
+          value: { type: 'number' },
+        },
+        additionalProperties: false,
+      },
+      validateInput: async () => ({
+        ok: false,
+        code: 'INVALID_INPUT',
+        message: 'Invalid metric payload',
+      }),
+      execute: jest.fn(async () => ({})),
+    };
+
+    const responses = [
+      // Attempt 0: hallucinates mutation completion with 0 tool calls -> schedules corrective retry
+      makeTextStream([
+        'I have updated your FTP to 260 W and saved it to your profile.',
+      ]),
+      // Attempt 1 (step 1): fails tool call #1
+      makeToolCallStream({
+        toolCallId: 'call-d18-1',
+        toolName: 'metric_propose_mutation',
+        input: { metricType: 'FTP', value: 260 },
+      }),
+      // Attempt 1 (step 2): fails tool call #2 -> triggers repeatedToolFailure deliveryOnly
+      makeToolCallStream({
+        toolCallId: 'call-d18-2',
+        toolName: 'metric_propose_mutation',
+        input: { metricType: 'FTP', value: 260 },
+      }),
+      // Attempt 1 (step 3, deliveryOnly=true): honest response obeying delivery-only correction
+      makeTextStream([
+        'I could not submit the FTP change yet, so your profile has not been modified. Please confirm your sport and value to try again.',
+      ]),
+    ];
+    let idx = 0;
+    mockModel = new MockLanguageModelV3({
+      doStream: async () => responses[idx++] ?? responses[responses.length - 1],
+    });
+
+    const events: CoachQueryYield[] = [];
+    for await (const ev of streamCoachAnswer({
+      ctx: createCtx({ lang: 'en' }),
+      tools: [failingMetricTool],
+      messages: [{ role: 'user', content: 'Set my cycling FTP to 260 W' }],
+    })) {
+      events.push(ev);
+    }
+
+    expect(mockModel.doStreamCalls).toHaveLength(4);
+    const deliveryOnlySystemText = JSON.stringify(
+      mockModel.doStreamCalls[3].prompt.filter((m) => m.role === 'system'),
+    );
+    expect(deliveryOnlySystemText).toContain(
+      'CRITICAL RUNTIME CORRECTION (DELIVERY-ONLY)',
+    );
+    const emittedText = collectEmittedText(events);
+    expect(emittedText).toContain('has not been modified');
+  });
 });

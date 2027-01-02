@@ -315,6 +315,10 @@ it('attaches shared SSOT intensityFacts to the latest <=3 preview activities whe
     'u_4d8525db78c4',
     expect.any(Array),
     3,
+    expect.objectContaining({
+      athleteTimezone: 'UTC',
+      anchorLocalDate: '2026-12-30',
+    }),
   );
   const factsActivities = (
     result.facts as { activities: Array<Record<string, unknown>> }

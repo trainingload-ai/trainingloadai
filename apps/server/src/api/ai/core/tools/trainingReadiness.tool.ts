@@ -21,6 +21,7 @@ import {
   weekdayFromYmd,
   type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 
 type Input = {
   asOf?: string;
@@ -147,7 +148,21 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
       output.asOf,
       observationDate,
     );
+    const isStale =
+      observationAgeDays != null &&
+      observationAgeDays > READINESS_STALE_OBSERVATION_DAYS;
     return {
+      epistemic: buildCompactEpistemicHeader({
+        tier: observationDate ? 'DERIVED_FROM_ANCHOR' : 'UNVERIFIED_MISSING',
+        source: 'PMC_READINESS',
+        basis: output.sportType ?? 'ALL_SPORTS',
+        confidence:
+          !observationDate || isStale
+            ? 'LOW'
+            : (recentActivities?.length ?? 0) >= 3
+              ? 'HIGH'
+              : 'MEDIUM',
+      }),
       ...rest,
       recentActivities: (recentActivities ?? []).map((item) => {
         const { startTime, ...itemRest } = item;

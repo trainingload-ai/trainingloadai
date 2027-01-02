@@ -183,6 +183,10 @@ export class CoachTrainingFactContextService {
           userId,
           previewActivities,
           3,
+          {
+            athleteTimezone: timezone,
+            anchorLocalDate: date,
+          },
         )
       : new Map();
     const enrichedActivities = previewActivities.map((activity) => {

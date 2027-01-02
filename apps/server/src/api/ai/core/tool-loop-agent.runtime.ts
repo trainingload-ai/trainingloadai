@@ -101,6 +101,7 @@ import {
 } from './coach-dsml-leak-guard';
 import {
   COACH_ACTION_PROMISE_CORRECTION_SYSTEM_INSTRUCTION,
+  COACH_ACTION_PROMISE_DELIVERY_ONLY_CORRECTION_SYSTEM_INSTRUCTION,
   COACH_UNBACKED_ACTION_PROMISE_ERROR_CATEGORY,
   MAX_ACTION_PROMISE_CORRECTION_RETRIES,
   detectUnbackedActionPromise,
@@ -3124,10 +3125,11 @@ export async function* streamCoachAnswer(args: {
             if (
               actionPromiseCorrectionAttempt > 0 &&
               stagedActionReceiptCount === 0 &&
-              !committedWrite &&
-              !deliveryOnly
+              !committedWrite
             ) {
-              system += COACH_ACTION_PROMISE_CORRECTION_SYSTEM_INSTRUCTION;
+              system += deliveryOnly
+                ? COACH_ACTION_PROMISE_DELIVERY_ONLY_CORRECTION_SYSTEM_INSTRUCTION
+                : COACH_ACTION_PROMISE_CORRECTION_SYSTEM_INSTRUCTION;
             }
             const dedupedStepMessages =
               deduplicateScheduleSnapshotsInModelMessages(stepMessages);

@@ -13,6 +13,7 @@ import {
   projectPmcRangeCard,
 } from '../coach-metric-card-projector';
 import type { YearlyPmcSummary } from '../metric-card-policy';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 
 type Input = {
   from: string; // YYYY-MM-DD
@@ -90,9 +91,40 @@ export const pmcRangeTool: AiToolDef<Input, Output> = buildAiTool({
     const cardPresented = Boolean(
       input.presentCard === true && metricCard && !output.cardSuppressedReason,
     );
+    const totalCount = rest.points.length;
+    const slicedPoints = rest.points.slice(-30);
+    const returnedCount = slicedPoints.length;
+    const truncated = totalCount > returnedCount;
+    const { restDays, ...summaryWithoutRestDays } = rest.summary;
+    const scoredDayCount =
+      rest.granularity === 'day'
+        ? rest.points.filter((pt) => Number(pt.dailyValue ?? 0) > 0).length
+        : rest.summary.activeDays;
+    const recordedActivityDays = Math.max(
+      rest.summary.activeDays,
+      scoredDayCount,
+    );
     return {
       ...rest,
-      points: rest.points.slice(-30),
+      epistemic: buildCompactEpistemicHeader({
+        tier: 'DERIVED_FROM_ANCHOR',
+        source: 'PMC_SERIES',
+        basis: 'LOAD',
+        confidence: rest.points.length >= 14 ? 'HIGH' : 'MEDIUM',
+        truncation: truncated
+          ? { total: totalCount, returned: returnedCount, truncated: true }
+          : null,
+      }),
+      summary: {
+        ...summaryWithoutRestDays,
+        daysWithoutLoad10Plus: restDays,
+        recordedActivityDays,
+      },
+      points: slicedPoints,
+      totalCount,
+      returnedCount,
+      truncated,
+      hasMore: truncated,
       cardPresented,
       ...(output.cardSuppressedReason
         ? { cardSuppressedReason: output.cardSuppressedReason }

@@ -12,6 +12,9 @@ export const MAX_ACTION_PROMISE_CORRECTION_RETRIES = 1;
 export const COACH_ACTION_PROMISE_CORRECTION_SYSTEM_INSTRUCTION =
   '\n\nCRITICAL RUNTIME CORRECTION: Your previous draft text claimed that a change was logged, saved, updated, or placed onto the calendar/schedule, promised a background fix, or directed the athlete to confirm in the confirmation bar, but you executed 0 staging or mutation tool calls in this turn so NOTHING was written or staged. Never claim changes were saved/logged/staged or tell the athlete there is nothing for them to do without a successful tool receipt in THIS turn. Either call plan.schedule_view + plan.calendar_edit (or the appropriate proposal/logging tool) RIGHT NOW to execute or stage the changes, or honestly tell the athlete that nothing has been changed or staged yet.';
 
+export const COACH_ACTION_PROMISE_DELIVERY_ONLY_CORRECTION_SYSTEM_INSTRUCTION =
+  '\n\nCRITICAL RUNTIME CORRECTION (DELIVERY-ONLY): Tools are unavailable in this final delivery step, and you executed 0 staging or mutation tool calls in this turn so NOTHING was written, logged, updated, or staged. You MUST NOT claim any change was saved, logged, updated, or placed onto the calendar/schedule, MUST NOT promise a background fix, and MUST NOT direct the athlete to confirm in the confirmation bar. Honestly state that no changes have been saved or staged yet and ask the athlete to confirm the exact details so you can apply or stage them in the next turn.';
+
 export type UnbackedActionPromiseReason =
   | 'staged_calendar_action_claim'
   | 'confirmation_bar_reference_without_draft'

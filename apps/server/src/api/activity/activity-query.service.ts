@@ -1109,7 +1109,7 @@ export class ActivityQueryService {
       if (!activity) {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
-          message: '活动不存在',
+          message: 'Activity not found',
         });
       }
       return {

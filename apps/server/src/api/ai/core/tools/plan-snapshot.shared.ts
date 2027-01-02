@@ -43,8 +43,17 @@ export type PlanSnapshotToolOutput = {
     versionId: string;
     state: string;
     range?: { from: string; to: string };
+    workoutsTotalCount?: number;
+    workoutsReturnedCount?: number;
+    workoutsTruncated?: boolean;
     workouts: Array<{ name: string; from?: string | null; to?: string | null }>;
   }>;
+  pendingCalendarAdjustmentsMeta?: {
+    totalCount: number;
+    returnedCount: number;
+    truncated: boolean;
+    hasMore: boolean;
+  };
   asOf: string;
   plan: null | {
     id: string;
@@ -296,7 +305,9 @@ export function getPlanAnchorDayIndex(
 
   const startYmd = normalizePlanDate(plan.startDate);
   const targetYmd =
-    typeof date === 'string' ? normalizePlanDate(date) : date.format('YYYY-MM-DD');
+    typeof date === 'string'
+      ? normalizePlanDate(date)
+      : date.format('YYYY-MM-DD');
   const startMs = startYmd ? parseYmdUtcMs(startYmd) : null;
   const targetMs = targetYmd ? parseYmdUtcMs(targetYmd) : null;
   if (startMs == null || targetMs == null) {

@@ -45,32 +45,49 @@ export const planActiveTool: AiToolDef<Input, PlanSnapshotToolOutput> =
         },
         showCalendar: {
           type: 'boolean',
-          description: 'Attach a clickable calendar when the athlete asks to see the active plan schedule.',
+          description:
+            'Attach a clickable calendar when the athlete asks to see the active plan schedule.',
         },
-        showDetail: { type: 'boolean', description: 'Show a clickable detail card for the active plan.' },
+        showDetail: {
+          type: 'boolean',
+          description: 'Show a clickable detail card for the active plan.',
+        },
       },
     },
     checkPermissions: async (ctx) => requireSignedInUser(ctx),
-    summarizeForModel: ({ output }) => ({
-      asOf: output.asOf,
-      plan: planSnapshotModelPlan(output.plan),
-      today: output.today,
-      tomorrow: output.tomorrow,
-      currentWeek: output.currentWeek,
-      allWorkouts: output.allWorkouts?.slice(0, 80),
-      ...(output.allWorkouts
-        ? {
-            workoutInventory: {
-              total: output.allWorkouts.length,
-              returned: Math.min(80, output.allWorkouts.length),
-              offset: 0,
-              hasMore: output.allWorkouts.length > 80,
-              nextOffset: output.allWorkouts.length > 80 ? 80 : null,
-              readMoreWith: 'plan.by_id',
-            },
-          }
-        : {}),
-    }),
+    summarizeForModel: ({ output }) => {
+      const totalWorkouts = output.allWorkouts?.length ?? 0;
+      const slicedWorkouts = output.allWorkouts?.slice(0, 80);
+      const returnedWorkouts = slicedWorkouts?.length ?? 0;
+      const truncated = Boolean(
+        output.allWorkouts && totalWorkouts > returnedWorkouts,
+      );
+      return {
+        asOf: output.asOf,
+        plan: planSnapshotModelPlan(output.plan),
+        today: output.today,
+        tomorrow: output.tomorrow,
+        currentWeek: output.currentWeek,
+        allWorkouts: slicedWorkouts,
+        ...(output.allWorkouts
+          ? {
+              totalCount: totalWorkouts,
+              returnedCount: returnedWorkouts,
+              truncated,
+              hasMore: truncated,
+              workoutInventory: {
+                total: totalWorkouts,
+                returned: returnedWorkouts,
+                offset: 0,
+                hasMore: truncated,
+                truncated,
+                nextOffset: truncated ? 80 : null,
+                readMoreWith: 'plan.by_id',
+              },
+            }
+          : { truncated: false }),
+      };
+    },
     execute: async (ctx, input) => {
       const userId = ctx.session?.user?.id;
       const today = dayjs(ctx.currentTurnCalendar?.date);

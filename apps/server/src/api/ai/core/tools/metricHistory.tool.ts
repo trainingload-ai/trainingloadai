@@ -15,6 +15,10 @@ import {
   type MetricCardProjectionMeta,
 } from '../coach-metric-card-projector';
 import { resolveMetricHorizon } from '../metric-card-policy';
+import {
+  buildCompactEpistemicHeader,
+  deriveEpistemicConfidenceFromSource,
+} from '../epistemic-header';
 
 type Input = {
   metric: string;
@@ -112,32 +116,61 @@ export const metricHistoryTool: AiToolDef<Input, Output> = buildAiTool({
       ? { ok: true }
       : aiToolError('Missing metric name', 'INVALID_INPUT'),
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ input, output }) => ({
-    metric: output.metric,
-    category: output.category,
-    resolvedMetricType: output.resolvedMetricType,
-    source: output.source,
-    sportType: output.sportType,
-    unit: output.unit,
-    range: output.range,
-    truncated: output.truncated,
-    summary: output.summary,
-    recentPoints: output.points.slice(-24),
-    cardPresented: Boolean(
-      input.presentCard === true &&
-      output.metricCard &&
-      !output.cardSuppressedReason,
-    ),
-    ...(output.cardSuppressedReason
-      ? { cardSuppressedReason: output.cardSuppressedReason }
-      : {}),
-    ...(output.granularity ? { granularity: output.granularity } : {}),
-    ...(output.aggregationMethod
-      ? { aggregationMethod: output.aggregationMethod }
-      : {}),
-    downsampled: output.downsampled ?? false,
-    ...(output.truncationNote ? { truncationNote: output.truncationNote } : {}),
-  }),
+  summarizeForModel: ({ input, output }) => {
+    const totalCount = output.points.length;
+    const recentPoints = output.points.slice(-24);
+    const returnedCount = recentPoints.length;
+    const sliceTruncated = totalCount > returnedCount;
+    const truncated = Boolean(output.truncated || sliceTruncated);
+    const isVo2Max =
+      output.resolvedMetricType === 'VO2_MAX' ||
+      String(output.metric ?? '').toLowerCase() === 'vo2max';
+    return {
+      epistemic: buildCompactEpistemicHeader({
+        tier:
+          output.source === 'auto' || isVo2Max ? 'MODEL_ESTIMATE' : 'FACT_DB',
+        source: output.source === 'manual' ? 'MANUAL' : 'ESTIMATED',
+        basis: output.resolvedMetricType ?? output.metric,
+        confidence: deriveEpistemicConfidenceFromSource({
+          source: output.source === 'manual' ? 'MANUAL' : 'ESTIMATED',
+          sampleCount: totalCount,
+        }),
+        notLabComparable: isVo2Max,
+        truncation: truncated
+          ? { total: totalCount, returned: returnedCount, truncated: true }
+          : null,
+      }),
+      metric: output.metric,
+      category: output.category,
+      resolvedMetricType: output.resolvedMetricType,
+      source: output.source,
+      sportType: output.sportType,
+      unit: output.unit,
+      range: output.range,
+      totalCount,
+      returnedCount,
+      truncated,
+      hasMore: truncated,
+      summary: output.summary,
+      recentPoints,
+      cardPresented: Boolean(
+        input.presentCard === true &&
+        output.metricCard &&
+        !output.cardSuppressedReason,
+      ),
+      ...(output.cardSuppressedReason
+        ? { cardSuppressedReason: output.cardSuppressedReason }
+        : {}),
+      ...(output.granularity ? { granularity: output.granularity } : {}),
+      ...(output.aggregationMethod
+        ? { aggregationMethod: output.aggregationMethod }
+        : {}),
+      downsampled: output.downsampled ?? false,
+      ...(output.truncationNote
+        ? { truncationNote: output.truncationNote }
+        : {}),
+    };
+  },
   execute: async (ctx, input) => {
     const data = await ctx.coachTools.metricHistory(ctx, input);
     const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();

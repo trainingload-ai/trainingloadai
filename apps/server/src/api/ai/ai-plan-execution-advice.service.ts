@@ -432,6 +432,17 @@ export class AiPlanExecutionAdviceService {
       };
     }
     if (state === 'REST_DAY') {
+      const todayLedger = params.context.currentWeek?.days?.find(
+        (entry) => entry.date === params.context.day.date,
+      );
+      const hasExplicitRestMarker =
+        todayLedger?.state === 'REST_MARKER' || todayLedger?.marker === 'REST';
+      if (!hasExplicitRestMarker) {
+        return {
+          summary: text('plannedNone'),
+          tags: [text('tags.recovery')],
+        };
+      }
       return {
         summary:
           tomorrowCount > 0

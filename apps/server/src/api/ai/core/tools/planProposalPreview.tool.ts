@@ -96,7 +96,8 @@ export const planProposalPreviewTool: AiToolDef<
           id: { type: 'string' },
           baseVersionId: { type: 'string' },
         },
-        description: 'SCHEDULE only. Use when the athlete asks to revise a specific saved adjustment. Read pendingCalendarAdjustments first, use the exact current version, and include only the requested delta.',
+        description:
+          'SCHEDULE only. Use when the athlete asks to revise a specific saved adjustment. Read pendingCalendarAdjustments first, use the exact current version, and include only the requested delta.',
       },
       range: {
         type: 'object',
@@ -191,7 +192,8 @@ export const planProposalPreviewTool: AiToolDef<
       },
       qualityContract: {
         ...planQualityContractSchema,
-        description: 'SUPERSEDE only. Provide only quality contract fields explicitly changed by the athlete.',
+        description:
+          'SUPERSEDE only. Provide only quality contract fields explicitly changed by the athlete.',
       },
       rolling: {
         type: 'object',
@@ -572,12 +574,23 @@ export const planProposalPreviewTool: AiToolDef<
     expiresAt: output.expiresAt,
     decisionType: output.decisionType,
     ...(output.mode === 'START'
-      ? {
-          startDate: output.presentation.startDate,
-          firstTrainingDates: [...new Set(output.presentation.rows
-            .map((row) => row.scheduledDate)
-            .filter(isCalendarDate))].sort().slice(0, 3),
-        }
+      ? (() => {
+          const allTrainingDates = [
+            ...new Set(
+              output.presentation.rows
+                .map((row) => row.scheduledDate)
+                .filter(isCalendarDate),
+            ),
+          ].sort();
+          const firstTrainingDates = allTrainingDates.slice(0, 3);
+          return {
+            startDate: output.presentation.startDate,
+            firstTrainingDates,
+            firstTrainingDatesTotalCount: allTrainingDates.length,
+            firstTrainingDatesTruncated:
+              allTrainingDates.length > firstTrainingDates.length,
+          };
+        })()
       : {}),
     decisionPayload:
       output.mode === 'START' || output.mode === 'SCHEDULE'
@@ -603,16 +616,24 @@ export const planProposalPreviewTool: AiToolDef<
             ),
             hasMore:
               (output.presentation.scheduleRulePeriods?.length ?? 0) > 40,
+            truncated:
+              (output.presentation.scheduleRulePeriods?.length ?? 0) > 40,
           },
           relatedCalendarConflicts:
             output.presentation.relatedCalendarConflicts,
           warnings: output.presentation.warnings,
           ...(ctx.calendarScheduleOnly
-            ? {
-                changedRows: output.presentation.rows
-                  .filter((row) => row.changeKind && row.changeKind !== 'PRESERVED')
-                  .slice(0, 12)
-                  .map((row) => ({
+            ? (() => {
+                const allChangedRows = output.presentation.rows.filter(
+                  (row) => row.changeKind && row.changeKind !== 'PRESERVED',
+                );
+                const slicedChangedRows = allChangedRows.slice(0, 12);
+                return {
+                  changedRowsTotalCount: allChangedRows.length,
+                  changedRowsReturnedCount: slicedChangedRows.length,
+                  changedRowsTruncated:
+                    allChangedRows.length > slicedChangedRows.length,
+                  changedRows: slicedChangedRows.map((row) => ({
                     changeKind: row.changeKind,
                     name: row.name,
                     from: row.beforeScheduledDate,
@@ -620,7 +641,8 @@ export const planProposalPreviewTool: AiToolDef<
                     before: row.before,
                     after: row.after,
                   })),
-              }
+                };
+              })()
             : {}),
         }
       : {}),
@@ -637,8 +659,13 @@ export const planProposalPreviewTool: AiToolDef<
     if (!userId || !ctx.coachBranching) {
       throw new Error('plan.proposal_preview requires a signed-in user');
     }
-    if (input.mode === 'SCHEDULE' && (ctx.calendarPreviewFailures?.get(input.planId) ?? 0) >= 2)
-      throw new Error('CALENDAR_REPAIR_REQUIRED: The schedule repeated the same validation failure. Stop regenerating previews. Use plan.calendar_edit to select the complete scope, retain the working draft and explain any remaining issue.');
+    if (
+      input.mode === 'SCHEDULE' &&
+      (ctx.calendarPreviewFailures?.get(input.planId) ?? 0) >= 2
+    )
+      throw new Error(
+        'CALENDAR_REPAIR_REQUIRED: The schedule repeated the same validation failure. Stop regenerating previews. Use plan.calendar_edit to select the complete scope, retain the working draft and explain any remaining issue.',
+      );
     try {
       return await ctx.coachBranching.createPlanProposalPreview({
         userId,
@@ -653,14 +680,26 @@ export const planProposalPreviewTool: AiToolDef<
             : undefined,
       });
     } catch (error) {
-      if (input.mode === 'SCHEDULE' && error instanceof UnprocessableEntityException && readPlanScheduleIssues(error.getResponse()))
-        ctx.calendarPreviewFailures?.set(input.planId, (ctx.calendarPreviewFailures.get(input.planId) ?? 0) + 1);
-      if (input.mode === 'START' && error instanceof UnprocessableEntityException) {
+      if (
+        input.mode === 'SCHEDULE' &&
+        error instanceof UnprocessableEntityException &&
+        readPlanScheduleIssues(error.getResponse())
+      )
+        ctx.calendarPreviewFailures?.set(
+          input.planId,
+          (ctx.calendarPreviewFailures.get(input.planId) ?? 0) + 1,
+        );
+      if (
+        input.mode === 'START' &&
+        error instanceof UnprocessableEntityException
+      ) {
         const conflicts = readPlanScheduleIssues(error.getResponse());
         if (conflicts) {
           const issues = conflicts.slice(0, 8).map((value) => {
             const issue = asRecord(value);
-            return isCalendarDate(issue?.date) ? `${issue.code} on ${issue.date}` : issue?.code;
+            return isCalendarDate(issue?.date)
+              ? `${issue.code} on ${issue.date}`
+              : issue?.code;
           });
           throw new Error(
             `PLAN_SCHEDULE_INVALID (${conflicts.length}): ${issues.join(', ')}. Recalculate workout positions from the selected date and retry with the existing schedule rules.`,

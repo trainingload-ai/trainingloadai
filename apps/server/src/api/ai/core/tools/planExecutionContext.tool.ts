@@ -10,6 +10,12 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import { PLAN_REVIEW_SKILLS } from '../tool-skill-scopes';
+import {
+  dayOfWeekLabel,
+  relativeDayAnchor,
+  type RelativeDayAnchorLabel,
+} from '../calendar-facts.util';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 
 type Input = {
   date?: string;
@@ -21,6 +27,10 @@ type WorkoutSlice = {
   name: string | null;
   status: string;
   sportType: string;
+  scheduledDate: string | null;
+  dayOfWeek: string | null;
+  dayOffset?: number;
+  relativeDay?: RelativeDayAnchorLabel;
   weekIndex: number | null;
   dayIndex: number | null;
   expectedLoad: number | null;
@@ -40,14 +50,20 @@ type Output = {
   } | null;
   day: {
     date: string;
+    dayOfWeek: string | null;
     completionState: string;
     plannedWorkouts: WorkoutSlice[];
   };
   tomorrow: {
     date: string;
+    dayOfWeek: string | null;
     plannedWorkouts: WorkoutSlice[];
   };
   nextWorkouts: WorkoutSlice[];
+  dateRange?: {
+    from: string;
+    to: string;
+  };
   recentLoad: {
     tsb: number | null;
     ctl: number | null;
@@ -87,6 +103,14 @@ export const planExecutionContextTool: AiToolDef<Input, Output> = buildAiTool({
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
+  summarizeForModel: ({ output }) => ({
+    epistemic: buildCompactEpistemicHeader({
+      tier: 'FACT_DB',
+      source: 'PLAN_EXECUTION_SNAPSHOT',
+      confidence: 'HIGH',
+    }),
+    ...output,
+  }),
   execute: async (ctx, input) => {
     const userId = ctx.session.user.id;
     const context = await ctx.planExecutionContext.buildContext({
@@ -96,6 +120,29 @@ export const planExecutionContextTool: AiToolDef<Input, Output> = buildAiTool({
       anchorDate: input.date?.trim() || ctx.currentTurnCalendar?.date,
       timezone: ctx.currentTurnCalendar?.timezone,
     });
+    const anchorDate = context.day.date;
+    const dayWorkouts = context.day.plannedWorkouts.map((workout) =>
+      compactWorkout(workout, anchorDate, context.day.date),
+    );
+    const tomorrowWorkouts = context.tomorrow.plannedWorkouts.map((workout) =>
+      compactWorkout(workout, anchorDate, context.tomorrow.date),
+    );
+    const nextWorkouts = context.nextWorkouts.map((workout) =>
+      compactWorkout(workout, anchorDate),
+    );
+    const allDates = [
+      context.day.date,
+      context.tomorrow.date,
+      ...nextWorkouts
+        .map((w) => w.scheduledDate)
+        .filter((d): d is string => Boolean(d)),
+    ]
+      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+      .sort();
+    const dateRange =
+      allDates.length > 0
+        ? { from: allDates[0], to: allDates[allDates.length - 1] }
+        : undefined;
     return {
       kind: 'plan_execution_context',
       workoutMatching: context.workoutMatching ?? [],
@@ -112,14 +159,21 @@ export const planExecutionContextTool: AiToolDef<Input, Output> = buildAiTool({
         : null,
       day: {
         date: context.day.date,
+        dayOfWeek: /^\d{4}-\d{2}-\d{2}$/.test(context.day.date)
+          ? dayOfWeekLabel(context.day.date).dayOfWeek
+          : null,
         completionState: context.day.completionState,
-        plannedWorkouts: context.day.plannedWorkouts.map(compactWorkout),
+        plannedWorkouts: dayWorkouts,
       },
       tomorrow: {
         date: context.tomorrow.date,
-        plannedWorkouts: context.tomorrow.plannedWorkouts.map(compactWorkout),
+        dayOfWeek: /^\d{4}-\d{2}-\d{2}$/.test(context.tomorrow.date)
+          ? dayOfWeekLabel(context.tomorrow.date).dayOfWeek
+          : null,
+        plannedWorkouts: tomorrowWorkouts,
       },
-      nextWorkouts: context.nextWorkouts.map(compactWorkout),
+      nextWorkouts,
+      ...(dateRange ? { dateRange } : {}),
       recentLoad: {
         tsb: context.recentLoad.tsb,
         ctl: context.recentLoad.ctl,
@@ -129,22 +183,50 @@ export const planExecutionContextTool: AiToolDef<Input, Output> = buildAiTool({
   },
 });
 
-function compactWorkout(workout: {
-  id: string;
-  name: string | null;
-  notes: string | null;
-  text: string;
-  status: string;
-  sportType: string;
-  weekIndex: number | null;
-  dayIndex: number | null;
-  expectedLoad: number | null;
-}): WorkoutSlice {
+function compactWorkout(
+  workout: {
+    id: string;
+    name: string | null;
+    notes: string | null;
+    text: string;
+    status: string;
+    sportType: string;
+    scheduledDate?: string | null;
+    dayOfWeek?: string | null;
+    dayOffset?: number;
+    relativeDay?: RelativeDayAnchorLabel;
+    weekIndex: number | null;
+    dayIndex: number | null;
+    expectedLoad: number | null;
+  },
+  anchorDate: string,
+  fallbackDate?: string,
+): WorkoutSlice {
+  const scheduledDate =
+    typeof workout.scheduledDate === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(workout.scheduledDate)
+      ? workout.scheduledDate
+      : fallbackDate && /^\d{4}-\d{2}-\d{2}$/.test(fallbackDate)
+        ? fallbackDate
+        : null;
+  const dayOfWeek =
+    workout.dayOfWeek ??
+    (scheduledDate ? dayOfWeekLabel(scheduledDate).dayOfWeek : null);
+  const anchor =
+    scheduledDate && /^\d{4}-\d{2}-\d{2}$/.test(anchorDate)
+      ? relativeDayAnchor(scheduledDate, anchorDate)
+      : null;
+  const dayOffset = workout.dayOffset ?? anchor?.dayOffset;
+  const relativeDay = workout.relativeDay ?? anchor?.relativeDay;
   return {
     id: workout.id,
     name: workout.name || workout.notes || workout.text,
     status: workout.status,
     sportType: workout.sportType,
+    scheduledDate,
+    dayOfWeek,
+    ...(dayOffset !== undefined ? { dayOffset } : {}),
+    ...(relativeDay !== undefined ? { relativeDay } : {}),
     weekIndex: workout.weekIndex,
     dayIndex: workout.dayIndex,
     expectedLoad: workout.expectedLoad,

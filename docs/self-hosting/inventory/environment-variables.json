@@ -896,7 +896,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2282
+          "line": 2283
         }
       ]
     },
@@ -955,11 +955,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2659
+          "line": 2660
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2868
+          "line": 2869
         }
       ]
     },
@@ -1220,7 +1220,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 513
+          "line": 514
         }
       ]
     },
@@ -1237,7 +1237,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 542
+          "line": 543
         }
       ]
     },
@@ -1275,7 +1275,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1941
+          "line": 1942
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -1743,7 +1743,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 524
+          "line": 525
         }
       ]
     },
@@ -1760,7 +1760,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 565
+          "line": 566
         }
       ]
     },
@@ -2556,7 +2556,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 518
+          "line": 519
         }
       ]
     },
@@ -2573,7 +2573,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 558
+          "line": 559
         }
       ]
     },
@@ -2640,7 +2640,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 1218
+          "line": 1222
         },
         {
           "file": "apps/server/src/app.module.ts",
@@ -2888,7 +2888,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tools/fitnessAssessment.tools.ts",
-          "line": 35
+          "line": 36
         },
         {
           "file": "apps/server/src/api/ai/fitness-assessment-followup.service.ts",
@@ -5166,7 +5166,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 551
+          "line": 552
         }
       ]
     },
@@ -5483,7 +5483,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 530
+          "line": 531
         }
       ]
     },
@@ -5500,7 +5500,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 572
+          "line": 573
         }
       ]
     },

@@ -109,11 +109,14 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
       Math.min(20, Math.floor(Number(input.limit ?? 8) || 8)),
     );
     const sliced = output.items.slice(0, cap);
+    const truncated = output.items.length > sliced.length;
     return {
       itemCount: output.items.length,
+      totalCount: output.items.length,
       totalMatched: output.items.length,
       returnedCount: sliced.length,
-      hasMore: output.items.length > sliced.length,
+      truncated,
+      hasMore: truncated,
       items: sliced.map((item) => {
         const temporal = formatActivityTemporalFactsFromRow(
           {

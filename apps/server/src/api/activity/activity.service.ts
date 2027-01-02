@@ -1333,7 +1333,7 @@ export class ActivityService {
       if (activities.length !== sortedActivityIds.length) {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
-          message: '部分活动不存在或无权限删除',
+          message: 'One or more activities were not found or cannot be deleted',
         });
       }
       const result = await this.prisma.$transaction(async (tx) => {

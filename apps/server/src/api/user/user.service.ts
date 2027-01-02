@@ -5108,7 +5108,7 @@ export class UserService {
     if (validation.valid === false) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
-        message: `[体重校验] WEIGHT=${options.weightKg} 无效：${validation.reason}`,
+        message: `Invalid body weight (${options.weightKg} kg): ${validation.reason}`,
       });
     }
     if (
@@ -5121,7 +5121,8 @@ export class UserService {
     ) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
-        message: '[体重校验] effectiveAt 不在指定的本地自然日内',
+        message:
+          'Invalid body weight timestamp: effectiveAt is outside the target local calendar day',
       });
     }
 

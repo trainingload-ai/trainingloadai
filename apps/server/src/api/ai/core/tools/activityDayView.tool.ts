@@ -13,6 +13,7 @@ import {
   weekdayFromYmd,
   type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 
 type Input = {
   /** 日历日 YYYY-MM-DD */
@@ -94,12 +95,34 @@ export const activityDayViewTool: AiToolDef<Input, ActivityDayViewToolOutput> =
     summarizeForModel: ({ ctx, output }) => {
       const athleteTz = ctx?.currentTurnCalendar?.timezone ?? 'UTC';
       const anchorDate = ctx?.currentTurnCalendar?.date ?? null;
+      const totalCount = output.items.length;
+      const slicedItems = output.items.slice(0, 15);
+      const returnedCount = slicedItems.length;
+      const truncated = totalCount > returnedCount;
       return {
+        epistemic: buildCompactEpistemicHeader({
+          tier: 'FACT_DB',
+          source: 'ACTIVITY_LOG',
+          confidence: 'HIGH',
+          truncation: truncated
+            ? { total: totalCount, returned: returnedCount, truncated: true }
+            : null,
+        }),
         date: output.date,
         dayOfWeek: weekdayFromYmd(output.date),
-        count: output.items.length,
-        items: output.items.slice(0, 15).map((item) => {
-          const { startTime, ...rest } = item;
+        count: totalCount,
+        totalCount,
+        returnedCount,
+        truncated,
+        hasMore: truncated,
+        items: slicedItems.map((item) => {
+          const { startTime, tss: legacyTss, ...rest } = item;
+          const resolvedLoad = rest.load !== undefined ? rest.load : legacyTss;
+          const resolvedLoadSource =
+            rest.loadSource ??
+            (rest.load === undefined && legacyTss !== undefined
+              ? 'POWER'
+              : undefined);
           const temporal = formatActivityTemporalFactsFromRow(
             {
               ...(item as ActivityTemporalRow),
@@ -118,6 +141,10 @@ export const activityDayViewTool: AiToolDef<Input, ActivityDayViewToolOutput> =
             output.date;
           return {
             ...rest,
+            ...(resolvedLoad !== undefined ? { load: resolvedLoad } : {}),
+            ...(resolvedLoadSource !== undefined
+              ? { loadSource: resolvedLoadSource }
+              : {}),
             localDate,
             dayOfWeek:
               item.dayOfWeek ??

@@ -1,16 +1,27 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PeakType, ScaleType, ZoneType } from '@prisma/client';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  PeakType,
+  ScaleType,
+  SettingCategory,
+  UserFitnessMetricType,
+  ZoneType,
+} from '@prisma/client';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
+import { selectEffectiveFitnessMetric } from '@/api/user/fitness-metric-selection';
+import { UserQueryService } from '@/api/user/user-query.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import type { EpistemicUnitSystem } from './epistemic-header';
 import {
   ACTIVITY_INTENSITY_PEAK_SCALES,
   formatActivityIntensityFacts,
   isEligibleForIntensityFacts,
+  type ActivityIntensityAnchorInput,
   type ActivityIntensityDistributionRow,
   type ActivityIntensityFacts,
   type ActivityIntensityPeakRow,
   type ActivityIntensityZoneRow,
+  type ActivityPeerWindow,
 } from './activity-intensity-facts';
 
 export type ActivityIntensityCandidate = {
@@ -18,9 +29,16 @@ export type ActivityIntensityCandidate = {
   sportType?: string | null;
   sportDefinitionCode?: string | null;
   dataAvailability?: string | null;
+  startTime?: Date | string | null;
   durationMinutes?: number | null;
   timerTime?: number | null;
   elapsedTime?: number | null;
+};
+
+export type ActivityIntensityLoadOptions = {
+  unitSystem?: EpistemicUnitSystem;
+  athleteTimezone?: string | null;
+  anchorLocalDate?: string | null;
 };
 
 const DEFAULT_ACTIVITY_INTENSITY_LIMIT = 3;
@@ -38,12 +56,14 @@ export class ActivityIntensityEvidenceService {
   constructor(
     private readonly activities: ActivityReadService,
     private readonly prisma: PrismaService,
+    @Optional() private readonly users?: UserQueryService,
   ) {}
 
   async loadFactsForActivities(
     userId: string,
     candidates: ReadonlyArray<ActivityIntensityCandidate>,
     limit = DEFAULT_ACTIVITY_INTENSITY_LIMIT,
+    options?: ActivityIntensityLoadOptions,
   ): Promise<Map<string, ActivityIntensityFacts>> {
     const empty = new Map<string, ActivityIntensityFacts>();
     const boundedLimit = Math.max(0, Math.min(3, Math.trunc(limit)));
@@ -75,8 +95,14 @@ export class ActivityIntensityEvidenceService {
         select: {
           id: true,
           hashId: true,
+          activityName: true,
           sportType: true,
           sportDefinitionCode: true,
+          subSport: true,
+          startTime: true,
+          timezone: true,
+          startLat: true,
+          startLng: true,
           timerTime: true,
           elapsedTime: true,
           distance: true,
@@ -103,6 +129,11 @@ export class ActivityIntensityEvidenceService {
       }
 
       const topIds = eligibleRows.map((row) => row.id);
+      const canReadUnitSetting =
+        !options?.unitSystem && typeof this.users?.settings === 'function';
+      const canReadFitnessMetrics =
+        typeof this.users?.fitnessMetrics === 'function';
+
       const [
         zoneRows,
         peakRows,
@@ -110,6 +141,8 @@ export class ActivityIntensityEvidenceService {
         cogganRows,
         trainingEffectRows,
         snapshotRows,
+        unitSettingRow,
+        fitnessMetricRows,
       ] = await Promise.all([
         this.activities.zones().findMany({
           where: {
@@ -197,10 +230,63 @@ export class ActivityIntensityEvidenceService {
           where: { activityId: { in: topIds } },
           select: {
             activityId: true,
+            ftpValue: true,
+            cpValue: true,
+            maxHrValue: true,
             lthrValue: true,
+            csValue: true,
+            provenance: true,
           },
         }),
+        canReadUnitSetting
+          ? this.users!.settings()
+              .findFirst({
+                where: {
+                  userId,
+                  category: SettingCategory.UNIT_SYSTEM,
+                },
+                select: { value: true },
+              })
+              .catch(() => null)
+          : Promise.resolve(null),
+        canReadFitnessMetrics
+          ? this.users!.fitnessMetrics()
+              .findMany({
+                where: {
+                  userId,
+                  type: {
+                    in: [
+                      UserFitnessMetricType.FTP,
+                      UserFitnessMetricType.CP,
+                      UserFitnessMetricType.LTHR,
+                      UserFitnessMetricType.MAX_HR,
+                    ],
+                  },
+                },
+                select: {
+                  type: true,
+                  sport: true,
+                  source: true,
+                  value: true,
+                  recordedAt: true,
+                  createdAt: true,
+                },
+              })
+              .catch(() => [])
+          : Promise.resolve([]),
       ]);
+
+      const resolvedUnitSystem: EpistemicUnitSystem | undefined =
+        options?.unitSystem ??
+        (String(unitSettingRow?.value ?? '')
+          .trim()
+          .toUpperCase() === 'IMPERIAL'
+          ? 'IMPERIAL'
+          : String(unitSettingRow?.value ?? '')
+                .trim()
+                .toUpperCase() === 'METRIC'
+            ? 'METRIC'
+            : undefined);
 
       const zonesByActivityId = new Map<number, ActivityIntensityZoneRow[]>();
       for (const row of zoneRows ?? []) {
@@ -236,14 +322,119 @@ export class ActivityIntensityEvidenceService {
         (snapshotRows ?? []).map((row) => [row.activityId, row]),
       );
 
+      // Build unified peer windows from candidates and loaded activity rows so
+      // overlapping same-family activities are reliably flagged without extra queries.
+      const peerByHash = new Map<string, ActivityPeerWindow>();
+      for (const c of candidates) {
+        const key = typeof c.hashId === 'string' ? c.hashId.trim() : '';
+        if (!key) continue;
+        peerByHash.set(key, {
+          hashId: key,
+          sportType: c.sportType,
+          sportDefinitionCode: c.sportDefinitionCode,
+          startTime: c.startTime,
+          timerTime: c.timerTime,
+          elapsedTime: c.elapsedTime,
+          durationMinutes: c.durationMinutes,
+        });
+      }
+      for (const row of eligibleRows) {
+        peerByHash.set(row.hashId, {
+          hashId: row.hashId,
+          sportType: row.sportType,
+          sportDefinitionCode: row.sportDefinitionCode,
+          startTime: row.startTime,
+          timerTime: row.timerTime,
+          elapsedTime: row.elapsedTime,
+        });
+      }
+      const peerWindows = [...peerByHash.values()];
+
+      const metricCandidates = Array.isArray(fitnessMetricRows)
+        ? fitnessMetricRows
+        : [];
+
       const factsByHashId = new Map<string, ActivityIntensityFacts>();
       for (const row of eligibleRows) {
         const coggan = cogganByActivityId.get(row.id);
         const trainingEffect = trainingEffectByActivityId.get(row.id);
         const snapshot = snapshotByActivityId.get(row.id);
+
+        let anchorInput: ActivityIntensityAnchorInput | undefined;
+        if (
+          snapshot &&
+          (snapshot.ftpValue != null ||
+            snapshot.cpValue != null ||
+            snapshot.maxHrValue != null ||
+            snapshot.lthrValue != null ||
+            snapshot.csValue != null)
+        ) {
+          const preferredSport = row.sportType ?? null;
+          const currentFtp = metricCandidates.length
+            ? selectEffectiveFitnessMetric(
+                metricCandidates,
+                UserFitnessMetricType.FTP,
+                preferredSport,
+              )
+            : undefined;
+          const currentCp = metricCandidates.length
+            ? selectEffectiveFitnessMetric(
+                metricCandidates,
+                UserFitnessMetricType.CP,
+                preferredSport,
+              )
+            : undefined;
+          const currentLthr = metricCandidates.length
+            ? selectEffectiveFitnessMetric(
+                metricCandidates,
+                UserFitnessMetricType.LTHR,
+                preferredSport,
+              )
+            : undefined;
+          const currentMaxHr = metricCandidates.length
+            ? selectEffectiveFitnessMetric(
+                metricCandidates,
+                UserFitnessMetricType.MAX_HR,
+                preferredSport,
+              )
+            : undefined;
+          anchorInput = {
+            ftpValue: snapshot.ftpValue,
+            cpValue: snapshot.cpValue,
+            maxHrValue: snapshot.maxHrValue,
+            lthrValue: snapshot.lthrValue,
+            csValue: snapshot.csValue,
+            provenance: snapshot.provenance,
+            currentFtpValue:
+              typeof currentFtp?.value === 'number' ? currentFtp.value : null,
+            currentFtpSource: currentFtp?.source ?? null,
+            currentCpValue:
+              typeof currentCp?.value === 'number' ? currentCp.value : null,
+            currentCpSource: currentCp?.source ?? null,
+            currentLthrValue:
+              typeof currentLthr?.value === 'number' ? currentLthr.value : null,
+            currentLthrSource: currentLthr?.source ?? null,
+            currentMaxHrValue:
+              typeof currentMaxHr?.value === 'number'
+                ? currentMaxHr.value
+                : null,
+            currentMaxHrSource: currentMaxHr?.source ?? null,
+          };
+        }
+
         const facts = formatActivityIntensityFacts({
+          hashId: row.hashId,
+          activityName: row.activityName,
           sportType: row.sportType,
           sportDefinitionCode: row.sportDefinitionCode,
+          subSport: row.subSport,
+          startTime: row.startTime,
+          timezone: row.timezone,
+          startLat: row.startLat,
+          startLng: row.startLng,
+          athleteTimezone: options?.athleteTimezone ?? null,
+          anchorLocalDate: options?.anchorLocalDate ?? null,
+          unitSystem: resolvedUnitSystem,
           timerTime: row.timerTime,
           elapsedTime: row.elapsedTime,
           distance: row.distance,
@@ -252,6 +443,8 @@ export class ActivityIntensityEvidenceService {
           viPace: row.viPace,
           paHr: row.paHr,
           lthrValue: snapshot?.lthrValue,
+          anchorInput,
+          peerActivities: peerWindows,
           intensityFactor: coggan?.intensityFactor,
           variabilityIndex: coggan?.variabilityIndex,
           trainingEffect: trainingEffect?.trainingEffect,

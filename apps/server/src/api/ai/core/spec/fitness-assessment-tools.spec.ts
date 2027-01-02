@@ -84,7 +84,13 @@ describe('fitness calculation delivery', () => {
     const modelResult = messages[1] as {
       message: { content: Array<{ content: string }> };
     };
-    expect(JSON.parse(modelResult.message.content[0].content)).toEqual(output);
+    expect(JSON.parse(modelResult.message.content[0].content)).toMatchObject({
+      ...output,
+      epistemic: {
+        tier: 'MODEL_ESTIMATE',
+        source: 'ASSESSED_PROPOSAL',
+      },
+    });
   });
 
   it('still delivers a first result, including a completed calculation that was never presented', async () => {
@@ -190,8 +196,9 @@ describe('fitness calculation delivery', () => {
       withOption,
     );
     const createProposal2 = jest.fn(async () => ({ id: 'prop-fit-2' }));
-    (presentedCtx as unknown as { pendingProposals: unknown }).pendingProposals =
-      { createProposal: createProposal2 };
+    (
+      presentedCtx as unknown as { pendingProposals: unknown }
+    ).pendingProposals = { createProposal: createProposal2 };
     await fitnessCalculateTool.execute(presentedCtx, {
       calculationId: withOption.calculationId,
     });

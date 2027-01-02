@@ -23,6 +23,11 @@ import {
   type PaceUnitSystem,
   type PaceZoneItem,
 } from '../pace-zone-formatting';
+import {
+  buildCompactEpistemicHeader,
+  deriveEpistemicConfidenceFromSource,
+  formatCompactAnchorString,
+} from '../epistemic-header';
 
 type FocusMetric = 'pace' | 'heartRate' | 'power';
 
@@ -281,7 +286,56 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
             }
           : preview,
     );
+    const primaryAnchor =
+      (output.focusMetric === 'power'
+        ? anchors?.power
+        : output.focusMetric === 'heartRate'
+          ? anchors?.heartRate
+          : output.focusMetric === 'pace'
+            ? anchors?.pace
+            : null) ??
+      (output.recommendedMetric === 'power'
+        ? anchors?.power
+        : output.recommendedMetric === 'heartRate'
+          ? anchors?.heartRate
+          : output.recommendedMetric === 'pace'
+            ? anchors?.pace
+            : null) ??
+      anchors?.pace ??
+      anchors?.power ??
+      anchors?.heartRate ??
+      null;
+    const anchorSource = output.isOverridePreview
+      ? 'WHAT_IF_OVERRIDE'
+      : (primaryAnchor?.benchmarkSource ??
+        (primaryAnchor?.source === 'explicit'
+          ? 'CUSTOM'
+          : primaryAnchor?.source === 'default'
+            ? 'MANUAL'
+            : primaryAnchor?.source === 'auto_estimated'
+              ? 'AUTO'
+              : undefined));
+    const epistemic = buildCompactEpistemicHeader({
+      tier: primaryAnchor ? 'DERIVED_FROM_ANCHOR' : 'UNVERIFIED_MISSING',
+      source: anchorSource,
+      basis: primaryAnchor?.benchmark ?? primaryAnchor?.model ?? undefined,
+      confidence: primaryAnchor
+        ? deriveEpistemicConfidenceFromSource({ source: anchorSource })
+        : 'LOW',
+      anchor: primaryAnchor
+        ? formatCompactAnchorString({
+            metric: primaryAnchor.benchmark ?? undefined,
+            value: primaryAnchor.benchmarkValue,
+            unit: primaryAnchor.benchmarkUnit,
+            displayValue: primaryAnchor.benchmarkDisplay,
+            source: anchorSource,
+          })
+        : undefined,
+      unitSystem,
+      notLabComparable: primaryAnchor?.benchmark === 'VO2MAX',
+    });
     return {
+      epistemic,
       ...rest,
       ...(sanitizedAnchors ? { anchors: sanitizedAnchors } : {}),
       ...(sanitizedHypotheticalPreviews?.length

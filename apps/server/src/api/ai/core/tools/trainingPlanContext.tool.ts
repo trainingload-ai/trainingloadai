@@ -113,6 +113,11 @@ type CompletedSummary = {
 };
 
 function compactMetricTrend(result: MetricHistoryResult) {
+  const allPoints = Array.isArray(result?.points) ? result.points : [];
+  const recentPoints = allPoints.slice(-8);
+  const totalCount = allPoints.length;
+  const returnedCount = recentPoints.length;
+  const truncated = totalCount > returnedCount;
   return {
     metric: result?.metric,
     source: result?.source,
@@ -120,26 +125,37 @@ function compactMetricTrend(result: MetricHistoryResult) {
     unit: result?.unit,
     range: result?.range,
     summary: result?.summary,
-    recentPoints: Array.isArray(result?.points) ? result.points.slice(-8) : [],
+    totalCount,
+    returnedCount,
+    truncated,
+    hasMore: truncated,
+    recentPoints,
   };
 }
 
 function compactBests(result: BestsResult) {
+  const allItems = Array.isArray(result?.items) ? result.items : [];
+  const slicedItems = allItems.slice(0, 6);
+  const totalCount = allItems.length;
+  const returnedCount = slicedItems.length;
+  const truncated = totalCount > returnedCount;
   return {
     sportType: result?.sportType,
     mode: result?.mode,
     range: result?.range,
     itemCount: result?.itemCount,
-    items: Array.isArray(result?.items)
-      ? result.items.slice(0, 6).map((item) => ({
-          key: item?.key,
-          paceSec: item?.paceSec,
-          paceBaseM: item?.paceBaseM,
-          ...(item?.displayPace ? { displayPace: item.displayPace } : {}),
-          timeSec: item?.timeSec,
-          activityTime: item?.activityTime,
-        }))
-      : [],
+    totalCount,
+    returnedCount,
+    truncated,
+    hasMore: truncated,
+    items: slicedItems.map((item) => ({
+      key: item?.key,
+      paceSec: item?.paceSec,
+      paceBaseM: item?.paceBaseM,
+      ...(item?.displayPace ? { displayPace: item.displayPace } : {}),
+      timeSec: item?.timeSec,
+      activityTime: item?.activityTime,
+    })),
   };
 }
 
@@ -316,9 +332,7 @@ export const trainingPlanContextTool: AiToolDef<Input, Output> = buildAiTool({
       : await ctx.coachTools.currentTime(ctx);
     const asOf =
       input?.asOf ??
-      String(
-        currentTime?.user?.date ?? currentTime?.server?.date,
-      );
+      String(currentTime?.user?.date ?? currentTime?.server?.date);
     const from28 = shiftYmd(asOf, -27);
     const fromTrend = shiftYmd(asOf, -89);
     const fromBests = shiftYmd(asOf, -364);
@@ -393,8 +407,7 @@ export const trainingPlanContextTool: AiToolDef<Input, Output> = buildAiTool({
     ]);
 
     const missingCoreFields: string[] = [];
-    if (profile?.body?.heightCm == null)
-      missingCoreFields.push('height');
+    if (profile?.body?.heightCm == null) missingCoreFields.push('height');
     if (currentMetricValue(currentMetrics, 'weight') == null)
       missingCoreFields.push('weight');
     if (currentMetricValue(currentMetrics, 'vo2Max') == null)

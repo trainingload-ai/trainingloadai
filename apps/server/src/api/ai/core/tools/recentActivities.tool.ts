@@ -71,7 +71,13 @@ export const recentActivitiesTool: AiToolDef<Input, Output> = buildAiTool({
       kind: output.kind,
       ...(output.summary ? { summary: output.summary } : {}),
       items: output.items.map((item) => {
-        const { startTime, ...rest } = item;
+        const { startTime, tss: legacyTss, ...rest } = item;
+        const resolvedLoad = rest.load !== undefined ? rest.load : legacyTss;
+        const resolvedLoadSource =
+          rest.loadSource ??
+          (rest.load === undefined && legacyTss !== undefined
+            ? 'POWER'
+            : undefined);
         const temporal = formatActivityTemporalFactsFromRow(
           {
             ...(item as ActivityTemporalRow),
@@ -87,6 +93,10 @@ export const recentActivitiesTool: AiToolDef<Input, Output> = buildAiTool({
           item.localDate ?? item.activityDate ?? temporal?.localDate;
         return {
           ...rest,
+          ...(resolvedLoad !== undefined ? { load: resolvedLoad } : {}),
+          ...(resolvedLoadSource !== undefined
+            ? { loadSource: resolvedLoadSource }
+            : {}),
           ...(localDate ? { localDate } : {}),
           ...((item.dayOfWeek ??
           temporal?.dayOfWeek ??
