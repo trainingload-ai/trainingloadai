@@ -746,10 +746,11 @@ export function SportZonesWidget({
           ) : null}
         </div>
       ) : (
-        <>
+        <div className="flex h-full min-h-0 flex-col">
           <PureZoneDistributionList
             mode="distribution"
             density="page"
+            className="h-auto min-h-0 flex-1"
             comparisonLabel={pref.compare ? t("previousPeriod") : undefined}
             systemUnit={systemUnit}
             rows={compared.map((row, idx) => ({
@@ -782,7 +783,7 @@ export function SportZonesWidget({
               {zoneEffectiveNotice}
             </p>
           ) : null}
-        </>
+        </div>
       )}
     </SmoothChartFrame>
     );
@@ -811,8 +812,13 @@ export function SportZonesWidget({
             label: tWidgets(m.titleKey),
           }))}
         />
-        {/* Reserve the table header and one two-line label per expected zone. */}
-        <div className="flex flex-1 flex-col" style={{ minHeight: `${2 + zoneCount * 2.375}rem` }}>
+        {/* Reserve the table header, one two-line label per expected zone, and any footer notice. */}
+        <div
+          className="flex min-h-0 flex-1 flex-col"
+          style={{
+            minHeight: `${2 + zoneCount * 2.375 + (zoneEffectiveNotice ? 2 : 0)}rem`,
+          }}
+        >
           {frame(false)}
         </div>
       </article>

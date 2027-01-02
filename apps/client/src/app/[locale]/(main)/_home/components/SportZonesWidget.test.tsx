@@ -657,6 +657,57 @@ describe("SportZonesWidget effective-window truncation notice", () => {
     const notice = screen.getByTestId("zone-effective-window-notice");
     expect(notice).toHaveTextContent(`仅统计 ${expectedDate} 区间更新后的活动`);
     expect(notice.textContent).not.toContain("T20:19");
+    expect(notice).toHaveClass("shrink-0");
+
+    const wrapper = notice.parentElement;
+    expect(wrapper).not.toBeNull();
+    expect(wrapper).toHaveClass("flex", "h-full", "min-h-0", "flex-col");
+
+    const listRoot = wrapper?.firstElementChild;
+    expect(listRoot).not.toBeNull();
+    expect(listRoot).not.toBe(notice);
+    expect(listRoot).toHaveClass("h-auto", "min-h-0", "flex-1");
+    expect(listRoot).not.toHaveClass("h-full");
+    expect(wrapper?.lastElementChild).toBe(notice);
+
+    // Compact frame reserves +2rem extra minHeight for the footer notice (5 zones: 2 + 5*2.375 + 2 = 15.875rem).
+    const cardBody = notice.closest("article")?.querySelector<HTMLElement>(
+      '[style*="min-height"]',
+    );
+    expect(cardBody?.style.minHeight).toBe("15.875rem");
+  });
+
+  it("reserves extra minHeight for 7-zone power cards when notice is shown and avoids clipping list rows", () => {
+    mockPowerDist.mockReturnValue({
+      data: [
+        {
+          zoneEffectiveFrom: "2026-12-27T20:19:00.000Z",
+          truncatedByZoneChange: true,
+          zones: Array.from({ length: 7 }, (_, i) => ({
+            name: `Z${i + 1}`,
+            order: i + 1,
+            min: i * 40,
+            max: (i + 1) * 40,
+            duration: 120,
+            percent: 100 / 7,
+          })),
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+
+    render(<SportZonesWidget metricKey="powerZonesCycling" />);
+    const notice = screen.getByTestId("zone-effective-window-notice");
+    const wrapper = notice.parentElement;
+    expect(wrapper).toHaveClass("flex", "h-full", "min-h-0", "flex-col");
+    expect(wrapper?.firstElementChild).toHaveClass("h-auto", "min-h-0", "flex-1");
+    expect(wrapper?.firstElementChild).not.toHaveClass("h-full");
+    // 7 zones: 2 + 7*2.375 + 2 = 20.625rem.
+    const cardBody = notice.closest("article")?.querySelector<HTMLElement>(
+      '[style*="min-height"]',
+    );
+    expect(cardBody?.style.minHeight).toBe("20.625rem");
   });
 
   it("renders current zone ranges with pending-activity notice when truncatedByZoneChange is true and total duration is 0", () => {
