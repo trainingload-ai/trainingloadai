@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import {
+  HeartRateZoneModel,
   MetricSource,
   PowerZoneModel,
   SportType,
@@ -606,6 +607,220 @@ describe('metric.propose_mutation (Tier-1 pre-commit proposal)', () => {
       expect(sportProp?.description).toContain(
         'Use UNKNOWN for account-wide/default profile',
       );
+    });
+
+    it.each([
+      ['FTP', 260, 'Update my FTP to 260 W in my profile'],
+      ['FTP', 260, '更新通用FTP到260'],
+      ['TP', 3.8, 'Set my overall TP to 4:20/km'],
+    ])(
+      'R1 P1-3: rejects sportType=UNKNOWN for non-account-wide metric %s even when prompt says "%s"',
+      async (metricType, value, prompt) => {
+        const fixture = context();
+        fixture.ctx.currentUserPrompt = prompt;
+        await expect(
+          validateAiToolInput(metricProposeMutationTool, fixture.ctx, {
+            metricType,
+            value,
+            sportType: 'UNKNOWN',
+          }),
+        ).resolves.toMatchObject({
+          ok: false,
+          code: 'MISSING_SPORT_EVIDENCE',
+        });
+      },
+    );
+
+    it('R1 P1-3: rejects bare "profile" wording when MAX_HR has both UNKNOWN and RUN tracks', async () => {
+      const fixture = context();
+      fixture.ctx.currentUserPrompt = 'Update my max HR to 203 in my profile';
+      fixture.userService.listRecordedFitnessMetricSports.mockResolvedValue([
+        SportType.UNKNOWN,
+        SportType.RUN,
+      ]);
+
+      await expect(
+        validateAiToolInput(metricProposeMutationTool, fixture.ctx, {
+          metricType: 'MAX_HR',
+          value: 203,
+          sportType: 'UNKNOWN',
+        }),
+      ).resolves.toMatchObject({
+        ok: false,
+        code: 'MISSING_SPORT_EVIDENCE',
+      });
+    });
+
+    it('R1 P1-3: blocks UNKNOWN when currentUserPrompt names RUN even if questionResponse contains an account-wide phrase', async () => {
+      const fixture = context();
+      fixture.ctx.currentUserPrompt = 'Update my running max HR to 203';
+      fixture.ctx.questionResponse = {
+        declinedAll: false,
+        skippedQuestionIds: [],
+        answers: { maxhr_scope: ['all_sports'] },
+      };
+
+      await expect(
+        validateAiToolInput(metricProposeMutationTool, fixture.ctx, {
+          metricType: 'MAX_HR',
+          value: 203,
+          sportType: 'UNKNOWN',
+        }),
+      ).resolves.toMatchObject({
+        ok: false,
+        code: 'MISSING_SPORT_EVIDENCE',
+      });
+    });
+  });
+
+  describe('I-36 R1 P2-3 & P2-4 zone preview filtering and timezone loading', () => {
+    it('P2-3: ignores rejected abnormal AUTO MAX_HR > 210 so historical MANUAL MAX_HR recalculates without false shadowing', async () => {
+      const turnNow = new Date('2027-01-02T12:00:00.000Z');
+      const preview = await previewZonesWithProposedMetric(
+        {} as never,
+        'athlete-hr-filter-1',
+        {
+          metricType: UserFitnessMetricType.MAX_HR,
+          sportType: SportType.UNKNOWN,
+          action: 'UPSERT',
+          value: 195,
+          effectiveDate: '2026-12-20',
+          athleteToday: '2027-01-02',
+          timezone: 'UTC',
+          now: turnNow,
+        },
+        {
+          base: { heartRateZoneModel: HeartRateZoneModel.MHR },
+          fitnessMetrics: [
+            {
+              sport: SportType.UNKNOWN,
+              type: UserFitnessMetricType.MAX_HR,
+              source: MetricSource.MANUAL,
+              value: 185,
+              value2: null,
+              recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+              createdAt: new Date('2026-12-01T00:00:00.000Z'),
+            },
+            {
+              sport: SportType.UNKNOWN,
+              type: UserFitnessMetricType.MAX_HR,
+              source: MetricSource.AUTO,
+              value: 225,
+              value2: null,
+              recordedAt: new Date('2027-01-01T18:00:00.000Z'),
+              createdAt: new Date('2027-01-01T18:00:00.000Z'),
+            },
+          ],
+          savedSettings: [],
+          unitSystem: 'METRIC',
+        },
+      );
+
+      expect(preview).not.toBeNull();
+      expect(preview!.willRecalculate).toBe(true);
+      expect(preview!.shadowedByNewerMetric).toBeUndefined();
+      expect(preview!.shadowingMetric).toBeUndefined();
+      expect(preview!.unchangedReason).toBeUndefined();
+    });
+
+    it('P2-3: does not report SHADOWED_BY_NEWER_METRIC for historical LTHR when HR zones are MHR-based (BENCHMARK_UNRELATED)', async () => {
+      const turnNow = new Date('2027-01-02T12:00:00.000Z');
+      const preview = await previewZonesWithProposedMetric(
+        {} as never,
+        'athlete-mhr-lthr-1',
+        {
+          metricType: UserFitnessMetricType.LTHR,
+          sportType: SportType.RUN,
+          action: 'UPSERT',
+          value: 172,
+          effectiveDate: '2026-12-20',
+          athleteToday: '2027-01-02',
+          timezone: 'UTC',
+          now: turnNow,
+        },
+        {
+          base: { heartRateZoneModel: HeartRateZoneModel.MHR },
+          fitnessMetrics: [
+            {
+              sport: SportType.UNKNOWN,
+              type: UserFitnessMetricType.MAX_HR,
+              source: MetricSource.MANUAL,
+              value: 195,
+              value2: null,
+              recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+              createdAt: new Date('2026-12-01T00:00:00.000Z'),
+            },
+            {
+              sport: SportType.RUN,
+              type: UserFitnessMetricType.LTHR,
+              source: MetricSource.AUTO,
+              value: 175,
+              value2: null,
+              recordedAt: new Date('2027-01-01T18:00:00.000Z'),
+              createdAt: new Date('2027-01-01T18:00:00.000Z'),
+            },
+          ],
+          savedSettings: [],
+          unitSystem: 'METRIC',
+        },
+      );
+
+      expect(preview).not.toBeNull();
+      expect(preview!.willRecalculate).toBe(false);
+      expect(preview!.reason).toBe('BENCHMARK_UNRELATED');
+      expect(preview!.unchangedReason).toBeUndefined();
+      expect(preview!.shadowedByNewerMetric).toBeUndefined();
+      expect(preview!.shadowingMetric).toBeUndefined();
+    });
+
+    it('P2-4: loads athlete timezone from DB even when athleteToday is passed without timezone, replacing cross-UTC-midnight local same-day MANUAL row', async () => {
+      const turnNow = new Date('2027-01-02T01:39:26.000Z');
+      const priorSameLocalDayManual = new Date('2027-01-02T01:10:00.000Z');
+      const findFirstTimezone = jest.fn(async () => ({
+        value: 'America/Los_Angeles',
+      }));
+      const txMock = {
+        userBodyMetric: {
+          findFirst: findFirstTimezone,
+        },
+      };
+
+      const preview = await previewZonesWithProposedMetric(
+        txMock as never,
+        'athlete-tz-load-1',
+        {
+          metricType: UserFitnessMetricType.FTP,
+          sportType: SportType.CYCLING,
+          action: 'UPSERT',
+          value: 130,
+          effectiveDate: '2027-01-01',
+          athleteToday: '2027-01-01',
+          now: turnNow,
+        },
+        {
+          base: { powerZoneModel: PowerZoneModel.FRIEL },
+          fitnessMetrics: [
+            {
+              sport: SportType.CYCLING,
+              type: UserFitnessMetricType.FTP,
+              source: MetricSource.MANUAL,
+              value: 110,
+              value2: null,
+              recordedAt: priorSameLocalDayManual,
+              createdAt: priorSameLocalDayManual,
+            },
+          ],
+          savedSettings: [],
+          unitSystem: 'METRIC',
+        },
+      );
+
+      expect(findFirstTimezone).toHaveBeenCalledTimes(1);
+      expect(preview).not.toBeNull();
+      expect(preview!.willRecalculate).toBe(true);
+      expect(preview!.projectedZones.map((z) => z.min)).toEqual([
+        0, 73, 99, 118, 138, 157, 196,
+      ]);
     });
   });
 });

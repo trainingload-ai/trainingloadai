@@ -351,19 +351,10 @@ function promptNamesSport(
       return /(?:\bstrength\b|\blifting\b|\bweight\s*training\b|\bkrafttraining\b|\bfuerza\b|\bmusculation\b|\bforza\b|\bfor[cç]a\b|力量|筋トレ|근력)/i.test(
         text,
       );
-    case SportType.UNKNOWN: {
-      if (
-        /(?:\ball[_\s-]?sports?\b|\boverall\b|\baccount[_\s-]?wide\b|\bacross\s+sports?\b|\bdefault\b|\bgeneral\b|所有运动|全部运动|全项目|全局|通用|默认档案|默认资料|預設檔案|通用檔案|所有運動|全部運動|全項目)/i.test(
-          text,
-        )
-      ) {
-        return true;
-      }
-      return (
-        /\bprofile\b/i.test(text) &&
-        !SPECIFIC_SPORTS.some((specific) => promptNamesSport(text, specific))
+    case SportType.UNKNOWN:
+      return /(?:\ball[_\s-]?sports?\b|\boverall\b|\baccount[_\s-]?wide\b|\bacross\s+sports?\b|\bdefault(?:\s+profile)?\b|\bgeneral(?:\s+profile)?\b|所有运动|全部运动|全项目|全局|通用|默认档案|默认资料|預設檔案|通用檔案|所有運動|全部運動|全項目)/i.test(
+        text,
       );
-    }
   }
 }
 
@@ -372,10 +363,27 @@ async function hasServerVerifiedSportEvidence(
   metricType: UserFitnessMetricType,
   sport: SportType,
 ): Promise<boolean> {
+  if (
+    sport === SportType.UNKNOWN &&
+    !ACCOUNT_WIDE_CAPABLE_METRICS.has(metricType)
+  ) {
+    return false;
+  }
+
   const evidenceTexts = [
     ctx.currentUserPrompt,
     ...collectCoachQuestionResponseEvidenceTexts(ctx.questionResponse),
-  ];
+  ].filter((text): text is string => Boolean(text && text.trim()));
+
+  if (sport === SportType.UNKNOWN) {
+    const mentionsSpecificSport = evidenceTexts.some((text) =>
+      SPECIFIC_SPORTS.some((specific) => promptNamesSport(text, specific)),
+    );
+    if (mentionsSpecificSport) {
+      return false;
+    }
+  }
+
   if (evidenceTexts.some((text) => promptNamesSport(text, sport))) {
     return true;
   }
@@ -384,7 +392,6 @@ async function hasServerVerifiedSportEvidence(
   if (!athleteId) return false;
 
   if (sport === SportType.UNKNOWN) {
-    if (!ACCOUNT_WIDE_CAPABLE_METRICS.has(metricType)) return false;
     const recordedSports =
       await ctx.userService.listRecordedFitnessMetricSports(
         athleteId,
@@ -894,10 +901,7 @@ export const metricProposeMutationTool: AiToolDef<
       if (projectedZones.reason === 'EXPLICIT_FIXED_ZONES') {
         return 'Active training zones use explicit fixed custom bounds (willRecalculate=false) and will NOT auto-recalculate from this metric change. State this truthfully and advise manual zone editing if desired; never claim zones will auto-recalculate or invent new ranges.';
       }
-      if (
-        projectedZones.shadowedByNewerMetric ||
-        projectedZones.unchangedReason === 'SHADOWED_BY_NEWER_METRIC'
-      ) {
+      if (projectedZones.unchangedReason === 'SHADOWED_BY_NEWER_METRIC') {
         const shadowing = projectedZones.shadowingMetric;
         const shadowDesc = shadowing
           ? `${shadowing.source} ${shadowing.value} recorded ${shadowing.recordedAt}`

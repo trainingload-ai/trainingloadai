@@ -325,6 +325,31 @@ function describePowerBenchmark(args: {
   };
 }
 
+function filterAdoptedZoneMetrics(
+  rawFitnessMetrics: readonly EffectiveFitnessMetricCandidate[],
+  composedSport: ReturnType<typeof resolveComposedProfileSport>,
+): EffectiveFitnessMetricCandidate[] {
+  // Only adopted MANUAL / AUTO metrics feed zone calculation (never unadopted ESTIMATED).
+  return rawFitnessMetrics.filter(
+    (row) =>
+      (row.source === MetricSource.MANUAL ||
+        row.source === MetricSource.AUTO) &&
+      (row.sport === SportType.UNKNOWN ||
+        (composedSport != null && row.sport === composedSport)) &&
+      !(
+        row.sport === SportType.RUN &&
+        row.source === MetricSource.AUTO &&
+        row.type === UserFitnessMetricType.CS &&
+        Number(row.value) < 1.8
+      ) &&
+      !(
+        row.source === MetricSource.AUTO &&
+        row.type === UserFitnessMetricType.MAX_HR &&
+        Number(row.value) > AUTO_MAX_HR_CEILING
+      ),
+  );
+}
+
 /**
  * Transaction-safe Single Source of Truth resolver for a sport's effective training zones.
  *
@@ -397,24 +422,9 @@ export async function resolveEffectiveZonesForSport(
     }
   }
 
-  // Only adopted MANUAL / AUTO metrics feed zone calculation (never unadopted ESTIMATED).
-  const adoptedMetrics = rawFitnessMetrics.filter(
-    (row) =>
-      (row.source === MetricSource.MANUAL ||
-        row.source === MetricSource.AUTO) &&
-      (row.sport === SportType.UNKNOWN ||
-        (composedSport != null && row.sport === composedSport)) &&
-      !(
-        row.sport === SportType.RUN &&
-        row.source === MetricSource.AUTO &&
-        row.type === UserFitnessMetricType.CS &&
-        Number(row.value) < 1.8
-      ) &&
-      !(
-        row.source === MetricSource.AUTO &&
-        row.type === UserFitnessMetricType.MAX_HR &&
-        Number(row.value) > AUTO_MAX_HR_CEILING
-      ),
+  const adoptedMetrics = filterAdoptedZoneMetrics(
+    rawFitnessMetrics,
+    composedSport,
   );
 
   const profile = composeUserProfile({
@@ -964,8 +974,7 @@ export async function previewZonesWithProposedMetric(
     preloadedProfile?.unitSystem === undefined ||
     (target.sport === SportType.SWIM &&
       preloadedProfile?.swimPoolLengthUnit === undefined);
-  const needsTimezone =
-    input.timezone === undefined && input.athleteToday === undefined;
+  const needsTimezone = input.timezone === undefined;
 
   const loaded = await readEffectiveZoneInputs({
     tx,
@@ -1105,10 +1114,14 @@ export async function previewZonesWithProposedMetric(
     (g) => g.zoneType === target.zoneType,
   );
 
+  const adoptedProjectedMetrics = filterAdoptedZoneMetrics(
+    projectedFitnessMetrics,
+    composedSport,
+  );
   const selectedEffectiveAfter =
     proposedRow !== null
       ? selectEffectiveFitnessMetric(
-          projectedFitnessMetrics,
+          adoptedProjectedMetrics,
           input.metricType,
           composedSport ?? metricSport,
         )
@@ -1148,9 +1161,6 @@ export async function previewZonesWithProposedMetric(
             : 'sec_per_meter',
       willRecalculate: false,
       reason: 'NO_ZONES_GENERATED',
-      ...(isShadowedByNewerMetric
-        ? { shadowedByNewerMetric: true, shadowingMetric }
-        : {}),
       currentZones,
       projectedZones,
     };
@@ -1170,9 +1180,6 @@ export async function previewZonesWithProposedMetric(
       unit: activeGroup.unit,
       willRecalculate: false,
       reason: 'EXPLICIT_FIXED_ZONES',
-      ...(isShadowedByNewerMetric
-        ? { shadowedByNewerMetric: true, shadowingMetric }
-        : {}),
       currentZones,
       projectedZones,
     };
@@ -1184,9 +1191,11 @@ export async function previewZonesWithProposedMetric(
     input.metricType,
   );
   const willRecalculate = changed;
+  const reportShadowed =
+    !willRecalculate && drivenByMetric && isShadowedByNewerMetric;
   const unchangedReason: ProjectedZoneUnchangedReason | undefined =
     !willRecalculate && drivenByMetric
-      ? isShadowedByNewerMetric
+      ? reportShadowed
         ? 'SHADOWED_BY_NEWER_METRIC'
         : 'SAME_EFFECTIVE_ANCHOR'
       : undefined;
@@ -1206,9 +1215,7 @@ export async function previewZonesWithProposedMetric(
     willRecalculate,
     ...(reason ? { reason } : {}),
     ...(unchangedReason ? { unchangedReason } : {}),
-    ...(isShadowedByNewerMetric
-      ? { shadowedByNewerMetric: true, shadowingMetric }
-      : {}),
+    ...(reportShadowed ? { shadowedByNewerMetric: true, shadowingMetric } : {}),
     currentZones,
     projectedZones,
   };

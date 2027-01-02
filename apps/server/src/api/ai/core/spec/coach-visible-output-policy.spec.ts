@@ -392,6 +392,11 @@ describe('coach visible output policy', () => {
       ['我会替您把最大心率设为203。', 'unilateral_background_action_promise'],
       ['我来帮你把FTP设成260。', 'unilateral_background_action_promise'],
       ['我已经替你把FTP改好了。', 'unbacked_mutation_completion_claim'],
+      [
+        '我已经帮你把最大心率改成 203 了。',
+        'unbacked_mutation_completion_claim',
+      ],
+      ['我刚刚把你的 FTP 改好了。', 'unbacked_mutation_completion_claim'],
       ['我已经给你把最大心率设为203。', 'unbacked_mutation_completion_claim'],
       ['我已经替你把FTP设成260。', 'unbacked_mutation_completion_claim'],
       ['已给你记录本次 RPE。', 'unbacked_mutation_completion_claim'],
@@ -400,6 +405,19 @@ describe('coach visible output policy', () => {
         'unbacked_mutation_completion_claim',
       ],
       ['刚给您保存了新的体重记录。', 'unbacked_mutation_completion_claim'],
+      [
+        "I've logged that RPE against today's ride, would you like me to adjust tomorrow's workout too?",
+        'unbacked_mutation_completion_claim',
+      ],
+      [
+        '我已经帮你把最大心率改成 203 了，要不要顺便看看你的心率区间？',
+        'unbacked_mutation_completion_claim',
+      ],
+      [
+        '我来帮你更新档案里的最大心率。',
+        'unilateral_background_action_promise',
+      ],
+      ['我会为你修改 FTP 到 260。', 'unilateral_background_action_promise'],
     ])(
       'I-36 flags unbacked active completion or unilateral promise: %s',
       (text, expectedReason) => {
@@ -435,6 +453,25 @@ describe('coach visible output policy', () => {
       '需要我帮你把最大心率更新到档案里吗？',
       'If I set your FTP to 130 W, your zones will shift.',
       'I will not update your profile without confirmation.',
+      // PR #355 R1 P1-1: normal / negated Chinese coaching replies must not be false-flagged
+      '你本周已经记录了 5 次跑步活动。',
+      '你的档案里已经设置了 FTP 250W。',
+      '手表已经记录了你的心率数据。',
+      '你刚才记录的 RPE 7 说明强度较高。',
+      '你之前已经把最大心率设为 190 bpm。',
+      '我现在已经无法修改你的档案了。',
+      '你已经不需要调整今天的训练了。',
+      '我会建议你调整训练强度。',
+      // PR #355 R1 P1-2: conditional confirmation offers must not be flagged as unilateral promises
+      "If you confirm, I'll update your FTP.",
+      'When you confirm the date, I will update your schedule.',
+      "Once you let me know the sport, I'll update your max HR.",
+      '确认后我会为你把周三改成轻松跑。',
+      '如果没问题，我会帮你把周三改成轻松跑。',
+      // PR #355 R1 P2-1: negated calendar / confirmation-bar statements must not be flagged
+      'No changes have been staged to your calendar.',
+      "I haven't staged anything yet. No changes have been staged to your calendar.",
+      "I haven't staged anything yet. Nothing is in the confirmation bar.",
     ])(
       'I-36 preserves negation and question exemptions in detectUnbackedActionPromise: %s',
       (text) => {
@@ -455,6 +492,7 @@ describe('coach visible output policy', () => {
       const enFutureAdversarial = `I'll update ${'word '.repeat(1200)}done`;
       const zhAdversarial = `我已经为你把${'训练'.repeat(2600)}结束`;
       const zhUnilateralAdversarial = `我这就给你把${'最大心率'.repeat(1400)}结束`;
+      const zhDirectVerbAdversarial = `我来帮你更新${'占位内容'.repeat(1400)}结束`;
 
       const startedAt = Date.now();
       for (const text of [
@@ -462,6 +500,7 @@ describe('coach visible output policy', () => {
         enFutureAdversarial,
         zhAdversarial,
         zhUnilateralAdversarial,
+        zhDirectVerbAdversarial,
       ]) {
         expect(
           detectUnbackedActionPromise({

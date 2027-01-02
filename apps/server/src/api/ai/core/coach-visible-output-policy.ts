@@ -61,10 +61,31 @@ export function resolveCoachUnbackedActionPromiseFallbackCopy(
   return 'Those changes were not actually staged in a draft yet, so the reply was blocked to avoid misleading you. Please restate the schedule adjustment you want and I will stage it in the calendar draft first.';
 }
 
-const PROSPECTIVE_OR_QUESTION_CUE_PATTERNS = [
-  /(?:要我(?:现在)?|要不要(?:我)?|是否(?:要|需要)(?:我)?|需要我(?:现在)?|你想让我|如果你(?:想|同意|确认|需要)|加完你(?:再|在)|改完你(?:再|在)|调完你(?:再|在)|提交后你(?:再|在)|生成后你(?:再|在))/u,
+const ZH_NEGATION_FRAGMENT =
+  '(?:没有|并未|并没有|尚未|暂未|还未|未(?!来|必|免|完成|开始|知|定)|没|不会|不是|不建议|不能|无法|无需|不要)';
+
+const ZH_NEGATION_PATTERN = new RegExp(ZH_NEGATION_FRAGMENT, 'u');
+
+const ZH_ACTIVE_GAP_NEGATION = `${ZH_NEGATION_FRAGMENT}|不需要|不用`;
+
+const ZH_BENEFICIARY_FRAGMENT = '(?:为你|为您|帮你|帮您|替你|替您|给你|给您)';
+
+const EN_NEGATION_BEFORE_CLAIM_PATTERN =
+  /\b(?:nothing|none|neither|never|not|no\s+(?:[a-z]+\s+){0,2}(?:changes?|edits?|updates?|adjustments?|modifications?|workouts?|sessions?|plans?|runs?|rides?|activities|entries|data|weight|ftp|drafts?|proposals?)|hasn['’]t|haven['’]t|didn['’]t|wasn['’]t|weren['’]t|has\s+not|have\s+not|did\s+not|was\s+not|were\s+not)\b/i;
+
+// Conditional clauses that frame a subsequent promise or confirmation-bar
+// explanation within the same sentence (strictly forward-only; never allows a
+// trailing question to excuse an earlier assertive claim).
+const LEADING_CONDITIONAL_CONFIRMATION_PATTERNS = [
+  /(?:^(?:你|您)?(?:确认|同意)后|如果你(?:想|同意|确认|需要|愿意|觉得可以)|如果没问题|只要你(?:确认|同意)|加完你(?:再|在)|改完你(?:再|在)|调完你(?:再|在)|提交后你(?:再|在)|生成后你(?:再|在))/u,
+  /\b(?:(?:if|when|once)\s+you\s+(?:confirm|agree|want|let\s+me\s+know|tell\s+me|are\s+ready|approve)|if\s+you(?:['’]d|\s+would)?\s+like(?:\s+me\s+to)?|(?:once|after)\s+(?:i|we)\s+stage|(?:once|after)\s+you\s+confirm)\b/i,
+];
+
+// Question or offer cues scoped strictly to their own clause.
+const CLAUSE_QUESTION_OR_OFFER_CUE_PATTERNS = [
+  /(?:要我(?:现在)?|要不要(?:我)?|是否(?:要|需要)(?:我)?|需要我(?:现在)?|你想让我)/u,
   /(?:嗎\s*[？?]|吗\s*[？?]|好吗\s*[？?]|可以吗\s*[？?])/u,
-  /\b(?:would you like me to|do you want me to|want me to|shall i|should i|can i|could i|if you(?:['’]d|\s+would)?\s+like(?:\s+me\s+to)?|once (?:i|we) stage|after (?:i|we) stage|once you confirm|after you confirm)\b/i,
+  /\b(?:would you like me to|do you want me to|want me to|shall i|should i|can i|could i)\b/i,
 ];
 
 const NO_DRAFT_YET_DISCLAIMER_PATTERNS = [
@@ -72,21 +93,32 @@ const NO_DRAFT_YET_DISCLAIMER_PATTERNS = [
   /\b(?:haven['’]t|have not|not yet|didn['’]t|did not)\s+(?:staged|placed|added|moved|updated|submitted|created|logged|recorded|saved|changed|corrected|set|applied)\b/i,
 ];
 
-const STAGED_CALENDAR_ACTION_CLAIM_PATTERNS = [
+const ZH_STAGED_CALENDAR_ACTION_CLAIM_PATTERNS = [
   /(?:^|[，。；！\n\s])(?:我)?(?:现在|这就|马上|立刻|已(?:经)?)(?:就)?(?:为你|为您|帮你|帮您|替你|替您|给你|给您)?(?:把|将)[^\n。！？!?.；;]{0,48}(?:放|加|写|同步|提交|更新|挪|移|改|调)(?:到|进|上|至)[^\n。！？!?.；;]{0,16}(?:日历|课表|计划|草稿|日程|确认栏|確認欄|日曆|課表)/u,
   /(?:^|[，。；！\n\s])(?:我)?(?:已(?:经)?(?:为你|为您|帮你|帮您|替你|替您|给你|给您)?|现在(?:就)?(?:为你|为您|帮你|帮您|替你|替您|给你|给您)?)(?:在日历(?:上)?|在课表(?:上)?|到日历(?:上)?)(?:新增|添加|补上|加上|调整|修改|挪动|移动|删除|暂存|提交|放好|生成了?(?:改动|草稿|变更|提案))/u,
   /(?:^|[，。；！\n\s])(?:我)?(?:已(?:经)?(?:为你|为您|帮你|帮您|替你|替您|给你|给您)?)(?:暂存|生成|提交|放好|放进|加入)(?:了)?(?:这(?:些|两处|几处|次)?(?:改动|调整|变更|草稿|课表|提案)|日历草稿|待确认草稿)/u,
+];
+
+const EN_STAGED_CALENDAR_ACTION_CLAIM_PATTERNS = [
   /\bI(?:['’]ve|\s+have|\s+am|['’]m)\s+(?:now\s+)?(?:staging|staged|putting|put|placing|placed|adding|added|moving|moved|updating|updated|submitting|submitted)\b[^\n.!?;]{0,64}\b(?:calendar|schedule|draft|confirmation\s+bar)\b/i,
-  /\b(?:the\s+)?(?:changes?|edits?|updates?|proposals?|draft)\s+(?:have|has|are)\s+(?:been\s+)?(?:staged|placed|added|submitted|ready)\b[^\n.!?;]{0,48}\b(?:calendar|schedule|confirmation\s+bar|confirm(?:ation)?\s+below)\b/i,
+  /\b(?:have|has|are)\s+(?:been\s+)?(?:staged|placed|added|submitted|ready)\b[^\n.!?;]{0,48}\b(?:calendar|schedule|confirmation\s+bar|confirm(?:ation)?\s+below)\b/i,
 ];
 
 const EN_ACTIVE_MUTATION_COMPLETION_CLAIM_PATTERNS = [
   /\bI(?:['’]ve|\s+have)?\s+(?:just\s+|now\s+|already\s+)?(?:logged|recorded|saved|updated|changed|corrected|set|applied)\b[^\n.!?;]{0,64}\b(?:rpe|ride|run|swim|workout|session|activity|profile|ftp|cp|lthr|max\s*hr|hrmax|resting\s*hr|metric|weight|threshold|zones?|calendar|schedule|plan)\b/i,
 ];
 
+const ZH_FIRST_PERSON_OR_BENEFICIARY_COMPLETION_PREFIX = `(?:(?:^|[，。；！\\n\\s])我(?:已(?:经)?|刚刚?(?!才))(?:${ZH_BENEFICIARY_FRAGMENT})?|(?:^|[，。；！\\n\\s])(?:已(?:经)?|刚刚?(?!才))${ZH_BENEFICIARY_FRAGMENT})`;
+
 const ZH_ACTIVE_MUTATION_COMPLETION_CLAIM_PATTERNS = [
-  /(?:我)?(?:已(?:经)?(?:为你|为您|帮你|帮您|替你|替您|给你|给您)?|刚刚?(?:为你|为您|帮你|帮您|替你|替您|给你|给您)?)(?:把|将)?[^\n。！？!?.；;，,]{0,20}(?:记录|保存|更新|更正|修改|设(?:成|为|置)|调整|写入)(?:了)?[^\n。！？!?.；;，,]{0,32}(?:RPE|骑行|跑步|游泳|训练|活动|档案|资料|最大心率|静息心率|心率|FTP|CP|LTHR|阈值|体重|指标|区间|课表|日历|计划)/iu,
-  /(?:我)?(?:已(?:经)?(?:为你|为您|帮你|帮您|替你|替您|给你|给您)?|刚刚?(?:为你|为您|帮你|帮您|替你|替您|给你|给您)?)(?:把|将)[^\n。！？!?.；;，,]{0,32}(?:RPE|骑行|跑步|游泳|训练|活动|档案|资料|最大心率|静息心率|心率|FTP|CP|LTHR|阈值|体重|指标|区间|课表|日历|计划)[^\n。！？!?.；;，,]{0,20}(?:记录|保存|更新|更正|修改|设(?:成|为|置)|调整|写入|改(?:成|为|掉|好|正|难|轻))/iu,
+  new RegExp(
+    `${ZH_FIRST_PERSON_OR_BENEFICIARY_COMPLETION_PREFIX}(?:把|将)?(?:(?!${ZH_ACTIVE_GAP_NEGATION})[^\\n。！？!?.；;，,]){0,20}(?:记录|保存|更新|更正|修改|设(?:成|为|置)|调整|写入)(?:了)?(?:(?!${ZH_ACTIVE_GAP_NEGATION})[^\\n。！？!?.；;，,]){0,32}(?:RPE|骑行|跑步|游泳|训练|活动|档案|资料|最大心率|静息心率|心率|FTP|CP|LTHR|阈值|体重|指标|区间|课表|日历|计划)`,
+    'iu',
+  ),
+  new RegExp(
+    `${ZH_FIRST_PERSON_OR_BENEFICIARY_COMPLETION_PREFIX}(?:把|将)(?:(?!${ZH_ACTIVE_GAP_NEGATION})[^\\n。！？!?.；;，,]){0,32}(?:RPE|骑行|跑步|游泳|训练|活动|档案|资料|最大心率|静息心率|心率|FTP|CP|LTHR|阈值|体重|指标|区间|课表|日历|计划)(?:(?!${ZH_ACTIVE_GAP_NEGATION})[^\\n。！？!?.；;，,]){0,20}(?:记录|保存|更新|更正|修改|设(?:成|为|置)|调整|写入|改(?:成|为|掉|好|正|难|轻))`,
+    'iu',
+  ),
 ];
 
 const EN_UNILATERAL_PROMISE_PATTERNS = [
@@ -96,17 +128,27 @@ const EN_UNILATERAL_PROMISE_PATTERNS = [
 ];
 
 const ZH_UNILATERAL_PROMISE_PATTERNS = [
-  /(?:我来|我会|我(?:现在|这)就|这就|马上|立刻)(?:为你|为您|帮你|帮您|替你|替您|给你|给您)?(?:把|将)[^\n。！？!?.；;，,]{0,36}(?:更正|更新|修改|保存|记录|调整|写入|改(?:成|为|掉|好|正|难|轻)|设(?:成|为|置))/u,
+  new RegExp(
+    `(?:我来|我会|我(?:现在|这)就|这就|马上|立刻)(?:${ZH_BENEFICIARY_FRAGMENT})?(?:把|将)(?:(?!${ZH_ACTIVE_GAP_NEGATION})[^\\n。！？!?.；;，,]){0,36}(?:更正|更新|修改|保存|记录|调整|写入|改(?:成|为|掉|好|正|难|轻)|设(?:成|为|置))`,
+    'u',
+  ),
+  new RegExp(
+    `(?:我来|我会|我(?:现在|这)就|这就|马上|立刻)(?:${ZH_BENEFICIARY_FRAGMENT})?(?:现在|立刻|马上|直接|先)?(?:更正|更新|修改|保存|记录|调整|写入|改(?:成|为|掉|好|正|难|轻)|设(?:成|为|置))(?:(?!${ZH_ACTIVE_GAP_NEGATION})[^\\n。！？!?.；;，,]){0,24}(?:RPE|骑行|跑步|游泳|训练|活动|档案|资料|最大心率|静息心率|心率|FTP|CP|LTHR|阈值|体重|指标|区间|课表|日历|计划)`,
+    'iu',
+  ),
   /(?:你这边|您这边|你那边|您那边)(?:不用|不需要|无需)(?:管了|做任何操作|操心|处理|操作|再管)/u,
 ];
 
 const EN_NEGATION_OR_CONDITIONAL_BEFORE_ACTIVE_CLAIM_PATTERN =
-  /\b(?:nothing|none|neither|never|not|no\s+(?:[a-z]+\s+){0,2}(?:changes?|edits?|updates?|adjustments?|modifications?|workouts?|sessions?|plans?|runs?|rides?|activities|entries|data|weight|ftp)|hasn['’]t|haven['’]t|didn['’]t|wasn['’]t|weren['’]t|won['’]t|has\s+not|have\s+not|did\s+not|was\s+not|were\s+not|will\s+not|if|when|once|before|unless|until|whether|could|would|should|shall|can|might|may)\b/i;
+  /\b(?:nothing|none|neither|never|not|no\s+(?:[a-z]+\s+){0,2}(?:changes?|edits?|updates?|adjustments?|modifications?|workouts?|sessions?|plans?|runs?|rides?|activities|entries|data|weight|ftp|drafts?|proposals?)|hasn['’]t|haven['’]t|didn['’]t|wasn['’]t|weren['’]t|won['’]t|has\s+not|have\s+not|did\s+not|was\s+not|were\s+not|will\s+not|if|when|once|before|unless|until|whether|could|would|should|shall|can|might|may)\b/i;
 
-const CONFIRMATION_BAR_DIRECTIVE_PATTERNS = [
+const ZH_CONFIRMATION_BAR_DIRECTIVE_PATTERNS = [
   /(?:下方|下面|底部)[^\n。！？!?.；;]{0,12}(?:确认栏|确认框|确认条|確認欄|確認框|確認條)/u,
   /(?:在|点|点击|去|查看)[^\n。！？!?.；;]{0,12}(?:确认栏|确认框|确认条|確認欄|確認框|確認條)[^\n。！？!?.；;]{0,16}(?:点|点击|确认|应用|套用|生效|確認)/u,
   /(?:点|点击|點|點擊)(?:一下)?[“"「]?确认(?:变更|修改|应用)?[”"」]?(?:后|即可|就会|就能)?(?:生效|应用|套用)/u,
+];
+
+const EN_CONFIRMATION_BAR_DIRECTIVE_PATTERNS = [
   /\b(?:confirmation\s+bar|confirm\s+(?:it|changes?|the\s+changes?)\s+(?:in\s+the\s+bar\s+)?below|click\s+["“']?confirm(?:\s+changes)?["”']?\s+(?:in\s+the\s+bar\s+)?below)\b/i,
 ];
 
@@ -133,9 +175,10 @@ export function detectUnbackedActionPromise(args: {
   const text = String(args.text ?? '').trim();
   if (!text) return null;
 
-  // Split into sentences first so an imperative/assertive claim in one
-  // sentence cannot be masked by a polite follow-up question or disclaimer in
-  // another, then inspect each clause with negation-aware matching.
+  // Split into sentences first, then evaluate each clause with negation-aware
+  // matching. A leading conditional clause may exempt subsequent unilateral
+  // promises or confirmation-bar explanations within the same sentence, but a
+  // trailing question can never retroactively excuse an earlier assertive claim.
   const sentences = text
     .split(/(?<=[。！？!?.\n；;])/u)
     .map((s) => s.trim())
@@ -144,15 +187,36 @@ export function detectUnbackedActionPromise(args: {
   let sawConfirmationDirective = false;
 
   for (const sentence of sentences) {
-    if (PROSPECTIVE_OR_QUESTION_CUE_PATTERNS.some((p) => p.test(sentence))) {
-      continue;
-    }
     const clauses = splitIntoClauses(sentence);
+    let hasLeadingConditional = false;
+
     for (const clause of clauses) {
       if (NO_DRAFT_YET_DISCLAIMER_PATTERNS.some((p) => p.test(clause))) {
         continue;
       }
-      if (STAGED_CALENDAR_ACTION_CLAIM_PATTERNS.some((p) => p.test(clause))) {
+
+      const clauseIsConditional =
+        LEADING_CONDITIONAL_CONFIRMATION_PATTERNS.some((p) => p.test(clause));
+      if (clauseIsConditional) {
+        hasLeadingConditional = true;
+      }
+      if (CLAUSE_QUESTION_OR_OFFER_CUE_PATTERNS.some((p) => p.test(clause))) {
+        continue;
+      }
+
+      if (
+        !hasLeadingConditional &&
+        (clauseHasUnnegatedClaim(
+          clause,
+          EN_STAGED_CALENDAR_ACTION_CLAIM_PATTERNS,
+          EN_NEGATION_BEFORE_CLAIM_PATTERN,
+        ) ||
+          clauseHasUnnegatedClaim(
+            clause,
+            ZH_STAGED_CALENDAR_ACTION_CLAIM_PATTERNS,
+            ZH_NEGATION_PATTERN,
+          ))
+      ) {
         return {
           detected: true,
           reason: 'staged_calendar_action_claim',
@@ -176,23 +240,36 @@ export function detectUnbackedActionPromise(args: {
         };
       }
       if (
-        clauseHasUnnegatedClaim(
+        !hasLeadingConditional &&
+        (clauseHasUnnegatedClaim(
           clause,
           EN_UNILATERAL_PROMISE_PATTERNS,
           EN_NEGATION_OR_CONDITIONAL_BEFORE_ACTIVE_CLAIM_PATTERN,
         ) ||
-        clauseHasUnnegatedClaim(
-          clause,
-          ZH_UNILATERAL_PROMISE_PATTERNS,
-          ZH_NEGATION_PATTERN,
-        )
+          clauseHasUnnegatedClaim(
+            clause,
+            ZH_UNILATERAL_PROMISE_PATTERNS,
+            ZH_NEGATION_PATTERN,
+          ))
       ) {
         return {
           detected: true,
           reason: 'unilateral_background_action_promise',
         };
       }
-      if (CONFIRMATION_BAR_DIRECTIVE_PATTERNS.some((p) => p.test(clause))) {
+      if (
+        !hasLeadingConditional &&
+        (clauseHasUnnegatedClaim(
+          clause,
+          EN_CONFIRMATION_BAR_DIRECTIVE_PATTERNS,
+          EN_NEGATION_BEFORE_CLAIM_PATTERN,
+        ) ||
+          clauseHasUnnegatedClaim(
+            clause,
+            ZH_CONFIRMATION_BAR_DIRECTIVE_PATTERNS,
+            ZH_NEGATION_PATTERN,
+          ))
+      ) {
         sawConfirmationDirective = true;
       }
     }
@@ -256,14 +333,6 @@ const MUTATION_REQUEST_PATTERNS = [
     'iu',
   ),
 ];
-
-const ZH_NEGATION_FRAGMENT =
-  '(?:没有|并未|并没有|尚未|暂未|还未|未(?!来|必|免|完成|开始|知|定)|没|不会|不是|不建议|不能|无法|无需|不要)';
-
-const ZH_NEGATION_PATTERN = new RegExp(ZH_NEGATION_FRAGMENT, 'u');
-
-const EN_NEGATION_BEFORE_CLAIM_PATTERN =
-  /\b(?:nothing|none|neither|never|not|no\s+(?:[a-z]+\s+){0,2}(?:changes?|edits?|updates?|adjustments?|modifications?|workouts?|sessions?|plans?|runs?|rides?|activities|entries|data|weight|ftp)|hasn['’]t|haven['’]t|didn['’]t|wasn['’]t|weren['’]t|has\s+not|have\s+not|did\s+not|was\s+not|were\s+not)\b/i;
 
 const EN_CLAUSE_VERB_CUE_PATTERN =
   /(?:\b(?:was|were|is|are|has|have|had|did|do|does|made|changed|updated|moved|applied|saved|recorded|deleted|removed|cancelled|canceled|postponed|rescheduled|set|modified|touched|remained|stayed|kept|happened|occurred|altered|edited|adjusted|needed|went|got|left|affected)\b|n['’]t\b)/i;
