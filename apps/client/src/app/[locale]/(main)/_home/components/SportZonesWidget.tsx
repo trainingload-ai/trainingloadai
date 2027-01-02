@@ -206,6 +206,12 @@ export function formatZoneRange(
   return hi ? `${lo}–${hi}${unit}` : `${lo}${unit}`;
 }
 
+function formatLocalZoneEffectiveDate(iso?: string | null): string | null {
+  if (!iso) return null;
+  const parsed = dayjs(iso);
+  return parsed.isValid() ? parsed.format("YYYY-MM-DD") : null;
+}
+
 function toApiSport(sport: string): SportType {
   if (sport === "CYCLING") return "CYCLING";
   if (sport === "SWIM") return "SWIM";
@@ -467,6 +473,8 @@ export function SportZonesWidget({
       rows,
       intensity: activeDist.data?.[0]?.intensity,
       previous: activeDist.data?.[1]?.zones,
+      truncatedByZoneChange: activeDist.data?.[0]?.truncatedByZoneChange,
+      zoneEffectiveFrom: activeDist.data?.[0]?.zoneEffectiveFrom,
       metric: meta.titleKey,
     },
     (isLoading || isFetching) && rows.length === 0 && !isDistError,
@@ -480,6 +488,11 @@ export function SportZonesWidget({
     previous?.reduce((sum, z) => sum + (z.duration ?? 0), 0) ?? 0;
   const total = displayRows.reduce((sum, z) => sum + z.durationSec, 0);
   const intensity = formatZoneIntensity(snapshot.intensity, total, systemUnit);
+  const effectiveDateLabel =
+    snapshot.metric === meta.titleKey &&
+    snapshot.truncatedByZoneChange === true
+      ? formatLocalZoneEffectiveDate(snapshot.zoneEffectiveFrom)
+      : null;
   const compared = displayRows.map((row, i) => {
     const before = previous?.find((z) =>
       z.name ? z.name === row.name : "order" in z && z.order === i + 1,
@@ -504,6 +517,31 @@ export function SportZonesWidget({
     const value = tAnalytics(key);
     return value && value !== key ? value : zh ? zhFallback : enFallback;
   };
+  const translateWithDate = (
+    key: "zonesTruncatedSinceDate" | "zonesActiveSinceDatePendingActivity",
+    date: string,
+    zhFallback: string,
+    enFallback: string,
+  ) => {
+    const value = tAnalytics(key, { date });
+    if (value && value !== key) return value;
+    return (zh ? zhFallback : enFallback).replace("{date}", date);
+  };
+  const zoneEffectiveNotice = effectiveDateLabel
+    ? total > 0
+      ? translateWithDate(
+          "zonesTruncatedSinceDate",
+          effectiveDateLabel,
+          "仅统计 {date} 区间更新后的活动",
+          "Showing activities since zone update on {date}",
+        )
+      : translateWithDate(
+          "zonesActiveSinceDatePendingActivity",
+          effectiveDateLabel,
+          "新区间已于 {date} 生效，将在下次活动后开始累计",
+          "New zones active since {date}; time will accumulate after your next activity",
+        )
+    : null;
 
   const periods = SPORT_ZONES_RANGE_OPTIONS.slice(0, 3).map((option) => ({
     key: option.id,
@@ -544,8 +582,18 @@ export function SportZonesWidget({
             }}
           />
         ) : expanded && emptyDistribution ? (
-          <div className="flex min-h-56 items-center justify-center text-caption text-muted-foreground">
-            {translateOrFallback("noDataInRange", "所选时间范围内暂无数据", "No data in this range")}
+          <div className="flex min-h-56 items-center justify-center px-4 text-center text-caption text-muted-foreground">
+            {zoneEffectiveNotice ? (
+              <p data-testid="zone-effective-window-notice">
+                {zoneEffectiveNotice}
+              </p>
+            ) : (
+              translateOrFallback(
+                "noDataInRange",
+                "所选时间范围内暂无数据",
+                "No data in this range",
+              )
+            )}
           </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-caption text-muted-foreground">
@@ -688,35 +736,54 @@ export function SportZonesWidget({
               </>
             }
           />
+          {zoneEffectiveNotice ? (
+            <p
+              data-testid="zone-effective-window-notice"
+              className="text-center text-caption text-muted-foreground"
+            >
+              {zoneEffectiveNotice}
+            </p>
+          ) : null}
         </div>
       ) : (
-        <PureZoneDistributionList
-          mode="distribution"
-          density="page"
-          comparisonLabel={pref.compare ? t("previousPeriod") : undefined}
-          systemUnit={systemUnit}
-          rows={compared.map((row, idx) => ({
-            key: `${idx}-${row.name}`,
-            name: row.name,
-            rangeLabel: row.range,
-            color: row.color,
-            durationSec: row.durationSec,
-            percent: row.percent,
-            comparisonPercent: row.comparisonPercent,
-          }))}
-          labels={{
-            zone: translateOrFallback("zoneColumn", "区间", "Zone"),
-            distribution: pref.compare
-              ? t("chartPeriod")
-              : translateOrFallback(
-                  "zoneDistributionColumn",
-                  "占比分布",
-                  "Distribution",
-                ),
-            time: translateOrFallback("zoneTimeColumn", "时长", "Time"),
-            range: translateOrFallback("zoneRangeColumn", "范围", "Range"),
-          }}
-        />
+        <div className="flex h-full min-h-0 flex-col">
+          <PureZoneDistributionList
+            mode="distribution"
+            density="page"
+            className="h-auto min-h-0 flex-1"
+            comparisonLabel={pref.compare ? t("previousPeriod") : undefined}
+            systemUnit={systemUnit}
+            rows={compared.map((row, idx) => ({
+              key: `${idx}-${row.name}`,
+              name: row.name,
+              rangeLabel: row.range,
+              color: row.color,
+              durationSec: row.durationSec,
+              percent: row.percent,
+              comparisonPercent: row.comparisonPercent,
+            }))}
+            labels={{
+              zone: translateOrFallback("zoneColumn", "区间", "Zone"),
+              distribution: pref.compare
+                ? t("chartPeriod")
+                : translateOrFallback(
+                    "zoneDistributionColumn",
+                    "占比分布",
+                    "Distribution",
+                  ),
+              time: translateOrFallback("zoneTimeColumn", "时长", "Time"),
+              range: translateOrFallback("zoneRangeColumn", "范围", "Range"),
+            }}
+          />
+          {zoneEffectiveNotice ? (
+            <p
+              data-testid="zone-effective-window-notice"
+              className="shrink-0 px-3 py-2 text-caption text-muted-foreground"
+            >
+              {zoneEffectiveNotice}
+            </p>
+          ) : null}
+        </div>
       )}
     </SmoothChartFrame>
     );
@@ -745,8 +812,13 @@ export function SportZonesWidget({
             label: tWidgets(m.titleKey),
           }))}
         />
-        {/* Reserve the table header and one two-line label per expected zone. */}
-        <div className="flex flex-1 flex-col" style={{ minHeight: `${2 + zoneCount * 2.375}rem` }}>
+        {/* Reserve the table header, one two-line label per expected zone, and any footer notice. */}
+        <div
+          className="flex min-h-0 flex-1 flex-col"
+          style={{
+            minHeight: `${2 + zoneCount * 2.375 + (zoneEffectiveNotice ? 2 : 0)}rem`,
+          }}
+        >
           {frame(false)}
         </div>
       </article>

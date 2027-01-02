@@ -29,10 +29,17 @@ import {
 } from '@/algorithm/window-analysis.util';
 import {
   fillValueToHeartRateZones,
-  isSameZones,
   UserZoneSetting,
   UserZoneValue,
 } from '@/utils/zones';
+import {
+  getEffectiveFromForActivitySport,
+  resolveEffectiveDistributionWindow,
+  resolveMultiSportDistributionWindow,
+  resolveZoneEffectiveFrom,
+  resolveZoneEffectiveFromBySport,
+  type ZoneEffectiveFromBySport,
+} from '@/utils/zone-effective-window';
 import { detectSampleSec } from '@/algorithm/utils';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { replaceActivityZoneRows } from '@/prisma/activity-zone-write';
@@ -94,41 +101,31 @@ export class HeartRateService {
       );
       if (!activity) return undefined;
 
-      // 1.1 获取持久化的 zones
+      // 1.1 Return persisted activity heart rate zones strictly read-only when present.
       const persistedZones = await this.getZonesByActivity(activity);
+      if (persistedZones?.zones?.length) {
+        return persistedZones;
+      }
 
-      // 1.2 获取当前分析日真正生效的用户配置
+      // 1.2 Only backfill when no heart rate zones have been persisted for this activity.
       const profile = await this.userService.getComposedUserProfile(
         userId,
         activity.sportType,
         activity.startTime ?? undefined,
       );
 
-      // 3. 获取当前用户配置的 zones
       const userZones = await this.userService.getHeartRateZoneSetting(
         userId,
         activity.sportType || params?.sportType,
         profile,
       );
-      if (!userZones?.zones?.length) return persistedZones;
+      if (!userZones?.zones?.length) return undefined;
 
-      // 比对 persistedZones 和 targetZones 是否相同，如果相同则直接返回 persistedZones
-      if (
-        persistedZones &&
-        userZones &&
-        isSameZones(persistedZones, userZones)
-      ) {
-        return persistedZones;
-      }
-      // 5. 生成新的 zones 并保存
-      if (userZones) {
-        return this.recalculateAndPersistHeartRateZonesByActivity(
-          activity.id,
-          userZones,
-          { persist: !params?.readOnly },
-        );
-      }
-      return persistedZones || undefined;
+      return this.recalculateAndPersistHeartRateZonesByActivity(
+        activity.id,
+        userZones,
+        { persist: !params?.readOnly },
+      );
     }
 
     return await this.userService.getHeartRateZoneSetting(
@@ -464,14 +461,33 @@ export class HeartRateService {
       zones: UserZoneValue[];
       intensity?: ZoneIntensity;
       benchmark?: ZoneBase;
+      zoneEffectiveFrom?: string | null;
+      truncatedByZoneChange?: boolean;
     }[]
   > {
     const querySportType =
       sportType && sportType !== 'all' ? (sportType as SportType) : undefined;
-    const effectiveSetting = await this.userService.getHeartRateZoneSetting(
-      userId,
-      querySportType ?? SportType.UNKNOWN,
-    );
+    const targetSport = querySportType ?? SportType.UNKNOWN;
+    const isAllSports = querySportType == null;
+    const [effectiveSetting, singleEffectiveFrom, effectiveBySport] =
+      await Promise.all([
+        this.userService.getHeartRateZoneSetting(userId, targetSport),
+        isAllSports
+          ? Promise.resolve<Date | null>(null)
+          : resolveZoneEffectiveFrom(this.prisma, {
+              userId,
+              zoneType: ZoneType.HEART_RATE,
+              sportType: targetSport,
+              fallbackToUnknown: targetSport !== SportType.UNKNOWN,
+            }),
+        isAllSports
+          ? resolveZoneEffectiveFromBySport(this.prisma, {
+              userId,
+              zoneType: ZoneType.HEART_RATE,
+              fallbackToUnknown: true,
+            })
+          : Promise.resolve<ZoneEffectiveFromBySport | null>(null),
+      ]);
     const fallbackZeroZones: UserZoneValue[] = (
       effectiveSetting?.zones ?? []
     ).map((z, idx) => ({
@@ -484,22 +500,70 @@ export class HeartRateService {
       percent: 0,
       avg: undefined,
     }));
+    const baseByOrder = new Map(
+      fallbackZeroZones.map((zone) => [zone.order!, zone]),
+    );
+    const singleEffectiveFromIso = singleEffectiveFrom
+      ? singleEffectiveFrom.toISOString()
+      : null;
 
     const results: {
       timeRange: { start?: string; end?: string };
       zones: UserZoneValue[];
       intensity?: ZoneIntensity;
       benchmark?: ZoneBase;
+      zoneEffectiveFrom?: string | null;
+      truncatedByZoneChange?: boolean;
     }[] = [];
     for (const range of timeRanges) {
       const startDate = parseAnalyticsRangeBoundary(range?.start, 'start');
       const endDate = parseAnalyticsRangeBoundary(range?.end, 'end');
+      const windowResolution = isAllSports
+        ? resolveMultiSportDistributionWindow({
+            rangeStart: startDate,
+            rangeEnd: endDate,
+            effectiveBySport: effectiveBySport!,
+          })
+        : (() => {
+            const single = resolveEffectiveDistributionWindow({
+              rangeStart: startDate,
+              rangeEnd: endDate,
+              effectiveFrom: singleEffectiveFrom,
+            });
+            return {
+              queryStart: single.effectiveStart,
+              truncatedByZoneChange: single.truncatedByZoneChange,
+              zoneEffectiveFrom: singleEffectiveFrom,
+              isRangeCompletelyBeforeEffectiveFrom:
+                single.isRangeCompletelyBeforeEffectiveFrom,
+            };
+          })();
+      const {
+        queryStart,
+        truncatedByZoneChange,
+        isRangeCompletelyBeforeEffectiveFrom,
+      } = windowResolution;
+      const zoneEffectiveFromIso = isAllSports
+        ? (windowResolution.zoneEffectiveFrom?.toISOString() ?? null)
+        : singleEffectiveFromIso;
+
+      if (isRangeCompletelyBeforeEffectiveFrom) {
+        results.push({
+          timeRange: { start: range?.start, end: range?.end },
+          zones: fallbackZeroZones.map((zone) => ({ ...zone })),
+          intensity: undefined,
+          benchmark: effectiveSetting?.benchmark ?? undefined,
+          zoneEffectiveFrom: zoneEffectiveFromIso,
+          truncatedByZoneChange,
+        });
+        continue;
+      }
 
       const startTimeFilter =
-        startDate || endDate
+        queryStart || endDate
           ? {
               startTime: {
-                ...(startDate ? { gte: startDate } : {}),
+                ...(queryStart ? { gte: queryStart } : {}),
                 ...(endDate ? { lte: endDate } : {}),
               },
             }
@@ -515,6 +579,11 @@ export class HeartRateService {
 
       const rows = await this.activityRead.zones().findMany({
         where: where,
+        orderBy: [
+          { activity: { startTime: 'desc' } },
+          { activityId: 'desc' },
+          { order: 'asc' },
+        ],
         select: {
           activity: { select: { sportType: true, startTime: true } },
           order: true,
@@ -543,6 +612,22 @@ export class HeartRateService {
 
       const validRows: typeof rows = [];
       for (const r of rows) {
+        const rowStartTime = r.activity?.startTime;
+        if (rowStartTime instanceof Date) {
+          if (queryStart && rowStartTime.getTime() < queryStart.getTime()) {
+            continue;
+          }
+          if (isAllSports && effectiveBySport) {
+            const sportCutoff = getEffectiveFromForActivitySport(
+              effectiveBySport,
+              r.activity?.sportType,
+            );
+            if (sportCutoff && rowStartTime.getTime() < sportCutoff.getTime()) {
+              continue;
+            }
+          }
+        }
+
         const order = r.order;
         const dur = Number(r.duration ?? 0);
         if (!Number.isFinite(dur) || dur < 0) continue;
@@ -581,24 +666,32 @@ export class HeartRateService {
         0,
       );
 
-      const orders = Array.from(agg.keys()).sort((a, b) => a - b);
+      const orders = Array.from(
+        new Set([
+          ...fallbackZeroZones.map((zone) => zone.order!),
+          ...agg.keys(),
+        ]),
+      ).sort((a, b) => a - b);
 
       const zones: UserZoneValue[] =
         orders.length > 0
           ? orders.map((order, idx) => {
+              const base = baseByOrder.get(order);
               const a = agg.get(order);
               const duration = a?.duration ?? 0;
               const percent =
                 totalDuration > 0 ? (duration / totalDuration) * 100 : 0;
               const avg =
                 a && a.avgWeight > 0 ? a.avgSum / a.avgWeight : undefined;
+              const hasBaseBounds =
+                base != null && (base.min != null || base.max != null);
 
               return {
                 order,
-                name: a?.name || `z${idx + 1}`,
-                color: a?.color,
-                min: a?.min,
-                max: a?.max,
+                name: base?.name || a?.name || `z${idx + 1}`,
+                color: base?.color ?? a?.color,
+                min: hasBaseBounds ? base.min : a?.min,
+                max: hasBaseBounds ? base.max : a?.max,
                 duration,
                 percent,
                 avg,
@@ -616,6 +709,8 @@ export class HeartRateService {
           validRows,
         ),
         benchmark: effectiveSetting?.benchmark ?? undefined,
+        zoneEffectiveFrom: zoneEffectiveFromIso,
+        truncatedByZoneChange,
       });
     }
 

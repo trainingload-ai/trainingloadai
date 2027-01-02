@@ -4,6 +4,7 @@ module.exports = {
   rootDir: 'src',
   testMatch: [
     '<rootDir>/utils/spec/zone-intensity.spec.ts',
+    '<rootDir>/utils/spec/zone-effective-window.spec.ts',
     '<rootDir>/algorithm/spec/vdot-forecast.spec.ts',
     '<rootDir>/training-load/spec/vdot-forecast.service.spec.ts',
     '<rootDir>/health-data/monthly-baseline/**/*.spec.ts',
@@ -38,6 +39,7 @@ module.exports = {
     '<rootDir>/api/charts/spec/charts.service.spec.ts',
     '<rootDir>/power/spec/power.service.zones.spec.ts',
     '<rootDir>/api/pace/pace.service.zones.spec.ts',
+    '<rootDir>/api/pace/spec/zones-overview-effective-window-and-readonly-detail.spec.ts',
     '<rootDir>/api/workout/spec/workout.service.fit-sport.spec.ts',
     '<rootDir>/integrations/external-provider/spec/external-provider-connection-table-boundary.spec.ts',
   ],

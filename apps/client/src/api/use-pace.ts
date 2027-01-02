@@ -329,6 +329,8 @@ export interface PaceZonesDistributionByRange {
   timeRange: { start?: string; end?: string };
   zones: PaceZoneValue[];
   benchmark?: unknown;
+  zoneEffectiveFrom?: string | null;
+  truncatedByZoneChange?: boolean;
 }
 
 async function getPaceZonesDistributionByTimeRanges(

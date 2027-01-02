@@ -5677,7 +5677,9 @@
         "climber": "Sua potência de 5 minutos em subida e VO2max se destacam em trechos íngremes e seletivos. Combinar ritmo forte e intervalos longos de limiar com um pouco de sprint deixará você ainda mais sólido em subidas longas e chegadas.",
         "timeTrialist": "Sua capacidade de manter alta potência constante por longos períodos é muito sólida — ideal para subidas longas, vento contra e provas de resistência. Incluir intervalos intensos de 1 a 5 minutos ajudará a acompanhar acelerações bruscas do grupo."
       },
-      "tableMeasuredLegend": "Células destacadas mostram seus W/kg medidos (watts / ref. do nível)"
+      "tableMeasuredLegend": "Células destacadas mostram seus W/kg medidos (watts / ref. do nível)",
+      "zonesTruncatedSinceDate": "Exibindo atividades desde a atualização das zonas em {date}",
+      "zonesActiveSinceDatePendingActivity": "Novas zonas ativas desde {date}; o tempo será acumulado após sua próxima atividade"
     }
   },
   "PlanActivationDialog": {

@@ -5677,7 +5677,9 @@
         "climber": "Tu potencia de 5 minutos en subida y VO2max destacan, dándote ventaja en rampas duras y puertos exigentes. Combina rodajes a ritmo y series largas de umbral con algo de esprint para rematar mejor en puertos largos y metas.",
         "timeTrialist": "Tu capacidad de mantener un ritmo alto y constante es muy sólida, ideal para puertos largos, viento en contra y gran fondo. Añadir intervalos intensos de 1 a 5 minutos te ayudará a aguantar los acelerones del grupo."
       },
-      "tableMeasuredLegend": "Las celdas resaltadas muestran tus W/kg medidos (vatios / ref. del nivel)"
+      "tableMeasuredLegend": "Las celdas resaltadas muestran tus W/kg medidos (vatios / ref. del nivel)",
+      "zonesTruncatedSinceDate": "Mostrando actividades desde la actualización de zonas del {date}",
+      "zonesActiveSinceDatePendingActivity": "Nuevas zonas activas desde el {date}; el tiempo se acumulará tras tu próxima actividad"
     }
   },
   "PlanActivationDialog": {

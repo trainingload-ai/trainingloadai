@@ -5770,7 +5770,9 @@
         "climber": "你的 5 分鐘高強度爬坡與最大攝氧能力最出色，在中短距離陡坡與拉扯路段特別吃香。接下來可多安排節奏騎行與長間歇拉高持續閾值，再補一點短時衝刺，長坡與終點都會更穩。",
         "timeTrialist": "你的長距離巡航與穩定高輸出能力相當紮實，擅長長坡勻速推進、頂風領騎與耐力賽。平時可適度加入 1–5 分鐘高強度間歇，讓你在集團突然提速或短坡進攻時更容易咬住節奏。"
       },
-      "tableMeasuredLegend": "綠底為目前實測 W/kg（附實測功率 / 檔位參考）"
+      "tableMeasuredLegend": "綠底為目前實測 W/kg（附實測功率 / 檔位參考）",
+      "zonesTruncatedSinceDate": "僅統計 {date} 區間更新後的活動",
+      "zonesActiveSinceDatePendingActivity": "新區間已於 {date} 生效，將在下次活動後開始累計"
     }
   },
   "V2PlanPage": {
