@@ -1097,6 +1097,91 @@ describe('Training exploration', () => {
       expect(output.activitiesSinceEffectiveSince).toBe(3);
       expect(output.notes).toContain('ZONE_CONFIG_CHANGED_AFTER_ACTIVITIES');
     });
+
+    it('falls back to UNKNOWN HR effectiveSince when unspecified sportTypes matches RUN plus sportType=null activities', async () => {
+      const unknownHrEffectiveAt = new Date('2026-12-28T12:00:00.000Z');
+      const hrrZones = [
+        { order: 1, name: 'Z1', min: 50, max: 60 },
+        { order: 2, name: 'Z2', min: 60, max: 70 },
+        { order: 3, name: 'Z3', min: 70, max: 80 },
+        { order: 4, name: 'Z4', min: 80, max: 90 },
+        { order: 5, name: 'Z5', min: 90, max: 100 },
+      ];
+      const prisma = createZonePrisma({
+        versions: [
+          {
+            id: 'ver-unknown-hr-1',
+            sportType: 'UNKNOWN',
+            zoneType: 'HEART_RATE',
+            benchmark: 'HRR',
+            zones: hrrZones,
+            createdAt: unknownHrEffectiveAt,
+          },
+        ],
+        savedSettings: [
+          {
+            sportType: 'UNKNOWN',
+            zoneType: 'HEART_RATE',
+            benchmark: 'HRR',
+            updatedAt: unknownHrEffectiveAt,
+            zones: hrrZones,
+          },
+        ],
+      });
+
+      const output = await queryTrainingExploration(
+        {
+          session: { user: { id: 'athlete-zone-5' } },
+          lang: 'en',
+          prisma,
+          userService: {
+            getPreferredTimezone: async () => 'UTC',
+            getUnitSystem: async () => 'METRIC',
+          },
+          activities: {
+            findMany: async () => [
+              {
+                hashId: 'run-after-hr',
+                activityName: 'Post-change Run',
+                startTime: new Date('2026-12-30T08:00:00.000Z'),
+                sportType: 'RUN',
+                activityZones: [
+                  { order: 1, name: 'Z1', min: 110, max: 123, duration: 1200 },
+                ],
+              },
+              {
+                hashId: 'null-sport-before-hr',
+                activityName: 'Pre-change Null-Sport Session',
+                startTime: new Date('2026-12-26T08:00:00.000Z'),
+                sportType: null,
+                activityZones: [
+                  { order: 1, name: 'Z1', min: 88, max: 105, duration: 900 },
+                ],
+              },
+            ],
+          },
+        } as unknown as AiToolContext,
+        {
+          source: 'ZONE_DISTRIBUTION',
+          from: '2026-12-25',
+          to: '2027-01-02',
+          zoneType: 'HEART_RATE',
+          zoneUnit: 'MINUTES',
+        },
+        'UTC',
+      );
+
+      expect(output.activeZoneSetting).toMatchObject({
+        sportType: 'RUN',
+        zoneType: 'HEART_RATE',
+        benchmark: 'HRR',
+        effectiveSince: '2026-12-28T12:00:00.000Z',
+      });
+      // The sportType=null activity on Dec 26 (< Dec 28 UNKNOWN effectiveSince) must be counted in before.
+      expect(output.activitiesBeforeEffectiveSince).toBe(1);
+      expect(output.activitiesSinceEffectiveSince).toBe(1);
+      expect(output.notes).toContain('ZONE_CONFIG_CHANGED_AFTER_ACTIVITIES');
+    });
   });
   it('retains null actual values and aggregates only complete buckets', () => {
     const p = buildPlanExecutionPanels(

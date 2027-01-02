@@ -356,7 +356,10 @@ export async function queryTrainingExploration(
         | undefined;
       let effectiveBySport: ZoneEffectiveFromBySport | null = null;
       if (effectivePrisma && zoneType) {
-        if (targetSports.length === 1) {
+        if (
+          targetSports.length === 1 &&
+          !selected.some((row) => !row.sportType)
+        ) {
           const singleSport = targetSports[0];
           const singleEffectiveFrom = await resolveZoneEffectiveFrom(
             effectivePrisma,

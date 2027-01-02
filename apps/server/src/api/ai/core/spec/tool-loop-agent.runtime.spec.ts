@@ -1365,25 +1365,107 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
       }
     });
 
-    it('compacts older (>=2 steps) docs.get bodies and repeated training.aggregate payloads while keeping recent (<2 steps) intact and preserving toolCallId pairing', () => {
-      const longDocBody = 'A'.repeat(2500);
-      const recentDocBody = 'B'.repeat(2500);
-      const messages = [
-        { role: 'user', content: 'Compare my pace zones with docs' },
+    it('emits step_budget_exhausted instead of empty success when stream ends with empty text after inputTokenSoftLimitTriggered', async () => {
+      const readTool: AiToolDef = {
+        name: 'metric.current',
+        kind: 'read',
+        cost: 'low',
+        description: 'Read current metrics',
+        parameters: {
+          type: 'object',
+          properties: { metric: { type: 'string' } },
+          additionalProperties: false,
+        },
+        execute: async (_ctx, input) => ({ ok: true, input }),
+      };
+
+      let call = 0;
+      const mockModel = new MockLanguageModelV3({
+        doStream: async () => {
+          const idx = call++;
+          if (idx === 0) {
+            return {
+              stream: convertArrayToReadableStream<StreamChunk>([
+                { type: 'stream-start', warnings: [] },
+                {
+                  type: 'tool-call',
+                  toolCallId: 'm-1',
+                  toolName: 'metric_current',
+                  input: JSON.stringify({ metric: 'VO2_MAX' }),
+                },
+                {
+                  type: 'finish',
+                  finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
+                  usage: makeUsage(150_000, 32, 0),
+                },
+              ]),
+            };
+          }
+          if (idx === 1) {
+            return {
+              stream: convertArrayToReadableStream<StreamChunk>([
+                { type: 'stream-start', warnings: [] },
+                {
+                  type: 'tool-call',
+                  toolCallId: 'm-2',
+                  toolName: 'metric_current',
+                  input: JSON.stringify({ metric: 'LTHR' }),
+                },
+                {
+                  type: 'finish',
+                  finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
+                  usage: makeUsage(120_000, 32, 0),
+                },
+              ]),
+            };
+          }
+          // Delivery-only step closes cleanly with zero visible text and no finish chunk.
+          return {
+            stream: convertArrayToReadableStream<StreamChunk>([
+              { type: 'stream-start', warnings: [] },
+            ]),
+          };
+        },
+      });
+      stubUpstream(mockModel, 'deepseek-chat');
+
+      const events: CoachQueryYield[] = [];
+      for await (const ev of streamCoachAnswer({
+        ctx: createRuntimeCtx(),
+        tools: [readTool],
+        maxSteps: 10,
+        messages: [{ role: 'user', content: 'Check my metrics' }],
+      })) {
+        events.push(ev);
+      }
+
+      expect(mockModel.doStreamCalls).toHaveLength(3);
+      expect(mockModel.doStreamCalls[2].tools ?? []).toHaveLength(0);
+      expect(events.find((e) => e.type === 'result')).toMatchObject({
+        type: 'result',
+        subtype: 'error_during_execution',
+        is_error: true,
+        error_code: 'step_budget_exhausted',
+      });
+    });
+
+    it('preserves distinct training.aggregate slices (PACE vs HEART_RATE, ACTIVITIES vs PMC) and only compacts earlier duplicates of the same canonical query signature', () => {
+      const distinctMessages = [
+        { role: 'user', content: 'Compare my pace and HR zones plus PMC' },
         {
           role: 'assistant',
           content: [
             {
               type: 'tool-call',
-              toolCallId: 'call-doc-old',
-              toolName: 'docs_get',
-              input: { ref: 'en:zones/pace' },
-            },
-            {
-              type: 'tool-call',
-              toolCallId: 'call-agg-old',
+              toolCallId: 'call-pace',
               toolName: 'training_aggregate',
-              input: { source: 'ZONE_DISTRIBUTION', zoneType: 'PACE' },
+              input: {
+                source: 'ZONE_DISTRIBUTION',
+                zoneType: 'PACE',
+                sportTypes: ['RUN'],
+                from: '2026-12-25',
+                to: '2027-01-02',
+              },
             },
           ],
         },
@@ -1392,26 +1474,127 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
           content: [
             {
               type: 'tool-result',
-              toolCallId: 'call-doc-old',
-              toolName: 'docs_get',
-              output: {
-                type: 'json',
-                value: {
-                  id: 'doc-1',
-                  slug: 'zones/pace',
-                  title: 'Pace Zones Guide',
-                  content: longDocBody,
-                },
-              },
-            },
-            {
-              type: 'tool-result',
-              toolCallId: 'call-agg-old',
+              toolCallId: 'call-pace',
               toolName: 'training_aggregate',
               output: {
                 type: 'json',
                 value: {
                   title: 'Running Pace Zones',
+                  notes: ['ZONE_SNAPSHOTS'],
+                  provenance: {
+                    query: {
+                      source: 'ZONE_DISTRIBUTION',
+                      zoneType: 'PACE',
+                      sportTypes: ['RUN'],
+                      from: '2026-12-25',
+                      to: '2027-01-02',
+                    },
+                    matchedCount: 2,
+                  },
+                  panels: [{ id: 'pace-panel', series: [1, 2, 3] }],
+                },
+              },
+            },
+          ],
+        },
+        {
+          role: 'assistant',
+          content: [
+            {
+              type: 'tool-call',
+              toolCallId: 'call-hr',
+              toolName: 'training_aggregate',
+              input: {
+                source: 'ZONE_DISTRIBUTION',
+                zoneType: 'HEART_RATE',
+                sportTypes: ['RUN'],
+                from: '2026-12-25',
+                to: '2027-01-02',
+              },
+            },
+          ],
+        },
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'call-hr',
+              toolName: 'training_aggregate',
+              output: {
+                type: 'json',
+                value: {
+                  title: 'Running HR Zones',
+                  notes: ['ZONE_SNAPSHOTS'],
+                  provenance: {
+                    query: {
+                      source: 'ZONE_DISTRIBUTION',
+                      zoneType: 'HEART_RATE',
+                      sportTypes: ['RUN'],
+                      from: '2026-12-25',
+                      to: '2027-01-02',
+                    },
+                    matchedCount: 3,
+                  },
+                  panels: [{ id: 'hr-panel', series: [4, 5, 6] }],
+                },
+              },
+            },
+          ],
+        },
+      ] as never;
+
+      // Distinct slices (PACE vs HEART_RATE) must NOT compact each other!
+      const distinctResult =
+        compactOlderReadToolResultsInModelMessages(distinctMessages);
+      expect(distinctResult.compactedCount).toBe(0);
+      expect(
+        (
+          (
+            distinctResult.messages[2].content as Array<Record<string, unknown>>
+          )[0].output as { value: Record<string, unknown> }
+        ).value.panels,
+      ).toEqual([{ id: 'pace-panel', series: [1, 2, 3] }]);
+      expect(
+        (
+          (
+            distinctResult.messages[4].content as Array<Record<string, unknown>>
+          )[0].output as { value: Record<string, unknown> }
+        ).value.panels,
+      ).toEqual([{ id: 'hr-panel', series: [4, 5, 6] }]);
+
+      // Same canonical query signature (with array order normalized) compacts only the earlier duplicate and keeps scalar summary + latest full payload.
+      const duplicateMessages = [
+        { role: 'user', content: 'Re-check my running+cycling pace zones' },
+        {
+          role: 'assistant',
+          content: [
+            {
+              type: 'tool-call',
+              toolCallId: 'call-dup-1',
+              toolName: 'training_aggregate',
+              input: {
+                source: 'ZONE_DISTRIBUTION',
+                zoneType: 'PACE',
+                sportTypes: ['RUN', 'CYCLING'],
+                from: '2026-12-25',
+                to: '2027-01-02',
+              },
+            },
+          ],
+        },
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'call-dup-1',
+              toolName: 'training_aggregate',
+              output: {
+                type: 'json',
+                value: {
+                  title: 'Pace Zones',
+                  summary: { DURATION_MIN: 120, ACTIVITY_COUNT: 2 },
                   notes: [
                     'ZONE_SNAPSHOTS',
                     'ZONE_CONFIG_CHANGED_AFTER_ACTIVITIES',
@@ -1425,13 +1608,14 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
                   provenance: {
                     query: {
                       source: 'ZONE_DISTRIBUTION',
+                      zoneType: 'PACE',
+                      sportTypes: ['RUN', 'CYCLING'],
                       from: '2026-12-25',
                       to: '2027-01-02',
-                      zoneType: 'PACE',
                     },
                     matchedCount: 2,
                   },
-                  panels: [{ id: 'large-panel-data', series: [1, 2, 3] }],
+                  panels: [{ id: 'old-dup-panel', series: [1, 2] }],
                 },
               },
             },
@@ -1442,15 +1626,15 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
           content: [
             {
               type: 'tool-call',
-              toolCallId: 'call-doc-recent',
-              toolName: 'docs_get',
-              input: { ref: 'en:zones/hr' },
-            },
-            {
-              type: 'tool-call',
-              toolCallId: 'call-agg-recent',
+              toolCallId: 'call-dup-2',
               toolName: 'training_aggregate',
-              input: { source: 'ZONE_DISTRIBUTION', zoneType: 'HEART_RATE' },
+              input: {
+                source: 'ZONE_DISTRIBUTION',
+                zoneType: 'PACE',
+                sportTypes: ['CYCLING', 'RUN'],
+                from: '2026-12-25',
+                to: '2027-01-02',
+              },
             },
           ],
         },
@@ -1459,37 +1643,24 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
           content: [
             {
               type: 'tool-result',
-              toolCallId: 'call-doc-recent',
-              toolName: 'docs_get',
-              output: {
-                type: 'json',
-                value: {
-                  id: 'doc-2',
-                  slug: 'zones/hr',
-                  title: 'HR Zones Guide',
-                  content: recentDocBody,
-                },
-              },
-            },
-            {
-              type: 'tool-result',
-              toolCallId: 'call-agg-recent',
+              toolCallId: 'call-dup-2',
               toolName: 'training_aggregate',
               output: {
                 type: 'json',
                 value: {
-                  title: 'Running HR Zones',
+                  title: 'Pace Zones',
                   notes: ['ZONE_SNAPSHOTS'],
                   provenance: {
                     query: {
                       source: 'ZONE_DISTRIBUTION',
+                      zoneType: 'PACE',
+                      sportTypes: ['CYCLING', 'RUN'],
                       from: '2026-12-25',
                       to: '2027-01-02',
-                      zoneType: 'HEART_RATE',
                     },
-                    matchedCount: 3,
+                    matchedCount: 2,
                   },
-                  panels: [{ id: 'recent-hr-panel', series: [4, 5, 6] }],
+                  panels: [{ id: 'latest-dup-panel', series: [3, 4] }],
                 },
               },
             },
@@ -1497,71 +1668,304 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
         },
       ] as never;
 
-      const compacted = compactOlderReadToolResultsInModelMessages(messages);
-      expect(compacted.compactedCount).toBe(2);
-      // Preserves exact message sequence and toolCallId pairing.
-      expect(compacted.messages.map((m) => m.role)).toEqual([
+      const dupResult =
+        compactOlderReadToolResultsInModelMessages(duplicateMessages);
+      expect(dupResult.compactedCount).toBe(1);
+      expect(dupResult.messages.map((m) => m.role)).toEqual([
         'user',
         'assistant',
         'tool',
         'assistant',
         'tool',
       ]);
-
-      const oldToolParts = compacted.messages[2].content as Array<
-        Record<string, unknown>
-      >;
-      expect(oldToolParts.map((p) => p.toolCallId)).toEqual([
-        'call-doc-old',
-        'call-agg-old',
-      ]);
-      const oldDocVal = (
-        oldToolParts[0].output as { value: Record<string, unknown> }
-      ).value;
-      expect(oldDocVal).toMatchObject({
+      const oldPart = (
+        dupResult.messages[2].content as Array<Record<string, unknown>>
+      )[0];
+      expect(oldPart.toolCallId).toBe('call-dup-1');
+      const oldVal = (oldPart.output as { value: Record<string, unknown> })
+        .value;
+      expect(oldVal).toMatchObject({
         compacted: true,
-        id: 'doc-1',
-        slug: 'zones/pace',
-        title: 'Pace Zones Guide',
-        originalContentChars: 2500,
-      });
-      expect(oldDocVal).not.toHaveProperty('content');
-
-      const oldAggVal = (
-        oldToolParts[1].output as { value: Record<string, unknown> }
-      ).value;
-      expect(oldAggVal).toMatchObject({
-        compacted: true,
-        title: 'Running Pace Zones',
+        _compacted: true,
+        title: 'Pace Zones',
         source: 'ZONE_DISTRIBUTION',
         zoneType: 'PACE',
+        summary: { DURATION_MIN: 120, ACTIVITY_COUNT: 2 },
         matchedCount: 2,
         activitiesBeforeEffectiveSince: 2,
         activitiesSinceEffectiveSince: 0,
         effectiveSince: '2027-01-01T19:14:21.805Z',
       });
-      expect(oldAggVal).not.toHaveProperty('panels');
-
-      // Recent (<2 steps ago) tool results remain 100% untouched.
-      const recentToolParts = compacted.messages[4].content as Array<
-        Record<string, unknown>
-      >;
-      expect(recentToolParts.map((p) => p.toolCallId)).toEqual([
-        'call-doc-recent',
-        'call-agg-recent',
-      ]);
+      expect(oldVal).not.toHaveProperty('panels');
+      // Latest matching call stays completely intact.
+      const latestPart = (
+        dupResult.messages[4].content as Array<Record<string, unknown>>
+      )[0];
+      expect(latestPart.toolCallId).toBe('call-dup-2');
       expect(
-        (recentToolParts[0].output as { value: Record<string, unknown> }).value
-          .content,
-      ).toBe(recentDocBody);
-      expect(
-        (recentToolParts[1].output as { value: Record<string, unknown> }).value
-          .panels,
-      ).toEqual([{ id: 'recent-hr-panel', series: [4, 5, 6] }]);
+        (latestPart.output as { value: Record<string, unknown> }).value.panels,
+      ).toEqual([{ id: 'latest-dup-panel', series: [3, 4] }]);
     });
 
-    it('compacts >=2-step-old docs.get body inside live streamCoachAnswer prepareStep while keeping the latest tool step verbatim', async () => {
-      const longArticle = 'X'.repeat(2400);
+    it('keeps unique docs.get verbatim across standard 2-step chain, compacts duplicate docs.get at >=2 steps, and compacts unique docs.get at >=4 steps with bounded excerpt', () => {
+      const longDocBody = `IMPORTANT_DOC_HEADING: ${'A'.repeat(2400)}`;
+      const dupDocBody = `DUPLICATE_DOC_BODY: ${'B'.repeat(2400)}`;
+
+      // Case A: Standard 2-step chain (Step 1 docs.get -> Step 2 training.aggregate -> Step 3 answer):
+      // Unique docs.get at ageInSteps=2 must remain 100% verbatim!
+      const twoStepMessages = [
+        { role: 'user', content: 'Explain zones from docs and my data' },
+        {
+          role: 'assistant',
+          content: [
+            {
+              type: 'tool-call',
+              toolCallId: 'call-doc-unique',
+              toolName: 'docs_get',
+              input: { ref: 'en:zones/pace' },
+            },
+          ],
+        },
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'call-doc-unique',
+              toolName: 'docs_get',
+              output: {
+                type: 'json',
+                value: {
+                  id: 'doc-1',
+                  slug: 'zones/pace',
+                  title: 'Pace Zones Guide',
+                  content: longDocBody,
+                },
+              },
+            },
+          ],
+        },
+        {
+          role: 'assistant',
+          content: [
+            {
+              type: 'tool-call',
+              toolCallId: 'call-agg-1',
+              toolName: 'training_aggregate',
+              input: { source: 'ZONE_DISTRIBUTION', zoneType: 'PACE' },
+            },
+          ],
+        },
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'call-agg-1',
+              toolName: 'training_aggregate',
+              output: {
+                type: 'json',
+                value: { title: 'Pace Zones', panels: [{ id: 'p1' }] },
+              },
+            },
+          ],
+        },
+      ] as never;
+
+      const twoStepCompacted =
+        compactOlderReadToolResultsInModelMessages(twoStepMessages);
+      expect(twoStepCompacted.compactedCount).toBe(0);
+      expect(
+        (
+          (
+            twoStepCompacted.messages[2].content as Array<
+              Record<string, unknown>
+            >
+          )[0].output as { value: Record<string, unknown> }
+        ).value.content,
+      ).toBe(longDocBody);
+
+      // Case B: Duplicate docs.get (same slug) at ageInSteps=2 compacts earlier copy and keeps newer copy full.
+      const dupDocMessages = [
+        { role: 'user', content: 'Re-read pace docs' },
+        {
+          role: 'assistant',
+          content: [
+            {
+              type: 'tool-call',
+              toolCallId: 'doc-dup-1',
+              toolName: 'docs_get',
+              input: { ref: 'en:zones/pace' },
+            },
+          ],
+        },
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'doc-dup-1',
+              toolName: 'docs_get',
+              output: {
+                type: 'json',
+                value: {
+                  id: 'doc-1',
+                  slug: 'zones/pace',
+                  title: 'Pace Zones Guide',
+                  content: dupDocBody,
+                },
+              },
+            },
+          ],
+        },
+        {
+          role: 'assistant',
+          content: [
+            {
+              type: 'tool-call',
+              toolCallId: 'doc-dup-2',
+              toolName: 'docs_get',
+              input: { ref: 'en:zones/pace' },
+            },
+          ],
+        },
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'doc-dup-2',
+              toolName: 'docs_get',
+              output: {
+                type: 'json',
+                value: {
+                  id: 'doc-1',
+                  slug: 'zones/pace',
+                  title: 'Pace Zones Guide',
+                  content: dupDocBody,
+                },
+              },
+            },
+          ],
+        },
+      ] as never;
+
+      const dupDocCompacted =
+        compactOlderReadToolResultsInModelMessages(dupDocMessages);
+      expect(dupDocCompacted.compactedCount).toBe(1);
+      const earlierDocVal = (
+        (
+          dupDocCompacted.messages[2].content as Array<Record<string, unknown>>
+        )[0].output as { value: Record<string, unknown> }
+      ).value;
+      expect(earlierDocVal).toMatchObject({
+        compacted: true,
+        _compacted: true,
+        duplicateOfLaterStep: true,
+        slug: 'zones/pace',
+        title: 'Pace Zones Guide',
+      });
+      expect(earlierDocVal).not.toHaveProperty('content');
+      expect(
+        (
+          (
+            dupDocCompacted.messages[4].content as Array<
+              Record<string, unknown>
+            >
+          )[0].output as { value: Record<string, unknown> }
+        ).value.content,
+      ).toBe(dupDocBody);
+
+      // Case C: Long chain (4 tool steps -> step 1 unique docs.get has ageInSteps=4):
+      // Compacts with _compacted: true AND preserves a bounded ~600-char excerpt instead of wiping content.
+      const fourStepMessages = [
+        { role: 'user', content: 'Deep dive on zones' },
+        {
+          role: 'assistant',
+          content: [
+            {
+              type: 'tool-call',
+              toolCallId: 'doc-s1',
+              toolName: 'docs_get',
+              input: { ref: 'en:zones/pace' },
+            },
+          ],
+        },
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'doc-s1',
+              toolName: 'docs_get',
+              output: {
+                type: 'json',
+                value: {
+                  id: 'doc-1',
+                  slug: 'zones/pace',
+                  title: 'Pace Zones Guide',
+                  content: longDocBody,
+                },
+              },
+            },
+          ],
+        },
+        ...[2, 3, 4].flatMap((step) => [
+          {
+            role: 'assistant',
+            content: [
+              {
+                type: 'tool-call',
+                toolCallId: `prof-s${step}`,
+                toolName: 'profile_current',
+                input: {},
+              },
+            ],
+          },
+          {
+            role: 'tool',
+            content: [
+              {
+                type: 'tool-result',
+                toolCallId: `prof-s${step}`,
+                toolName: 'profile_current',
+                output: { type: 'json', value: { step } },
+              },
+            ],
+          },
+        ]),
+      ] as never;
+
+      const fourStepCompacted =
+        compactOlderReadToolResultsInModelMessages(fourStepMessages);
+      expect(fourStepCompacted.compactedCount).toBe(1);
+      const compactedUniqueDoc = (
+        (
+          fourStepCompacted.messages[2].content as Array<
+            Record<string, unknown>
+          >
+        )[0].output as { value: Record<string, unknown> }
+      ).value;
+      expect(compactedUniqueDoc).toMatchObject({
+        compacted: true,
+        _compacted: true,
+        id: 'doc-1',
+        slug: 'zones/pace',
+        title: 'Pace Zones Guide',
+        originalContentChars: longDocBody.length,
+      });
+      expect(compactedUniqueDoc).not.toHaveProperty('content');
+      expect(typeof compactedUniqueDoc.excerpt).toBe('string');
+      expect(String(compactedUniqueDoc.excerpt)).toContain(
+        'IMPORTANT_DOC_HEADING:',
+      );
+      expect(String(compactedUniqueDoc.excerpt).length).toBeLessThanOrEqual(
+        603,
+      );
+    });
+
+    it('keeps unique docs.get intact in a live 2-step streamCoachAnswer chain (docs.get -> training.aggregate -> answer)', async () => {
+      const longArticle = `ZONE_GUIDE_EXACT_TEXT_${'X'.repeat(1800)}`;
       const docsGetTool: AiToolDef = {
         name: 'docs.get',
         kind: 'read',
@@ -1580,19 +1984,20 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
           content: longArticle,
         }),
       };
-      const profileTool: AiToolDef = {
-        name: 'profile.current',
+      const aggregateTool: AiToolDef = {
+        name: 'training.aggregate',
         kind: 'read',
         cost: 'low',
-        description: 'Get current profile',
+        description: 'Aggregate training data',
         parameters: {
           type: 'object',
-          properties: {},
+          properties: { source: { type: 'string' } },
+          required: ['source'],
           additionalProperties: false,
         },
         execute: async () => ({
-          unitSystem: 'METRIC',
-          freshMarker: 'RECENT_PROFILE_VERBATIM',
+          title: 'Running Pace Zones',
+          freshMarker: 'RECENT_AGGREGATE_VERBATIM',
         }),
       };
 
@@ -1624,9 +2029,9 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
                 { type: 'stream-start', warnings: [] },
                 {
                   type: 'tool-call',
-                  toolCallId: 'call-prof-2',
-                  toolName: 'profile_current',
-                  input: JSON.stringify({}),
+                  toolCallId: 'call-agg-2',
+                  toolName: 'training_aggregate',
+                  input: JSON.stringify({ source: 'ZONE_DISTRIBUTION' }),
                 },
                 {
                   type: 'finish',
@@ -1655,22 +2060,18 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
 
       for await (const _ev of streamCoachAnswer({
         ctx: createRuntimeCtx(),
-        tools: [docsGetTool, profileTool],
-        messages: [{ role: 'user', content: 'Check zones docs and profile' }],
+        tools: [docsGetTool, aggregateTool],
+        messages: [{ role: 'user', content: 'Check zones docs and data' }],
       })) {
         // drain
       }
 
       expect(mockModel.doStreamCalls).toHaveLength(3);
-      // Step 2 (<2 steps after docs.get): full article is present.
-      expect(JSON.stringify(mockModel.doStreamCalls[1].prompt)).toContain(
-        longArticle,
-      );
-      // Step 3 (>=2 steps after docs.get): old docs.get body is compacted, while step 2 profile.current stays verbatim.
+      // Step 3 (final answer after standard 2-step docs.get -> training.aggregate chain):
+      // BOTH the unique docs.get body and the training.aggregate payload remain verbatim!
       const step3PromptJson = JSON.stringify(mockModel.doStreamCalls[2].prompt);
-      expect(step3PromptJson).not.toContain(longArticle);
-      expect(step3PromptJson).toContain('Zone Semantics');
-      expect(step3PromptJson).toContain('RECENT_PROFILE_VERBATIM');
+      expect(step3PromptJson).toContain(longArticle);
+      expect(step3PromptJson).toContain('RECENT_AGGREGATE_VERBATIM');
     });
   });
 });

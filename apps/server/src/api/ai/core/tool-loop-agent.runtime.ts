@@ -1311,25 +1311,160 @@ const COMPACTABLE_TRAINING_AGGREGATE_TOOLS = new Set([
 ]);
 const OLD_DOCS_GET_COMPACT_MIN_CHARS = 400;
 const OLD_DOCS_GET_CONTENT_MIN_CHARS = 240;
+const UNIQUE_DOCS_GET_MIN_STEP_AGE = 4;
+const COMPACTED_DOCS_EXCERPT_MAX_CHARS = 600;
+
+function extractToolCallInputMap(
+  messages: readonly ModelMessage[],
+): Map<string, Record<string, unknown>> {
+  const byCallId = new Map<string, Record<string, unknown>>();
+  for (const message of messages) {
+    if (message.role !== 'assistant' || !Array.isArray(message.content)) {
+      continue;
+    }
+    for (const part of message.content) {
+      if (!part || typeof part !== 'object' || part.type !== 'tool-call') {
+        continue;
+      }
+      const callId = typeof part.toolCallId === 'string' ? part.toolCallId : '';
+      if (!callId) continue;
+      const obj = asRecord(part.input);
+      if (obj) {
+        byCallId.set(callId, obj);
+      } else if (typeof part.input === 'string') {
+        byCallId.set(callId, parseJsonObject(part.input));
+      }
+    }
+  }
+  return byCallId;
+}
+
+function canonicalTrainingAggregateQuerySignature(
+  toolCallInput: Record<string, unknown> | undefined,
+  rawPayload: Record<string, unknown>,
+): string {
+  const queryMeta =
+    asRecord(asRecord(rawPayload.provenance)?.query) ??
+    asRecord(rawPayload.query);
+  const pickString = (key: string): string => {
+    const fromCall = toolCallInput?.[key];
+    if (typeof fromCall === 'string' && fromCall.trim()) {
+      return fromCall.trim();
+    }
+    const fromMeta = queryMeta?.[key];
+    if (typeof fromMeta === 'string' && fromMeta.trim()) {
+      return fromMeta.trim();
+    }
+    return '';
+  };
+  const pickSortedStringArray = (key: string): string[] => {
+    const rawArr = Array.isArray(toolCallInput?.[key])
+      ? (toolCallInput[key] as unknown[])
+      : Array.isArray(queryMeta?.[key])
+        ? (queryMeta[key] as unknown[])
+        : [];
+    return [
+      ...new Set(
+        rawArr
+          .map((item) => (typeof item === 'string' ? item.trim() : ''))
+          .filter(Boolean),
+      ),
+    ].sort();
+  };
+  return JSON.stringify({
+    source: pickString('source'),
+    zoneType: pickString('zoneType'),
+    sportTypes: pickSortedStringArray('sportTypes'),
+    from: pickString('from'),
+    to: pickString('to'),
+    compareFrom: pickString('compareFrom'),
+    compareTo: pickString('compareTo'),
+    groupBy: pickString('groupBy'),
+    measures: pickSortedStringArray('measures'),
+    planId: pickString('planId'),
+    activityHashIds: pickSortedStringArray('activityHashIds'),
+    relationshipBasis: pickString('relationshipBasis'),
+    metricSource: pickString('metricSource'),
+  });
+}
+
+function canonicalDocsGetIdentity(
+  toolCallInput: Record<string, unknown> | undefined,
+  rawPayload: Record<string, unknown>,
+): string | null {
+  for (const candidate of [
+    rawPayload.slug,
+    rawPayload.ref,
+    rawPayload.path,
+    toolCallInput?.slug,
+    toolCallInput?.ref,
+    toolCallInput?.path,
+    rawPayload.id,
+    toolCallInput?.id,
+    rawPayload.url,
+  ]) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim().toLowerCase();
+    }
+  }
+  return null;
+}
+
+function extractScalarSummary(
+  value: unknown,
+): Record<string, number | string | boolean | null> | undefined {
+  const rec = asRecord(value);
+  if (!rec) return undefined;
+  const entries = Object.entries(rec)
+    .filter(
+      ([, v]) =>
+        v === null ||
+        typeof v === 'number' ||
+        typeof v === 'string' ||
+        typeof v === 'boolean',
+    )
+    .slice(0, 16) as Array<[string, number | string | boolean | null]>;
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
 
 /**
- * Lightly compact older read-only tool payloads (>= `minStepAge` tool steps
- * before the upcoming step) to stop large `docs.get` articles and repeated
- * `training.aggregate` payloads from snowballing input tokens across multi-step
- * loops. Always leaves recent `< minStepAge` tool results untouched and
- * preserves every `tool-call` / `tool-result` message pair and `toolCallId`.
+ * Lightly compact older read-only tool payloads to stop repeated
+ * `training.aggregate` slices and stale `docs.get` articles from snowballing
+ * input tokens across multi-step loops:
+ * - `training.aggregate`: grouped by canonical query signature so distinct
+ *   dimensions (e.g. PACE vs HEART_RATE, ACTIVITIES vs PMC) are never treated
+ *   as duplicates; only earlier duplicates (`ageInSteps >= minStepAge`) are
+ *   compacted while retaining key scalar summary/metadata.
+ * - `docs.get`: earlier duplicates of the same slug/ref/path are compacted at
+ *   `ageInSteps >= minStepAge` (default 2); unique documents stay intact for
+ *   standard 2-3 step chains and only compact at `ageInSteps >= 4` while
+ *   preserving a bounded content excerpt (up to 600 chars).
+ * Always preserves every `tool-call` / `tool-result` message pair and
+ * `toolCallId`.
  */
 export function compactOlderReadToolResultsInModelMessages(
   messages: ModelMessage[] | undefined,
-  options?: { minStepAge?: number },
+  options?: { minStepAge?: number; uniqueDocsMinStepAge?: number },
 ): { messages: ModelMessage[]; compactedCount: number } {
   if (!Array.isArray(messages) || messages.length === 0) {
     return { messages: messages ?? [], compactedCount: 0 };
   }
   const minStepAge = Math.max(2, Math.trunc(options?.minStepAge ?? 2));
+  const uniqueDocsMinStepAge = Math.max(
+    minStepAge,
+    Math.trunc(options?.uniqueDocsMinStepAge ?? UNIQUE_DOCS_GET_MIN_STEP_AGE),
+  );
 
+  const toolCallInputById = extractToolCallInputMap(messages);
   const toolMessageIndices: number[] = [];
-  const aggregateRefs: Array<{ msgIndex: number; partIndex: number }> = [];
+  const aggregateRefsBySignature = new Map<
+    string,
+    Array<{ msgIndex: number; partIndex: number }>
+  >();
+  const docsGetRefsByIdentity = new Map<
+    string,
+    Array<{ msgIndex: number; partIndex: number }>
+  >();
 
   messages.forEach((message, msgIndex) => {
     if (message.role !== 'tool' || !Array.isArray(message.content)) return;
@@ -1339,12 +1474,37 @@ export function compactOlderReadToolResultsInModelMessages(
         return;
       }
       const toolName = String(part.toolName ?? '');
-      if (!COMPACTABLE_TRAINING_AGGREGATE_TOOLS.has(toolName)) return;
+      const isDocsGet = COMPACTABLE_DOCS_GET_TOOLS.has(toolName);
+      const isAggregate = COMPACTABLE_TRAINING_AGGREGATE_TOOLS.has(toolName);
+      if (!isDocsGet && !isAggregate) return;
       const parsed = parseSnapshotToolPayload(part.output);
       if (!parsed) return;
       const raw = parsed.payload;
-      if (raw.compacted === true || typeof raw.error === 'string') return;
-      aggregateRefs.push({ msgIndex, partIndex });
+      if (
+        raw.compacted === true ||
+        raw._compacted === true ||
+        typeof raw.error === 'string'
+      ) {
+        return;
+      }
+      const callId = typeof part.toolCallId === 'string' ? part.toolCallId : '';
+      const callInput = callId ? toolCallInputById.get(callId) : undefined;
+      if (isAggregate) {
+        const signature = canonicalTrainingAggregateQuerySignature(
+          callInput,
+          raw,
+        );
+        const list = aggregateRefsBySignature.get(signature) ?? [];
+        list.push({ msgIndex, partIndex });
+        aggregateRefsBySignature.set(signature, list);
+      } else if (isDocsGet) {
+        const identity = canonicalDocsGetIdentity(callInput, raw);
+        if (identity) {
+          const list = docsGetRefsByIdentity.get(identity) ?? [];
+          list.push({ msgIndex, partIndex });
+          docsGetRefsByIdentity.set(identity, list);
+        }
+      }
     });
   });
 
@@ -1359,9 +1519,18 @@ export function compactOlderReadToolResultsInModelMessages(
   });
 
   const repeatedAggregateKeys = new Set<string>();
-  if (aggregateRefs.length >= 2) {
-    for (const ref of aggregateRefs.slice(0, -1)) {
+  for (const refs of aggregateRefsBySignature.values()) {
+    if (refs.length < 2) continue;
+    for (const ref of refs.slice(0, -1)) {
       repeatedAggregateKeys.add(`${ref.msgIndex}:${ref.partIndex}`);
+    }
+  }
+
+  const repeatedDocsGetKeys = new Set<string>();
+  for (const refs of docsGetRefsByIdentity.values()) {
+    if (refs.length < 2) continue;
+    for (const ref of refs.slice(0, -1)) {
+      repeatedDocsGetKeys.add(`${ref.msgIndex}:${ref.partIndex}`);
     }
   }
 
@@ -1380,20 +1549,30 @@ export function compactOlderReadToolResultsInModelMessages(
         return part;
       }
       const toolName = String(part.toolName ?? '');
+      const key = `${msgIndex}:${partIndex}`;
       const isDocsGet = COMPACTABLE_DOCS_GET_TOOLS.has(toolName);
-      const isRepeatedAggregate = repeatedAggregateKeys.has(
-        `${msgIndex}:${partIndex}`,
-      );
+      const isRepeatedAggregate = repeatedAggregateKeys.has(key);
       if (!isDocsGet && !isRepeatedAggregate) return part;
 
       const parsed = parseSnapshotToolPayload(part.output);
       if (!parsed) return part;
       const raw = parsed.payload;
-      if (raw.compacted === true || typeof raw.error === 'string') {
+      if (
+        raw.compacted === true ||
+        raw._compacted === true ||
+        typeof raw.error === 'string'
+      ) {
         return part;
       }
 
       if (isDocsGet) {
+        const isRepeatedDocsGet = repeatedDocsGetKeys.has(key);
+        const requiredStepAge = isRepeatedDocsGet
+          ? minStepAge
+          : uniqueDocsMinStepAge;
+        if (ageInSteps < requiredStepAge) {
+          return part;
+        }
         const serializedLength = JSON.stringify(raw).length;
         const contentField =
           typeof raw.content === 'string'
@@ -1404,14 +1583,24 @@ export function compactOlderReadToolResultsInModelMessages(
                 ? raw.body
                 : '';
         if (
+          !isRepeatedDocsGet &&
           serializedLength <= OLD_DOCS_GET_COMPACT_MIN_CHARS &&
           contentField.length <= OLD_DOCS_GET_CONTENT_MIN_CHARS
         ) {
           return part;
         }
+        const trimmedContent = contentField.trim();
+        const excerpt =
+          !isRepeatedDocsGet && trimmedContent.length > 0
+            ? trimmedContent.length > COMPACTED_DOCS_EXCERPT_MAX_CHARS
+              ? `${trimmedContent.slice(0, COMPACTED_DOCS_EXCERPT_MAX_CHARS)}...`
+              : trimmedContent
+            : undefined;
         const compactPayload = {
           compacted: true,
+          _compacted: true,
           tool: toolName,
+          ...(isRepeatedDocsGet ? { duplicateOfLaterStep: true } : {}),
           ...(typeof raw.id === 'string' && raw.id.trim()
             ? { id: raw.id.trim() }
             : {}),
@@ -1420,6 +1609,9 @@ export function compactOlderReadToolResultsInModelMessages(
             : {}),
           ...(typeof raw.ref === 'string' && raw.ref.trim()
             ? { ref: raw.ref.trim() }
+            : {}),
+          ...(typeof raw.path === 'string' && raw.path.trim()
+            ? { path: raw.path.trim() }
             : {}),
           ...(typeof raw.title === 'string' && raw.title.trim()
             ? { title: raw.title.trim() }
@@ -1430,7 +1622,10 @@ export function compactOlderReadToolResultsInModelMessages(
           ...(contentField.length > 0
             ? { originalContentChars: contentField.length }
             : {}),
-          note: 'Older docs.get content compacted; refer to facts already extracted from this document.',
+          ...(excerpt ? { excerpt } : {}),
+          note: isRepeatedDocsGet
+            ? 'Earlier duplicate docs.get compacted; rely on the newer docs.get result for this document.'
+            : 'Older docs.get content compacted with bounded excerpt; refer to the excerpt above and facts already extracted.',
         };
         changed = true;
         compactedCount += 1;
@@ -1445,8 +1640,10 @@ export function compactOlderReadToolResultsInModelMessages(
       const provenance = asRecord(raw.provenance);
       const queryRec = asRecord(provenance?.query) ?? asRecord(raw.query);
       const activeSetting = asRecord(raw.activeZoneSetting);
+      const scalarSummary = extractScalarSummary(raw.summary);
       const compactPayload = {
         compacted: true,
+        _compacted: true,
         tool: toolName,
         ...(typeof raw.title === 'string' && raw.title.trim()
           ? { title: raw.title.trim() }
@@ -1470,6 +1667,7 @@ export function compactOlderReadToolResultsInModelMessages(
               },
             }
           : {}),
+        ...(scalarSummary ? { summary: scalarSummary } : {}),
         ...(Array.isArray(raw.notes) ? { notes: raw.notes } : {}),
         ...(typeof provenance?.matchedCount === 'number'
           ? { matchedCount: provenance.matchedCount }
@@ -1489,7 +1687,7 @@ export function compactOlderReadToolResultsInModelMessages(
         ...(activeSetting && 'effectiveSince' in activeSetting
           ? { effectiveSince: activeSetting.effectiveSince }
           : {}),
-        note: 'Earlier training.aggregate payload compacted; key summary retained above—refer to this summary and newer tool results.',
+        note: 'Earlier duplicate training.aggregate payload compacted; key summary retained above—refer to this summary and the newer matching tool result.',
       };
       changed = true;
       compactedCount += 1;
@@ -4373,6 +4571,7 @@ export async function* streamCoachAnswer(args: {
           !ctx.backgroundTask &&
           (stepBudgetTriggered ||
             readLoopTriggered ||
+            inputTokenSoftLimitTriggered ||
             currentStep >= resolveEffectiveMaxSteps())
         ) {
           const exhausted = coachSsePayloadForStepBudgetExhausted({
@@ -4380,7 +4579,7 @@ export async function* streamCoachAnswer(args: {
             lang: ctx.lang,
           });
           logger.warn(
-            `[AI][coach][step_budget_exhausted] stream ended without visible text after step budget model=${model} step=${currentStep} readLoop=${readLoopTriggered} sessionId=${ctx.sid ?? 'none'}`,
+            `[AI][coach][step_budget_exhausted] stream ended without visible text after step budget model=${model} step=${currentStep} readLoop=${readLoopTriggered} inputTokenSoftLimit=${inputTokenSoftLimitTriggered} sessionId=${ctx.sid ?? 'none'}`,
           );
           for (const usage of attemptUsageEvents) {
             yield {
