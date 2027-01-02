@@ -47,6 +47,7 @@ export async function readEffectiveZoneInputs(args: {
   needsSavedSettings: boolean;
   needsSettings: boolean;
   needsTimezone?: boolean;
+  includeAllSportHrSettings?: boolean;
 }): Promise<{
   base: ComposedProfileBase | undefined;
   fitnessMetrics: EffectiveFitnessMetricCandidate[] | undefined;
@@ -72,7 +73,23 @@ export async function readEffectiveZoneInputs(args: {
       args.needsFitnessMetrics
         ? tx.userFitnessMetric.findMany({
             where: excludeSystemCalculatedManualMirror(
-              composedFitnessMetricWhere(userId, composedSport, asOf),
+              args.includeAllSportHrSettings
+                ? (() => {
+                    const { OR: _ignoredOr, ...baseWhere } =
+                      composedFitnessMetricWhere(userId, composedSport, asOf);
+                    return {
+                      ...baseWhere,
+                      sport: {
+                        in: [
+                          SportType.UNKNOWN,
+                          SportType.RUN,
+                          SportType.CYCLING,
+                          SportType.SWIM,
+                        ],
+                      },
+                    };
+                  })()
+                : composedFitnessMetricWhere(userId, composedSport, asOf),
             ),
             orderBy: [{ recordedAt: 'desc' }, { id: 'asc' }],
             distinct: ['sport', 'type', 'source'],
@@ -91,8 +108,16 @@ export async function readEffectiveZoneInputs(args: {
         ? tx.userZoneSetting.findMany({
             where: {
               userId,
-              sportType:
-                sport === SportType.UNKNOWN
+              sportType: args.includeAllSportHrSettings
+                ? {
+                    in: [
+                      SportType.UNKNOWN,
+                      SportType.RUN,
+                      SportType.CYCLING,
+                      SportType.SWIM,
+                    ],
+                  }
+                : sport === SportType.UNKNOWN
                   ? SportType.UNKNOWN
                   : { in: [sport, SportType.UNKNOWN] },
             },

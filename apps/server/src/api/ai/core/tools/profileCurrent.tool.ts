@@ -4,6 +4,10 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import {
+  formatPaceFromBaseSeconds,
+  type PaceUnitSystem,
+} from '../pace-zone-formatting';
 
 type Input = {
   sportType?: string;
@@ -13,6 +17,7 @@ type Input = {
 type Output = {
   sportType: string;
   timezone: string | null;
+  unitSystem?: PaceUnitSystem;
   demographics: {
     age: number | null;
     gender: string | null;
@@ -55,6 +60,7 @@ type Output = {
   };
   runSpecific: {
     aerobicThresholdPaceSec: number | null;
+    aerobicThresholdDisplayPace?: string | null;
     defaultVdotSource: string | null;
     vo2maxCorrectionFactor: number | null;
   } | null;
@@ -83,10 +89,41 @@ export const profileCurrentTool: AiToolDef<Input, Output> = buildAiTool({
         description:
           'Optional sport type for sport-specific profile values: RUN, CYCLING, SWIM.',
       },
-      showOverview: { type: 'boolean', description: 'Attach the signed-in athlete overview.' },
+      showOverview: {
+        type: 'boolean',
+        description: 'Attach the signed-in athlete overview.',
+      },
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => output,
+  summarizeForModel: ({ output }) => {
+    if (!output.runSpecific) return output;
+    const {
+      defaultVdotSource,
+      aerobicThresholdPaceSec,
+      aerobicThresholdDisplayPace,
+      ...restRun
+    } = output.runSpecific;
+    const resolvedDisplayPace =
+      aerobicThresholdDisplayPace ??
+      (typeof aerobicThresholdPaceSec === 'number' &&
+      aerobicThresholdPaceSec > 0
+        ? (formatPaceFromBaseSeconds(
+            aerobicThresholdPaceSec,
+            1000,
+            'RUN',
+            output.unitSystem ?? 'METRIC',
+          ) ?? null)
+        : null);
+    return {
+      ...output,
+      runSpecific: {
+        ...restRun,
+        aerobicThresholdPaceSec,
+        aerobicThresholdDisplayPace: resolvedDisplayPace,
+        defaultFitnessIndexSource: defaultVdotSource,
+      },
+    };
+  },
   execute: async (ctx, input) => ctx.coachTools.profileCurrent(ctx, input),
 });

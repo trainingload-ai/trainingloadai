@@ -68,9 +68,20 @@ export const trainingAnalysisQueryProperties = {
   sportTypes: {
     type: 'array',
     uniqueItems: true,
-    items: { type: 'string', enum: ['RUN', 'CYCLING', 'SWIM'] },
+    items: {
+      type: 'string',
+      enum: [
+        'RUN',
+        'CYCLING',
+        'SWIM',
+        'STRENGTH',
+        'STRETCHING',
+        'WALKING',
+        'HIKING',
+      ],
+    },
     description:
-      'Activity sport filters; METRICS requires exactly one sport for sport-specific fitness metrics. VO2_MAX, HEIGHT and WEIGHT are global and ignore sport filters.',
+      'Activity sport filters (ACTIVITIES/ZONE_DISTRIBUTION/ACTIVITY relationships support RUN, CYCLING, SWIM, STRENGTH, STRETCHING, WALKING, HIKING; PMC/METRICS use RUN, CYCLING, SWIM). METRICS requires exactly one sport for sport-specific fitness metrics. VO2_MAX, HEIGHT and WEIGHT are global and ignore sport filters.',
   },
   activityHashIds: {
     type: 'array',

@@ -169,12 +169,22 @@ export function assertTrainingAnalysisQuery(query: TrainingAnalysisQuery) {
       );
     }
   }
+  const allowedSports =
+    query.source === 'ACTIVITIES'
+      ? [
+          'RUN',
+          'CYCLING',
+          'SWIM',
+          'STRENGTH',
+          'STRETCHING',
+          'WALKING',
+          'HIKING',
+        ]
+      : ['RUN', 'CYCLING', 'SWIM'];
   if (
     query.sportTypes &&
     (!Array.isArray(query.sportTypes) ||
-      query.sportTypes.some(
-        (sport) => !['RUN', 'CYCLING', 'SWIM'].includes(sport),
-      ))
+      query.sportTypes.some((sport) => !allowedSports.includes(sport)))
   ) {
     throw new Error('Unsupported sport filter');
   }

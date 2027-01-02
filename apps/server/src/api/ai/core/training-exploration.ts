@@ -8,16 +8,23 @@ import { SportType, ZoneType } from '@prisma/client';
 import {
   EXPLORATION_UNITS,
   type ExplorationActiveZoneSetting,
+  type ExplorationMeasure,
   type ExplorationNote,
   type ExplorationPanel,
   type ExplorationQuery,
+  type ExplorationUnit,
   type TrainingVisualizationV2,
 } from '@shared/training-exploration';
+import { resolveUserDefaultSwimPool } from '@shared/swim-pool';
 import {
   canReadEffectiveZoneInputs,
   resolveEffectiveZonesForSport,
 } from '@/api/user/resolved-zones.query';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  buildAiSportTypesPrismaFilter,
+  resolveEffectiveAiSportType,
+} from './ai-activity-sport.util';
 import {
   getEffectiveFromForActivitySport,
   resolveZoneEffectiveFrom,
@@ -30,13 +37,125 @@ import type { AiToolContext } from './tool.types';
 import { assertExplorationQuery } from './training-exploration-validation';
 import { bucketForDate, stableFingerprint } from './training-analytics';
 import { buildZoneDistribution } from './training-zone-distribution';
-import type { PaceUnitSystem } from './pace-zone-formatting';
+import {
+  METERS_PER_100YD,
+  METERS_PER_MILE,
+  MPS_TO_KMH,
+  MPS_TO_MPH,
+  formatMmSs,
+  type PaceUnitSystem,
+} from './pace-zone-formatting';
 import type { TrainingMetricMeasure } from '@shared/training-visualization';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
 const finite = (v: unknown): number | null =>
   v != null && Number.isFinite(Number(v)) ? Number(v) : null;
+
+function isPaceUnit(unit?: ExplorationUnit): boolean {
+  return (
+    unit === 's/km' ||
+    unit === 's/mi' ||
+    unit === 's/100m' ||
+    unit === 's/100yd'
+  );
+}
+
+function paceSuffixForUnit(unit?: ExplorationUnit): string | null {
+  if (unit === 's/km') return '/km';
+  if (unit === 's/mi') return '/mi';
+  if (unit === 's/100m') return '/100m';
+  if (unit === 's/100yd') return '/100yd';
+  return null;
+}
+
+function resolveRelationshipPaceUnit(args: {
+  isSwim: boolean;
+  unitSystem: PaceUnitSystem;
+  swimPoolLengthUnit?: 'METER' | 'YARD';
+}): { unit: ExplorationUnit; metersPerUnit: number } {
+  if (args.isSwim) {
+    const useYards =
+      args.swimPoolLengthUnit === 'YARD' ||
+      (!args.swimPoolLengthUnit && args.unitSystem === 'IMPERIAL');
+    return useYards
+      ? { unit: 's/100yd', metersPerUnit: METERS_PER_100YD }
+      : { unit: 's/100m', metersPerUnit: 100 };
+  }
+  return args.unitSystem === 'IMPERIAL'
+    ? { unit: 's/mi', metersPerUnit: METERS_PER_MILE }
+    : { unit: 's/km', metersPerUnit: 1000 };
+}
+
+function resolveMeasureDisplayUnit(
+  measure: ExplorationMeasure,
+  args: {
+    isSwim: boolean;
+    unitSystem: PaceUnitSystem;
+    swimPoolLengthUnit?: 'METER' | 'YARD';
+  },
+): ExplorationUnit {
+  if (measure === 'PACE' || measure === 'TP') {
+    return resolveRelationshipPaceUnit(args).unit;
+  }
+  if (measure === 'AET_PACE') {
+    return args.unitSystem === 'IMPERIAL' ? 's/mi' : 's/km';
+  }
+  if (measure === 'SPEED') {
+    return args.unitSystem === 'IMPERIAL' ? 'mph' : 'km/h';
+  }
+  if (measure === 'DISTANCE_KM') {
+    return args.unitSystem === 'IMPERIAL' ? 'mi' : 'km';
+  }
+  return EXPLORATION_UNITS[measure];
+}
+
+function convertMetricHistoryPaceValue(
+  measure: TrainingMetricMeasure,
+  rawValue: number,
+  args: {
+    isSwim: boolean;
+    unitSystem: PaceUnitSystem;
+    swimPoolLengthUnit?: 'METER' | 'YARD';
+  },
+): number {
+  if (measure === 'TP') {
+    // readTrainingMetricHistory converts stored m/s via 1000 / speedMps -> s/km.
+    const target = resolveRelationshipPaceUnit(args);
+    return Number(((rawValue * target.metersPerUnit) / 1000).toFixed(2));
+  }
+  if (measure === 'AET_PACE' && args.unitSystem === 'IMPERIAL') {
+    return Number(((rawValue * METERS_PER_MILE) / 1000).toFixed(2));
+  }
+  return rawValue;
+}
+
+async function resolveExplorationUnits(
+  ctx: AiToolContext,
+  userId: string,
+  needsSwimPool: boolean,
+): Promise<{
+  unitSystem: PaceUnitSystem;
+  swimPoolLengthUnit?: 'METER' | 'YARD';
+}> {
+  const unitSystem: PaceUnitSystem =
+    typeof ctx.userService?.getUnitSystem === 'function'
+      ? await ctx.userService.getUnitSystem(userId)
+      : 'METRIC';
+  if (!needsSwimPool) {
+    return { unitSystem };
+  }
+  const rawPool =
+    typeof ctx.userService?.getDefaultSwimPool === 'function'
+      ? await ctx.userService.getDefaultSwimPool(userId)
+      : null;
+  const swimPoolLengthUnit =
+    rawPool?.poolLengthUnit ??
+    resolveUserDefaultSwimPool({ unitSystem }).poolLengthUnit;
+  return { unitSystem, swimPoolLengthUnit };
+}
+
+const VALID_PRISMA_SPORT_TYPES = new Set<string>(Object.values(SportType));
 
 function collectZoneTargetSports(
   requestedSports: readonly string[] | undefined,
@@ -45,7 +164,9 @@ function collectZoneTargetSports(
   const ordered: SportType[] = [];
   const seen = new Set<string>();
   const add = (value: string | null | undefined) => {
-    if (!value || seen.has(value)) return;
+    if (!value || seen.has(value) || !VALID_PRISMA_SPORT_TYPES.has(value)) {
+      return;
+    }
     seen.add(value);
     ordered.push(value as SportType);
   };
@@ -224,23 +345,37 @@ export async function queryTrainingExploration(
     query.relationshipBasis === 'METRIC_HISTORY'
   ) {
     const measures = query.measures as TrainingMetricMeasure[];
-    const data = await ctx.coachTools.trainingAggregate(ctx, {
-      source: 'METRICS',
-      from: query.from!,
-      to: query.to!,
-      measures,
-      groupBy: 'DAY',
-      sportTypes: query.sportTypes,
-      metricSource: query.metricSource,
-    });
+    const isSwimQuery =
+      query.sportTypes?.length === 1 && query.sportTypes[0] === 'SWIM';
+    const [data, resolvedUnits] = await Promise.all([
+      ctx.coachTools.trainingAggregate(ctx, {
+        source: 'METRICS',
+        from: query.from!,
+        to: query.to!,
+        measures,
+        groupBy: 'DAY',
+        sportTypes: query.sportTypes,
+        metricSource: query.metricSource,
+      }),
+      resolveExplorationUnits(ctx, userId, isSwimQuery),
+    ]);
     const [mx, my] = measures;
+    const unitArgs = {
+      isSwim: isSwimQuery,
+      unitSystem: resolvedUnits.unitSystem,
+      swimPoolLengthUnit: resolvedUnits.swimPoolLengthUnit,
+    };
+    const xUnit = resolveMeasureDisplayUnit(mx, unitArgs);
+    const yUnit = resolveMeasureDisplayUnit(my, unitArgs);
     const points = data.rows.flatMap((r) => {
-      const x = finite(r.values[mx]),
-        y = finite(r.values[my]);
-      if (x === null || y === null) {
+      const rawX = finite(r.values[mx]),
+        rawY = finite(r.values[my]);
+      if (rawX === null || rawY === null) {
         missingCount++;
         return [];
       }
+      const x = convertMetricHistoryPaceValue(mx, rawX, unitArgs);
+      const y = convertMetricHistoryPaceValue(my, rawY, unitArgs);
       return [{ x, y, label: r.label }];
     });
     panels = [
@@ -250,14 +385,14 @@ export async function queryTrainingExploration(
         x: {
           kind: 'NUMBER',
           measure: mx,
-          unit: EXPLORATION_UNITS[mx],
-          reverse: EXPLORATION_UNITS[mx] === 's/km',
+          unit: xUnit,
+          reverse: isPaceUnit(xUnit),
         },
         y: {
           kind: 'NUMBER',
           measure: my,
-          unit: EXPLORATION_UNITS[my],
-          reverse: EXPLORATION_UNITS[my] === 's/km',
+          unit: yUnit,
+          reverse: isPaceUnit(yUnit),
         },
         series: [{ id: 'paired-history', points }],
       },
@@ -296,12 +431,13 @@ export async function queryTrainingExploration(
         : []),
     ];
     const cap = 1000;
+    const explorationSportFilter = buildAiSportTypesPrismaFilter(
+      query.sportTypes,
+    );
     const rows = await ctx.activities.findMany({
       where: readyActivityWhere({
         userId,
-        ...(query.sportTypes?.length
-          ? { sportType: { in: query.sportTypes as SportType[] } }
-          : {}),
+        ...(explorationSportFilter ? { AND: [explorationSportFilter] } : {}),
         OR: ranges.map((r) => ({
           startTime: {
             gte: dayjs.tz(r.from, tz).startOf('day').toDate(),
@@ -320,6 +456,7 @@ export async function queryTrainingExploration(
         startTime: true,
         timezone: true,
         sportType: true,
+        sportDefinitionCode: true,
         timerTime: true,
         distance: true,
         avgSpeed: true,
@@ -345,12 +482,13 @@ export async function queryTrainingExploration(
     matchedCount = selected.length;
     truncated = rows.length > cap;
     if (query.source === 'ZONE_DISTRIBUTION') {
-      const unitSystem: PaceUnitSystem =
-        typeof ctx.userService?.getUnitSystem === 'function'
-          ? await ctx.userService.getUnitSystem(userId)
-          : 'METRIC';
-      const zoneType = query.zoneType as ZoneType;
       const targetSports = collectZoneTargetSports(query.sportTypes, selected);
+      const { unitSystem, swimPoolLengthUnit } = await resolveExplorationUnits(
+        ctx,
+        userId,
+        targetSports.includes(SportType.SWIM),
+      );
+      const zoneType = query.zoneType as ZoneType;
       const effectivePrisma = ctx.prisma as unknown as
         | ZoneEffectiveWindowPrisma
         | undefined;
@@ -413,7 +551,12 @@ export async function queryTrainingExploration(
               userId,
               sport,
               asOf,
-              { unitSystem },
+              {
+                unitSystem,
+                ...(sport === SportType.SWIM && swimPoolLengthUnit
+                  ? { swimPoolLengthUnit }
+                  : {}),
+              },
             );
             const matched = groups.find((group) => group.zoneType === zoneType);
             if (!matched) return null;
@@ -454,6 +597,26 @@ export async function queryTrainingExploration(
       }
     } else {
       const [mx, my] = query.measures!;
+      const isSwimQuery =
+        (query.sportTypes?.length === 1 && query.sportTypes[0] === 'SWIM') ||
+        (selected.length > 0 &&
+          selected.every((row) => row.sportType === SportType.SWIM));
+      const { unitSystem, swimPoolLengthUnit } = await resolveExplorationUnits(
+        ctx,
+        userId,
+        isSwimQuery || selected.some((row) => row.sportType === SportType.SWIM),
+      );
+      const unitArgs = {
+        isSwim: isSwimQuery,
+        unitSystem,
+        swimPoolLengthUnit,
+      };
+      const xUnit = resolveMeasureDisplayUnit(mx, unitArgs);
+      const yUnit = resolveMeasureDisplayUnit(my, unitArgs);
+      const paceConfig = resolveRelationshipPaceUnit(unitArgs);
+      const speedFactor = unitSystem === 'IMPERIAL' ? MPS_TO_MPH : MPS_TO_KMH;
+      const distanceDivisor =
+        unitSystem === 'IMPERIAL' ? METERS_PER_MILE : 1000;
       const groups = new Map<string, ExplorationPanel['series'][number]>();
       for (const r of selected) {
         const speed = finite(r.avgSpeed);
@@ -461,10 +624,13 @@ export async function queryTrainingExploration(
           HEART_RATE: finite(r.avgHeartRate),
           POWER: finite(r.avgPower),
           CADENCE: finite(r.avgCadence),
-          SPEED: speed != null ? speed * 3.6 : null,
-          PACE: speed != null && speed > 0 ? 1000 / speed : null,
+          SPEED: speed != null ? speed * speedFactor : null,
+          PACE:
+            speed != null && speed > 0
+              ? paceConfig.metersPerUnit / speed
+              : null,
           DURATION_MIN: r.timerTime != null ? r.timerTime / 60 : null,
-          DISTANCE_KM: r.distance != null ? r.distance / 1000 : null,
+          DISTANCE_KM: r.distance != null ? r.distance / distanceDivisor : null,
         };
         const x = values[mx as keyof typeof values],
           y = values[my as keyof typeof values];
@@ -472,7 +638,10 @@ export async function queryTrainingExploration(
           missingCount++;
           continue;
         }
-        const key = r.sportType ?? 'OTHER';
+        const key =
+          r.sportType || r.sportDefinitionCode
+            ? resolveEffectiveAiSportType(r.sportType, r.sportDefinitionCode)
+            : 'OTHER';
         const series = groups.get(key) ?? { id: key, label: key, points: [] };
         const temporal = formatActivityTemporalFacts({
           startTime: r.startTime,
@@ -501,14 +670,14 @@ export async function queryTrainingExploration(
           x: {
             kind: 'NUMBER',
             measure: mx,
-            unit: EXPLORATION_UNITS[mx],
-            reverse: mx === 'PACE',
+            unit: xUnit,
+            reverse: isPaceUnit(xUnit),
           },
           y: {
             kind: 'NUMBER',
             measure: my,
-            unit: EXPLORATION_UNITS[my],
-            reverse: my === 'PACE',
+            unit: yUnit,
+            reverse: isPaceUnit(yUnit),
           },
           series: [...groups.values()],
         },
@@ -611,6 +780,19 @@ export function summarizeExploration(output: TrainingVisualizationV2) {
           xs.reduce((sum, x) => sum + (x - avgX) ** 2, 0) *
             ys.reduce((sum, y) => sum + (y - avgY) ** 2, 0),
         );
+        const axisForSeries =
+          (s.axisIndex ?? 0) > 0 && p.extraY?.[(s.axisIndex ?? 0) - 1]
+            ? p.extraY[(s.axisIndex ?? 0) - 1]
+            : p.y;
+        const yPaceSuffix = paceSuffixForUnit(axisForSeries.unit);
+        const formatPaceVal = (val: number | null | undefined) => {
+          if (!yPaceSuffix || typeof val !== 'number' || !Number.isFinite(val))
+            return undefined;
+          const mmss = formatMmSs(val);
+          return mmss ? `${mmss}${yPaceSuffix}` : undefined;
+        };
+        const minY = ys.length ? Math.min(...ys) : null;
+        const maxY = ys.length ? Math.max(...ys) : null;
         return {
           label: s.label,
           role: s.role,
@@ -621,10 +803,18 @@ export function summarizeExploration(output: TrainingVisualizationV2) {
           validPoints: valid.length,
           plottedRange: ys.length
             ? {
-                min: Math.min(...ys),
-                max: Math.max(...ys),
+                min: minY!,
+                max: maxY!,
                 first: valid[0],
                 last: valid.at(-1),
+                ...(yPaceSuffix
+                  ? {
+                      displayMinPace: formatPaceVal(minY),
+                      displayMaxPace: formatPaceVal(maxY),
+                      displayFirstPace: formatPaceVal(valid[0]?.y),
+                      displayLastPace: formatPaceVal(valid.at(-1)?.y),
+                    }
+                  : {}),
               }
             : null,
           ...(p.view === 'SCATTER'

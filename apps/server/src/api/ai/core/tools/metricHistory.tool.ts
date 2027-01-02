@@ -47,9 +47,9 @@ type Output = {
   truncated: boolean;
   summary: {
     count: number;
-    start?: { date: string; value: number };
-    latest?: { date: string; value: number };
-    previous?: { date: string; value: number };
+    start?: { date: string; value: number; displayPace?: string };
+    latest?: { date: string; value: number; displayPace?: string };
+    previous?: { date: string; value: number; displayPace?: string };
     deltaFromStart?: number;
     deltaFromStartPct?: number;
     deltaFromPrevious?: number;
@@ -57,6 +57,9 @@ type Output = {
     min?: number;
     max?: number;
     avg?: number;
+    minDisplayPace?: string;
+    maxDisplayPace?: string;
+    avgDisplayPace?: string;
   };
   points: HistoryPoint[];
   metricCard?: CoachMetricCardPayload;

@@ -57,6 +57,7 @@ export const COACH_TOOL_LABELS = {
   "profile.current": "profile",
   "profile.zones": "thresholds",
   "profile.zone_ranges": "zones",
+  "calc.training_math": "fitnessCalculate",
   "pmc.range": "loadTrend",
   "pmc.projection": "pmcProjection",
   "plan.by_id": "planRead",

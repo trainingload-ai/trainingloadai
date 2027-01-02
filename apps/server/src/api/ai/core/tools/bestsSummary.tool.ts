@@ -7,6 +7,7 @@ import {
 } from '../tool.types';
 import { projectBestsSummaryCard } from '../coach-metric-card-projector';
 import {
+  formatDurationHms,
   formatPaceFromBaseSeconds,
   type PaceUnitSystem,
 } from '../pace-zone-formatting';
@@ -26,6 +27,7 @@ type BestEntry = {
   key: string;
   paceSec: number;
   timeSec: number;
+  displayTime?: string;
   paceBaseM: number;
   displayPace?: string;
   activityId?: string;
@@ -33,6 +35,7 @@ type BestEntry = {
   topResults: Array<{
     paceSec: number;
     timeSec: number;
+    displayTime?: string;
     paceBaseM: number;
     displayPace?: string;
     activityId?: string;
@@ -140,6 +143,7 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
             output.sportType,
             output.unitSystem,
           );
+        const displayTime = item.displayTime ?? formatDurationHms(item.timeSec);
         const rawTopResults = item.topResults ?? [];
         const topResults = rawTopResults
           .slice(0, limitPerTarget)
@@ -152,12 +156,15 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
                 output.sportType,
                 output.unitSystem,
               );
+            const entryDisplayTime =
+              entry.displayTime ?? formatDurationHms(entry.timeSec);
             return {
               rank: idx + 1,
               paceSec: entry.paceSec,
               paceBaseM: entry.paceBaseM,
               ...(entryDisplayPace ? { displayPace: entryDisplayPace } : {}),
               timeSec: entry.timeSec,
+              ...(entryDisplayTime ? { displayTime: entryDisplayTime } : {}),
               activityId: entry.activityId,
               ...formatBestTime(entry.activityTime),
             };
@@ -169,6 +176,7 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
           paceBaseM: item.paceBaseM,
           ...(displayPace ? { displayPace } : {}),
           timeSec: item.timeSec,
+          ...(displayTime ? { displayTime } : {}),
           activityId: item.activityId,
           ...formatBestTime(item.activityTime),
           topResult: top,

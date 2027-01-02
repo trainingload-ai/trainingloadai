@@ -19,6 +19,7 @@ import { activitySeriesTool } from './tools/activitySeries.tool';
 import { pmcRangeTool } from './tools/pmcRange.tool';
 import { zonesProfileTool } from './tools/zonesProfile.tool';
 import { zoneRangesProfileTool } from './tools/zoneRangesProfile.tool';
+import { calcTrainingMathTool } from './tools/calcTrainingMath.tool';
 import { workoutIntensityStrategyTool } from './tools/workoutIntensityStrategy.tool';
 import { compareBlocksTool } from './tools/compareBlocks.tool';
 import { healthSummaryTool } from './tools/healthSummary.tool';
@@ -105,6 +106,7 @@ const CORE_ALWAYS_ON_TOOL_NAMES = [
   'skill_activate',
   'ask_user_question',
   'fitness.methods',
+  'calc.training_math',
   'web.search',
   'web.fetch',
   'coach_task_submit_result',
@@ -126,10 +128,7 @@ const CORE_ALWAYS_ON_TOOL_NAMES = [
   'mutation_activity_plan_unlink',
 ];
 
-const BRANCH_ALWAYS_ON_TOOL_NAMES = [
-  'coach_decision_draft',
-  'review.explain',
-];
+const BRANCH_ALWAYS_ON_TOOL_NAMES = ['coach_decision_draft', 'review.explain'];
 
 export function scopeToolsByActiveSkill(
   tools: AiToolDef[],
@@ -200,6 +199,7 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   pmcProjectionTool,
   zonesProfileTool,
   zoneRangesProfileTool,
+  calcTrainingMathTool,
   workoutIntensityStrategyTool,
   compareBlocksTool,
   trainingReadinessTool,

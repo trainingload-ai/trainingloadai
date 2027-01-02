@@ -1,6 +1,14 @@
+import { SportType, ZoneType } from '@prisma/client';
 import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import type { RunPaceBenchmarkConflict } from '@/api/user/composed-user-profile';
 import {
+  validateZoneOverrideInput,
+  type HypotheticalZonePreview,
+  type ResolvedZoneAnchorEnvelopeItem,
+  type ZoneOverrideInput,
+} from '@/api/user/resolved-zones.query';
+import {
+  aiToolError,
   buildAiTool,
   hasSignedInUser,
   requireSignedInUser,
@@ -23,6 +31,11 @@ type Input = {
   /** Optional: which intensity tab the UI should open first when multiple metrics exist. */
   focusMetric?: FocusMetric;
   presentCard?: boolean;
+  /**
+   * Optional read-only what-if override using explicit unit-suffixed fields.
+   * Never writes to the database and suppresses persistent settings cards.
+   */
+  override?: ZoneOverrideInput;
 };
 
 type ZoneItem = {
@@ -31,12 +44,23 @@ type ZoneItem = {
   min?: number;
   max?: number;
   color?: string;
+  displayRange?: string;
+  percentRange?: string;
+  formulaNote?: string;
 };
 
 type Output = {
   kind: 'profile_zone_ranges';
   sportType: string;
   focusMetric?: FocusMetric;
+  isOverridePreview?: boolean;
+  overrideApplied?: ZoneOverrideInput;
+  anchors?: {
+    pace: ResolvedZoneAnchorEnvelopeItem | null;
+    heartRate: ResolvedZoneAnchorEnvelopeItem | null;
+    power: ResolvedZoneAnchorEnvelopeItem | null;
+  };
+  hypotheticalPreviews?: HypotheticalZonePreview[];
   pace: {
     basis?: CoachZoneBasis;
     configured: boolean;
@@ -44,6 +68,7 @@ type Output = {
     benchmarkConflict?: RunPaceBenchmarkConflict;
     paceSemantics?: typeof PACE_ZONE_SEMANTICS;
     preferredUnitSystem?: PaceUnitSystem;
+    swimPoolLengthUnit?: 'METER' | 'YARD';
     conversionRule?: typeof PACE_ZONE_CONVERSION_RULE;
     zones: PaceZoneItem[];
   };
@@ -86,13 +111,27 @@ function normalizeFocusMetric(raw: unknown): FocusMetric | undefined {
   return undefined;
 }
 
+function resolveOverrideSport(raw?: string): SportType | null {
+  const value = String(raw ?? '')
+    .trim()
+    .toUpperCase();
+  if (!value) return SportType.RUN;
+  if (value === 'RUN' || value === 'RUNNING') return SportType.RUN;
+  if (value === 'CYCLING' || value === 'CYCLE' || value === 'BIKE') {
+    return SportType.CYCLING;
+  }
+  if (value === 'SWIM' || value === 'SWIMMING') return SportType.SWIM;
+  return null;
+}
+
 export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'profile.zone_ranges',
   aliases: ['profile.zones.ranges', 'zone_ranges'],
   description:
-    'Fetch resolved pace/heart-rate/power boundaries and their authoritative basis: explicit model, benchmark value/unit/source, current mode and auto-update setting. Saved/custom zone counts do not identify a named model. For pace zones, always quote the pre-formatted displayRange / paceRangePerKm / paceRangePerMi directly and never invert pace bounds (Z1 is slowest, Z5 is fastest).',
+    'Fetch resolved pace/heart-rate/power boundaries and their authoritative basis, or preview deterministic read-only what-if zones via optional `override` (using explicit unit-suffixed fields like ftpWatts, thresholdPaceSecPerKm, thresholdPaceSecPer100m, thresholdSpeedMps, paceText, maxHrBpm, restingHrBpm, lthrBpm — never unitless thresholdPace; zero database writes). Saved/custom zone counts do not identify a named model. For pace zones, always quote the pre-formatted displayRange / paceRangePerKm / paceRangePerMi directly and never invert pace bounds (Z1 is slowest, Z5 is fastest).',
   cost: 'low',
-  searchHint: 'resolved pace heart-rate power zone ranges',
+  searchHint:
+    'resolved pace heart-rate power zone ranges preview what-if override',
   isEnabled: async (ctx) => hasSignedInUser(ctx),
   maxResultChars: 8_000,
   parameters: {
@@ -113,16 +152,141 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
       presentCard: {
         type: 'boolean',
         description:
-          'Set true ONLY when the athlete explicitly asks to view their zone boundaries card. Omit or set false for silent background lookups.',
+          'Set true ONLY when the athlete explicitly asks to view their live zone boundaries card. Ignored when `override` is provided.',
+      },
+      override: {
+        type: 'object',
+        additionalProperties: false,
+        description:
+          'Optional read-only what-if threshold override for deterministic zone preview (zero database writes). Use explicit unit-suffixed fields only; provide at most one pace/speed field and match sportType.',
+        properties: {
+          ftpWatts: {
+            type: 'number',
+            description: 'Hypothetical FTP in watts (CYCLING or RUN).',
+          },
+          cpWatts: {
+            type: 'number',
+            description:
+              'Hypothetical Critical Power in watts (CYCLING or RUN).',
+          },
+          thresholdPaceSecPerKm: {
+            type: 'number',
+            description:
+              'Hypothetical RUN threshold pace in seconds per km (e.g. 280 for 4:40/km). Mutually exclusive with other pace/speed fields.',
+          },
+          thresholdPaceSecPer100m: {
+            type: 'number',
+            description:
+              'Hypothetical SWIM threshold pace in seconds per 100m (e.g. 100 for 1:40/100m). Mutually exclusive with other pace/speed fields.',
+          },
+          thresholdPaceSecPer100yd: {
+            type: 'number',
+            description:
+              'Hypothetical SWIM threshold pace in seconds per 100yd (e.g. 95 for 1:35/100yd). Mutually exclusive with other pace/speed fields.',
+          },
+          thresholdSpeedMps: {
+            type: 'number',
+            description:
+              'Hypothetical threshold speed in meters per second (RUN or SWIM). Mutually exclusive with other pace/speed fields.',
+          },
+          paceText: {
+            type: 'string',
+            description:
+              'Hypothetical human pace string with unit suffix (e.g. "4:40/km", "7:30/mi", "1:40/100m", "1:35/100yd"). Mutually exclusive with other pace/speed fields.',
+          },
+          maxHrBpm: {
+            type: 'number',
+            description: 'Hypothetical max heart rate in bpm.',
+          },
+          restingHrBpm: {
+            type: 'number',
+            description: 'Hypothetical resting heart rate in bpm.',
+          },
+          lthrBpm: {
+            type: 'number',
+            description: 'Hypothetical lactate threshold heart rate in bpm.',
+          },
+          vo2maxMlKgMin: {
+            type: 'number',
+            description:
+              'Hypothetical running aerobic fitness score in ml/kg/min for RUN pace zones.',
+          },
+          model: {
+            type: 'string',
+            enum: [
+              'FRIEL',
+              'DANIELS',
+              'CS',
+              'VANCE',
+              'STRYD',
+              'MHR',
+              'KARVONEN',
+            ],
+            description:
+              'Optional zone model to preview (e.g. FRIEL, DANIELS, CS, VANCE, STRYD, MHR, KARVONEN).',
+          },
+        },
       },
     },
   },
+  validateInput: (_ctx, input) => {
+    if (input?.override === undefined) return { ok: true };
+    const sport = resolveOverrideSport(input.sportType);
+    if (!sport) {
+      return aiToolError(
+        `Unsupported sportType "${input.sportType}" for zone override. Use RUN, CYCLING, or SWIM.`,
+        'INVALID_INPUT',
+      );
+    }
+    const validation = validateZoneOverrideInput(sport, input.override);
+    if (validation.ok === false) {
+      return aiToolError(validation.error, validation.code);
+    }
+    return { ok: true };
+  },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   summarizeForModel: ({ input, output }) => {
-    const { metricCard, pace, unitHints, ...rest } = output;
+    const {
+      metricCard,
+      pace,
+      anchors,
+      hypotheticalPreviews,
+      unitHints,
+      ...rest
+    } = output;
     const unitSystem: PaceUnitSystem = pace.preferredUnitSystem ?? 'METRIC';
+    const swimPoolLengthUnit = pace.swimPoolLengthUnit;
+    const summarizeAnchorMetadata = (
+      item: ResolvedZoneAnchorEnvelopeItem | null | undefined,
+    ) => {
+      if (!item) return null;
+      const { levels: _omittedLevels, ...meta } = item;
+      return meta;
+    };
+    const sanitizedAnchors = anchors
+      ? {
+          pace: summarizeAnchorMetadata(anchors.pace),
+          heartRate: summarizeAnchorMetadata(anchors.heartRate),
+          power: summarizeAnchorMetadata(anchors.power),
+        }
+      : undefined;
+    const sanitizedHypotheticalPreviews = hypotheticalPreviews?.map(
+      (preview) =>
+        preview.zoneType === ZoneType.PACE
+          ? {
+              ...preview,
+              levels: preview.levels.map(
+                ({ min: _min, max: _max, ...level }) => level,
+              ),
+            }
+          : preview,
+    );
     return {
       ...rest,
+      ...(sanitizedAnchors ? { anchors: sanitizedAnchors } : {}),
+      ...(sanitizedHypotheticalPreviews?.length
+        ? { hypotheticalPreviews: sanitizedHypotheticalPreviews }
+        : {}),
       unitHints: {
         ...unitHints,
         pace: 'formatted_pace (quote displayRange / paceRangePerKm / paceRangePerMi directly)',
@@ -131,20 +295,31 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
         ...pace,
         paceSemantics: pace.paceSemantics ?? PACE_ZONE_SEMANTICS,
         preferredUnitSystem: unitSystem,
+        ...(swimPoolLengthUnit ? { swimPoolLengthUnit } : {}),
         conversionRule: pace.conversionRule ?? PACE_ZONE_CONVERSION_RULE,
         zones: pace.zones.map((zone) =>
           summarizePaceZoneForModel(zone, {
             sportType: output.sportType,
             unitSystem,
+            swimPoolLengthUnit,
           }),
         ),
       },
-      cardPresented: Boolean(input.presentCard === true && metricCard),
+      cardPresented: Boolean(
+        !output.isOverridePreview && input.presentCard === true && metricCard,
+      ),
     };
   },
-  execute: async (ctx, { sportType, focusMetric: rawFocusMetric }) => {
-    const data = await ctx.coachTools.zoneRangesProfile(ctx, { sportType });
+  execute: async (
+    ctx,
+    { sportType, focusMetric: rawFocusMetric, override },
+  ) => {
+    const data = await ctx.coachTools.zoneRangesProfile(ctx, {
+      sportType,
+      ...(override ? { override } : {}),
+    });
     const focusMetric = normalizeFocusMetric(rawFocusMetric);
+    const isOverridePreview = Boolean(override || data.isOverridePreview);
     const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
     const resolvedUnitSystem: PaceUnitSystem =
       data.pace?.preferredUnitSystem ??
@@ -152,15 +327,19 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
       ctx.session?.user?.id
         ? await ctx.userService.getUnitSystem(ctx.session.user.id)
         : 'METRIC');
-    const metricCard = projectProfileZoneRangesCard({
-      output: { ...data, ...(focusMetric ? { focusMetric } : {}) },
-      lang: ctx.lang,
-      observedAt,
-      unitSystem: resolvedUnitSystem === 'IMPERIAL' ? 'imperial' : 'metric',
-    });
+    const metricCard = isOverridePreview
+      ? null
+      : projectProfileZoneRangesCard({
+          output: { ...data, ...(focusMetric ? { focusMetric } : {}) },
+          lang: ctx.lang,
+          observedAt,
+          unitSystem: resolvedUnitSystem === 'IMPERIAL' ? 'imperial' : 'metric',
+        });
     return {
       kind: 'profile_zone_ranges' as const,
       ...data,
+      ...(isOverridePreview ? { isOverridePreview: true } : {}),
+      ...(override ? { overrideApplied: override } : {}),
       ...(focusMetric ? { focusMetric } : {}),
       ...(metricCard ? { metricCard } : {}),
     };

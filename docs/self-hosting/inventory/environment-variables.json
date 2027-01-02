@@ -2888,7 +2888,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tools/fitnessAssessment.tools.ts",
-          "line": 23
+          "line": 35
         },
         {
           "file": "apps/server/src/api/ai/fitness-assessment-followup.service.ts",
@@ -6849,7 +6849,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1508
+          "line": 1605
         }
       ]
     },

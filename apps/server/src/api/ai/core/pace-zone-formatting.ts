@@ -43,10 +43,142 @@ export function formatMmSs(totalSeconds: number): string | undefined {
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
+export function formatDurationHms(
+  totalSeconds: number | null | undefined,
+): string | undefined {
+  if (!isPositiveFinite(totalSeconds)) return undefined;
+  const rounded = Math.round(totalSeconds);
+  if (rounded < 3600) {
+    const minutes = Math.floor(rounded / 60);
+    const seconds = rounded % 60;
+    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+  }
+  const hours = Math.floor(rounded / 3600);
+  const minutes = Math.floor((rounded % 3600) / 60);
+  const seconds = rounded % 60;
+  return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+const MAX_STRICT_TIME_OR_PACE_TEXT_LEN = 64;
+
+const STRICT_DURATION_MM_SS_RE = /^\s*(\d{1,4})\s*:\s*(\d{2}(?:\.\d+)?)\s*$/;
+const STRICT_DURATION_HH_MM_SS_RE =
+  /^\s*(\d{1,3})\s*:\s*(\d{2})\s*:\s*(\d{2}(?:\.\d+)?)\s*$/;
+
+/**
+ * Strictly parse "mm:ss(.fff)" or "hh:mm:ss(.fff)" into positive finite seconds.
+ * Rejects seconds >= 60 (e.g. "5:75"), minutes >= 60 in hh:mm:ss, zero, negative, or malformed strings.
+ */
+export function parseStrictDurationSeconds(raw: unknown): number | null {
+  if (typeof raw !== 'string') return null;
+  if (raw.length > MAX_STRICT_TIME_OR_PACE_TEXT_LEN) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const hms = trimmed.match(STRICT_DURATION_HH_MM_SS_RE);
+  if (hms) {
+    const hours = Number(hms[1]);
+    const mins = Number(hms[2]);
+    const secs = Number(hms[3]);
+    if (
+      !Number.isFinite(hours) ||
+      !Number.isFinite(mins) ||
+      !Number.isFinite(secs) ||
+      hours < 0 ||
+      mins < 0 ||
+      mins >= 60 ||
+      secs < 0 ||
+      secs >= 60
+    ) {
+      return null;
+    }
+    const total = hours * 3600 + mins * 60 + secs;
+    return Number.isFinite(total) && total > 0 ? total : null;
+  }
+
+  const ms = trimmed.match(STRICT_DURATION_MM_SS_RE);
+  if (ms) {
+    const mins = Number(ms[1]);
+    const secs = Number(ms[2]);
+    if (
+      !Number.isFinite(mins) ||
+      !Number.isFinite(secs) ||
+      mins < 0 ||
+      secs < 0 ||
+      secs >= 60
+    ) {
+      return null;
+    }
+    const total = mins * 60 + secs;
+    return Number.isFinite(total) && total > 0 ? total : null;
+  }
+
+  return null;
+}
+
+const STRICT_PACE_TEXT_RE =
+  /^\s*(\d{1,3})\s*:\s*(\d{2}(?:\.\d+)?)\s*(?:min\s*)?\/\s*(km|mi|mile|100m|100yd)\s*$/i;
+
+export type ParsedPaceUnit = 'km' | 'mi' | '100m' | '100yd';
+
+export type ParsedStrictPace = {
+  speedMps: number;
+  paceSeconds: number;
+  unit: ParsedPaceUnit;
+  metersPerUnit: number;
+};
+
+/**
+ * Strictly parse human pace strings like "4:40/km", "7:30/mi", "1:40/100m", "1:35/100yd".
+ * Rejects seconds >= 60 (e.g. "5:75/km"), zero, negative, or non-finite values.
+ */
+export function parseStrictPaceText(raw: unknown): ParsedStrictPace | null {
+  if (typeof raw !== 'string') return null;
+  if (raw.length > MAX_STRICT_TIME_OR_PACE_TEXT_LEN) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const match = trimmed.match(STRICT_PACE_TEXT_RE);
+  if (!match) return null;
+  const mins = Number(match[1]);
+  const secs = Number(match[2]);
+  if (
+    !Number.isFinite(mins) ||
+    !Number.isFinite(secs) ||
+    mins < 0 ||
+    secs < 0 ||
+    secs >= 60
+  ) {
+    return null;
+  }
+  const paceSeconds = mins * 60 + secs;
+  if (!Number.isFinite(paceSeconds) || paceSeconds <= 0) return null;
+
+  const rawUnit = match[3].toLowerCase();
+  const unit: ParsedPaceUnit =
+    rawUnit === 'mile' ? 'mi' : (rawUnit as ParsedPaceUnit);
+  const metersPerUnit =
+    unit === 'km'
+      ? 1000
+      : unit === 'mi'
+        ? METERS_PER_MILE
+        : unit === '100m'
+          ? 100
+          : METERS_PER_100YD;
+  const speedMps = metersPerUnit / paceSeconds;
+  if (!Number.isFinite(speedMps) || speedMps <= 0) return null;
+  return {
+    speedMps: Number(speedMps.toFixed(6)),
+    paceSeconds: Number(paceSeconds.toFixed(3)),
+    unit,
+    metersPerUnit,
+  };
+}
+
 export function formatPaceFromSpeedMps(
   speedMps: number | null | undefined,
   sportType: string,
   unitSystem: PaceUnitSystem = 'METRIC',
+  swimPoolLengthUnit?: 'METER' | 'YARD',
 ): string | undefined {
   if (!isPositiveFinite(speedMps)) return undefined;
   const sport = String(sportType ?? '')
@@ -58,8 +190,11 @@ export function formatPaceFromSpeedMps(
     return `${value.toFixed(1)} ${unitSystem === 'IMPERIAL' ? 'mph' : 'km/h'}`;
   }
   if (sport === 'SWIM') {
-    const base = unitSystem === 'IMPERIAL' ? METERS_PER_100YD : 100;
-    const unit = unitSystem === 'IMPERIAL' ? '/100yd' : '/100m';
+    const useYards =
+      swimPoolLengthUnit === 'YARD' ||
+      (!swimPoolLengthUnit && unitSystem === 'IMPERIAL');
+    const base = useYards ? METERS_PER_100YD : 100;
+    const unit = useYards ? '/100yd' : '/100m';
     const text = formatMmSs(base / speedMps);
     return text ? `${text}${unit}` : undefined;
   }
@@ -74,6 +209,7 @@ export function formatPaceFromBaseSeconds(
   paceBaseM: number | null | undefined,
   sportType?: string,
   unitSystem: PaceUnitSystem = 'METRIC',
+  swimPoolLengthUnit?: 'METER' | 'YARD',
 ): string | undefined {
   if (!isPositiveFinite(paceSec) || !isPositiveFinite(paceBaseM)) {
     return undefined;
@@ -81,6 +217,14 @@ export function formatPaceFromBaseSeconds(
   const sport = String(sportType ?? '')
     .trim()
     .toUpperCase();
+  if (sport === 'SWIM' && swimPoolLengthUnit) {
+    return formatPaceFromSpeedMps(
+      paceBaseM / paceSec,
+      'SWIM',
+      unitSystem,
+      swimPoolLengthUnit,
+    );
+  }
   if (sport === 'CYCLING' || unitSystem === 'IMPERIAL') {
     const resolvedSport =
       sport || (Math.round(paceBaseM) === 100 ? 'SWIM' : 'RUN');
@@ -88,6 +232,7 @@ export function formatPaceFromBaseSeconds(
       paceBaseM / paceSec,
       resolvedSport,
       unitSystem,
+      swimPoolLengthUnit,
     );
   }
   const formatted = formatMmSs(paceSec);

@@ -43,6 +43,15 @@ export function explorationDomain(
   max += span * 0.12;
   return [min, max > min ? max : min + 1];
 }
+function isPaceExplorationUnit(unit?: string): boolean {
+  return (
+    unit === "s/km" ||
+    unit === "s/mi" ||
+    unit === "s/100m" ||
+    unit === "s/100yd"
+  );
+}
+
 export function explorationTicks(
   domain: [number, number],
   count = 5,
@@ -51,7 +60,7 @@ export function explorationTicks(
   const raw = (domain[1] - domain[0]) / Math.max(1, count - 1);
   const magnitude = 10 ** Math.floor(Math.log10(raw || 1));
   const step =
-    axis?.kind === "ELAPSED_TIME" || axis?.unit === "s/km"
+    axis?.kind === "ELAPSED_TIME" || isPaceExplorationUnit(axis?.unit)
       ? ([
           1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400,
           43200, 86400,
@@ -83,7 +92,7 @@ export function formatExplorationValue(
       month: "short",
       day: "numeric",
     }).format(value);
-  if (axis.kind === "ELAPSED_TIME" || axis.unit === "s/km") {
+  if (axis.kind === "ELAPSED_TIME" || isPaceExplorationUnit(axis.unit)) {
     const seconds = Math.round(value);
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   }
@@ -93,11 +102,12 @@ export function formatExplorationValue(
   }).format(value);
 }
 export function explorationDisplayUnit(axis: ExplorationAxis): string {
-  return axis.kind === "ELAPSED_TIME"
-    ? "mm:ss"
-    : axis.unit === "s/km"
-      ? "min/km"
-      : (axis.unit ?? "");
+  if (axis.kind === "ELAPSED_TIME") return "mm:ss";
+  if (axis.unit === "s/km") return "min/km";
+  if (axis.unit === "s/mi") return "min/mi";
+  if (axis.unit === "s/100m") return "min/100m";
+  if (axis.unit === "s/100yd") return "min/100yd";
+  return axis.unit ?? "";
 }
 /** Nulls split the path; neither renderer can connect across missing evidence. */
 export function explorationSegments(
