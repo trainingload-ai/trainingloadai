@@ -379,6 +379,20 @@ describe('coach visible output policy', () => {
         'unilateral_background_action_promise',
       ],
       ['你这边不用做任何操作。', 'unilateral_background_action_promise'],
+      ['我现在就替你把FTP修改掉。', 'unilateral_background_action_promise'],
+      [
+        '我来给你把档案里的最大心率改掉。',
+        'unilateral_background_action_promise',
+      ],
+      ['我会替您把档案里的FTP更新。', 'unilateral_background_action_promise'],
+      ['这就给您把课表调整好。', 'unilateral_background_action_promise'],
+      ['我已经替你把FTP改好了。', 'unbacked_mutation_completion_claim'],
+      ['已给你记录本次 RPE。', 'unbacked_mutation_completion_claim'],
+      [
+        '我已经替您把最大心率更新为 203 bpm。',
+        'unbacked_mutation_completion_claim',
+      ],
+      ['刚给您保存了新的体重记录。', 'unbacked_mutation_completion_claim'],
     ])(
       'I-36 flags unbacked active completion or unilateral promise: %s',
       (text, expectedReason) => {
@@ -402,6 +416,10 @@ describe('coach visible output policy', () => {
       "I didn't update your profile.",
       'No, nothing has been changed.',
       '我还没有记录这次 RPE。',
+      '要我替你把FTP改掉吗？',
+      '我还没有替你改FTP',
+      '我还没有替你把FTP改好。',
+      '需要我给你把最大心率更新到档案里吗？',
       'Would you like me to log that RPE?',
       'Should I update your FTP to 130 W?',
       '需要我帮你把最大心率更新到档案里吗？',
