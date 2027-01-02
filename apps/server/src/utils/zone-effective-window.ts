@@ -32,7 +32,7 @@ export type ZoneEffectiveWindowPrisma = {
       where: {
         userId: string;
         zoneType: ZoneType;
-        sportType: { in: SportType[] };
+        sportType?: { in: SportType[] };
       };
       orderBy: Array<{ createdAt?: 'asc' | 'desc'; id?: 'asc' | 'desc' }>;
       select: {
@@ -46,6 +46,11 @@ export type ZoneEffectiveWindowPrisma = {
       };
     }) => Promise<ZoneSettingVersionHistoryRow[]>;
   };
+};
+
+export type ZoneEffectiveFromBySport = {
+  fallback: Date | null;
+  bySport: Map<SportType, Date | null>;
 };
 
 const DEFAULT_MODEL_STATE = '__DEFAULT__';
@@ -276,6 +281,120 @@ export async function resolveZoneEffectiveFrom(
   });
 }
 
+export function computeZoneEffectiveFromBySport(
+  versions: readonly ZoneSettingVersionHistoryRow[],
+  options: {
+    fallbackToUnknown?: boolean;
+  } = {},
+): ZoneEffectiveFromBySport {
+  const fallbackToUnknown = Boolean(options.fallbackToUnknown);
+  const fallback = fallbackToUnknown
+    ? computeZoneEffectiveFrom(versions, {
+        sportType: SportType.UNKNOWN,
+        fallbackToUnknown: false,
+      })
+    : null;
+
+  const specificSports = new Set<SportType>();
+  for (const row of versions) {
+    if (row.sportType !== SportType.UNKNOWN) {
+      specificSports.add(row.sportType);
+    }
+  }
+
+  const bySport = new Map<SportType, Date | null>();
+  for (const sport of specificSports) {
+    bySport.set(
+      sport,
+      computeZoneEffectiveFrom(versions, {
+        sportType: sport,
+        fallbackToUnknown,
+      }),
+    );
+  }
+
+  return { fallback, bySport };
+}
+
+export function getEffectiveFromForActivitySport(
+  effectiveBySport: ZoneEffectiveFromBySport,
+  sportType?: SportType | null,
+): Date | null {
+  if (sportType && effectiveBySport.bySport.has(sportType)) {
+    return effectiveBySport.bySport.get(sportType) ?? null;
+  }
+  return effectiveBySport.fallback;
+}
+
+export async function resolveZoneEffectiveFromBySport(
+  prisma: ZoneEffectiveWindowPrisma | null | undefined,
+  args: {
+    userId: string;
+    zoneType: ZoneType;
+    fallbackToUnknown?: boolean;
+  },
+): Promise<ZoneEffectiveFromBySport> {
+  if (!prisma) {
+    return { fallback: null, bySport: new Map() };
+  }
+
+  let rows: ZoneSettingVersionHistoryRow[] = [];
+
+  if (typeof prisma.$queryRaw === 'function') {
+    const rawRows = await prisma.$queryRaw<RawZoneVersionHistoryRow[]>(
+      Prisma.sql`
+        SELECT
+          id,
+          sport_type::text AS "sportType",
+          zone_type::text AS "zoneType",
+          zone_base::text AS "benchmark",
+          zones,
+          CASE
+            WHEN jsonb_typeof(raw_payload) = 'object' THEN raw_payload ->> 'action'
+            ELSE NULL
+          END AS "rawAction",
+          created_at AS "createdAt"
+        FROM t_user_zone_setting_version
+        WHERE user_id = ${args.userId}
+          AND zone_type = ${args.zoneType}::enum_zone_type
+        ORDER BY created_at DESC, id DESC
+      `,
+    );
+    rows = rawRows.map((row) => ({
+      id: row.id,
+      sportType: row.sportType,
+      zoneType: row.zoneType,
+      benchmark: row.benchmark,
+      zones: row.zones,
+      rawAction: row.rawAction,
+      createdAt: row.createdAt,
+    }));
+  } else if (typeof prisma.userZoneSettingVersion?.findMany === 'function') {
+    rows = await prisma.userZoneSettingVersion.findMany({
+      where: {
+        userId: args.userId,
+        zoneType: args.zoneType,
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        sportType: true,
+        zoneType: true,
+        benchmark: true,
+        zones: true,
+        rawPayload: true,
+        createdAt: true,
+      },
+    });
+  } else {
+    return { fallback: null, bySport: new Map() };
+  }
+
+  return computeZoneEffectiveFromBySport(rows, {
+    fallbackToUnknown: args.fallbackToUnknown,
+  });
+}
+
 export function resolveEffectiveDistributionWindow(params: {
   rangeStart?: Date;
   rangeEnd?: Date;
@@ -300,6 +419,65 @@ export function resolveEffectiveDistributionWindow(params: {
   return {
     effectiveStart,
     truncatedByZoneChange,
+    isRangeCompletelyBeforeEffectiveFrom,
+  };
+}
+
+export function resolveMultiSportDistributionWindow(params: {
+  rangeStart?: Date;
+  rangeEnd?: Date;
+  effectiveBySport: ZoneEffectiveFromBySport;
+}): {
+  queryStart?: Date;
+  truncatedByZoneChange: boolean;
+  zoneEffectiveFrom: Date | null;
+  isRangeCompletelyBeforeEffectiveFrom: boolean;
+} {
+  const { rangeStart, rangeEnd, effectiveBySport } = params;
+  const allCutoffs: Date[] = [];
+  if (effectiveBySport.fallback) {
+    allCutoffs.push(effectiveBySport.fallback);
+  }
+  for (const value of effectiveBySport.bySport.values()) {
+    if (value) {
+      allCutoffs.push(value);
+    }
+  }
+
+  const allSportsBounded =
+    effectiveBySport.fallback != null &&
+    [...effectiveBySport.bySport.values()].every((value) => value != null);
+
+  let minCutoff: Date | undefined;
+  let queryStart = rangeStart;
+  if (allSportsBounded && allCutoffs.length > 0) {
+    minCutoff = new Date(
+      Math.min(...allCutoffs.map((cutoff) => cutoff.getTime())),
+    );
+    if (!rangeStart || minCutoff.getTime() > rangeStart.getTime()) {
+      queryStart = minCutoff;
+    }
+  }
+
+  const isRangeCompletelyBeforeEffectiveFrom = Boolean(
+    rangeEnd &&
+    allSportsBounded &&
+    minCutoff &&
+    minCutoff.getTime() > rangeEnd.getTime(),
+  );
+
+  const truncatingCutoffs = allCutoffs.filter(
+    (cutoff) => !rangeStart || cutoff.getTime() > rangeStart.getTime(),
+  );
+  const truncatedByZoneChange = truncatingCutoffs.length > 0;
+  const zoneEffectiveFrom = truncatedByZoneChange
+    ? new Date(Math.max(...truncatingCutoffs.map((cutoff) => cutoff.getTime())))
+    : null;
+
+  return {
+    queryStart,
+    truncatedByZoneChange,
+    zoneEffectiveFrom,
     isRangeCompletelyBeforeEffectiveFrom,
   };
 }

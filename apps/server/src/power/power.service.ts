@@ -27,8 +27,11 @@ import {
   UserZoneValue,
 } from '@/utils/zones';
 import {
+  getEffectiveFromForActivitySport,
   resolveEffectiveDistributionWindow,
+  resolveMultiSportDistributionWindow,
   resolveZoneEffectiveFrom,
+  resolveZoneEffectiveFromBySport,
 } from '@/utils/zone-effective-window';
 import { detectSampleSec } from '@/algorithm/utils';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
@@ -616,12 +619,22 @@ export class powerService {
       }
     }
 
-    const effectiveFrom = await resolveZoneEffectiveFrom(this.prisma, {
-      userId,
-      zoneType: ZoneType.POWER,
-      sportType: effectiveSettingSport,
-      fallbackToUnknown: false,
-    });
+    const isAllSports = querySportType == null;
+    const singleEffectiveFrom = isAllSports
+      ? null
+      : await resolveZoneEffectiveFrom(this.prisma, {
+          userId,
+          zoneType: ZoneType.POWER,
+          sportType: effectiveSettingSport,
+          fallbackToUnknown: false,
+        });
+    const effectiveBySport = isAllSports
+      ? await resolveZoneEffectiveFromBySport(this.prisma, {
+          userId,
+          zoneType: ZoneType.POWER,
+          fallbackToUnknown: false,
+        })
+      : null;
 
     const fallbackZeroZones: UserZoneValue[] = (
       effectiveSetting?.zones ?? []
@@ -638,8 +651,8 @@ export class powerService {
     const baseByOrder = new Map(
       fallbackZeroZones.map((zone) => [zone.order!, zone]),
     );
-    const zoneEffectiveFromIso = effectiveFrom
-      ? effectiveFrom.toISOString()
+    const singleEffectiveFromIso = singleEffectiveFrom
+      ? singleEffectiveFrom.toISOString()
       : null;
 
     const results: {
@@ -653,15 +666,34 @@ export class powerService {
     for (const range of timeRanges) {
       const startDate = parseAnalyticsRangeBoundary(range?.start, 'start');
       const endDate = parseAnalyticsRangeBoundary(range?.end, 'end');
+      const windowResolution = isAllSports
+        ? resolveMultiSportDistributionWindow({
+            rangeStart: startDate,
+            rangeEnd: endDate,
+            effectiveBySport: effectiveBySport!,
+          })
+        : (() => {
+            const single = resolveEffectiveDistributionWindow({
+              rangeStart: startDate,
+              rangeEnd: endDate,
+              effectiveFrom: singleEffectiveFrom,
+            });
+            return {
+              queryStart: single.effectiveStart,
+              truncatedByZoneChange: single.truncatedByZoneChange,
+              zoneEffectiveFrom: singleEffectiveFrom,
+              isRangeCompletelyBeforeEffectiveFrom:
+                single.isRangeCompletelyBeforeEffectiveFrom,
+            };
+          })();
       const {
-        effectiveStart,
+        queryStart,
         truncatedByZoneChange,
         isRangeCompletelyBeforeEffectiveFrom,
-      } = resolveEffectiveDistributionWindow({
-        rangeStart: startDate,
-        rangeEnd: endDate,
-        effectiveFrom,
-      });
+      } = windowResolution;
+      const zoneEffectiveFromIso = isAllSports
+        ? (windowResolution.zoneEffectiveFrom?.toISOString() ?? null)
+        : singleEffectiveFromIso;
 
       if (isRangeCompletelyBeforeEffectiveFrom) {
         results.push({
@@ -676,10 +708,10 @@ export class powerService {
       }
 
       const startTimeFilter =
-        effectiveStart || endDate
+        queryStart || endDate
           ? {
               startTime: {
-                ...(effectiveStart ? { gte: effectiveStart } : {}),
+                ...(queryStart ? { gte: queryStart } : {}),
                 ...(endDate ? { lte: endDate } : {}),
               },
             }
@@ -732,12 +764,20 @@ export class powerService {
 
       const validRows: typeof rows = [];
       for (const r of rows) {
-        if (
-          effectiveStart &&
-          r.activity?.startTime instanceof Date &&
-          r.activity.startTime.getTime() < effectiveStart.getTime()
-        ) {
-          continue;
+        const rowStartTime = r.activity?.startTime;
+        if (rowStartTime instanceof Date) {
+          if (queryStart && rowStartTime.getTime() < queryStart.getTime()) {
+            continue;
+          }
+          if (isAllSports && effectiveBySport) {
+            const sportCutoff = getEffectiveFromForActivitySport(
+              effectiveBySport,
+              r.activity?.sportType,
+            );
+            if (sportCutoff && rowStartTime.getTime() < sportCutoff.getTime()) {
+              continue;
+            }
+          }
         }
 
         const order = Number(r.order ?? 0);

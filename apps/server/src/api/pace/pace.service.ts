@@ -25,8 +25,12 @@ import {
   type ZoneBoundUnit,
 } from '@/utils/zones';
 import {
+  getEffectiveFromForActivitySport,
   resolveEffectiveDistributionWindow,
+  resolveMultiSportDistributionWindow,
   resolveZoneEffectiveFrom,
+  resolveZoneEffectiveFromBySport,
+  type ZoneEffectiveFromBySport,
 } from '@/utils/zone-effective-window';
 import { detectSampleSec } from '@/algorithm/utils';
 import { SensorDataService } from '@/sensor/sensor-data.service';
@@ -512,7 +516,8 @@ export class PaceService {
       return { min: pLow, max: pHigh };
     };
 
-    const [setting, effectiveFrom] = await Promise.all([
+    const isAllSports = querySportType == null;
+    const [setting, singleEffectiveFrom, effectiveBySport] = await Promise.all([
       this.prisma.userZoneSetting.findFirst({
         where: {
           userId,
@@ -521,12 +526,21 @@ export class PaceService {
         },
         include: { zones: { orderBy: { order: 'asc' } } },
       }),
-      resolveZoneEffectiveFrom(this.prisma, {
-        userId,
-        zoneType: ZoneType.PACE,
-        sportType: effectiveSport,
-        fallbackToUnknown: false,
-      }),
+      isAllSports
+        ? Promise.resolve<Date | null>(null)
+        : resolveZoneEffectiveFrom(this.prisma, {
+            userId,
+            zoneType: ZoneType.PACE,
+            sportType: effectiveSport,
+            fallbackToUnknown: false,
+          }),
+      isAllSports
+        ? resolveZoneEffectiveFromBySport(this.prisma, {
+            userId,
+            zoneType: ZoneType.PACE,
+            fallbackToUnknown: false,
+          })
+        : Promise.resolve<ZoneEffectiveFromBySport | null>(null),
     ]);
 
     let resolvedSettingZones: UserZoneValue[] | undefined;
@@ -670,8 +684,8 @@ export class PaceService {
             avg: undefined,
           }) as UserZoneValue,
       );
-    const zoneEffectiveFromIso = effectiveFrom
-      ? effectiveFrom.toISOString()
+    const singleEffectiveFromIso = singleEffectiveFrom
+      ? singleEffectiveFrom.toISOString()
       : null;
 
     const results: {
@@ -686,15 +700,34 @@ export class PaceService {
     for (const range of timeRanges) {
       const startDate = parseAnalyticsRangeBoundary(range?.start, 'start');
       const endDate = parseAnalyticsRangeBoundary(range?.end, 'end');
+      const windowResolution = isAllSports
+        ? resolveMultiSportDistributionWindow({
+            rangeStart: startDate,
+            rangeEnd: endDate,
+            effectiveBySport: effectiveBySport!,
+          })
+        : (() => {
+            const single = resolveEffectiveDistributionWindow({
+              rangeStart: startDate,
+              rangeEnd: endDate,
+              effectiveFrom: singleEffectiveFrom,
+            });
+            return {
+              queryStart: single.effectiveStart,
+              truncatedByZoneChange: single.truncatedByZoneChange,
+              zoneEffectiveFrom: singleEffectiveFrom,
+              isRangeCompletelyBeforeEffectiveFrom:
+                single.isRangeCompletelyBeforeEffectiveFrom,
+            };
+          })();
       const {
-        effectiveStart,
+        queryStart,
         truncatedByZoneChange,
         isRangeCompletelyBeforeEffectiveFrom,
-      } = resolveEffectiveDistributionWindow({
-        rangeStart: startDate,
-        rangeEnd: endDate,
-        effectiveFrom,
-      });
+      } = windowResolution;
+      const zoneEffectiveFromIso = isAllSports
+        ? (windowResolution.zoneEffectiveFrom?.toISOString() ?? null)
+        : singleEffectiveFromIso;
 
       if (isRangeCompletelyBeforeEffectiveFrom) {
         results.push({
@@ -709,10 +742,10 @@ export class PaceService {
       }
 
       const startTimeFilter =
-        effectiveStart || endDate
+        queryStart || endDate
           ? {
               startTime: {
-                ...(effectiveStart ? { gte: effectiveStart } : {}),
+                ...(queryStart ? { gte: queryStart } : {}),
                 ...(endDate ? { lte: endDate } : {}),
               },
             }
@@ -760,12 +793,20 @@ export class PaceService {
 
       const validRows: typeof rows = [];
       for (const r of rows) {
-        if (
-          effectiveStart &&
-          r.activity?.startTime instanceof Date &&
-          r.activity.startTime.getTime() < effectiveStart.getTime()
-        ) {
-          continue;
+        const rowStartTime = r.activity?.startTime;
+        if (rowStartTime instanceof Date) {
+          if (queryStart && rowStartTime.getTime() < queryStart.getTime()) {
+            continue;
+          }
+          if (isAllSports && effectiveBySport) {
+            const sportCutoff = getEffectiveFromForActivitySport(
+              effectiveBySport,
+              r.activity?.sportType,
+            );
+            if (sportCutoff && rowStartTime.getTime() < sportCutoff.getTime()) {
+              continue;
+            }
+          }
         }
 
         const order = Number(r.order ?? 0);

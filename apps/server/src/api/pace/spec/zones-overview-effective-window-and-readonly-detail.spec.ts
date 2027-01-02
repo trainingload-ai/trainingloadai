@@ -668,3 +668,436 @@ describe('Activity detail zone GET endpoints remain strictly read-only when pers
     expect(userService.getPowerZoneSettingResolved).not.toHaveBeenCalled();
   });
 });
+
+describe('Overview zone distribution per-sport truncation when sportType is "all" or omitted', () => {
+  it('HeartRate sportType="all": filters pre-change RUN MHR rows, keeps post-change RUN HRR and unchanged CYCLING rows, and aligns intensity', async () => {
+    const runEffectiveIso = '2026-12-27T20:19:00.000Z';
+    const findManyZones = jest.fn(async (_args?: unknown) => [
+      // Pre-change RUN MHR (12-22) -> must be excluded.
+      {
+        activity: {
+          sportType: SportType.RUN,
+          startTime: new Date('2026-12-22T08:00:00.000Z'),
+        },
+        order: 5,
+        name: 'Old RUN MHR Z5',
+        min: 159,
+        max: 250,
+        duration: 1000,
+        avg: 170,
+      },
+      // Unchanged CYCLING activity (12-22) -> must be retained.
+      {
+        activity: {
+          sportType: SportType.CYCLING,
+          startTime: new Date('2026-12-22T10:00:00.000Z'),
+        },
+        order: 2,
+        name: 'Cycling Z2',
+        min: 120,
+        max: 138,
+        duration: 500,
+        avg: 130,
+      },
+      // Post-change RUN HRR (12-30) -> must be retained.
+      {
+        activity: {
+          sportType: SportType.RUN,
+          startTime: new Date('2026-12-30T08:00:00.000Z'),
+        },
+        order: 3,
+        name: 'Run HRR Z3',
+        min: 136,
+        max: 149,
+        duration: 700,
+        avg: 145,
+      },
+    ]);
+
+    const prisma = {
+      userZoneSettingVersion: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'zv-hr-run-only',
+            sportType: SportType.RUN,
+            zoneType: ZoneType.HEART_RATE,
+            benchmark: ZoneBase.HRR,
+            zones: HRR_SETTING_ZONES,
+            rawPayload: null,
+            createdAt: new Date(runEffectiveIso),
+          },
+        ]),
+      },
+      userFitnessMetric: {
+        findMany: jest.fn(async () => [
+          {
+            sport: SportType.UNKNOWN,
+            type: 'AET_HR',
+            source: 'MANUAL',
+            value: 140,
+            value2: null,
+            recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+            createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          },
+          {
+            sport: SportType.UNKNOWN,
+            type: 'LTHR',
+            source: 'MANUAL',
+            value: 160,
+            value2: null,
+            recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+            createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          },
+        ]),
+      },
+    };
+    const userService = {
+      getHeartRateZoneSetting: jest.fn(async () => ({
+        benchmark: ZoneBase.MHR,
+        zones: [
+          { order: 1, name: 'Z1', min: 88, max: 105 },
+          { order: 2, name: 'Z2', min: 106, max: 122 },
+          { order: 3, name: 'Z3', min: 123, max: 140 },
+          { order: 4, name: 'Z4', min: 141, max: 158 },
+          { order: 5, name: 'Z5', min: 159, max: 250 },
+        ],
+      })),
+    };
+
+    const service = new HeartRateService(
+      { zones: () => ({ findMany: findManyZones }) } as never,
+      prisma as never,
+      {} as never,
+      userService as never,
+      {} as never,
+    );
+
+    const [dist] = await service.getHeartRateZonesDistribution(
+      [{ start: '2026-12-15T00:00:00.000Z', end: '2027-01-02T23:59:59.999Z' }],
+      'athlete-1',
+      'all',
+    );
+
+    // SQL lower bound must stay at rangeStart so unchanged CYCLING activities are not dropped.
+    const queryArg = findManyZones.mock.calls[0]?.[0] as {
+      where: { activity: { AND: Array<{ startTime?: { gte: Date } }> } };
+    };
+    expect(queryArg.where.activity.AND[0].startTime?.gte.toISOString()).toBe(
+      '2026-12-15T00:00:00.000Z',
+    );
+
+    expect(dist.truncatedByZoneChange).toBe(true);
+    expect(dist.zoneEffectiveFrom).toBe(runEffectiveIso);
+    expect(dist.zones.find((z) => z.order === 2)?.duration).toBe(500);
+    expect(dist.zones.find((z) => z.order === 3)?.duration).toBe(700);
+    expect(dist.zones.find((z) => z.order === 5)?.duration).toBe(0);
+    // Intensity excludes the 1000s pre-change RUN MHR high-intensity row.
+    expect(dist.intensity).toMatchObject({
+      low: 500,
+      mid: 700,
+      high: 0,
+    });
+  });
+
+  it('Pace sportType="all" or omitted: filters only modified sport (RUN or SWIM) without dropping other sports', async () => {
+    const swimEffectiveIso = '2026-12-28T10:00:00.000Z';
+    const findManyZones = jest.fn(async () => [
+      // Pre-change SWIM (12-20) -> excluded because SWIM pace changed on 12-28.
+      {
+        activity: {
+          sportType: SportType.SWIM,
+          startTime: new Date('2026-12-20T08:00:00.000Z'),
+        },
+        order: 1,
+        name: 'Old Swim Z1',
+        min: 1.5,
+        max: 1.8,
+        duration: 800,
+        avg: 1.6,
+      },
+      // Post-change SWIM (12-29) -> retained.
+      {
+        activity: {
+          sportType: SportType.SWIM,
+          startTime: new Date('2026-12-29T08:00:00.000Z'),
+        },
+        order: 2,
+        name: 'New Swim Z2',
+        min: 1.3,
+        max: 1.5,
+        duration: 400,
+        avg: 1.4,
+      },
+      // Unchanged RUN (12-20) -> must NOT be dropped when only SWIM pace changed.
+      {
+        activity: {
+          sportType: SportType.RUN,
+          startTime: new Date('2026-12-20T09:00:00.000Z'),
+        },
+        order: 3,
+        name: 'Run Z3',
+        min: 0.38,
+        max: 0.42,
+        duration: 600,
+        avg: 0.4,
+      },
+    ]);
+
+    const prisma = {
+      userZoneSetting: {
+        findFirst: jest.fn(async () => ({
+          benchmark: ZoneBase.CUSTOM,
+          zones: CUSTOM_PACE_SETTING_ZONES,
+        })),
+      },
+      userZoneSettingVersion: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'zv-pace-swim',
+            sportType: SportType.SWIM,
+            zoneType: ZoneType.PACE,
+            benchmark: ZoneBase.CUSTOM,
+            zones: [{ order: 1, name: 'Z1', min: 110, max: 130 }],
+            rawPayload: null,
+            createdAt: new Date(swimEffectiveIso),
+          },
+        ]),
+      },
+      userFitnessMetric: {
+        findMany: jest.fn(async () => []),
+      },
+    };
+
+    const service = new PaceService(
+      prisma as never,
+      {} as never,
+      { zones: () => ({ findMany: findManyZones }) } as never,
+      {} as never,
+    );
+
+    const [dist] = await service.getPaceZonesDistribution(
+      [{ start: '2026-12-15T00:00:00.000Z', end: '2027-01-02T23:59:59.999Z' }],
+      'athlete-1',
+      undefined,
+    );
+
+    expect(dist.truncatedByZoneChange).toBe(true);
+    expect(dist.zoneEffectiveFrom).toBe(swimEffectiveIso);
+    expect(dist.zones.find((z) => z.order === 1)?.duration).toBe(0);
+    expect(dist.zones.find((z) => z.order === 2)?.duration).toBe(400);
+    expect(dist.zones.find((z) => z.order === 3)?.duration).toBe(600);
+
+    // Conversely, modifying RUN pace must filter pre-change RUN without dropping SWIM.
+    const runEffectiveIso = '2027-01-01T19:14:21.805Z';
+    const findManyRunChanged = jest.fn(async () => [
+      {
+        activity: {
+          sportType: SportType.RUN,
+          startTime: new Date('2026-12-20T08:00:00.000Z'),
+        },
+        order: 1,
+        name: 'Old Run Z1',
+        min: 0.45,
+        max: 0.55,
+        duration: 900,
+        avg: 0.5,
+      },
+      {
+        activity: {
+          sportType: SportType.SWIM,
+          startTime: new Date('2026-12-20T09:00:00.000Z'),
+        },
+        order: 2,
+        name: 'Swim Z2',
+        min: 1.3,
+        max: 1.5,
+        duration: 500,
+        avg: 1.4,
+      },
+    ]);
+    const runPaceService = new PaceService(
+      {
+        ...prisma,
+        userZoneSettingVersion: {
+          findMany: jest.fn(async () => [
+            {
+              id: 'zv-pace-run',
+              sportType: SportType.RUN,
+              zoneType: ZoneType.PACE,
+              benchmark: ZoneBase.CUSTOM,
+              zones: CUSTOM_PACE_SETTING_ZONES,
+              rawPayload: null,
+              createdAt: new Date(runEffectiveIso),
+            },
+          ]),
+        },
+      } as never,
+      {} as never,
+      { zones: () => ({ findMany: findManyRunChanged }) } as never,
+      {} as never,
+    );
+    const [runChangedDist] = await runPaceService.getPaceZonesDistribution(
+      [{ start: '2026-12-15T00:00:00.000Z', end: '2027-01-02T23:59:59.999Z' }],
+      'athlete-1',
+      'all',
+    );
+    expect(runChangedDist.truncatedByZoneChange).toBe(true);
+    expect(runChangedDist.zoneEffectiveFrom).toBe(runEffectiveIso);
+    expect(runChangedDist.zones.find((z) => z.order === 1)?.duration).toBe(0);
+    expect(runChangedDist.zones.find((z) => z.order === 2)?.duration).toBe(500);
+  });
+
+  it('Power sportType="all" or omitted: filters pre-change RUN power while retaining unchanged CYCLING power and aligning intensity', async () => {
+    const runPowerEffectiveIso = '2026-12-28T08:00:00.000Z';
+    const findManyZones = jest.fn(async () => [
+      // Pre-change RUN power (12-20) -> excluded.
+      {
+        activity: {
+          sportType: SportType.RUN,
+          startTime: new Date('2026-12-20T08:00:00.000Z'),
+        },
+        order: 5,
+        name: 'Old Run Power Z5',
+        min: 310,
+        max: 400,
+        duration: 900,
+        avg: 340,
+      },
+      // Post-change RUN power (12-29) -> retained.
+      {
+        activity: {
+          sportType: SportType.RUN,
+          startTime: new Date('2026-12-29T08:00:00.000Z'),
+        },
+        order: 2,
+        name: 'New Run Power Z2',
+        min: 180,
+        max: 220,
+        duration: 450,
+        avg: 200,
+      },
+      // Unchanged CYCLING power (12-20) -> retained.
+      {
+        activity: {
+          sportType: SportType.CYCLING,
+          startTime: new Date('2026-12-20T10:00:00.000Z'),
+        },
+        order: 3,
+        name: 'Cycling Power Z3',
+        min: 205,
+        max: 245,
+        duration: 550,
+        avg: 225,
+      },
+    ]);
+
+    const prisma = {
+      userZoneSettingVersion: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'zv-power-run',
+            sportType: SportType.RUN,
+            zoneType: ZoneType.POWER,
+            benchmark: ZoneBase.FTP,
+            zones: POWER_SETTING_ZONES,
+            rawPayload: null,
+            createdAt: new Date(runPowerEffectiveIso),
+          },
+        ]),
+      },
+      userFitnessMetric: {
+        findMany: jest.fn(async () => [
+          {
+            sport: SportType.CYCLING,
+            type: 'FTP',
+            source: 'MANUAL',
+            value: 260,
+            value2: null,
+            recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+            createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          },
+          {
+            sport: SportType.RUN,
+            type: 'FTP',
+            source: 'MANUAL',
+            value: 280,
+            value2: null,
+            recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+            createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          },
+        ]),
+      },
+    };
+    const userService = {
+      getPowerZoneSettingResolved: jest.fn(async () => ({
+        benchmark: ZoneBase.FTP,
+        zones: POWER_SETTING_ZONES,
+      })),
+    };
+
+    const service = new powerService(
+      {} as never,
+      prisma as never,
+      userService as never,
+      { zones: () => ({ findMany: findManyZones }) } as never,
+    );
+
+    const [dist] = await service.getPowerZonesDistribution(
+      [{ start: '2026-12-15T00:00:00.000Z', end: '2027-01-02T23:59:59.999Z' }],
+      'athlete-1',
+      'all',
+    );
+
+    expect(dist.truncatedByZoneChange).toBe(true);
+    expect(dist.zoneEffectiveFrom).toBe(runPowerEffectiveIso);
+    expect(dist.zones.find((z) => z.order === 2)?.duration).toBe(450);
+    expect(dist.zones.find((z) => z.order === 3)?.duration).toBe(550);
+    expect(dist.zones.find((z) => z.order === 5)?.duration).toBe(0);
+    // Intensity excludes the 900s pre-change RUN high-power row.
+    expect(dist.intensity).toMatchObject({
+      low: 450,
+      mid: 550,
+      high: 0,
+    });
+
+    // Conversely, modifying CYCLING power with sportType omitted excludes pre-change CYCLING without dropping RUN.
+    const cyclingEffectiveIso = '2026-12-25T12:00:00.000Z';
+    const cyclingService = new powerService(
+      {} as never,
+      {
+        ...prisma,
+        userZoneSettingVersion: {
+          findMany: jest.fn(async () => [
+            {
+              id: 'zv-power-cycling',
+              sportType: SportType.CYCLING,
+              zoneType: ZoneType.POWER,
+              benchmark: ZoneBase.FTP,
+              zones: POWER_SETTING_ZONES,
+              rawPayload: null,
+              createdAt: new Date(cyclingEffectiveIso),
+            },
+          ]),
+        },
+      } as never,
+      userService as never,
+      { zones: () => ({ findMany: findManyZones }) } as never,
+    );
+    const [cyclingChangedDist] = await cyclingService.getPowerZonesDistribution(
+      [{ start: '2026-12-15T00:00:00.000Z', end: '2027-01-02T23:59:59.999Z' }],
+      'athlete-1',
+      undefined,
+    );
+    expect(cyclingChangedDist.truncatedByZoneChange).toBe(true);
+    expect(cyclingChangedDist.zoneEffectiveFrom).toBe(cyclingEffectiveIso);
+    expect(cyclingChangedDist.zones.find((z) => z.order === 3)?.duration).toBe(
+      0,
+    );
+    expect(cyclingChangedDist.zones.find((z) => z.order === 2)?.duration).toBe(
+      450,
+    );
+    expect(cyclingChangedDist.zones.find((z) => z.order === 5)?.duration).toBe(
+      900,
+    );
+  });
+});

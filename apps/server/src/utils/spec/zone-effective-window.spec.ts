@@ -2,8 +2,12 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { SportType, ZoneBase, ZoneType } from '@prisma/client';
 import {
   computeZoneEffectiveFrom,
+  computeZoneEffectiveFromBySport,
+  getEffectiveFromForActivitySport,
   resolveEffectiveDistributionWindow,
+  resolveMultiSportDistributionWindow,
   resolveZoneEffectiveFrom,
+  resolveZoneEffectiveFromBySport,
   type ZoneSettingVersionHistoryRow,
 } from '../zone-effective-window';
 import { isSameZones } from '../zones';
@@ -402,5 +406,168 @@ describe('isSameZones 4-decimal precision', () => {
         { zones: [{ name: 'Z5', min: 0.32, max: 0.36 }] },
       ),
     ).toBe(false);
+  });
+});
+
+describe('multi-sport effective window helpers (sportType = all)', () => {
+  it('computes per-sport effectiveFrom and preserves null fallback when only RUN HR changed', () => {
+    const tRun = '2026-12-27T20:19:00.000Z';
+    const map = computeZoneEffectiveFromBySport(
+      [
+        versionRow({
+          id: 'v-run',
+          sportType: SportType.RUN,
+          zoneType: ZoneType.HEART_RATE,
+          createdAt: tRun,
+        }),
+      ],
+      { fallbackToUnknown: true },
+    );
+
+    expect(map.fallback).toBeNull();
+    expect(
+      getEffectiveFromForActivitySport(map, SportType.RUN)?.toISOString(),
+    ).toBe(tRun);
+    expect(getEffectiveFromForActivitySport(map, SportType.CYCLING)).toBeNull();
+    expect(getEffectiveFromForActivitySport(map, undefined)).toBeNull();
+  });
+
+  it('tracks both UNKNOWN fallback and sport-specific overrides independently without overwriting active RUN override', () => {
+    const tRun = '2026-12-22T08:00:00.000Z';
+    const tUnknown = '2026-12-26T08:00:00.000Z';
+    const map = computeZoneEffectiveFromBySport(
+      [
+        versionRow({
+          id: 'v-run',
+          sportType: SportType.RUN,
+          createdAt: tRun,
+          zones: HRR_ZONES,
+        }),
+        versionRow({
+          id: 'v-unk',
+          sportType: SportType.UNKNOWN,
+          createdAt: tUnknown,
+          zones: HRR_ZONES.map((z) => ({
+            ...z,
+            min: z.min + 2,
+            max: z.max + 2,
+          })),
+        }),
+      ],
+      { fallbackToUnknown: true },
+    );
+
+    expect(map.fallback?.toISOString()).toBe(tUnknown);
+    expect(
+      getEffectiveFromForActivitySport(map, SportType.RUN)?.toISOString(),
+    ).toBe(tRun);
+    expect(
+      getEffectiveFromForActivitySport(map, SportType.CYCLING)?.toISOString(),
+    ).toBe(tUnknown);
+  });
+
+  it('keeps SQL queryStart at rangeStart when fallback is null, and bounds SQL only when all sports are bounded', () => {
+    const rangeStart = new Date('2026-12-10T00:00:00.000Z');
+    const rangeEnd = new Date('2026-12-20T23:59:59.999Z');
+    const tRun = new Date('2026-12-27T20:19:00.000Z');
+    const tUnknown = new Date('2026-12-25T10:00:00.000Z');
+
+    // Only RUN changed -> fallback is null -> cannot narrow SQL or skip query.
+    const partial = resolveMultiSportDistributionWindow({
+      rangeStart,
+      rangeEnd,
+      effectiveBySport: {
+        fallback: null,
+        bySport: new Map([[SportType.RUN, tRun]]),
+      },
+    });
+    expect(partial.queryStart).toEqual(rangeStart);
+    expect(partial.isRangeCompletelyBeforeEffectiveFrom).toBe(false);
+    expect(partial.truncatedByZoneChange).toBe(true);
+    expect(partial.zoneEffectiveFrom).toEqual(tRun);
+
+    // All sports bounded (fallback + RUN) and both after rangeEnd -> safe to skip DB query.
+    const bounded = resolveMultiSportDistributionWindow({
+      rangeStart,
+      rangeEnd,
+      effectiveBySport: {
+        fallback: tUnknown,
+        bySport: new Map([[SportType.RUN, tRun]]),
+      },
+    });
+    expect(bounded.queryStart).toEqual(tUnknown);
+    expect(bounded.isRangeCompletelyBeforeEffectiveFrom).toBe(true);
+    expect(bounded.truncatedByZoneChange).toBe(true);
+    expect(bounded.zoneEffectiveFrom).toEqual(tRun);
+
+    // Range starts after all cutoffs -> not truncated.
+    const postWindow = resolveMultiSportDistributionWindow({
+      rangeStart: new Date('2026-12-28T00:00:00.000Z'),
+      rangeEnd: new Date('2027-01-02T23:59:59.999Z'),
+      effectiveBySport: {
+        fallback: tUnknown,
+        bySport: new Map([[SportType.RUN, tRun]]),
+      },
+    });
+    expect(postWindow.queryStart).toEqual(new Date('2026-12-28T00:00:00.000Z'));
+    expect(postWindow.truncatedByZoneChange).toBe(false);
+    expect(postWindow.zoneEffectiveFrom).toBeNull();
+  });
+
+  it('resolveZoneEffectiveFromBySport supports both $queryRaw and userZoneSettingVersion.findMany', async () => {
+    const tRun = new Date('2026-12-27T20:19:00.000Z');
+    const queryRaw = jest.fn(async () => [
+      {
+        id: 'v-run',
+        sportType: SportType.RUN,
+        zoneType: ZoneType.HEART_RATE,
+        benchmark: ZoneBase.HRR,
+        zones: HRR_ZONES,
+        rawAction: null,
+        createdAt: tRun,
+      },
+    ]);
+    const rawMap = await resolveZoneEffectiveFromBySport(
+      { $queryRaw: queryRaw as never },
+      {
+        userId: 'athlete-1',
+        zoneType: ZoneType.HEART_RATE,
+        fallbackToUnknown: true,
+      },
+    );
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    expect(rawMap.fallback).toBeNull();
+    expect(rawMap.bySport.get(SportType.RUN)?.toISOString()).toBe(
+      tRun.toISOString(),
+    );
+
+    const findMany = jest.fn(async () => [
+      versionRow({
+        id: 'v-swim',
+        sportType: SportType.SWIM,
+        zoneType: ZoneType.PACE,
+        benchmark: ZoneBase.CUSTOM,
+        zones: CUSTOM_PACE_ZONES,
+        createdAt: '2026-12-28T10:00:00.000Z',
+      }),
+    ]);
+    const prismaMap = await resolveZoneEffectiveFromBySport(
+      { userZoneSettingVersion: { findMany } },
+      {
+        userId: 'athlete-1',
+        zoneType: ZoneType.PACE,
+        fallbackToUnknown: false,
+      },
+    );
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'athlete-1', zoneType: ZoneType.PACE },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      }),
+    );
+    expect(prismaMap.fallback).toBeNull();
+    expect(prismaMap.bySport.get(SportType.SWIM)?.toISOString()).toBe(
+      '2026-12-28T10:00:00.000Z',
+    );
   });
 });
