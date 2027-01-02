@@ -1,6 +1,9 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { PlanQueryService } from '../application/plan-query.service';
-import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  linkableActivityWhere,
+  readyActivityWhere,
+} from '@/utils/activity-ready-where';
 
 describe('PlanQueryService.findExportablePlan', () => {
   it('excludes THIRD_PARTY workouts in query filter while preserving TRAININGLOADAI and EXTERNAL_AI', async () => {
@@ -86,6 +89,60 @@ describe('PlanQueryService.findExportablePlan', () => {
               unlinkedAt: null,
               role: 'PRIMARY',
               activity: readyActivityWhere({ userId: 'user-1' }),
+            },
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('uses linkableActivityWhere in findWorkoutForLinkProposal and findWorkoutsInRange for in-flight link visibility and protection', async () => {
+    const workoutFindFirst = jest.fn(async () => null);
+    const workoutFindMany = jest.fn(async () => []);
+    const workoutCount = jest.fn(async () => 0);
+    const service = new PlanQueryService(
+      {} as never,
+      {} as never,
+      {
+        findFirst: workoutFindFirst,
+        findMany: workoutFindMany,
+        count: workoutCount,
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.findWorkoutForLinkProposal('user-1', 'workout-1');
+    expect(workoutFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          links: expect.objectContaining({
+            where: {
+              unlinkedAt: null,
+              role: 'PRIMARY',
+              activity: linkableActivityWhere({ userId: 'user-1' }),
+            },
+          }),
+        }),
+      }),
+    );
+
+    await service.findRelatedCalendarPage({
+      userId: 'user-1',
+      planId: 'plan-1',
+      from: '2026-12-01',
+      to: '2026-12-31',
+      offset: 0,
+      limit: 20,
+    });
+    expect(workoutFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          links: expect.objectContaining({
+            where: {
+              unlinkedAt: null,
+              activity: linkableActivityWhere({ userId: 'user-1' }),
             },
           }),
         }),

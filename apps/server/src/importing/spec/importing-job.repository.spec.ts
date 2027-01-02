@@ -508,7 +508,11 @@ describe('ImportingJobRepository.rejectFutureActivities', () => {
     });
     expect(workoutUpdateMany).toHaveBeenCalledWith({
       where: { id: { in: ['w-future-orphan'] }, status: 'DONE' },
-      data: { status: 'PLANNED', completedAt: null },
+      data: {
+        status: 'PLANNED',
+        completedAt: null,
+        revision: { increment: 1 },
+      },
     });
   });
 });

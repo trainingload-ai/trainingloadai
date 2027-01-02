@@ -27,7 +27,10 @@ import {
   SportType,
 } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
-import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  linkableActivityWhere,
+  readyActivityWhere,
+} from '@/utils/activity-ready-where';
 import {
   assessRollingPlanQuality,
   parsePlanAssessment,
@@ -62,7 +65,6 @@ import {
 } from '../dto/create-scheduled-workout.dto';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
-import { linkableActivityWhere } from '@/utils/activity-ready-where';
 import { resolveLthrForCalculation } from '@shared/lthr';
 import { I18nService } from 'nestjs-i18n';
 import type { PlanStatus, PlanWorkoutStatus } from '../plan.constants';
@@ -170,7 +172,7 @@ const MUTABILITY_SELECT = {
   ...SCHEDULE_VALIDATION_SELECT,
   origin: true,
   links: {
-    where: { unlinkedAt: null, activity: readyActivityWhere() },
+    where: { unlinkedAt: null, activity: linkableActivityWhere() },
     select: { id: true },
   },
 } satisfies Prisma.PlanWorkoutSelect;
@@ -470,7 +472,7 @@ export class PlanWriteSupport {
   /** 未解绑链接 + 关联活动摘要（计划页展示） */
   private buildWorkoutLinksInclude() {
     return {
-      where: { unlinkedAt: null, activity: readyActivityWhere() },
+      where: { unlinkedAt: null, activity: linkableActivityWhere() },
       orderBy: { linkedAt: 'asc' as const },
       include: {
         activity: {
@@ -5990,7 +5992,7 @@ export class PlanWriteSupport {
           planWorkoutId: w.id,
           unlinkedAt: null,
           role: PlanWorkoutActivityLinkRole.PRIMARY,
-          activity: readyActivityWhere(),
+          activity: linkableActivityWhere(),
         },
         include: {
           activity: {

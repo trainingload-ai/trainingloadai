@@ -28,7 +28,10 @@ import { PrismaService } from '@/prisma/prisma.service';
 import type { Prisma } from '@prisma/client';
 import type { PlanDb } from '../persistence/plan-db';
 import { LoadReadoutService } from '@/api/activity/load-readout.service';
-import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  linkableActivityWhere,
+  readyActivityWhere,
+} from '@/utils/activity-ready-where';
 import {
   plannedStepTotal,
   type PlanExecutionRow,
@@ -1183,7 +1186,7 @@ export class PlanQueryService {
           where: {
             unlinkedAt: null,
             role: 'PRIMARY',
-            activity: readyActivityWhere({ userId }),
+            activity: linkableActivityWhere({ userId }),
           },
           orderBy: [{ linkedAt: 'desc' as const }, { id: 'asc' as const }],
           select: {
@@ -1398,7 +1401,7 @@ export class PlanQueryService {
           links: {
             where: {
               unlinkedAt: null,
-              activity: readyActivityWhere({ userId: args.userId }),
+              activity: linkableActivityWhere({ userId: args.userId }),
             },
             select: { id: true },
           },

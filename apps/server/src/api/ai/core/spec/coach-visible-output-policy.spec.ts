@@ -563,5 +563,206 @@ describe('coach visible output policy', () => {
         });
       },
     );
+
+    it('finishes ReDoS stress inputs in under 50ms and rejects glued-word false positives like "okupdate"', () => {
+      const zhStress = `${'谁'.repeat(10)}${'改'.repeat(20)}${' '.repeat(500)}x`;
+      const zhLargeStress = `${'谁'.repeat(30)}${'改'.repeat(30)}${' '.repeat(2000)}x`;
+      const enSpaceStress = `ok${' '.repeat(15_000)}x`;
+
+      const startedAt = Date.now();
+      for (const prompt of [zhStress, zhLargeStress, enSpaceStress]) {
+        expect(
+          resolveCoachVisibleStepText({
+            text: 'Your FTP has been updated to 260 W.',
+            hasToolCalls: false,
+            lang: 'en',
+            currentUserPrompt: prompt,
+            committedWrite: false,
+          }),
+        ).toEqual({
+          text: 'Your FTP has been updated to 260 W.',
+          violation: null,
+        });
+      }
+      expect(Date.now() - startedAt).toBeLessThan(50);
+
+      // Glued token "okupdate" must NOT match the ack-prefix imperative rule
+      expect(
+        resolveCoachVisibleStepText({
+          text: 'Your FTP has been updated to 260 W.',
+          hasToolCalls: false,
+          lang: 'en',
+          currentUserPrompt: 'okupdate status check',
+          committedWrite: false,
+        }),
+      ).toEqual({
+        text: 'Your FTP has been updated to 260 W.',
+        violation: null,
+      });
+    });
+
+    it.each([
+      ['请帮我调整本周课表。', '未来一周的训练已经更新为轻松跑。', 'zh'],
+      ['请帮我调整本周课表。', '已经把未来三天的课表更新为轻松跑。', 'zh'],
+      ['请帮我调整本周课表。', '未完成的周二训练已经删除。', 'zh'],
+      [
+        'Please update my schedule.',
+        "Nothing has been changed on Monday: Tuesday's workout has been updated.",
+        'en',
+      ],
+      [
+        'Please update my schedule.',
+        "Nothing happened to Monday and Tuesday's workout has been updated.",
+        'en',
+      ],
+      [
+        'Please update my schedule.',
+        "Nothing has been changed on Monday — Tuesday's workout has been updated.",
+        'en',
+      ],
+      [
+        'Please update my schedule.',
+        "Nothing has been changed on Monday while Tuesday's workout has been updated.",
+        'en',
+      ],
+      [
+        'Please update my schedule.',
+        "No changes were made to Monday, yet Tuesday's run has been moved.",
+        'en',
+      ],
+      [
+        'Please update my schedule.',
+        "Monday wasn’t altered and Tuesday's workout has been updated.",
+        'en',
+      ],
+      [
+        '请帮我调整本周课表。',
+        '我没有修改周一的课表：周二已经更新为轻松跑。',
+        'zh',
+      ],
+      [
+        '请帮我调整本周课表。',
+        '我没有动周一的课表并已经把周二改成轻松跑。',
+        'zh',
+      ],
+      [
+        '请帮我调整本周课表。',
+        '没有修改周一的同时周二已经更新为轻松跑。',
+        'zh',
+      ],
+      // Multi-sentence prompt anti-bypass, post-comma imperative, short adverbs, curly quotes
+      [
+        "Did you see my fatigue? Move Tuesday's run to Wednesday?",
+        "Tuesday's run has been moved to Wednesday.",
+        'en',
+      ],
+      [
+        '把明天训练改成轻松跑。你昨天有没有修改周四的课表？',
+        '明天的训练已经修改为轻松跑。',
+        'zh',
+      ],
+      [
+        "My legs are sore, move today's workout to Thursday.",
+        "Today's workout has been moved to Thursday.",
+        'en',
+      ],
+      [
+        'Can you also update my FTP to 260?',
+        'Your FTP has been updated to 260 W.',
+        'en',
+      ],
+      [
+        'I’d like you to update my FTP to 260.',
+        'Your FTP has been updated to 260 W.',
+        'en',
+      ],
+      [
+        'Let’s reschedule Friday’s run to Saturday.',
+        "Friday's run has been rescheduled to Saturday.",
+        'en',
+      ],
+    ])(
+      'blocks P1-2/P1-3/P2-5 evasion and edge cases for prompt "%s"',
+      (currentUserPrompt, text, lang) => {
+        expect(
+          resolveCoachVisibleStepText({
+            text,
+            hasToolCalls: false,
+            lang,
+            currentUserPrompt,
+            committedWrite: false,
+          }),
+        ).toEqual({
+          text: '',
+          violation: {
+            code: 'unsafe_ai_output_blocked',
+            ruleIds: ['unverified_mutation_claim'],
+          },
+        });
+      },
+    );
+
+    it.each([
+      [
+        'Please update my plan.',
+        'I have not yet successfully updated your plan.',
+        'en',
+      ],
+      ['Please update my plan.', 'Nothing yet has been changed.', 'en'],
+      [
+        'Please update my plan.',
+        'No schedule changes have been applied yet.',
+        'en',
+      ],
+      [
+        'Please update my plan.',
+        'No training sessions have been updated yet.',
+        'en',
+      ],
+      ['Please update my plan.', 'No adjustments have been applied yet.', 'en'],
+      ['Set my weight to 70kg.', 'No weight has been recorded yet.', 'en'],
+      [
+        'Please update my plan.',
+        'No changes before 18:00 have been applied.',
+        'en',
+      ],
+      [
+        'Please update my plan.',
+        'Your plan haven’t been changed and nothing has been saved.',
+        'en',
+      ],
+      [
+        '你有没有帮我修改今天的训练？',
+        '是的，今天的训练已修改为轻松跑（上次确认生效）。',
+        'zh',
+      ],
+      ['你帮我把今天训练改难了吗？', '是的，今天训练已经改成间歇跑。', 'zh'],
+      [
+        '请帮我把今天训练改成间歇跑。',
+        '目前不建议将今天训练调整为间歇跑，建议先做轻松有氧。',
+        'zh',
+      ],
+      [
+        '请帮我把FTP更新为260W。',
+        '目前无法把你的FTP更新为260W，需要先完成确认步骤。',
+        'zh',
+      ],
+    ])(
+      'allows P2-6 valid negations, recommendations, and past-tense factual questions for prompt "%s"',
+      (currentUserPrompt, text, lang) => {
+        expect(
+          resolveCoachVisibleStepText({
+            text,
+            hasToolCalls: false,
+            lang,
+            currentUserPrompt,
+            committedWrite: false,
+          }),
+        ).toEqual({
+          text,
+          violation: null,
+        });
+      },
+    );
   });
 });

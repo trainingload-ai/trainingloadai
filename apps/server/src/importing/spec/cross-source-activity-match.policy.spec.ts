@@ -981,5 +981,33 @@ describe('cross-source activity match policy', () => {
       expect(accented).toBe('garmin fenix 8 pro');
       expect(other).not.toBe(ascii);
     });
+
+    it('smoothly scores indoor telemetry matches in the (3%, 5%] distance transition band without a dead zone', () => {
+      // 3000m vs 2860m: diff=140m (<=150m), ratio=4.67% (in (3%, 5%]),
+      // durationRatio=2% (+20), subSportMatches=false (+0). Standard path alone
+      // scores 45 + 20 + 10 = 75 (< 80), while indoor telemetry corroboration
+      // must smoothly replace distanceScore (10) with indoorBoost (30) -> 95.
+      const matched = evaluateCrossSourceActivityMatch({
+        startDiffSeconds: 0,
+        leftElapsedTime: 1000,
+        rightElapsedTime: 1020,
+        leftDistance: 3000,
+        rightDistance: 2860,
+        hasCoordinateEvidence: false,
+        endpointsNear: false,
+        subSportMatches: false,
+        leftAvgHeartRate: 144,
+        rightAvgHeartRate: 144,
+        leftAvgPower: 328.6,
+        rightAvgPower: 328.6,
+        leftIsIndoorOrVirtual: true,
+        rightIsIndoorOrVirtual: true,
+      });
+
+      expect(matched).not.toBeNull();
+      expect(matched?.confidence).toBeGreaterThanOrEqual(0.85);
+      expect(matched?.evidence.score).toBe(95);
+      expect(matched?.evidence.matchRule).toBe('indoor_telemetry_cross_source');
+    });
   });
 });

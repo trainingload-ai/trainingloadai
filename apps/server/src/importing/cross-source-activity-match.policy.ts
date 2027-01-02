@@ -551,14 +551,15 @@ export function evaluateCrossSourceActivityMatch(args: {
   if (durationRatio != null) {
     score += durationRatio <= 0.01 ? 30 : durationRatio <= 0.03 ? 20 : 0;
   }
+  let distanceScore = 0;
   if (distanceRatio != null) {
     if (distanceRatio <= 0.01) {
-      score += 20;
+      distanceScore = 20;
     } else if (
       distanceRatio <=
       CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceRelativeTolerance
     ) {
-      score += 15;
+      distanceScore = 15;
     } else if (
       distanceDiff != null &&
       distanceDiff <=
@@ -566,9 +567,10 @@ export function evaluateCrossSourceActivityMatch(args: {
       distanceRatio <=
         CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceTransitionRelativeTolerance
     ) {
-      score += 10;
+      distanceScore = 10;
     }
   }
+  score += distanceScore;
   if (args.endpointsNear) score += 15;
   if (args.subSportMatches) score += 5;
 
@@ -601,13 +603,15 @@ export function evaluateCrossSourceActivityMatch(args: {
     (!standardDistanceCompatible ||
       (distanceRatio != null &&
         distanceRatio >
-          CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceTransitionRelativeTolerance))
+          CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceRelativeTolerance))
   ) {
     let indoorBoost = 10;
     if (hrMatches) indoorBoost += 10;
     if (powerMatches) indoorBoost += 10;
-    score += indoorBoost;
-    matchRule = 'indoor_telemetry_cross_source';
+    if (indoorBoost > distanceScore) {
+      score += indoorBoost - distanceScore;
+      matchRule = 'indoor_telemetry_cross_source';
+    }
   }
 
   const confidence = Math.min(1, score / 100);

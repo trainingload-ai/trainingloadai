@@ -702,5 +702,59 @@ describe('ActivityAssociationService', () => {
         }),
       );
     });
+
+    it('filters canonical dedupeKey candidates to state=1 and mergedIntoActivityId=null so hidden or merged activities never interfere', async () => {
+      const { activity, prisma, service } = setup();
+      prisma.activitySource.findMany.mockResolvedValueOnce([
+        {
+          activityId: 901,
+          activity: {
+            ...activity,
+            id: 901,
+            state: 0,
+            mergedIntoActivityId: null,
+          },
+        },
+        {
+          activityId: 902,
+          activity: { ...activity, id: 902, state: 1, mergedIntoActivityId: 1 },
+        },
+        {
+          activityId: 1,
+          activity: {
+            ...activity,
+            id: 1,
+            state: 1,
+            mergedIntoActivityId: null,
+          },
+        },
+      ] as never);
+
+      await expect(
+        service.resolve({
+          userId: 'user-1',
+          payload: payload('INTERVALS_ICU', 'e'.repeat(64)),
+        }),
+      ).resolves.toMatchObject({
+        activity: { id: 1 },
+        reason: 'dedupe',
+        mappingType: 'FUZZY',
+        confidence: 0.98,
+      });
+
+      expect(prisma.activitySource.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            userId: 'user-1',
+            dedupeKey: 'dedupe',
+            isActive: true,
+            activity: {
+              state: 1,
+              mergedIntoActivityId: null,
+            },
+          }),
+        }),
+      );
+    });
   });
 });

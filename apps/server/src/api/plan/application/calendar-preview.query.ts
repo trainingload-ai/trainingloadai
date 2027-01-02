@@ -1,4 +1,7 @@
-import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  linkableActivityWhere,
+  readyActivityWhere,
+} from '@/utils/activity-ready-where';
 import type { CalendarDayMarkerType, Prisma } from '@prisma/client';
 import { accountZone } from '@/timezone/training-period';
 import {
@@ -184,7 +187,7 @@ export async function previewCalendar(
             links: {
               where: {
                 unlinkedAt: null,
-                activity: readyActivityWhere({ userId }),
+                activity: linkableActivityWhere({ userId }),
               },
               select: { id: true },
             },

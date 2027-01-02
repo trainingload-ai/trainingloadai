@@ -786,7 +786,11 @@ describe('delayed provider cleanup scope', () => {
     });
     expect(workoutUpdateMany).toHaveBeenCalledWith({
       where: { id: { in: ['w-auto-done'] }, status: 'DONE' },
-      data: { status: 'PLANNED', completedAt: null },
+      data: {
+        status: 'PLANNED',
+        completedAt: null,
+        revision: { increment: 1 },
+      },
     });
   });
 });

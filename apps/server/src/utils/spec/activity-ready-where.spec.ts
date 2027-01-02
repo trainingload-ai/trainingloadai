@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { ActivityProcessingStatus } from '@prisma/client';
 import {
+  linkableActivityWhere,
   READY_ACTIVITY_SQL_PREDICATE,
   readyActivityWhere,
   readyOrScopedActivityWhere,
@@ -45,6 +46,30 @@ describe('readyActivityWhere', () => {
             { processingStatus: ActivityProcessingStatus.READY },
             { readyAt: { not: null } },
             { id: { in: [42, 43] } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('linkableActivityWhere allows in-flight MATERIALIZED/PARQUET_READY/ANALYZING/READY while rejecting deleted, merged, FAILED, and PARTIAL_FAILED', () => {
+    expect(linkableActivityWhere({ userId: 'user-1' })).toEqual({
+      AND: [
+        { userId: 'user-1' },
+        { state: 1, mergedIntoActivityId: null },
+        {
+          OR: [
+            {
+              processingStatus: {
+                in: [
+                  ActivityProcessingStatus.MATERIALIZED,
+                  ActivityProcessingStatus.PARQUET_READY,
+                  ActivityProcessingStatus.ANALYZING,
+                  ActivityProcessingStatus.READY,
+                ],
+              },
+            },
+            { readyAt: { not: null } },
           ],
         },
       ],

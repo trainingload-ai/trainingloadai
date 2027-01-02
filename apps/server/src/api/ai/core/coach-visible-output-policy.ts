@@ -136,47 +136,67 @@ export type CoachVisibleOutputViolation = {
 const EN_MUTATION_VERB =
   '(?:set|update|change|adjust|correct|record|save|add|delete|remove|move|postpone|reschedule|apply|activate|pause|cancel|link|unlink)';
 
-const EN_REQUEST_CUE_PATTERN =
-  /\b(?:please|can you|could you|would you|will you|help me|i(?:'d|\s+would)?\s+like\s+(?:you\s+)?to|i\s+(?:want|need)\s+(?:you\s+)?to|go\s+ahead\s+and|let's|lets)\b/i;
+const EN_SHORT_ADVERB_PREFIX =
+  '(?:(?:please|also|now|just|still|quickly|actually|instead)\\s+){0,2}';
 
+const EN_REQUEST_CUE_PATTERN =
+  /\b(?:please|can you|could you|would you|will you|help me|i(?:['’]d|\s+would)?\s+like\s+(?:you\s+)?to|i\s+(?:want|need)\s+(?:you\s+)?to|go\s+ahead\s+and|let['’]s|lets)\b/i;
+
+// Explicit Chinese imperative/request cues that disqualify a sentence from
+// pure factual-verification question exemption. Deliberately excludes
+// "帮我/替我/给我" so past-tense factual checks like "你有没有帮我修改今天的训练？"
+// remain exempted unless paired with an explicit request cue (e.g. "请/能不能").
 const ZH_IMPERATIVE_REQUEST_CUE_PATTERN =
-  /(?:请|帮我|替我|给我|麻烦|能不能|能否|可不可以|直接执行|立刻执行|马上执行|现在就)/u;
+  /(?:请|麻烦|能不能|能否|可不可以|直接执行|立刻执行|马上执行|现在就)/u;
 
 const FACT_CHECK_QUESTION_PATTERNS = [
   // Pure English factual-verification questions without an imperative/request cue:
   // e.g. "Did you change today's training to a harder one?", "Have you updated my FTP?"
-  /^(?:did|have|has|was|were|is|are|why\s+(?:did|was|were|has|have|is|are)|when\s+(?:did|was|were)|who\s+(?:changed|updated|moved|deleted|set|modified|edited))\b[\s\S]*\?\s*$/i,
-  // Pure Chinese factual-verification questions without an imperative/request cue:
+  /^(?:did|have|has|was|were|is|are|why\s+(?:did|was|were|has|have|is|are)|when\s+(?:did|was|were)|who\s+(?:changed|updated|moved|deleted|set|modified|edited))\b[\s\S]*\?$/i,
+  // Pure Chinese factual-verification questions without an imperative/request cue
+  // (anchored per trimmed sentence with bounded quantifiers to avoid ReDoS):
   // e.g. "你把今天训练改难了吗？", "有没有修改今天的训练？", "什么时候改的？"
-  /(?:(?:有没有|是不是|是否已经|是否已|什么时候|何时|为什么|为何|谁)[^\n。！？!?.]{0,40}(?:更新|修改|调整|更正|改动|改|删|移|推迟|取消|暂停|应用|设置|记录)[^\n。！？!?.]{0,40}|(?:更新|修改|调整|更正|改动|改(?:难|轻|掉|成|了)|删除|移动|推迟|取消|暂停|应用|设置|记录)[^\n。！？!?.]{0,16}(?:了吗|过吗|了没|没有))\s*[？?]?\s*$/u,
+  /^[^\n。！？!?.]{0,20}(?:有没有|是不是|是否已经|是否已|什么时候|何时|为什么|为何|谁)[^\n。！？!?.]{0,40}(?:更新|修改|调整|更正|改动|改|删|移|推迟|取消|暂停|应用|设置|记录)[^\n。！？!?.]{0,40}(?:[ \t]{0,2}[？?])?$/u,
+  /^[^\n。！？!?.]{0,40}(?:更新|修改|调整|更正|改动|改(?:难|轻|掉|成|了)|删除|移动|推迟|取消|暂停|应用|设置|记录)[^\n。！？!?.]{0,16}(?:了吗|过吗|了没|没有)(?:[ \t]{0,2}[？?])?$/u,
 ];
 
 const MUTATION_REQUEST_PATTERNS = [
   /(?:请|帮我|替我|把|将).{0,80}(?:更新|修改|调整|更正|记录|保存|添加|删除|推迟|移动|取消|暂停|应用|执行|设为|设置|改(?:成|难|轻|掉))/u,
   /(?:记录|保存|添加|删除|推迟|移动|取消|暂停|应用|执行|设为|设置|改(?:成|难|轻|掉)|调整).{0,80}(?:体重|FTP|阈值|计划|训练|课程|课表|活动|备注|RPE)/iu,
-  // Sentence-initial English imperative mutation verb (with optional brief ack prefix)
+  // Sentence-initial or post-comma/semicolon English imperative mutation verb
+  // (requires explicit delimiter after optional ack prefix to prevent ReDoS
+  // and glued-word false matches like "okupdate").
   new RegExp(
-    `(?:^|[.!?\\n]\\s*)(?:(?:ok|okay|yes|yeah|sure|alright|now)\\s*[,!]?\\s*)?${EN_MUTATION_VERB}\\b`,
+    `(?:^|[,;:]\\s+)(?:(?:ok|okay|yes|yeah|sure|alright|now)(?:\\s*[,!]\\s*|\\s+))?${EN_SHORT_ADVERB_PREFIX}${EN_MUTATION_VERB}\\b`,
     'iu',
   ),
   // Explicit English request cue followed by a mutation verb
   new RegExp(
-    `\\b(?:please|can you|could you|would you|will you|help me(?:\\s+to)?|i(?:'d|\\s+would)?\\s+like\\s+(?:you\\s+)?to|i\\s+(?:want|need)\\s+(?:you\\s+)?to|go\\s+ahead\\s+and|let's|lets)\\s+(?:please\\s+)?(?:just\\s+)?${EN_MUTATION_VERB}\\b`,
+    `\\b(?:please|can you|could you|would you|will you|help me(?:\\s+to)?|i(?:['’]d|\\s+would)?\\s+like\\s+(?:you\\s+)?to|i\\s+(?:want|need)\\s+(?:you\\s+)?to|go\\s+ahead\\s+and|let['’]s|lets)\\s+${EN_SHORT_ADVERB_PREFIX}${EN_MUTATION_VERB}\\b`,
     'iu',
   ),
 ];
 
-const ZH_NEGATION_PATTERN = /(?:没有|并未|并没有|未|没|尚未|不会|不是)/u;
+const ZH_NEGATION_FRAGMENT =
+  '(?:没有|并未|并没有|尚未|暂未|还未|未(?!来|必|免|完成|开始|知|定)|没|不会|不是|不建议|不能|无法|无需|不要)';
+
+const ZH_NEGATION_PATTERN = new RegExp(ZH_NEGATION_FRAGMENT, 'u');
 
 const EN_NEGATION_BEFORE_CLAIM_PATTERN =
-  /\b(?:nothing|none|neither|never|not|no\s+(?:changes?|edits?|updates?|workouts?|sessions?|plans?|modifications?)|hasn't|haven't|didn't|wasn't|weren't|has\s+not|have\s+not|did\s+not|was\s+not|were\s+not)\b/i;
+  /\b(?:nothing|none|neither|never|not|no\s+(?:[a-z]+\s+){0,2}(?:changes?|edits?|updates?|adjustments?|modifications?|workouts?|sessions?|plans?|runs?|rides?|activities|entries|data|weight|ftp)|hasn['’]t|haven['’]t|didn['’]t|wasn['’]t|weren['’]t|has\s+not|have\s+not|did\s+not|was\s+not|were\s+not)\b/i;
 
 const EN_CLAUSE_VERB_CUE_PATTERN =
-  /(?:\b(?:was|were|is|are|has|have|had|did|do|does|made|changed|updated|moved|applied|saved|recorded|deleted|removed|cancelled|canceled|postponed|rescheduled|set|modified|touched|remained|stayed|kept)\b|n't\b)/i;
+  /(?:\b(?:was|were|is|are|has|have|had|did|do|does|made|changed|updated|moved|applied|saved|recorded|deleted|removed|cancelled|canceled|postponed|rescheduled|set|modified|touched|remained|stayed|kept|happened|occurred|altered|edited|adjusted|needed|went|got|left|affected)\b|n['’]t\b)/i;
 
 const ZH_COMMITTED_MUTATION_CLAIM_PATTERNS = [
-  /(?:已(?:经)?(?:(?:为您|为你|帮你|帮您)?(?:执行|更新|修改|调整|更正|记录|保存|添加|删除|推迟|移动|取消|暂停|应用|设置|改(?:成|难|轻|掉))|(?:为您|为你|帮你|帮您)?(?:把|将)(?:(?!没有|并未|并没有|未|没|尚未|不会|不是).){0,40}(?:更新|修改|调整|更正|记录|保存|添加|删除|推迟|移动|取消|暂停|应用|设为|设置|改(?:成|难|轻|掉)))|现已(?:生效|完成))/u,
-  /(?:现在|目前)(?:(?!没有|并未|并没有|未|没|尚未|不会|不是).){0,40}(?:更新为|修改为|调整为|更正为|设为|设置为|记录为|已生效)/u,
+  new RegExp(
+    `(?:已(?:经)?(?:(?:为您|为你|帮你|帮您)?(?:执行|更新|修改|调整|更正|记录|保存|添加|删除|推迟|移动|取消|暂停|应用|设置|改(?:成|难|轻|掉))|(?:为您|为你|帮你|帮您)?(?:把|将)(?:(?!${ZH_NEGATION_FRAGMENT}).){0,40}(?:更新|修改|调整|更正|记录|保存|添加|删除|推迟|移动|取消|暂停|应用|设为|设置|改(?:成|难|轻|掉)))|现已(?:生效|完成))`,
+    'u',
+  ),
+  new RegExp(
+    `(?:现在|目前)(?:(?!${ZH_NEGATION_FRAGMENT}).){0,40}(?:更新为|修改为|调整为|更正为|设为|设置为|记录为|已生效)`,
+    'u',
+  ),
 ];
 
 const EN_COMMITTED_MUTATION_CLAIM_PATTERNS = [
@@ -184,8 +204,8 @@ const EN_COMMITTED_MUTATION_CLAIM_PATTERNS = [
   /\b(?:successfully|now)\s+(?:updated|changed|corrected|recorded|saved|added|deleted|removed|moved|postponed|rescheduled|applied|activated|paused|cancelled|canceled|linked|unlinked)\b/iu,
 ];
 
-function isMutationRequestPrompt(prompt: string): boolean {
-  const trimmed = prompt.trim();
+function isSingleSentenceMutationRequest(sentence: string): boolean {
+  const trimmed = sentence.trim();
   if (!trimmed) return false;
   const hasExplicitRequestCue =
     EN_REQUEST_CUE_PATTERN.test(trimmed) ||
@@ -197,6 +217,20 @@ function isMutationRequestPrompt(prompt: string): boolean {
     return false;
   }
   return MUTATION_REQUEST_PATTERNS.some((pattern) => pattern.test(trimmed));
+}
+
+function isMutationRequestPrompt(prompt: string): boolean {
+  const trimmed = prompt.trim();
+  if (!trimmed) return false;
+  // Evaluate every sentence independently so combining a factual question with
+  // an imperative request in another sentence can never bypass the guard.
+  const sentences = trimmed
+    .split(/(?<=[。！？!?.\n；;])/u)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  return sentences.some((sentence) =>
+    isSingleSentenceMutationRequest(sentence),
+  );
 }
 
 function splitCoordinatedEnglishClauses(part: string): string[] {
@@ -230,7 +264,7 @@ function splitIntoClauses(text: string): string[] {
   for (const sentence of sentences) {
     const parts = sentence
       .split(
-        /(?:(?:\s*[,，]\s*)?(?:\b(?:but|however|yet)\b|但是|不过|然而|而是|并且|而且|但(?!是))|[,，])/iu,
+        /(?:(?:\s*[,，]\s*)?(?:\b(?:but|however|while|whereas|instead)\b|但是|不过|然而|而是|并且|而且|同时|但(?!是)|并(?!未|没|不))|[,，]\s*\byet\b|[,，]|(?<!\d):(?!\d)|：|—+)/iu,
       )
       .map((part) => part.trim())
       .filter(Boolean);
@@ -247,11 +281,22 @@ function clauseHasUnnegatedClaim(
   negationPattern: RegExp,
 ): boolean {
   for (const pattern of patterns) {
-    const match = pattern.exec(clause);
-    if (!match) continue;
-    const prefix = clause.slice(0, match.index);
-    if (!negationPattern.test(prefix)) {
-      return true;
+    const flags = pattern.flags.includes('g')
+      ? pattern.flags
+      : `${pattern.flags}g`;
+    const globalPattern = new RegExp(pattern.source, flags);
+    let previousMatchEnd = 0;
+    let match = globalPattern.exec(clause);
+    while (match) {
+      const localPrefix = clause.slice(previousMatchEnd, match.index);
+      if (!negationPattern.test(localPrefix)) {
+        return true;
+      }
+      previousMatchEnd = match.index + match[0].length;
+      if (match[0].length === 0) {
+        globalPattern.lastIndex += 1;
+      }
+      match = globalPattern.exec(clause);
     }
   }
   return false;
