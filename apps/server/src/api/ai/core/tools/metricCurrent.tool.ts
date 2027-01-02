@@ -5,6 +5,10 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import {
+  buildCompactEpistemicHeader,
+  deriveEpistemicConfidenceFromSource,
+} from '../epistemic-header';
 
 type Input = {
   sportType?: string;
@@ -67,15 +71,51 @@ export const metricCurrentTool: AiToolDef<Input, Output> = buildAiTool({
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => ({
-    sportType: output.sportType,
-    timezone: output.timezone,
-    asOf: output.asOf,
-    selectionPolicy: output.selectionPolicy,
-    items: output.items,
-    ...(output.benchmarkConflict
-      ? { benchmarkConflict: output.benchmarkConflict }
-      : {}),
-  }),
+  summarizeForModel: ({ output }) => {
+    const sources = new Set(
+      output.items
+        .map((item) => item.effectiveSource)
+        .filter((s): s is 'MANUAL' | 'AUTO' | 'ESTIMATED' => Boolean(s)),
+    );
+    const hasVo2Max = output.items.some(
+      (item) =>
+        item.metric === 'vo2Max' &&
+        item.effectiveCurrent !== null &&
+        item.effectiveCurrent !== undefined,
+    );
+    const primarySource = sources.has('MANUAL')
+      ? 'MANUAL'
+      : sources.has('AUTO')
+        ? 'AUTO'
+        : sources.has('ESTIMATED')
+          ? 'ESTIMATED'
+          : undefined;
+    return {
+      epistemic: buildCompactEpistemicHeader({
+        tier:
+          primarySource === 'MANUAL'
+            ? 'FACT_DB'
+            : primarySource === 'ESTIMATED'
+              ? 'MODEL_ESTIMATE'
+              : primarySource === 'AUTO'
+                ? 'DERIVED_FROM_ANCHOR'
+                : 'UNVERIFIED_MISSING',
+        source: primarySource ?? 'DB_SNAPSHOT',
+        basis: output.sportType,
+        confidence: deriveEpistemicConfidenceFromSource({
+          source: primarySource,
+        }),
+        notLabComparable: hasVo2Max,
+      }),
+      sportType: output.sportType,
+      timezone: output.timezone,
+      asOf: output.asOf,
+      selectionPolicy: output.selectionPolicy,
+      items: output.items,
+      ...(output.benchmarkConflict
+        ? { benchmarkConflict: output.benchmarkConflict }
+        : {}),
+    };
+  },
   execute: async (ctx, input) => ctx.coachTools.metricCurrent(ctx, input),
 });

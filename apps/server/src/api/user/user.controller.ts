@@ -1132,7 +1132,7 @@ export class UsersController {
       ) {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
-          message: `数据库 enum_setting_category 缺少 ${cat}，请执行 pnpm prisma:deploy 应用迁移`,
+          message: `Setting category "${cat}" is missing from database enum_setting_category; apply pending database migrations.`,
         });
       }
       throw error;

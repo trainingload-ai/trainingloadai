@@ -124,14 +124,17 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
       Math.min(5, Math.floor(Number(input.limitPerTarget ?? 1) || 1)),
     );
     const slicedItems = output.items.slice(0, 6);
+    const truncated = output.items.length > slicedItems.length;
     return {
       sportType: output.sportType,
       mode: output.mode,
       range: output.range,
       itemCount: output.itemCount,
+      totalCount: output.items.length,
       totalMatched: output.items.length,
       returnedCount: slicedItems.length,
-      hasMore: output.items.length > slicedItems.length,
+      truncated,
+      hasMore: truncated,
       limitPerTarget,
       cardPresented: Boolean(input.presentCard === true && output.metricCard),
       items: slicedItems.map((item) => {
@@ -169,10 +172,18 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
               ...formatBestTime(entry.activityTime),
             };
           });
+        const topResultsTruncated = rawTopResults.length > topResults.length;
         const top = topResults[0] ?? null;
         return {
           key: item.key,
           paceSec: item.paceSec,
+          ...(topResultsTruncated
+            ? {
+                topResultsTotalCount: rawTopResults.length,
+                topResultsReturnedCount: topResults.length,
+                topResultsTruncated: true,
+              }
+            : {}),
           paceBaseM: item.paceBaseM,
           ...(displayPace ? { displayPace } : {}),
           timeSec: item.timeSec,

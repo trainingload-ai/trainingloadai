@@ -134,8 +134,10 @@ describe('Server activity title localization (AI Coach & MCP)', () => {
 
       expect(summary).toEqual({
         itemCount: 1,
+        totalCount: 1,
         totalMatched: 1,
         returnedCount: 1,
+        truncated: false,
         hasMore: false,
         items: [
           expect.objectContaining({

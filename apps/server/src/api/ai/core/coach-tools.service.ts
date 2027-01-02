@@ -1974,7 +1974,7 @@ export class CoachToolsService {
         precedence: 'NEWEST_RECORDED_AT' as const,
         tieBreaker: MetricSource.MANUAL,
         estimatedBehavior:
-          'ESTIMATED is advisory; when auto-update is enabled it is also written to AUTO, which can become effective.',
+          'ESTIMATED is advisory; when auto-update is off it never overrides MANUAL. When auto-update is enabled, newer valid estimates are written to AUTO and become effective only if dated later than MANUAL (same-timestamp ties favor MANUAL, and historical AUTO observations predating an initial manual baseline do not override it).',
       },
       items,
       ...(benchmarkConflict ? { benchmarkConflict } : {}),
@@ -2214,7 +2214,7 @@ export class CoachToolsService {
         supported: autoUpdateSupported,
         enabled: autoUpdateEnabled,
         behavior: autoUpdateSupported
-          ? 'When enabled, a valid estimate is copied to AUTO. The newest AUTO or MANUAL record is effective; MANUAL wins only a same-timestamp tie.'
+          ? 'When auto-update is off, estimates stay advisory and never override MANUAL. When enabled, a valid estimate is copied to AUTO and becomes effective only when dated later than MANUAL; MANUAL wins same-timestamp ties and historical observations older than an initial manual baseline do not overwrite it.'
           : 'This metric does not support automatic updates.',
       },
     };

@@ -12,6 +12,7 @@ import {
   queryTrainingExploration,
   summarizeExploration,
 } from '../training-exploration';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 import {
   TRAINING_VISUALIZATION_INTENTS,
   TRAINING_VISUALIZATION_VIEWS,
@@ -147,21 +148,43 @@ export const presentTrainingVisualizationTool: AiToolDef<Input, Output> =
           ? { truncationNote: output.truncationNote }
           : {}),
       };
-      return output.schemaVersion === 2
-        ? {
-            ...summarizeExploration(output),
-            ...projectionMeta,
-          }
-        : {
-            title: output.title,
-            view: output.view,
-            viewAdjustmentReason: output.viewAdjustmentReason,
-            summary: output.summary,
-            provenance: output.provenance,
-            rowCount: output.rows.length,
-            rows: output.rows.slice(0, 24),
-            ...projectionMeta,
-          };
+      if (output.schemaVersion === 2) {
+        return {
+          epistemic: buildCompactEpistemicHeader({
+            tier: 'FACT_DB',
+            source: 'TRAINING_EXPLORATION',
+            confidence: 'HIGH',
+          }),
+          ...summarizeExploration(output),
+          ...projectionMeta,
+        };
+      }
+      const totalCount = output.rows.length;
+      const slicedRows = output.rows.slice(0, 24);
+      const returnedCount = slicedRows.length;
+      const truncated = totalCount > returnedCount;
+      return {
+        epistemic: buildCompactEpistemicHeader({
+          tier: 'FACT_DB',
+          source: 'DB_AGGREGATE',
+          confidence: 'HIGH',
+          truncation: truncated
+            ? { total: totalCount, returned: returnedCount, truncated: true }
+            : null,
+        }),
+        title: output.title,
+        view: output.view,
+        viewAdjustmentReason: output.viewAdjustmentReason,
+        summary: output.summary,
+        provenance: output.provenance,
+        rowCount: totalCount,
+        totalCount,
+        returnedCount,
+        truncated,
+        hasMore: truncated,
+        rows: slicedRows,
+        ...projectionMeta,
+      };
     },
     execute: async (ctx, input) => {
       const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();

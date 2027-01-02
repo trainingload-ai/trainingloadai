@@ -359,7 +359,7 @@ export class ThirdPartyActivityService {
       if (!activity) {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
-          message: `未找到活动 ${hashId}`,
+          message: `Activity ${hashId} not found`,
         });
       }
 
@@ -380,7 +380,7 @@ export class ThirdPartyActivityService {
       if (!mapping) {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
-          message: `未找到活动 ${hashId} 的映射`,
+          message: `Third-party mapping for activity ${hashId} not found`,
         });
       }
 

@@ -235,7 +235,7 @@ export class ActivityMapDerivationService {
       if (samplingPercentage <= 0 || samplingPercentage > 100) {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
-          message: '采样百分比必须在 0-100 之间',
+          message: 'Sampling percentage must be between 0 and 100',
         });
       }
 
@@ -246,7 +246,7 @@ export class ActivityMapDerivationService {
       if (!entity) {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
-          message: '活动不存在',
+          message: 'Activity not found',
         });
       }
 

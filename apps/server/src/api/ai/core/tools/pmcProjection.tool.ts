@@ -14,6 +14,7 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import { projectPmcProjectionCard } from '../coach-metric-card-projector';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 
 type Input = PmcProjectionSelection & { presentCard?: boolean };
 type Output = PmcProjectionResult & {
@@ -70,10 +71,27 @@ export const pmcProjectionTool: AiToolDef<Input, Output> = buildAiTool({
   },
   summarizeForModel: ({ input, output }) => {
     const { metricCard, ...rest } = output;
+    const totalCount = rest.history.length;
+    const slicedHistory = rest.history.slice(-14);
+    const returnedCount = slicedHistory.length;
+    const truncated = totalCount > returnedCount;
     return {
       ...rest,
-      history: rest.history.slice(-14),
-      omittedHistoricalDays: Math.max(0, rest.history.length - 14),
+      epistemic: buildCompactEpistemicHeader({
+        tier: 'MODEL_ESTIMATE',
+        source: 'PMC_PROJECTION',
+        basis: 'LOAD',
+        confidence: 'MEDIUM',
+        truncation: truncated
+          ? { total: totalCount, returned: returnedCount, truncated: true }
+          : null,
+      }),
+      history: slicedHistory,
+      totalCount,
+      returnedCount,
+      truncated,
+      hasMore: truncated,
+      omittedHistoricalDays: Math.max(0, totalCount - returnedCount),
       cardPresented: Boolean(input.presentCard === true && metricCard),
     };
   },

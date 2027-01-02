@@ -50,14 +50,39 @@ export const planRecentTool: AiToolDef<Input, PlanSnapshotToolOutput> =
       },
     },
     checkPermissions: async (ctx) => requireSignedInUser(ctx),
-    summarizeForModel: ({ output }) => ({
-      asOf: output.asOf,
-      plan: output.plan,
-      today: output.today,
-      tomorrow: output.tomorrow,
-      currentWeek: output.currentWeek,
-      allWorkouts: output.allWorkouts?.slice(0, 80),
-    }),
+    summarizeForModel: ({ output }) => {
+      const totalWorkouts = output.allWorkouts?.length ?? 0;
+      const slicedWorkouts = output.allWorkouts?.slice(0, 80);
+      const returnedWorkouts = slicedWorkouts?.length ?? 0;
+      const truncated = Boolean(
+        output.allWorkouts && totalWorkouts > returnedWorkouts,
+      );
+      return {
+        asOf: output.asOf,
+        plan: output.plan,
+        today: output.today,
+        tomorrow: output.tomorrow,
+        currentWeek: output.currentWeek,
+        allWorkouts: slicedWorkouts,
+        ...(output.allWorkouts
+          ? {
+              totalCount: totalWorkouts,
+              returnedCount: returnedWorkouts,
+              truncated,
+              hasMore: truncated,
+              workoutInventory: {
+                total: totalWorkouts,
+                returned: returnedWorkouts,
+                offset: 0,
+                hasMore: truncated,
+                truncated,
+                nextOffset: truncated ? 80 : null,
+                readMoreWith: 'plan.by_id',
+              },
+            }
+          : { truncated: false }),
+      };
+    },
     execute: async (ctx, input) => {
       const userId = ctx.session?.user?.id;
       const today = dayjs(ctx.currentTurnCalendar?.date);

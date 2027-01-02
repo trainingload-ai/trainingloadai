@@ -11,6 +11,10 @@ import {
   type PaceUnitSystem,
   type PaceZoneItem,
 } from '../pace-zone-formatting';
+import {
+  buildCompactEpistemicHeader,
+  deriveEpistemicConfidenceFromSource,
+} from '../epistemic-header';
 
 type Input = {
   sportType?: string;
@@ -175,62 +179,82 @@ export const workoutIntensityStrategyTool: AiToolDef<Input, Output> =
       },
     },
     checkPermissions: async (ctx) => requireSignedInUser(ctx),
-    summarizeForModel: ({ output }) => ({
-      kind: output.kind,
-      sportType: output.sportType,
-      workoutGoal: output.workoutGoal,
-      unitSystem: output.unitSystem,
-      preferredPaceUnit: output.preferredPaceUnit,
-      defaultSwimPoolLength: output.defaultSwimPoolLength,
-      defaultSwimPoolLengthUnit: output.defaultSwimPoolLengthUnit,
-      swimPoolConfigured: output.swimPoolConfigured,
-      anchorDate: output.anchorDate,
-      range: output.range,
-      recentData: output.recentData,
-      thresholds: output.thresholds,
-      candidates: output.candidates.map((candidate) => ({
-        metric: candidate.metric,
-        dslToken: candidate.dslToken,
-        hasZones: candidate.hasZones,
-        zoneCount: candidate.zoneCount,
-        benchmark: candidate.benchmark,
-        hasFixedAnchor: candidate.hasFixedAnchor,
-        fixedAnchorSource: candidate.fixedAnchorSource,
-        recentCoverage: candidate.recentCoverage,
-        expressionOptions: candidate.expressionOptions,
-        reliabilityScore: candidate.reliabilityScore,
-        recommendationHint: candidate.recommendationHint,
-        exampleZoneTargets: candidate.exampleZoneTargets,
-        cautions: candidate.cautions,
-      })),
-      recommendation: output.recommendation,
-      zoneHintsByGoal: output.zoneHintsByGoal,
-      selectedZoneRanges:
-        output.selectedZoneRanges?.metric === 'pace'
-          ? {
-              ...output.selectedZoneRanges,
-              paceSemantics:
-                output.selectedZoneRanges.paceSemantics ?? PACE_ZONE_SEMANTICS,
-              preferredUnitSystem:
-                output.selectedZoneRanges.preferredUnitSystem ??
-                output.unitSystem,
-              conversionRule:
-                output.selectedZoneRanges.conversionRule ??
-                PACE_ZONE_CONVERSION_RULE,
-              zones: output.selectedZoneRanges.zones.map((zone) =>
-                summarizePaceZoneForModel(zone, {
-                  sportType: output.sportType,
-                  unitSystem: output.unitSystem,
-                  swimPoolLengthUnit:
-                    output.sportType === 'SWIM'
-                      ? output.defaultSwimPoolLengthUnit
-                      : undefined,
-                }),
-              ),
-            }
-          : output.selectedZoneRanges,
-      decisionRubric: output.decisionRubric,
-    }),
+    summarizeForModel: ({ output }) => {
+      const primaryCandidate = output.candidates.find(
+        (c) => c.metric === output.selectedZoneRanges?.metric,
+      );
+      return {
+        epistemic: buildCompactEpistemicHeader({
+          tier: output.selectedZoneRanges
+            ? 'DERIVED_FROM_ANCHOR'
+            : 'UNVERIFIED_MISSING',
+          source: primaryCandidate?.fixedAnchorSource ?? 'ZONE_STRATEGY',
+          basis:
+            primaryCandidate?.benchmark ??
+            output.selectedZoneRanges?.metric ??
+            output.sportType,
+          confidence: deriveEpistemicConfidenceFromSource({
+            source: primaryCandidate?.fixedAnchorSource,
+          }),
+          unitSystem: output.unitSystem,
+        }),
+        kind: output.kind,
+        sportType: output.sportType,
+        workoutGoal: output.workoutGoal,
+        unitSystem: output.unitSystem,
+        preferredPaceUnit: output.preferredPaceUnit,
+        defaultSwimPoolLength: output.defaultSwimPoolLength,
+        defaultSwimPoolLengthUnit: output.defaultSwimPoolLengthUnit,
+        swimPoolConfigured: output.swimPoolConfigured,
+        anchorDate: output.anchorDate,
+        range: output.range,
+        recentData: output.recentData,
+        thresholds: output.thresholds,
+        candidates: output.candidates.map((candidate) => ({
+          metric: candidate.metric,
+          dslToken: candidate.dslToken,
+          hasZones: candidate.hasZones,
+          zoneCount: candidate.zoneCount,
+          benchmark: candidate.benchmark,
+          hasFixedAnchor: candidate.hasFixedAnchor,
+          fixedAnchorSource: candidate.fixedAnchorSource,
+          recentCoverage: candidate.recentCoverage,
+          expressionOptions: candidate.expressionOptions,
+          reliabilityScore: candidate.reliabilityScore,
+          recommendationHint: candidate.recommendationHint,
+          exampleZoneTargets: candidate.exampleZoneTargets,
+          cautions: candidate.cautions,
+        })),
+        recommendation: output.recommendation,
+        zoneHintsByGoal: output.zoneHintsByGoal,
+        selectedZoneRanges:
+          output.selectedZoneRanges?.metric === 'pace'
+            ? {
+                ...output.selectedZoneRanges,
+                paceSemantics:
+                  output.selectedZoneRanges.paceSemantics ??
+                  PACE_ZONE_SEMANTICS,
+                preferredUnitSystem:
+                  output.selectedZoneRanges.preferredUnitSystem ??
+                  output.unitSystem,
+                conversionRule:
+                  output.selectedZoneRanges.conversionRule ??
+                  PACE_ZONE_CONVERSION_RULE,
+                zones: output.selectedZoneRanges.zones.map((zone) =>
+                  summarizePaceZoneForModel(zone, {
+                    sportType: output.sportType,
+                    unitSystem: output.unitSystem,
+                    swimPoolLengthUnit:
+                      output.sportType === 'SWIM'
+                        ? output.defaultSwimPoolLengthUnit
+                        : undefined,
+                  }),
+                ),
+              }
+            : output.selectedZoneRanges,
+        decisionRubric: output.decisionRubric,
+      };
+    },
     execute: async (ctx, input) =>
       ctx.coachTools.workoutIntensityStrategy(ctx, input),
   });

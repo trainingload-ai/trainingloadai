@@ -11,6 +11,7 @@ import {
   weekdayFromYmd,
   type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 
 type Input = {
   asOf?: string;
@@ -132,13 +133,63 @@ export const trainingWeekSummaryTool: AiToolDef<Input, Output> = buildAiTool({
     const athleteTz = ctx?.currentTurnCalendar?.timezone ?? 'UTC';
     const anchorDate =
       ctx?.currentTurnCalendar?.date ?? output.anchorDate ?? null;
+    const totalCount = output.activities.length;
+    const slicedActivities = output.activities.slice(0, 8);
+    const returnedCount = slicedActivities.length;
+    const truncated = totalCount > returnedCount;
+
+    // Count distinct local days with at least one recorded activity so light
+    // strength/stretching days are not misread as zero-activity rest days.
+    const recordedDates = new Set<string>();
+    for (const item of output.activities) {
+      const temporal = formatActivityTemporalFactsFromRow(
+        {
+          ...(item as ActivityTemporalRow),
+          startTime: item.startTime,
+          activityName: item.activityName ?? item.displayTitle,
+        },
+        {
+          athleteTimezone: athleteTz,
+          anchorLocalDate: anchorDate,
+        },
+      );
+      const localDate =
+        item.localDate ?? item.activityDate ?? temporal?.localDate;
+      if (localDate) recordedDates.add(localDate);
+    }
+    const recordedActivityDays =
+      recordedDates.size > 0
+        ? recordedDates.size
+        : Math.max(
+            output.summary.activeDays,
+            Math.min(output.summary.activityCount, 7),
+          );
+
+    const { restDays, ...summaryWithoutRestDays } = output.summary;
     return {
+      epistemic: buildCompactEpistemicHeader({
+        tier: 'FACT_DB',
+        source: 'DB_AGGREGATE',
+        basis: output.sportType ?? 'ALL_SPORTS',
+        confidence: 'HIGH',
+        truncation: truncated
+          ? { total: totalCount, returned: returnedCount, truncated: true }
+          : null,
+      }),
       sportType: output.sportType,
       week: output.week,
       plan: output.plan,
-      summary: output.summary,
+      summary: {
+        ...summaryWithoutRestDays,
+        daysWithoutLoad10Plus: restDays,
+        recordedActivityDays,
+      },
       comparison: output.comparison,
-      activities: output.activities.slice(0, 8).map((item) => {
+      totalCount,
+      returnedCount,
+      truncated,
+      hasMore: truncated,
+      activities: slicedActivities.map((item) => {
         const { startTime, ...itemRest } = item;
         const temporal = formatActivityTemporalFactsFromRow(
           {

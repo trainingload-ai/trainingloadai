@@ -1175,6 +1175,10 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
       'u_4d8525db78c4',
       expect.any(Array),
       3,
+      expect.objectContaining({
+        athleteTimezone: expect.any(String),
+        anchorLocalDate: expect.any(String),
+      }),
     );
     expect(withFacts.whitelistTriggerHash).toBe(
       withoutFacts.whitelistTriggerHash,

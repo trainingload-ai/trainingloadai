@@ -563,6 +563,11 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
         ? {
             warning: cappedWarnings[0].code,
             warnings: cappedWarnings,
+            warningsTotalCount:
+              (output.warnings?.length ?? 0) +
+              (output.warningsOmittedCount ?? 0),
+            warningsReturnedCount: cappedWarnings.length,
+            warningsTruncated: omittedWarningsCount > 0,
             ...(omittedWarningsCount > 0
               ? { warningsOmittedCount: omittedWarningsCount }
               : {}),

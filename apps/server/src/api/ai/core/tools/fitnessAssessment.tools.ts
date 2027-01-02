@@ -10,6 +10,7 @@ import {
   previewZonesWithProposedMetric,
   type ProjectedZonePreview,
 } from '@/api/user/resolved-zones.query';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 import {
   buildAiTool,
   requireSignedInUser,
@@ -165,10 +166,34 @@ export const fitnessCalculateTool = buildAiTool({
         projectedZones: stripLevels(p.projectedZones),
       };
     };
+    const buildAssessmentEpistemic = (value: unknown) => {
+      if (!value || typeof value !== 'object') return undefined;
+      const rec = value as Record<string, unknown>;
+      const metric = typeof rec.metric === 'string' ? rec.metric : undefined;
+      const confidenceRaw =
+        typeof rec.confidence === 'string'
+          ? rec.confidence.toUpperCase()
+          : undefined;
+      const confidence =
+        confidenceRaw === 'HIGH' ||
+        confidenceRaw === 'MEDIUM' ||
+        confidenceRaw === 'LOW'
+          ? confidenceRaw
+          : 'MEDIUM';
+      return buildCompactEpistemicHeader({
+        tier: 'MODEL_ESTIMATE',
+        source: 'ASSESSED_PROPOSAL',
+        basis: metric,
+        confidence,
+        notLabComparable: metric === 'VO2_MAX',
+      });
+    };
     const sanitizeAssessment = (value: unknown): unknown => {
       if (!value || typeof value !== 'object') return value;
       const rec = value as Record<string, unknown>;
-      if (!rec.projectedZones) return value;
+      if (!rec.projectedZones) {
+        return value;
+      }
       return {
         ...rec,
         projectedZones: stripPaceBounds(rec.projectedZones),
@@ -176,12 +201,22 @@ export const fitnessCalculateTool = buildAiTool({
     };
     const record = output as Record<string, unknown>;
     if (record.kind === 'fitness_assessment_reference') {
+      const epistemic = buildAssessmentEpistemic(record.assessment);
       return {
+        ...(epistemic ? { epistemic } : {}),
         ...record,
         assessment: sanitizeAssessment(record.assessment),
       };
     }
-    return sanitizeAssessment(output);
+    const epistemic = buildAssessmentEpistemic(output);
+    const sanitized = sanitizeAssessment(output);
+    if (epistemic && sanitized && typeof sanitized === 'object') {
+      return {
+        epistemic,
+        ...(sanitized as Record<string, unknown>),
+      };
+    }
+    return sanitized;
   },
   execute: async (ctx, input: { calculationId: string }) => {
     const context = fitnessContext(ctx);

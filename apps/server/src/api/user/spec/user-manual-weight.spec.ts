@@ -177,7 +177,7 @@ describe('UserService manual body weight', () => {
           ...localDay,
           tx: fixture.tx as never,
         }),
-      ).rejects.toThrow('体重校验');
+      ).rejects.toThrow('Invalid body weight');
       expect(fixture.tx.$queryRaw).not.toHaveBeenCalled();
       expect(fixture.bodyMetrics.create).not.toHaveBeenCalled();
     },

@@ -6,6 +6,11 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import {
+  buildCompactEpistemicHeader,
+  deriveEpistemicConfidenceFromSource,
+  formatCompactAnchorString,
+} from '../epistemic-header';
 
 type Input = {
   metric: string;
@@ -51,7 +56,7 @@ type Output = {
 export const metricCompareTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'metric.compare',
   description:
-    'Compare manual, estimated, and AUTO-applied values for one metric family and return the authoritative effective value/source/date plus auto-update state. Manual is not necessarily effective when a newer AUTO record exists.',
+    'Compare manual, estimated, and AUTO-applied values for one metric family and return the authoritative effectiveCurrent/effectiveSource/effectiveRecordedAt plus auto-update state. Always rely on effectiveCurrent and effectiveSource; when auto-update is off, estimates remain advisory and do not override MANUAL, and same-timestamp ties favor MANUAL.',
   cost: 'low',
   searchHint: 'compare ftp vs eftp cp vs ecp manual vs estimated',
   isEnabled: async (ctx) => hasSignedInUser(ctx),
@@ -86,7 +91,37 @@ export const metricCompareTool: AiToolDef<Input, Output> = buildAiTool({
   summarizeForModel: ({ output }) => {
     const { metricCard: _retiredMetricCard, ...rest } = output;
     void _retiredMetricCard;
+    const isVo2Max =
+      String(output.compareKey ?? output.metric ?? '').toLowerCase() ===
+      'vo2max';
+    const effectiveSrc = output.effectiveSource ?? undefined;
     return {
+      epistemic: buildCompactEpistemicHeader({
+        tier:
+          effectiveSrc === 'MANUAL'
+            ? 'FACT_DB'
+            : effectiveSrc === 'ESTIMATED'
+              ? 'MODEL_ESTIMATE'
+              : effectiveSrc === 'AUTO'
+                ? 'DERIVED_FROM_ANCHOR'
+                : 'UNVERIFIED_MISSING',
+        source: effectiveSrc,
+        basis: output.compareKey ?? output.metric,
+        confidence: deriveEpistemicConfidenceFromSource({
+          source: effectiveSrc,
+        }),
+        anchor:
+          output.effectiveCurrent != null
+            ? formatCompactAnchorString({
+                metric: output.metric,
+                value: output.effectiveCurrent,
+                unit: output.unit,
+                displayValue: output.displayPace,
+                source: effectiveSrc,
+              })
+            : undefined,
+        notLabComparable: isVo2Max,
+      }),
       ...rest,
       cardPresented: false,
     };

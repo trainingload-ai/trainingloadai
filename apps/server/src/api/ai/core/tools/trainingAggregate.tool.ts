@@ -9,6 +9,7 @@ import {
   queryTrainingExploration,
   summarizeExploration,
 } from '../training-exploration';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 import {
   TRAINING_ANALYSIS_GROUPS,
   TRAINING_ANALYSIS_MEASURES,
@@ -162,22 +163,48 @@ export const trainingAggregateTool: AiToolDef<
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   validateInput: (_ctx, input) => validateTrainingQuery(input),
-  summarizeForModel: ({ output }) =>
-    output.schemaVersion === 2
-      ? summarizeExploration(output)
-      : {
-          query: output.query,
-          timezone: output.timezone,
-          summary: output.summary,
-          ...(output.coverageWindow
-            ? { coverageWindow: output.coverageWindow }
-            : {}),
-          coverage: output.coverage,
-          complete: output.complete,
-          truncated: output.truncated,
-          rowCount: output.rows.length,
-          rows: output.rows.slice(0, 24),
-        },
+  summarizeForModel: ({ output }) => {
+    if (output.schemaVersion === 2) {
+      return {
+        epistemic: buildCompactEpistemicHeader({
+          tier: 'FACT_DB',
+          source: 'TRAINING_EXPLORATION',
+          confidence: 'HIGH',
+        }),
+        ...summarizeExploration(output),
+      };
+    }
+    const totalCount = output.rows.length;
+    const slicedRows = output.rows.slice(0, 24);
+    const returnedCount = slicedRows.length;
+    const sliceTruncated = totalCount > returnedCount;
+    const truncated = Boolean(output.truncated || sliceTruncated);
+    return {
+      epistemic: buildCompactEpistemicHeader({
+        tier: 'FACT_DB',
+        source: 'DB_AGGREGATE',
+        basis: output.query?.source,
+        confidence: output.complete ? 'HIGH' : 'MEDIUM',
+        truncation: truncated
+          ? { total: totalCount, returned: returnedCount, truncated: true }
+          : null,
+      }),
+      query: output.query,
+      timezone: output.timezone,
+      summary: output.summary,
+      ...(output.coverageWindow
+        ? { coverageWindow: output.coverageWindow }
+        : {}),
+      coverage: output.coverage,
+      complete: output.complete,
+      truncated,
+      hasMore: truncated,
+      rowCount: totalCount,
+      totalCount,
+      returnedCount,
+      rows: slicedRows,
+    };
+  },
   execute: async (ctx, input) =>
     isExplorationQuery(input)
       ? queryTrainingExploration(ctx, input)

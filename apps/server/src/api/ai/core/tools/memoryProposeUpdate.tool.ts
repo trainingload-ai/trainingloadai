@@ -198,6 +198,11 @@ export const memoryProposeUpdateTool: AiToolDef<
     }
     return { ok: true };
   },
+  summarizeForModel: ({ output }) => ({
+    ...output,
+    directWrite: true,
+    requiresConfirmationBar: false,
+  }),
   execute: async (ctx, input) => {
     const userId = ctx.session.user.id;
     if (await isAccountDeletionPending(ctx)) {
@@ -223,8 +228,7 @@ export const memoryProposeUpdateTool: AiToolDef<
       sourceMessageId = latestUserMessage?.id ?? null;
     }
     const asOfLocalDate =
-      ctx.currentTurnCalendar?.date ??
-      new Date().toISOString().slice(0, 10);
+      ctx.currentTurnCalendar?.date ?? new Date().toISOString().slice(0, 10);
     const docs = ctx.athleteMemoryDocuments!;
 
     let documentVersion: number;

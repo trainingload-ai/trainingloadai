@@ -6,13 +6,26 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import type { UnifiedActivityAnalysisInput } from '../../dto/ai.type';
-import { COACH_ACTIVITY_SECTIONS, readCoachActivityFocus, type CoachActivityFocus, type CoachActivitySection } from '@shared/ai-coach-schema';
+import {
+  COACH_ACTIVITY_SECTIONS,
+  readCoachActivityFocus,
+  type CoachActivityFocus,
+  type CoachActivitySection,
+} from '@shared/ai-coach-schema';
 import {
   classifyActivityTimeOfDay,
   weekdayFromYmd,
 } from '@/timezone/activity-temporal.util';
+import {
+  buildCompactEpistemicHeader,
+  formatCompactAnchorString,
+} from '../epistemic-header';
 
-type Input = { hashId: string; section?: CoachActivitySection; focus?: CoachActivityFocus };
+type Input = {
+  hashId: string;
+  section?: CoachActivitySection;
+  focus?: CoachActivityFocus;
+};
 
 export const activityByHashIdTool: AiToolDef<
   Input,
@@ -31,22 +44,37 @@ export const activityByHashIdTool: AiToolDef<
     properties: {
       hashId: { type: 'string', description: 'Activity hash id' },
       section: {
-        type: 'string', enum: [...COACH_ACTIVITY_SECTIONS],
-        description: 'Attach a clickable detail card when opening a known activity.',
+        type: 'string',
+        enum: [...COACH_ACTIVITY_SECTIONS],
+        description:
+          'Attach a clickable detail card when opening a known activity.',
       },
       focus: {
-        type: 'object', additionalProperties: false,
-        description: 'An explicitly requested lap number or length from the finish. Use with timeline. Supply exactly one; the client resolves it using recorded laps or distance.',
-        properties: { lap: { type: 'integer', minimum: 1 }, lastMeters: { type: 'number', exclusiveMinimum: 0 } },
+        type: 'object',
+        additionalProperties: false,
+        description:
+          'An explicitly requested lap number or length from the finish. Use with timeline. Supply exactly one; the client resolves it using recorded laps or distance.',
+        properties: {
+          lap: { type: 'integer', minimum: 1 },
+          lastMeters: { type: 'number', exclusiveMinimum: 0 },
+        },
       },
     },
   },
   validateInput: async (ctx, input) => {
-    if (!String(input?.hashId ?? '').trim()) return aiToolError(
-      ctx.i18n.t('common.error.missing_activity_id') || 'Missing activity id', 'INVALID_INPUT',
-    );
-    if (input.focus && (input.section !== 'timeline' || !readCoachActivityFocus(input.focus))) {
-      return aiToolError('Use either a lap or a positive lastMeters range with the timeline', 'INVALID_INPUT');
+    if (!String(input?.hashId ?? '').trim())
+      return aiToolError(
+        ctx.i18n.t('common.error.missing_activity_id') || 'Missing activity id',
+        'INVALID_INPUT',
+      );
+    if (
+      input.focus &&
+      (input.section !== 'timeline' || !readCoachActivityFocus(input.focus))
+    ) {
+      return aiToolError(
+        'Use either a lap or a positive lastMeters range with the timeline',
+        'INVALID_INPUT',
+      );
     }
     return { ok: true };
   },
@@ -77,7 +105,80 @@ export const activityByHashIdTool: AiToolDef<
       output.temporal_context?.activity_day_of_week ??
       (localDate ? weekdayFromYmd(localDate) : undefined);
     const timezone = output.temporal_context?.activity_timezone;
+    const baseline = output.user_baseline as
+      | {
+          ftp?: number | null;
+          lthr?: number | null;
+          max_hr?: number | null;
+          current_account_baseline?: {
+            ftp?: number | null;
+            lthr?: number | null;
+            max_hr?: number | null;
+            drifted_metrics?: string[];
+          } | null;
+        }
+      | undefined;
+    const anchorStr =
+      typeof baseline?.ftp === 'number' && baseline.ftp > 0
+        ? formatCompactAnchorString({
+            metric: 'FTP',
+            value: baseline.ftp,
+            unit: 'W',
+            source: 'SNAPSHOT',
+          })
+        : typeof baseline?.lthr === 'number' && baseline.lthr > 0
+          ? formatCompactAnchorString({
+              metric: 'LTHR',
+              value: baseline.lthr,
+              unit: 'bpm',
+              source: 'SNAPSHOT',
+            })
+          : typeof baseline?.max_hr === 'number' && baseline.max_hr > 0
+            ? formatCompactAnchorString({
+                metric: 'MAX_HR',
+                value: baseline.max_hr,
+                unit: 'bpm',
+                source: 'SNAPSHOT',
+              })
+            : undefined;
+    const currentBaseline = baseline?.current_account_baseline;
+    const driftedStr =
+      currentBaseline &&
+      typeof baseline?.ftp === 'number' &&
+      typeof currentBaseline.ftp === 'number' &&
+      currentBaseline.ftp > 0 &&
+      Math.abs(currentBaseline.ftp - baseline.ftp) /
+        Math.max(1, baseline.ftp) >=
+        0.05
+        ? formatCompactAnchorString({
+            metric: 'FTP',
+            value: currentBaseline.ftp,
+            unit: 'W',
+            source: 'CURRENT',
+          })
+        : currentBaseline &&
+            typeof baseline?.lthr === 'number' &&
+            typeof currentBaseline.lthr === 'number' &&
+            currentBaseline.lthr > 0 &&
+            Math.abs(currentBaseline.lthr - baseline.lthr) /
+              Math.max(1, baseline.lthr) >=
+              0.05
+          ? formatCompactAnchorString({
+              metric: 'LTHR',
+              value: currentBaseline.lthr,
+              unit: 'bpm',
+              source: 'CURRENT',
+            })
+          : undefined;
     return {
+      epistemic: buildCompactEpistemicHeader({
+        tier: anchorStr ? 'DERIVED_FROM_ANCHOR' : 'FACT_DB',
+        source: 'ACTIVITY_SNAPSHOT',
+        basis: output.sportType,
+        confidence: driftedStr ? 'MEDIUM' : 'HIGH',
+        anchor: anchorStr,
+        anchorDriftedTo: driftedStr,
+      }),
       evidenceScope: {
         kind: 'single_activity_summary',
         segmentSpecific: false,

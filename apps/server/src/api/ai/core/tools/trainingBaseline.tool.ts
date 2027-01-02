@@ -4,6 +4,7 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 
 type Input = {
   asOf?: string;
@@ -111,20 +112,44 @@ export const trainingBaselineTool: AiToolDef<Input, Output> = buildAiTool({
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => ({
-    sportType: output.sportType,
-    loadField: output.loadField,
-    anchorDate: output.anchorDate,
-    range: output.range,
-    coverage: output.coverage,
-    personalizationReadiness: output.personalizationReadiness,
-    averageWeek: output.averageWeek,
-    activeWeekAverage: output.activeWeekAverage,
-    peakWeek: output.peakWeek,
-    longestSession: output.longestSession,
-    trend: output.trend,
-    // 仅保留最近关键周视图，避免把完整周序列塞回上下文窗口。
-    recentWeeks: output.weeks.slice(-2),
-  }),
+  summarizeForModel: ({ output }) => {
+    const totalCount = output.weeks.length;
+    const recentWeeks = output.weeks.slice(-2);
+    const returnedCount = recentWeeks.length;
+    const truncated = totalCount > returnedCount;
+    return {
+      epistemic: buildCompactEpistemicHeader({
+        tier: 'FACT_DB',
+        source: 'DB_AGGREGATE',
+        basis: output.sportType ?? 'ALL_SPORTS',
+        confidence:
+          output.personalizationReadiness === 'adequate'
+            ? 'HIGH'
+            : output.personalizationReadiness === 'none'
+              ? 'LOW'
+              : 'MEDIUM',
+        truncation: truncated
+          ? { total: totalCount, returned: returnedCount, truncated: true }
+          : null,
+      }),
+      sportType: output.sportType,
+      loadField: output.loadField,
+      anchorDate: output.anchorDate,
+      range: output.range,
+      coverage: output.coverage,
+      personalizationReadiness: output.personalizationReadiness,
+      averageWeek: output.averageWeek,
+      activeWeekAverage: output.activeWeekAverage,
+      peakWeek: output.peakWeek,
+      longestSession: output.longestSession,
+      trend: output.trend,
+      totalCount,
+      returnedCount,
+      truncated,
+      hasMore: truncated,
+      // Keep only the latest key weeks in the model context while exposing explicit truncation counts.
+      recentWeeks,
+    };
+  },
   execute: async (ctx, input) => ctx.coachTools.trainingBaseline(ctx, input),
 });

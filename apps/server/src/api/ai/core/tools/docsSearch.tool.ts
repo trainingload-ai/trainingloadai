@@ -77,13 +77,16 @@ export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
       score: item.score,
       snippet: item.snippet.slice(0, 420),
     }));
+    const truncated = output.items.length > items.length;
     return {
       query: output.query,
       locale: output.locale,
+      totalCount: output.items.length,
       totalMatched: output.items.length,
       returnedCount: items.length,
       itemCount: output.items.length,
-      hasMore: output.items.length > items.length,
+      truncated,
+      hasMore: truncated,
       items,
     };
   },

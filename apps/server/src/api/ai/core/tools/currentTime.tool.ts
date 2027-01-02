@@ -31,14 +31,27 @@ type Output = {
 export const currentTimeTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'time.current',
   description:
-    'Get the athlete-local current date, time and account calendar week boundaries. Use athleteLocalToday and user.date for relative days, and currentWeek/previousWeek/nextWeek for calendar-relative planning and review. Never treat server.date as the athlete’s today.',
+    'Get the athlete-local current date, time and account calendar week boundaries. Use localDate (and athleteLocalToday / user.date) for relative days, and currentWeek/previousWeek/nextWeek for calendar-relative planning and review.',
   cost: 'low',
-  searchHint: 'current date today now server time timezone',
+  searchHint: 'current date today now local time timezone',
   maxResultChars: 2_500,
   parameters: {
     type: 'object',
     additionalProperties: false,
     properties: {},
+  },
+  summarizeForModel: ({ output }) => {
+    const {
+      server: _omittedServer,
+      serverTimezone: _omittedServerTz,
+      ...rest
+    } = output;
+    void _omittedServer;
+    void _omittedServerTz;
+    return {
+      ...rest,
+      localDate: output.athleteLocalToday,
+    };
   },
   execute: async (ctx) => ctx.coachTools.currentTime(ctx),
 });

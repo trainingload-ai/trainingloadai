@@ -7,6 +7,7 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import { projectMetricForecastCard } from '../coach-metric-card-projector';
+import { buildCompactEpistemicHeader } from '../epistemic-header';
 
 type Input = {
   metric: 'vdot' | 'vo2Max';
@@ -59,8 +60,35 @@ export const metricForecastTool: AiToolDef<Input, Output> = buildAiTool({
   summarizeForModel: ({ input, output }) => {
     const { dailyForecasts: _daily, ...rest } = output;
     const metricCard = 'metricCard' in rest ? rest.metricCard : undefined;
-    const { metricCard: _card, ...summary } = rest as Record<string, unknown>;
+    const { metricCard: _card, ...rawSummary } = rest as Record<
+      string,
+      unknown
+    >;
+    const summary: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(rawSummary)) {
+      const safeKey = key.replace(/vdot/gi, 'vo2Max');
+      const safeValue =
+        typeof value === 'string'
+          ? value.replace(/\bvdot\b/gi, 'VO2max')
+          : value;
+      summary[safeKey] = safeValue;
+    }
+    const intervalKind =
+      typeof summary.intervalKind === 'string'
+        ? summary.intervalKind
+        : undefined;
+    const isAvailable = summary.status === 'AVAILABLE';
     return {
+      epistemic: buildCompactEpistemicHeader({
+        tier: isAvailable ? 'MODEL_ESTIMATE' : 'UNVERIFIED_MISSING',
+        source:
+          typeof summary.source === 'string'
+            ? summary.source
+            : 'MODEL_FORECAST',
+        basis: 'VO2_MAX',
+        confidence: intervalKind === 'CALIBRATED_80' ? 'MEDIUM' : 'LOW',
+        notLabComparable: true,
+      }),
       ...summary,
       cardPresented: Boolean(input.presentCard === true && metricCard),
     };

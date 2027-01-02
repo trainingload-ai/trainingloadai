@@ -1042,6 +1042,10 @@ export class TodaySuggestionConstraintProjector {
             args.userId,
             [...rawDayActivities, ...recentActivities],
             3,
+            {
+              athleteTimezone: timezone,
+              anchorLocalDate: date,
+            },
           )
         : new Map();
     const dayActivities = rawDayActivities.map((activity) => {
