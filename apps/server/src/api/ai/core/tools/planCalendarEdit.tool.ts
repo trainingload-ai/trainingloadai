@@ -26,6 +26,7 @@ import {
   dayOfWeekLabel,
   type ProjectedScheduleSummary,
 } from '../calendar-facts.util';
+import { resolveDraftSourceSessionKey } from '../coach-course-change-context';
 import { calendarWeekRange } from '@shared/calendar-week';
 import { isCalendarDate } from '@shared/plan-calendar';
 
@@ -718,6 +719,8 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
       };
     }
 
+    const sessionKey = resolveDraftSourceSessionKey(ctx);
+
     if (input.action === 'CANCEL_DRAFT_ITEM' || input.action === 'UNDO') {
       const cancelIds = collectCancelIds(input);
       if (!cancelIds.length) {
@@ -726,13 +729,22 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
         );
       }
       const handle = await resolveDraftHandle({ allowCreate: false });
-      const undone = await drafts.undo(
-        userId,
-        planId,
-        handle.draftId!,
-        handle.revision!,
-        cancelIds,
-      );
+      const undone = sessionKey
+        ? await drafts.undo(
+            userId,
+            planId,
+            handle.draftId!,
+            handle.revision!,
+            cancelIds,
+            { sessionId: sessionKey },
+          )
+        : await drafts.undo(
+            userId,
+            planId,
+            handle.draftId!,
+            handle.revision!,
+            cancelIds,
+          );
       const finalDraft = await autoReviewIfReady(undone);
       await event(finalDraft, 'completed');
       const projectedScheduleSummary =
@@ -814,9 +826,7 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
       });
       let draft: CalendarWorkingDraft | undefined;
       const currentRevision = handle.revision;
-      const sessionOption = ctx.sid?.trim()
-        ? { sessionId: ctx.sid.trim() }
-        : {};
+      const sessionOption = sessionKey ? { sessionId: sessionKey } : {};
       if (cancelDraftItemIds.length && patchEdits.length) {
         // Atomically apply undo + patch inside a single draft transaction so a
         // conflicting patch never leaves the undo partially committed (Spec:S11).
@@ -835,13 +845,22 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
           },
         );
       } else if (cancelDraftItemIds.length) {
-        draft = await drafts.undo(
-          userId,
-          planId,
-          handle.draftId!,
-          currentRevision!,
-          cancelDraftItemIds,
-        );
+        draft = sessionKey
+          ? await drafts.undo(
+              userId,
+              planId,
+              handle.draftId!,
+              currentRevision!,
+              cancelDraftItemIds,
+              { sessionId: sessionKey },
+            )
+          : await drafts.undo(
+              userId,
+              planId,
+              handle.draftId!,
+              currentRevision!,
+              cancelDraftItemIds,
+            );
       } else if (patchEdits.length) {
         // When autoReviewIfReady() will immediately follow with review(),
         // skip the intermediate loadPreview inside patch() so review()
@@ -907,7 +926,7 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
         ]),
       )
       .digest('hex');
-    const operated = ctx.sid?.trim()
+    const operated = sessionKey
       ? await drafts.operate(
           userId,
           planId,
@@ -917,7 +936,7 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
           normalizedOperation,
           (d) => event(d),
           ctx.signal,
-          { sessionId: ctx.sid.trim() },
+          { sessionId: sessionKey },
         )
       : await drafts.operate(
           userId,

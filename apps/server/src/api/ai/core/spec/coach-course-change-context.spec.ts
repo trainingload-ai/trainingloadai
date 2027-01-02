@@ -1,6 +1,8 @@
 import {
   readCurrentCourseChanges,
   currentCourseChangesPrompt,
+  resolveDraftSourceSessionKey,
+  extractRecentlyAppliedFromDraft,
 } from '../coach-course-change-context';
 import type { AiToolContext } from '../tool.types';
 import { PlanCalendarDraftService } from '@/api/plan/application/plan-calendar-draft.service';
@@ -315,6 +317,7 @@ describe('current course-change evidence', () => {
             planId: 'plan-1',
             current: null,
           }),
+          take: 50,
         }),
       );
       expect(receipt).toEqual({
@@ -331,6 +334,115 @@ describe('current course-change evidence', () => {
           nowMs: turnNow.getTime(),
         }),
       ).resolves.toBeNull();
+    });
+
+    it('isolates branches under the same sid and ignores synthetic default sid without branchId (P1-1)', async () => {
+      expect(
+        resolveDraftSourceSessionKey({ sid: 'sess-1', branchId: 'branch-A' }),
+      ).toBe('sess-1::branch:branch-A');
+      expect(
+        resolveDraftSourceSessionKey({ sid: 'sess-1', branchId: 'branch-B' }),
+      ).toBe('sess-1::branch:branch-B');
+      expect(
+        resolveDraftSourceSessionKey({ sid: 'sess-1', branchId: null }),
+      ).toBe('sess-1');
+      expect(
+        resolveDraftSourceSessionKey({ sid: 'default', branchId: null }),
+      ).toBeNull();
+      expect(
+        resolveDraftSourceSessionKey({ sid: '  ', branchId: undefined }),
+      ).toBeNull();
+      expect(
+        resolveDraftSourceSessionKey({ sid: 'default', branchId: 'branch-A' }),
+      ).toBe('default::branch:branch-A');
+
+      // Synthetic 'default' sid without branchId must never query or inject receipts
+      const defaultLatest = jest.fn();
+      const defaultSnap = await readCurrentCourseChanges({
+        session: { user: { id: 'athlete-1' } },
+        sid: 'default',
+        branchId: null,
+        currentTurnStartedAt: turnNow,
+        planService: { getPrimaryPlanId: async () => 'plan-1' },
+        calendarDrafts: {
+          current: jest.fn(async () => null),
+          latestRecentlyApplied: defaultLatest,
+        },
+      } as unknown as AiToolContext);
+      expect(defaultSnap).not.toHaveProperty('recentlyAppliedDraft');
+      expect(defaultLatest).not.toHaveBeenCalled();
+
+      // Same sid across branch A, branch B, and trunk must stay strictly isolated
+      const appliedDraftInBranchA = {
+        id: 'draft-branch-a',
+        planId: 'plan-1',
+        title: 'Plan',
+        revision: 3,
+        stage: 'APPLIED' as const,
+        sourceSessionId: 'sess-1::branch:branch-A',
+        appliedAt: '2026-12-30T10:15:00.000Z',
+        updatedAt: '2026-12-30T10:15:00.000Z',
+        edits: [{ kind: 'DELETE' as const, workoutId: 'w-1', expectedRevision: 1 }],
+        workouts: {},
+        progress: { completed: 1, total: 1 },
+      };
+      const snapBranchA = await readCurrentCourseChanges({
+        session: { user: { id: 'athlete-1' } },
+        sid: 'sess-1',
+        branchId: 'branch-A',
+        currentTurnStartedAt: turnNow,
+        planService: { getPrimaryPlanId: async () => 'plan-1' },
+        calendarDrafts: { current: jest.fn(async () => appliedDraftInBranchA) },
+      } as unknown as AiToolContext);
+      expect(snapBranchA?.recentlyAppliedDraft?.id).toBe('draft-branch-a');
+
+      const snapBranchB = await readCurrentCourseChanges({
+        session: { user: { id: 'athlete-1' } },
+        sid: 'sess-1',
+        branchId: 'branch-B',
+        currentTurnStartedAt: turnNow,
+        planService: { getPrimaryPlanId: async () => 'plan-1' },
+        calendarDrafts: { current: jest.fn(async () => appliedDraftInBranchA) },
+      } as unknown as AiToolContext);
+      expect(snapBranchB).not.toHaveProperty('recentlyAppliedDraft');
+
+      const snapTrunk = await readCurrentCourseChanges({
+        session: { user: { id: 'athlete-1' } },
+        sid: 'sess-1',
+        branchId: null,
+        currentTurnStartedAt: turnNow,
+        planService: { getPrimaryPlanId: async () => 'plan-1' },
+        calendarDrafts: { current: jest.fn(async () => appliedDraftInBranchA) },
+      } as unknown as AiToolContext);
+      expect(snapTrunk).not.toHaveProperty('recentlyAppliedDraft');
+    });
+
+    it('extractRecentlyAppliedFromDraft falls back to updatedAt and edits.length when appliedAt/receipt are absent (P2-2)', () => {
+      const result = extractRecentlyAppliedFromDraft(
+        {
+          id: 'draft-fallback',
+          planId: 'plan-1',
+          title: 'Plan',
+          revision: 4,
+          stage: 'APPLIED',
+          sourceSessionId: 'sess-1',
+          updatedAt: '2026-12-30T10:12:00.000Z',
+          edits: [
+            { kind: 'DELETE', workoutId: 'w-1', expectedRevision: 1 },
+            { kind: 'DELETE', workoutId: 'w-2', expectedRevision: 1 },
+          ],
+          workouts: {},
+          progress: { completed: 2, total: 2 },
+        },
+        'sess-1',
+        turnNow.getTime(),
+      );
+      expect(result).toEqual({
+        id: 'draft-fallback',
+        appliedAt: '2026-12-30T10:12:00.000Z',
+        appliedCount: 2,
+        summary: 'Applied 2 calendar changes',
+      });
     });
   });
 });

@@ -491,7 +491,7 @@ export class PlanCalendarDraftService {
         },
       },
       orderBy: { updatedAt: 'desc' },
-      take: 10,
+      take: 50,
     });
     for (const row of rows) {
       const draft = this.view(row);
@@ -1971,6 +1971,7 @@ export class PlanCalendarDraftService {
     id: string,
     revision: number,
     workoutIds: string[],
+    options?: { sessionId?: string | null },
   ) {
     await this.reconcile(userId, planId);
     return this.transaction(userId, async (tx) => {
@@ -1980,6 +1981,10 @@ export class PlanCalendarDraftService {
           code: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
           message: 'Wait for the current operation before undoing changes',
         });
+      const normalizedSessionId = String(options?.sessionId ?? '').trim();
+      if (normalizedSessionId) {
+        draft.sourceSessionId = normalizedSessionId;
+      }
       const ids = new Set(workoutIds);
       for (const workoutId of ids) {
         delete draft.afterWorkouts?.[workoutId];

@@ -10,7 +10,28 @@ const RECENTLY_APPLIED_DRAFT_WINDOW_MINUTES = 60;
 const RECENTLY_APPLIED_DRAFT_WINDOW_MS =
   RECENTLY_APPLIED_DRAFT_WINDOW_MINUTES * 60 * 1000;
 
-function extractRecentlyAppliedFromDraft(
+/**
+ * Resolve a strict session/branch isolation key for calendar draft attribution.
+ * - Branches under the same sid are isolated via `::branch:<branchId>`.
+ * - Unbranched turns with empty or synthetic `'default'` sid return `null` so
+ *   independent fallback conversations never share applied-draft receipts.
+ */
+export function resolveDraftSourceSessionKey(ctx: {
+  sid?: string | null;
+  branchId?: string | null;
+}): string | null {
+  const rawSid = typeof ctx.sid === 'string' ? ctx.sid.trim() : '';
+  const branchId = typeof ctx.branchId === 'string' ? ctx.branchId.trim() : '';
+  if (branchId) {
+    return `${rawSid || 'default'}::branch:${branchId}`;
+  }
+  if (!rawSid || rawSid === 'default') {
+    return null;
+  }
+  return rawSid;
+}
+
+export function extractRecentlyAppliedFromDraft(
   draft: CalendarWorkingDraft | null | undefined,
   sessionId: string,
   nowMs: number,
@@ -92,7 +113,7 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
   )
     return null;
   const userId = ctx.session.user.id;
-  const sessionId = typeof ctx.sid === 'string' ? ctx.sid.trim() : '';
+  const sessionId = resolveDraftSourceSessionKey(ctx);
   const nowMs =
     ctx.currentTurnStartedAt instanceof Date
       ? ctx.currentTurnStartedAt.getTime()

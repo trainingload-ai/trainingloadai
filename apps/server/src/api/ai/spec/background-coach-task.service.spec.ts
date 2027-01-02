@@ -1,6 +1,7 @@
 import { AiService } from '../ai.service';
 import { TrainingCoachAgent } from '../agents/training-coach-agent.service';
 import type { CoachRunStore } from '../coach-run-store.service';
+import { getCoachSkillByName } from '../core/skill.registry';
 import { COACH_TOOL_DEFINITIONS } from '../core/tool.registry';
 import { AiUsageKind } from '@prisma/client';
 
@@ -1022,11 +1023,34 @@ describe('AiService background coach tasks', () => {
           usageKind,
         }),
       );
+      const passedTools = (
+        runBackgroundCoachTask.mock.calls[0][0] as unknown as {
+          allowedToolNames: string[];
+        }
+      ).allowedToolNames;
+      const toolByName = new Map(
+        COACH_TOOL_DEFINITIONS.map((tool) => [tool.name, tool]),
+      );
+      for (const toolName of passedTools) {
+        const def = toolByName.get(toolName);
+        expect(def).toBeDefined();
+        expect(def?.kind ?? 'read').toBe('read');
+      }
+      if (scale === 'monthly') {
+        expect(passedTools).toEqual(
+          expect.arrayContaining([
+            'plan.schedule_view',
+            'training.aggregate',
+            'compare.blocks',
+            'pmc.range',
+          ]),
+        );
+      }
     },
   );
 
   it.each(['daily', 'weekly', 'monthly'] as const)(
-    'executes %s plan judgment through real runBackgroundCoachTask without throwing Unknown background coach skill (D-P0-1)',
+    'executes %s plan judgment through real runBackgroundCoachTask without throwing Unknown background coach skill (D-P0-1, P2-5)',
     async (scale) => {
       const envOverrides: Record<string, string | undefined> = {
         SELF_HOST_MODE: 'connected',
@@ -1062,6 +1086,7 @@ describe('AiService background coach tasks', () => {
             };
           }) => {
             expect(turnInput.activeSkillName).toBe('plan-week-review');
+            expect(getCoachSkillByName(turnInput.activeSkillName!)).not.toBeNull();
             return (async function* () {
               await turnInput.backgroundTask?.submitResult({
                 decision: 'KEEP',
@@ -1102,6 +1127,9 @@ describe('AiService background coach tasks', () => {
         expect(coachStream.mock.calls[0][0].activeSkillName).toBe(
           'plan-week-review',
         );
+        expect(
+          getCoachSkillByName(coachStream.mock.calls[0][0].activeSkillName!),
+        ).not.toBeNull();
       } finally {
         for (const [key, value] of previous.entries()) {
           if (value === undefined) delete process.env[key];
@@ -1110,6 +1138,51 @@ describe('AiService background coach tasks', () => {
       }
     },
   );
+
+  it('routes generatePlanReviewAdjustment through registered skill plan-review-adjustment (P2-5)', async () => {
+    const service = Object.create(AiService.prototype) as AiService;
+    const runBackgroundCoachTask = jest.fn(
+      async (input: {
+        activeSkillName: string;
+        validateResult: (value: unknown) => unknown;
+      }) => {
+        expect(getCoachSkillByName(input.activeSkillName)).not.toBeNull();
+        return {
+          result: input.validateResult({ draft: null }),
+          usage: {
+            inputTokens: 10,
+            outputTokens: 5,
+            cachedInputTokens: 0,
+            reported: true,
+          },
+          provider: 'test-provider',
+          model: 'test-model',
+          runId: 'run-adj-1',
+          operationId: 'op-adj-1',
+          replayed: false,
+        };
+      },
+    );
+    Object.defineProperty(service, 'runBackgroundCoachTask', {
+      value: runBackgroundCoachTask,
+    });
+
+    await new TrainingCoachAgent(service).generatePlanReviewAdjustment({
+      userId: 'user-1',
+      lang: 'en',
+      scale: 'daily',
+      action: 'REDUCE_VOLUME',
+      input: { before: {} },
+      targetWorkoutId: 'w-1',
+    });
+
+    expect(runBackgroundCoachTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        activeSkillName: 'plan-review-adjustment',
+      }),
+    );
+    expect(getCoachSkillByName('plan-review-adjustment')).not.toBeNull();
+  });
 
   it('records requested DEFAULT and REASONING purposes for single-model self-host background tasks', async () => {
     const envOverrides: Record<string, string | undefined> = {

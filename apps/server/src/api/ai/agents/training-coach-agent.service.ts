@@ -93,6 +93,14 @@ export class TrainingCoachAgent {
         'metric.history',
         'metric.current',
         'bests.summary',
+        ...(scale === 'monthly'
+          ? [
+              'plan.schedule_view',
+              'training.aggregate',
+              'compare.blocks',
+              'pmc.range',
+            ]
+          : []),
       ],
       instructions: [
         buildPlanReviewJudgmentSystemPrompt({

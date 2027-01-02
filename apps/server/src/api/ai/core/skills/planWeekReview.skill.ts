@@ -22,6 +22,9 @@ export const planWeekReviewSkill: CoachSkillDef = {
     'training-review',
     'weekly-plan-review',
     'plan-weekly-review',
+    'plan-day-review',
+    'plan-cycle-review',
+    'plan-month-review',
   ],
   description:
     'Review a training day, week, or month (volume, load, mix, calendar execution) and decide whether upcoming sessions stay as written (KEEP) or adjust (ADJUST).',
@@ -53,7 +56,7 @@ export const planWeekReviewSkill: CoachSkillDef = {
   prompt: [
     PLAN_REVIEW_TARGET_CONTEXT_PROMPT,
     `Review the requested athlete-local day, week, or month (match scale: never call a single day a full week or a month a single week) in first-person personal-coach voice using volume/load/mix, execution, day markers (REST/SICK/INJURED/VACATION), recovery, and arc (\`currentMonth\`, \`currentWeek\`, \`weeklyLoadsLast4w\`, \`athlete.md\` \`## Current goals\`). Respect explicit dates; else athlete-local time. Never mention "Training Plan".`,
-    `- Daily reviews: assess the reviewed day, extra sessions, and overnight recovery before the next workout. Monthly reviews: compare >=2 comparable weeks (\`plan.schedule_view\` \`preset: "current_month"\`, \`training.aggregate\`/\`compare.blocks\`, \`pmc.range\`), tie to \`## Current goals\`, and note one carry-forward plus next-month priority/deload check—never invent phases or claim adaptation without comparable evidence.`,
+    `- Daily reviews: assess the reviewed day, extra sessions, and overnight recovery before the next workout. Monthly reviews: compare >=2 comparable weeks (in background reviews rely on supplied CoachReviewContext first; call \`plan.schedule_view\` \`preset: "current_month"\`, \`training.aggregate\`/\`compare.blocks\`, \`pmc.range\` only when available and needed), tie to \`## Current goals\`, and note one carry-forward plus next-month priority/deload check—never invent phases or claim adaptation without comparable evidence.`,
     `- Inspect \`training.data_coverage\` on demand when an empty/zero-load window may reflect incomplete sync, pending processing, or unscored sessions. Never call an unscheduled day without a REST marker a planned rest day.`,
     `- Distinguish missed, moved, future, and completed/linked sessions; keep facts, planned load, and interpretation separate; skip inspecting every activity when aggregate evidence answers the question.`,
     `- KEEP vs small ADJUST restraint: lead with whether upcoming sessions stay unchanged (KEEP) and why. On solid execution, an isolated miss, or mild fatigue, recommend KEEP and never stack catch-up load. Propose one small targeted ADJUST via \`plan.calendar_edit\` only when fatigue, illness/injury, repeated misses, overload, or schedule constraints justify it (check \`loadPreview\`/\`loadGuardrailWarnings\` and \`pmc.projection\`).`,
