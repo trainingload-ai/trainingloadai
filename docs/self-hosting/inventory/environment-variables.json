@@ -3560,7 +3560,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 458
+          "line": 468
         }
       ]
     },
@@ -3594,7 +3594,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 48
+          "line": 60
         }
       ]
     },
@@ -3611,7 +3611,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 368
+          "line": 378
         }
       ]
     },

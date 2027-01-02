@@ -1,9 +1,14 @@
 import {
   isMarkdownHeadingLine,
+  isStructuralMemoryLine,
   refreshMemoryDocument,
   validateMemoryDocument,
   validateMemoryDocumentUpdate,
 } from './memory-document';
+import {
+  ONBOARDING_BLOCK_END,
+  ONBOARDING_BLOCK_START,
+} from '@/onboarding/onboarding-memory-seeder';
 import { MemoryValidationError } from './memory-time';
 
 describe('Current document lifecycle', () => {
@@ -677,6 +682,223 @@ describe('Current document lifecycle', () => {
           usesSourceMessage: true,
         },
       ]);
+    });
+  });
+
+  describe('Managed structural comment exemption, sanitized category counts, and validationFeedback', () => {
+    it('identifies only ATX headings and exact managed onboarding markers via isStructuralMemoryLine', () => {
+      expect(isStructuralMemoryLine('# Athlete memory')).toBe(true);
+      expect(isStructuralMemoryLine(ONBOARDING_BLOCK_START)).toBe(true);
+      expect(isStructuralMemoryLine(`  ${ONBOARDING_BLOCK_END}  `)).toBe(true);
+
+      // Arbitrary HTML comments must never bypass lineage validation.
+      expect(isStructuralMemoryLine('<!-- user note -->')).toBe(false);
+      expect(
+        isStructuralMemoryLine(`${ONBOARDING_BLOCK_START} trailing text`),
+      ).toBe(false);
+      expect(isStructuralMemoryLine('<!-- onboarding:v2:start -->')).toBe(
+        false,
+      );
+      expect(isStructuralMemoryLine('- Prefers morning runs')).toBe(false);
+    });
+
+    it('exempts managed onboarding markers in both MISSING_LINEAGE_FOR_CHANGED_LINE and UNGROUNDED_NEW_LINE', () => {
+      const markdown = [
+        '# Athlete memory',
+        '',
+        '## Training background',
+        ONBOARDING_BLOCK_START,
+        '- Training experience level: Intermediate.',
+        ONBOARDING_BLOCK_END,
+      ].join('\n');
+
+      // Omitted from lineage -> auto-synthesized with empty provenance.
+      const autoSynthesized = validateMemoryDocumentUpdate(
+        {
+          markdown,
+          timing: [],
+          lineage: [
+            {
+              text: '- Training experience level: Intermediate.',
+              previousLines: [],
+              usesSourceMessage: true,
+            },
+          ],
+        },
+        '# Athlete memory\n\n## Training background',
+      );
+
+      expect(autoSynthesized.lineage).toEqual(
+        expect.arrayContaining([
+          {
+            text: '- Training experience level: Intermediate.',
+            previousLines: [],
+            usesSourceMessage: true,
+          },
+          {
+            text: ONBOARDING_BLOCK_START,
+            previousLines: [],
+            usesSourceMessage: false,
+          },
+          {
+            text: ONBOARDING_BLOCK_END,
+            previousLines: [],
+            usesSourceMessage: false,
+          },
+        ]),
+      );
+
+      // Explicitly provided with empty provenance -> not rejected as UNGROUNDED_NEW_LINE.
+      const explicitMarkers = validateMemoryDocumentUpdate(
+        {
+          markdown,
+          timing: [],
+          lineage: [
+            {
+              text: ONBOARDING_BLOCK_START,
+              previousLines: [],
+              usesSourceMessage: false,
+            },
+            {
+              text: '- Training experience level: Intermediate.',
+              previousLines: [],
+              usesSourceMessage: true,
+            },
+            {
+              text: ONBOARDING_BLOCK_END,
+              previousLines: [],
+              usesSourceMessage: false,
+            },
+          ],
+        },
+        '# Athlete memory\n\n## Training background',
+      );
+
+      expect(explicitMarkers.lineage).toHaveLength(3);
+    });
+
+    it('rejects unmanaged HTML comments and reports exact sanitized structural counts without leaking prose PII', () => {
+      const secretComment = '<!-- secret ungrounded medical note -->';
+      const secretBulletDash = '- Secret marathon target 2:49';
+      const secretBulletStar = '* Secret weekly mileage 95 km';
+      const secretOther = 'Secret freeform knee surgery note';
+
+      const markdown = [
+        '# Athlete memory',
+        '',
+        '## Training background',
+        ONBOARDING_BLOCK_START,
+        ONBOARDING_BLOCK_END,
+        secretComment,
+        secretBulletDash,
+        secretBulletStar,
+        secretOther,
+      ].join('\n');
+
+      let caught: unknown;
+      try {
+        validateMemoryDocumentUpdate(
+          {
+            markdown,
+            timing: [],
+            lineage: [],
+          },
+          '',
+        );
+      } catch (err) {
+        caught = err;
+      }
+
+      expect(caught).toBeInstanceOf(MemoryValidationError);
+      const err = caught as MemoryValidationError;
+      expect(err.code).toBe('MISSING_LINEAGE_FOR_CHANGED_LINE');
+      expect(err.message).toContain(
+        'missingCount=4, headings=0, comments=1, bullets=2, other=1',
+      );
+      expect(err.message).not.toContain('secret');
+      expect(err.message).not.toContain('Secret');
+      expect(err.message).not.toContain('medical');
+      expect(err.message).not.toContain('surgery');
+      expect(err.message).not.toContain('marathon');
+
+      // In-memory validationFeedback includes exact missing lines for LLM self-correction.
+      expect(err.validationFeedback).toContain(secretComment);
+      expect(err.validationFeedback).toContain(secretBulletDash);
+      expect(err.validationFeedback).toContain(secretBulletStar);
+      expect(err.validationFeedback).toContain(secretOther);
+
+      // Unmanaged HTML comment explicitly passed without grounding is still rejected.
+      let ungroundedErr: unknown;
+      try {
+        validateMemoryDocumentUpdate(
+          {
+            markdown: `# Athlete memory\n${secretComment}`,
+            timing: [],
+            lineage: [
+              {
+                text: secretComment,
+                previousLines: [],
+                usesSourceMessage: false,
+              },
+            ],
+          },
+          '# Athlete memory',
+        );
+      } catch (err2) {
+        ungroundedErr = err2;
+      }
+      expect(ungroundedErr).toBeInstanceOf(MemoryValidationError);
+      expect((ungroundedErr as MemoryValidationError).code).toBe(
+        'UNGROUNDED_NEW_LINE',
+      );
+    });
+
+    it('truncates validationFeedback missing-line previews to 8 lines (+N more) and <= 200 chars per line', () => {
+      const longLine = `- Long secret fact ${'x'.repeat(240)}`;
+      const extraLines = Array.from(
+        { length: 9 },
+        (_, idx) => `- Missing bullet #${idx + 2}`,
+      );
+      const allMissing = [longLine, ...extraLines];
+      const markdown = ['# Athlete memory', ...allMissing].join('\n');
+
+      let caught: unknown;
+      try {
+        validateMemoryDocumentUpdate(
+          {
+            markdown,
+            timing: [],
+            lineage: [],
+          },
+          '# Athlete memory',
+        );
+      } catch (err) {
+        caught = err;
+      }
+
+      expect(caught).toBeInstanceOf(MemoryValidationError);
+      const err = caught as MemoryValidationError;
+      expect(err.code).toBe('MISSING_LINEAGE_FOR_CHANGED_LINE');
+      expect(err.message).toContain(
+        'missingCount=10, headings=0, comments=0, bullets=10, other=0',
+      );
+      expect(err.message).not.toContain('Long secret fact');
+
+      const feedback = err.validationFeedback ?? '';
+      expect(feedback).toContain('(+2 more)');
+      expect(feedback).toContain('- Missing bullet #8');
+      expect(feedback).not.toContain('- Missing bullet #9');
+      expect(feedback).not.toContain('- Missing bullet #10');
+
+      const previewLines = feedback
+        .split('Missing lines:\n')[1]
+        .split('\n')
+        .map((line) => line.trim());
+      // 8 preview lines + 1 "(+2 more)" footer line
+      expect(previewLines).toHaveLength(9);
+      expect(previewLines[0]?.length).toBeLessThanOrEqual(200);
+      expect(previewLines[0]?.endsWith('…')).toBe(true);
+      expect(previewLines[8]).toBe('(+2 more)');
     });
   });
 });

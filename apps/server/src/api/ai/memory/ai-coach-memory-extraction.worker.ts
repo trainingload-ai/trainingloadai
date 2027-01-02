@@ -20,6 +20,7 @@ import {
   findMemoryAppliedSourceMessageIds,
   hasExplicitMemoryProposalForSourceMessage,
 } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
+import { MemoryDocumentConflictError } from '@/athlete-memory/domain/memory-document';
 import {
   formatLocalDateTime,
   MemoryIsolationError,
@@ -43,6 +44,17 @@ const json = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value));
 
 export { resolveMemoryExtractionLeaseMs };
+
+const VALIDATION_ERROR_MAX_ATTEMPTS = 2;
+const MAX_TURN_DEFER_MS = 10 * 60_000;
+
+function isDeterministicMemoryValidationError(error: unknown): boolean {
+  if (!(error instanceof MemoryValidationError)) return false;
+  if (error instanceof MemoryIsolationError) return false;
+  if (error instanceof MemoryDocumentConflictError) return false;
+  if (/version conflict/i.test(error.message)) return false;
+  return true;
+}
 
 export function resolveMemoryExtractionMaxAttempts(
   raw = process.env.MEMORY_EXTRACTION_MAX_ATTEMPTS,
@@ -242,9 +254,7 @@ export function formatCoachQuestionReplyForMemory(
       );
       const note = reply.notes[id]?.trim() ?? '';
       if (!selectedLabels.length && !note) continue;
-      const title = question
-        ? `${question.header} (${question.question})`
-        : id;
+      const title = question ? `${question.header} (${question.question})` : id;
       const parts = [`- ${title}`];
       if (selectedLabels.length) {
         parts.push(`  Selected option: ${selectedLabels.join(', ')}`);
@@ -626,8 +636,7 @@ export class AiCoachMemoryExtractionWorker
           replyRefs
             .map((r) => r.repliesToAssistantMessageId)
             .filter(
-              (id) =>
-                Boolean(id) && !recent.some((row) => row.id === id),
+              (id) => Boolean(id) && !recent.some((row) => row.id === id),
             ),
         ),
       ];
@@ -774,6 +783,14 @@ export class AiCoachMemoryExtractionWorker
     messageCreatedAt: Date,
   ): Promise<boolean> {
     if (typeof this.prisma.coachRun?.findFirst !== 'function') return false;
+    // Cap active-run deferrals relative to the job's first claim so an orphaned
+    // CoachRun left in `running` after a crash can never defer extraction forever.
+    if (
+      job.startedAt instanceof Date &&
+      Date.now() - job.startedAt.getTime() >= MAX_TURN_DEFER_MS
+    ) {
+      return false;
+    }
     const where: Prisma.CoachRunWhereInput = {
       userId: job.userId,
       sessionId: job.sessionId,
@@ -794,6 +811,9 @@ export class AiCoachMemoryExtractionWorker
       },
       data: {
         status: 'PENDING',
+        // Rewind the attempt incremented by claim() so waiting on an active
+        // streaming turn never consumes failure retry budget.
+        attempts: Math.max(0, job.attempts - 1),
         leaseOwner: null,
         leaseExpiresAt: null,
         nextRetryAt: new Date(Date.now() + 5_000),
@@ -884,11 +904,15 @@ export class AiCoachMemoryExtractionWorker
     error: unknown,
   ) {
     const maxAttempts = resolveMemoryExtractionMaxAttempts();
+    const effectiveMaxAttempts = isDeterministicMemoryValidationError(error)
+      ? Math.min(maxAttempts, VALIDATION_ERROR_MAX_ATTEMPTS)
+      : maxAttempts;
     // Tenant/ownership failures cannot heal on retry and must not repeatedly
-    // probe another user's identifiers. Model/network/validation failures keep
-    // the normal bounded backoff path.
+    // probe another user's identifiers. Deterministic validation errors cap
+    // outer retries at 2 rounds (up to 4 LLM calls), while version conflicts
+    // and transient/network errors retain the full maxAttempts budget.
     const permanent = error instanceof MemoryIsolationError;
-    const dead = permanent || job.attempts >= maxAttempts;
+    const dead = permanent || job.attempts >= effectiveMaxAttempts;
     const backoffMs = Math.min(5 * 60_000, 2_000 * 2 ** job.attempts);
     const message =
       error instanceof Error ? error.message.slice(0, 2_000) : 'Unknown error';

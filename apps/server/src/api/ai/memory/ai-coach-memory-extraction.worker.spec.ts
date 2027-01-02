@@ -3,7 +3,11 @@ import {
   resolveMemoryExtractionLeaseMs,
   resolveMemoryExtractionMaxAttempts,
 } from './ai-coach-memory-extraction.worker';
-import { MemoryValidationError } from '@/athlete-memory/domain/memory-time';
+import { MemoryDocumentConflictError } from '@/athlete-memory/domain/memory-document';
+import {
+  MemoryIsolationError,
+  MemoryValidationError,
+} from '@/athlete-memory/domain/memory-time';
 import { PrismaAthleteMemoryDocumentStore } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
 
 jest.mock('@/prisma/prisma.service', () => ({ PrismaService: class {} }));
@@ -29,7 +33,9 @@ function fixture() {
     sequence: 1,
     createdAt: at,
   };
-  const updateMany = jest.fn(async (_input: { data: { leaseExpiresAt?: Date } }) => ({ count: 1 }));
+  const updateMany = jest.fn(
+    async (_input: { data: { leaseExpiresAt?: Date } }) => ({ count: 1 }),
+  );
   const prisma = {
     aiCoachMessage: {
       findFirst: async () => message,
@@ -214,7 +220,7 @@ describe('Current memory document extraction', () => {
     expect(f.documents.apply).not.toHaveBeenCalled();
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: 'PENDING' }),
+        data: expect.objectContaining({ status: 'PENDING', attempts: 0 }),
       }),
     );
   });
@@ -533,8 +539,7 @@ describe('AiCoachMemoryExtractionWorker claim, backoff, recovery, and apply tx t
     const errorSpy = jest.spyOn(logger, 'error').mockImplementation(() => {});
     const logSpy = jest.spyOn(logger, 'log').mockImplementation(() => {});
 
-    const tick = () =>
-      (worker as unknown as { tick(): Promise<void> }).tick();
+    const tick = () => (worker as unknown as { tick(): Promise<void> }).tick();
 
     await tick();
     await tick();
@@ -641,12 +646,7 @@ describe('AiCoachMemoryExtractionWorker claim, backoff, recovery, and apply tx t
 
     const warnCalls: string[] = [];
     const warnSpy = jest
-      .spyOn(
-        (
-          await import('@nestjs/common')
-        ).Logger.prototype,
-        'warn',
-      )
+      .spyOn((await import('@nestjs/common')).Logger.prototype, 'warn')
       .mockImplementation((msg: unknown) => {
         warnCalls.push(String(msg));
       });
@@ -657,7 +657,9 @@ describe('AiCoachMemoryExtractionWorker claim, backoff, recovery, and apply tx t
     }
 
     const failedWrite = f.updateMany.mock.calls
-      .map((call) => (call as unknown[])[0] as { data?: Record<string, unknown> })
+      .map(
+        (call) => (call as unknown[])[0] as { data?: Record<string, unknown> },
+      )
       .find((arg) => arg?.data?.status === 'FAILED');
     expect(failedWrite?.data?.lastError).toBe(sanitizedMessage);
     expect(String(failedWrite?.data?.lastError)).not.toContain(
@@ -733,8 +735,7 @@ describe('AiCoachMemoryExtractionWorker claim, backoff, recovery, and apply tx t
       jobId: 'job-prov-1',
       leaseOwner: 'owner-1',
       sourceMessageId: 'msg-2',
-      markdown:
-        '# Athlete memory\r\n\r\n- Left knee pain improving after rest',
+      markdown: '# Athlete memory\r\n\r\n- Left knee pain improving after rest',
       timing: [],
       lineage: [
         {
@@ -782,5 +783,292 @@ describe('AiCoachMemoryExtractionWorker claim, backoff, recovery, and apply tx t
     expect(resolveMemoryExtractionMaxAttempts('1')).toBe(1);
     expect(resolveMemoryExtractionMaxAttempts('99')).toBe(10);
     expect(resolveMemoryExtractionMaxAttempts('7')).toBe(7);
+  });
+
+  describe('deferral attempt preservation and failure retry governance', () => {
+    afterEach(() => {
+      delete process.env.MEMORY_EXTRACTION_MAX_ATTEMPTS;
+    });
+
+    function createStatefulJobHarness(options?: {
+      activeRunForDeferrals?: number;
+      startedAt?: Date | null;
+    }) {
+      const at = new Date('2026-12-20T00:00:00Z');
+      let remainingDeferrals = options?.activeRunForDeferrals ?? 0;
+      const jobState = {
+        id: 'job-gov-1',
+        userId: 'athlete-1',
+        sessionId: 'session-1',
+        sourceMessageId: 'msg-1',
+        status: 'PENDING' as
+          | 'PENDING'
+          | 'RUNNING'
+          | 'FAILED'
+          | 'SUCCEEDED'
+          | 'DEAD',
+        attempts: 0,
+        leaseOwner: null as string | null,
+        leaseExpiresAt: null as Date | null,
+        model: null as string | null,
+        policyVersion: 'v1',
+        decisionJson: null as unknown,
+        lastError: null as string | null,
+        nextRetryAt: null as Date | null,
+        createdAt: at,
+        startedAt: (options?.startedAt ?? null) as Date | null,
+        finishedAt: null as Date | null,
+      };
+      const message = {
+        id: 'msg-1',
+        role: 'USER',
+        content: 'Please remember I prefer morning runs.',
+        message: null,
+        sequence: 1,
+        createdAt: at,
+      };
+      const prisma = {
+        aiCoachMessage: {
+          findFirst: jest.fn(async () => message),
+          findMany: jest.fn(async () => [message]),
+        },
+        coachRun: {
+          findFirst: jest.fn(async () => {
+            if (remainingDeferrals > 0) {
+              remainingDeferrals -= 1;
+              return { id: 'run-active' };
+            }
+            return null;
+          }),
+        },
+        aiCoachMemoryExtractionJob: {
+          findFirst: jest.fn(async () =>
+            jobState.status === 'PENDING' || jobState.status === 'FAILED'
+              ? { ...jobState }
+              : null,
+          ),
+          findUnique: jest.fn(async () => ({ ...jobState })),
+          updateMany: jest.fn(
+            async ({
+              data,
+            }: {
+              where?: Record<string, unknown>;
+              data: Record<string, unknown>;
+            }) => {
+              if (data.status !== undefined) {
+                jobState.status = data.status as typeof jobState.status;
+              }
+              if (
+                typeof data.attempts === 'object' &&
+                data.attempts !== null &&
+                'increment' in data.attempts
+              ) {
+                jobState.attempts += (
+                  data.attempts as { increment: number }
+                ).increment;
+              } else if (typeof data.attempts === 'number') {
+                jobState.attempts = data.attempts;
+              }
+              if ('leaseOwner' in data) {
+                jobState.leaseOwner = data.leaseOwner as string | null;
+              }
+              if ('leaseExpiresAt' in data) {
+                jobState.leaseExpiresAt = data.leaseExpiresAt as Date | null;
+              }
+              if ('startedAt' in data) {
+                jobState.startedAt = data.startedAt as Date | null;
+              }
+              if ('lastError' in data) {
+                jobState.lastError = data.lastError as string | null;
+              }
+              if ('nextRetryAt' in data) {
+                jobState.nextRetryAt = data.nextRetryAt as Date | null;
+              }
+              if ('finishedAt' in data) {
+                jobState.finishedAt = data.finishedAt as Date | null;
+              }
+              return { count: 1 };
+            },
+          ),
+        },
+      };
+      const documents = {
+        read: jest.fn(async () => ({
+          markdown: '# Athlete memory',
+          timing: [],
+          version: 1,
+          userEditedAt: null as Date | null,
+        })),
+        apply: jest.fn(async () => ({ applied: true })),
+      };
+      const judge = {
+        reviseDocument: jest.fn(async () => ({
+          decision: {
+            operation: 'UPDATE',
+            markdown: '# Athlete memory\n- Prefers morning runs',
+            timing: [],
+            lineage: [
+              {
+                text: '- Prefers morning runs',
+                previousLines: [],
+                usesSourceMessage: true,
+              },
+            ],
+          },
+          model: 'fixture-model',
+        })),
+      };
+      const worker = new AiCoachMemoryExtractionWorker(
+        prisma as never,
+        { getPreferredTimezone: async () => 'UTC' } as never,
+        documents as never,
+        { get: jest.fn(async () => ({ enabled: true })) } as never,
+        judge as never,
+        { isGranted: async () => true } as never,
+      );
+      return { worker, jobState, prisma, documents, judge };
+    }
+
+    it('rewinds attempts on deferIfTurnStillRunning so 5 consecutive deferrals still leave full retry budget', async () => {
+      const h = createStatefulJobHarness({ activeRunForDeferrals: 5 });
+      h.judge.reviseDocument.mockRejectedValue(new Error('ETIMEDOUT'));
+
+      // 5 consecutive deferrals while the streaming turn is running.
+      for (let i = 0; i < 5; i += 1) {
+        await h.worker.processAvailableOnce();
+        expect(h.jobState.status).toBe('PENDING');
+        expect(h.jobState.attempts).toBe(0);
+      }
+      expect(h.judge.reviseDocument).not.toHaveBeenCalled();
+
+      // Once the turn finishes, the job still retains all 5 transient retry attempts.
+      for (let attempt = 1; attempt <= 4; attempt += 1) {
+        await h.worker.processAvailableOnce();
+        expect(h.jobState.attempts).toBe(attempt);
+        expect(h.jobState.status).toBe('FAILED');
+      }
+      await h.worker.processAvailableOnce();
+      expect(h.jobState.attempts).toBe(5);
+      expect(h.jobState.status).toBe('DEAD');
+      expect(h.jobState.finishedAt).toBeInstanceOf(Date);
+    });
+
+    it('stops deferring after the 10-minute deferral cap so an orphaned running CoachRun cannot stall extraction forever', async () => {
+      const h = createStatefulJobHarness({
+        activeRunForDeferrals: 99,
+        startedAt: new Date(Date.now() - 11 * 60_000),
+      });
+
+      await h.worker.processAvailableOnce();
+      expect(h.prisma.coachRun.findFirst).not.toHaveBeenCalled();
+      expect(h.judge.reviseDocument).toHaveBeenCalledTimes(1);
+      expect(h.documents.apply).toHaveBeenCalledTimes(1);
+    });
+
+    it('caps deterministic MemoryValidationError outer retries at Math.min(maxAttempts, 2) (at most 4 LLM calls) without leaking validationFeedback', async () => {
+      const h = createStatefulJobHarness();
+      const sanitizedMsg =
+        'Memory document lineage validation failed [code=MISSING_LINEAGE_FOR_CHANGED_LINE, missingCount=1, headings=0, comments=0, bullets=1, other=0]';
+      const secretFeedback =
+        '1 new or rewritten non-heading line(s) in markdown are missing from lineage. Missing lines:\n  - Secret medical fact never logged';
+      h.judge.reviseDocument.mockRejectedValue(
+        new MemoryValidationError(sanitizedMsg, {
+          code: 'MISSING_LINEAGE_FOR_CHANGED_LINE',
+          validationFeedback: secretFeedback,
+        }),
+      );
+
+      const warnCalls: string[] = [];
+      const warnSpy = jest
+        .spyOn((await import('@nestjs/common')).Logger.prototype, 'warn')
+        .mockImplementation((msg: unknown) => {
+          warnCalls.push(String(msg));
+        });
+
+      try {
+        // Outer attempt #1 -> 2 inner LLM calls -> FAILED
+        await h.worker.processAvailableOnce();
+        expect(h.jobState.attempts).toBe(1);
+        expect(h.jobState.status).toBe('FAILED');
+        expect(h.judge.reviseDocument).toHaveBeenCalledTimes(2);
+
+        // Outer attempt #2 -> 2 more inner LLM calls (4 total) -> DEAD
+        await h.worker.processAvailableOnce();
+        expect(h.jobState.attempts).toBe(2);
+        expect(h.jobState.status).toBe('DEAD');
+        expect(h.jobState.nextRetryAt).toBeNull();
+        expect(h.jobState.finishedAt).toBeInstanceOf(Date);
+        expect(h.judge.reviseDocument).toHaveBeenCalledTimes(4);
+      } finally {
+        warnSpy.mockRestore();
+      }
+
+      expect(h.jobState.lastError).toBe(sanitizedMsg);
+      expect(h.jobState.lastError).not.toContain('Secret medical fact');
+      expect(warnCalls).toHaveLength(2);
+      expect(warnCalls[0]).toContain('attempt=1 dead=false');
+      expect(warnCalls[1]).toContain('attempt=2 dead=true');
+      for (const line of warnCalls) {
+        expect(line).toContain(sanitizedMsg);
+        expect(line).not.toContain('Secret medical fact');
+      }
+
+      // Respect lower configured maxAttempts (Math.min(1, 2) === 1).
+      process.env.MEMORY_EXTRACTION_MAX_ATTEMPTS = '1';
+      const hSingle = createStatefulJobHarness();
+      hSingle.judge.reviseDocument.mockRejectedValue(
+        new MemoryValidationError(sanitizedMsg, {
+          code: 'MISSING_LINEAGE_FOR_CHANGED_LINE',
+          validationFeedback: secretFeedback,
+        }),
+      );
+      await hSingle.worker.processAvailableOnce();
+      expect(hSingle.jobState.attempts).toBe(1);
+      expect(hSingle.jobState.status).toBe('DEAD');
+      expect(hSingle.judge.reviseDocument).toHaveBeenCalledTimes(2);
+    });
+
+    it('preserves full maxAttempts retry budget for MemoryDocumentConflictError and transient network errors', async () => {
+      const hConflict = createStatefulJobHarness();
+      hConflict.documents.apply.mockRejectedValue(
+        new MemoryDocumentConflictError('Memory document version conflict'),
+      );
+
+      for (let attempt = 1; attempt <= 4; attempt += 1) {
+        await hConflict.worker.processAvailableOnce();
+        expect(hConflict.jobState.attempts).toBe(attempt);
+        expect(hConflict.jobState.status).toBe('FAILED');
+      }
+      await hConflict.worker.processAvailableOnce();
+      expect(hConflict.jobState.attempts).toBe(5);
+      expect(hConflict.jobState.status).toBe('DEAD');
+
+      const hNetwork = createStatefulJobHarness();
+      hNetwork.judge.reviseDocument.mockRejectedValue(
+        new Error('ECONNRESET upstream provider timeout'),
+      );
+      for (let attempt = 1; attempt <= 4; attempt += 1) {
+        await hNetwork.worker.processAvailableOnce();
+        expect(hNetwork.jobState.attempts).toBe(attempt);
+        expect(hNetwork.jobState.status).toBe('FAILED');
+      }
+      await hNetwork.worker.processAvailableOnce();
+      expect(hNetwork.jobState.attempts).toBe(5);
+      expect(hNetwork.jobState.status).toBe('DEAD');
+    });
+
+    it('marks MemoryIsolationError DEAD immediately on attempt 1 without inner retry', async () => {
+      const h = createStatefulJobHarness();
+      h.documents.apply.mockRejectedValue(
+        new MemoryIsolationError('Memory job lease was lost'),
+      );
+
+      await h.worker.processAvailableOnce();
+      expect(h.jobState.attempts).toBe(1);
+      expect(h.jobState.status).toBe('DEAD');
+      expect(h.jobState.nextRetryAt).toBeNull();
+      expect(h.jobState.finishedAt).toBeInstanceOf(Date);
+      expect(h.judge.reviseDocument).toHaveBeenCalledTimes(1);
+    });
   });
 });

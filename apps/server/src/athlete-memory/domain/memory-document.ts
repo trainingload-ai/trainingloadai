@@ -9,8 +9,41 @@ export const MEMORY_DOCUMENT_MAX_LENGTH = 32_000;
 
 const MARKDOWN_HEADING_RE = /^\s*#{1,6}[ \t]+\S/;
 
+// Keep in exact lockstep with onboarding-memory-seeder.ts without creating a
+// domain -> onboarding circular dependency. Never exempt arbitrary HTML
+// comments so the model cannot smuggle ungrounded prose inside `<!-- ... -->`.
+const MANAGED_STRUCTURAL_COMMENT_LINES = new Set([
+  '<!-- onboarding:v1:start -->',
+  '<!-- onboarding:v1:end -->',
+]);
+
+const HTML_COMMENT_LINE_RE = /^\s*<!--.*-->\s*$/;
+const BULLET_LINE_RE = /^\s*[-*+]\s+/;
+const MISSING_LINEAGE_FEEDBACK_MAX_LINES = 8;
+const MISSING_LINEAGE_FEEDBACK_MAX_LINE_LENGTH = 200;
+
 export function isMarkdownHeadingLine(line: string): boolean {
   return MARKDOWN_HEADING_RE.test(line);
+}
+
+export function isStructuralMemoryLine(line: string): boolean {
+  return (
+    isMarkdownHeadingLine(line) ||
+    MANAGED_STRUCTURAL_COMMENT_LINES.has(line.trim())
+  );
+}
+
+function formatMissingLineageFeedbackLines(missingLines: string[]): string {
+  const preview = missingLines
+    .slice(0, MISSING_LINEAGE_FEEDBACK_MAX_LINES)
+    .map((line) =>
+      line.length <= MISSING_LINEAGE_FEEDBACK_MAX_LINE_LENGTH
+        ? line
+        : `${line.slice(0, MISSING_LINEAGE_FEEDBACK_MAX_LINE_LENGTH - 1)}…`,
+    );
+  const remaining = missingLines.length - MISSING_LINEAGE_FEEDBACK_MAX_LINES;
+  const linesBlock = preview.map((line) => `  ${line}`).join('\n');
+  return remaining > 0 ? `${linesBlock}\n  (+${remaining} more)` : linesBlock;
 }
 
 const READ_REFRESH_SUFFIX_RE =
@@ -166,7 +199,7 @@ export function validateMemoryDocumentSemanticDates(args: {
     : null;
 
   for (const line of currentLines) {
-    if (previousTrimmed.has(line) || isMarkdownHeadingLine(line)) continue;
+    if (previousTrimmed.has(line) || isStructuralMemoryLine(line)) continue;
 
     if (maxAllowedReportedMs != null) {
       REPORTED_DATE_RE.lastIndex = 0;
@@ -478,7 +511,7 @@ export function validateMemoryDocumentUpdate(
     if (
       !entry.usesSourceMessage &&
       entry.previousLines.length === 0 &&
-      !isMarkdownHeadingLine(entry.text)
+      !isStructuralMemoryLine(entry.text)
     ) {
       throw lineageError(
         'UNGROUNDED_NEW_LINE',
@@ -488,10 +521,14 @@ export function validateMemoryDocumentUpdate(
     }
   }
 
-  let missingCount = 0;
+  const missingLines: string[] = [];
+  let headings = 0;
+  let comments = 0;
+  let bullets = 0;
+  let other = 0;
   for (const line of current) {
     if (!previous.has(line) && !mergedByTarget.has(line)) {
-      if (isMarkdownHeadingLine(line)) {
+      if (isStructuralMemoryLine(line)) {
         mergedByTarget.set(line, {
           text: line,
           previousLines: [],
@@ -500,14 +537,24 @@ export function validateMemoryDocumentUpdate(
         });
         continue;
       }
-      missingCount += 1;
+      missingLines.push(line);
+      if (isMarkdownHeadingLine(line)) {
+        headings += 1;
+      } else if (HTML_COMMENT_LINE_RE.test(line)) {
+        comments += 1;
+      } else if (BULLET_LINE_RE.test(line)) {
+        bullets += 1;
+      } else {
+        other += 1;
+      }
     }
   }
+  const missingCount = missingLines.length;
   if (missingCount > 0) {
     throw lineageError(
       'MISSING_LINEAGE_FOR_CHANGED_LINE',
-      `missingCount=${missingCount}`,
-      `${missingCount} new or rewritten non-heading line(s) in markdown are missing from lineage. Add a lineage entry for every new or rewritten non-heading line in markdown using its exact complete line text (including any leading "- ").`,
+      `missingCount=${missingCount}, headings=${headings}, comments=${comments}, bullets=${bullets}, other=${other}`,
+      `${missingCount} new or rewritten non-heading line(s) in markdown are missing from lineage. Add a lineage entry for every new or rewritten non-heading line in markdown using its exact complete line text (including any leading "- "). Missing lines:\n${formatMissingLineageFeedbackLines(missingLines)}`,
     );
   }
 
