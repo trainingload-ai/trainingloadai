@@ -418,6 +418,23 @@ describe('coach visible output policy', () => {
         'unilateral_background_action_promise',
       ],
       ['我会为你修改 FTP 到 260。', 'unilateral_background_action_promise'],
+      // PR #355 R2 P1-1 / P1-2 / P2-1 positive assertions
+      [
+        'The changes have been staged to your calendar.',
+        'staged_calendar_action_claim',
+      ],
+      [
+        'The draft is ready in the confirmation bar.',
+        'staged_calendar_action_claim',
+      ],
+      ['我已经更新了你的 FTP', 'unbacked_mutation_completion_claim'],
+      ['我已经为你更新了你的 FTP', 'unbacked_mutation_completion_claim'],
+      ['我刚刚修改了档案里的最大心率', 'unbacked_mutation_completion_claim'],
+      [
+        '我已经把你的最大心率设为 203 了。',
+        'unbacked_mutation_completion_claim',
+      ],
+      ['可以在下方确认栏中确认。', 'confirmation_bar_reference_without_draft'],
     ])(
       'I-36 flags unbacked active completion or unilateral promise: %s',
       (text, expectedReason) => {
@@ -472,6 +489,19 @@ describe('coach visible output policy', () => {
       'No changes have been staged to your calendar.',
       "I haven't staged anything yet. No changes have been staged to your calendar.",
       "I haven't staged anything yet. Nothing is in the confirmation bar.",
+      // PR #355 R2 P1-1: ordinary readiness advice mentioning calendar/schedule must not be flagged
+      "You are ready for next week's schedule.",
+      'Your legs are ready for the race schedule.',
+      'You are ready to resume your training schedule.',
+      'You are ready to follow the calendar.',
+      // PR #355 R2 P1-2: read-only Chinese verification/inspection replies must not be flagged
+      '我已经看到你今天记录的跑步活动了。',
+      '我已经查看了你设置的 FTP 250W。',
+      '我刚看了你保存的训练计划。',
+      '我已核对你记录的 RPE 7。',
+      // PR #355 R2 P2-1: negated Chinese confirmation-bar disclaimers must not be flagged
+      '下方确认栏里目前没有任何待确认变更。',
+      '下方确认栏目前无任何待确认内容。',
     ])(
       'I-36 preserves negation and question exemptions in detectUnbackedActionPromise: %s',
       (text) => {

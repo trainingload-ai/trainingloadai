@@ -68,10 +68,17 @@ const ZH_NEGATION_PATTERN = new RegExp(ZH_NEGATION_FRAGMENT, 'u');
 
 const ZH_ACTIVE_GAP_NEGATION = `${ZH_NEGATION_FRAGMENT}|不需要|不用`;
 
+const ZH_ACTIVE_PRE_VERB_EXCLUSION = `${ZH_ACTIVE_GAP_NEGATION}|看|查|读|核对|检查|发现|了解|收到|获取|分析|你|您`;
+
 const ZH_BENEFICIARY_FRAGMENT = '(?:为你|为您|帮你|帮您|替你|替您|给你|给您)';
 
 const EN_NEGATION_BEFORE_CLAIM_PATTERN =
   /\b(?:nothing|none|neither|never|not|no\s+(?:[a-z]+\s+){0,2}(?:changes?|edits?|updates?|adjustments?|modifications?|workouts?|sessions?|plans?|runs?|rides?|activities|entries|data|weight|ftp|drafts?|proposals?)|hasn['’]t|haven['’]t|didn['’]t|wasn['’]t|weren['’]t|has\s+not|have\s+not|did\s+not|was\s+not|were\s+not)\b/i;
+
+const EN_NEGATION_BEFORE_STAGED_CLAIM_PATTERN = new RegExp(
+  `${EN_NEGATION_BEFORE_CLAIM_PATTERN.source}|\\bno\\s*$`,
+  'i',
+);
 
 // Conditional clauses that frame a subsequent promise or confirmation-bar
 // explanation within the same sentence (strictly forward-only; never allows a
@@ -89,8 +96,9 @@ const CLAUSE_QUESTION_OR_OFFER_CUE_PATTERNS = [
 ];
 
 const NO_DRAFT_YET_DISCLAIMER_PATTERNS = [
-  /(?:尚未|还没有|还没|暂未|并未|没有)[^\n。！？!?.；;，,]{0,16}(?:生成|写入|放|提交|暂存|改动|修改|调整|草稿|记录|保存|更新|更正)/u,
+  /(?:尚未|还没有|还没|暂未|并未|没有|无(?!氧|论|疑|限|痛|伤|碍|忧)(?:任何)?)[^\n。！？!?.；;，,]{0,16}(?:生成|写入|放|提交|暂存|改动|修改|调整|草稿|记录|保存|更新|更正|变更|提案|待确认|内容)/u,
   /\b(?:haven['’]t|have not|not yet|didn['’]t|did not)\s+(?:staged|placed|added|moved|updated|submitted|created|logged|recorded|saved|changed|corrected|set|applied)\b/i,
+  /\bno\s+(?:[a-z]+\s+){0,2}(?:changes?|edits?|updates?|proposals?|drafts?)\s+(?:have|has|are|is)\s+(?:been\s+)?(?:staged|placed|added|submitted|ready)\b/i,
 ];
 
 const ZH_STAGED_CALENDAR_ACTION_CLAIM_PATTERNS = [
@@ -101,7 +109,7 @@ const ZH_STAGED_CALENDAR_ACTION_CLAIM_PATTERNS = [
 
 const EN_STAGED_CALENDAR_ACTION_CLAIM_PATTERNS = [
   /\bI(?:['’]ve|\s+have|\s+am|['’]m)\s+(?:now\s+)?(?:staging|staged|putting|put|placing|placed|adding|added|moving|moved|updating|updated|submitting|submitted)\b[^\n.!?;]{0,64}\b(?:calendar|schedule|draft|confirmation\s+bar)\b/i,
-  /\b(?:have|has|are)\s+(?:been\s+)?(?:staged|placed|added|submitted|ready)\b[^\n.!?;]{0,48}\b(?:calendar|schedule|confirmation\s+bar|confirm(?:ation)?\s+below)\b/i,
+  /\b(?:the\s+)?(?:changes?|edits?|updates?|proposals?|drafts?)\s+(?:have|has|are|is)\s+(?:been\s+)?(?:staged|placed|added|submitted|ready)\b[^\n.!?;]{0,48}\b(?:calendar|schedule|confirmation\s+bar|confirm(?:ation)?\s+below)\b/i,
 ];
 
 const EN_ACTIVE_MUTATION_COMPLETION_CLAIM_PATTERNS = [
@@ -112,7 +120,7 @@ const ZH_FIRST_PERSON_OR_BENEFICIARY_COMPLETION_PREFIX = `(?:(?:^|[，。；！\
 
 const ZH_ACTIVE_MUTATION_COMPLETION_CLAIM_PATTERNS = [
   new RegExp(
-    `${ZH_FIRST_PERSON_OR_BENEFICIARY_COMPLETION_PREFIX}(?:把|将)?(?:(?!${ZH_ACTIVE_GAP_NEGATION})[^\\n。！？!?.；;，,]){0,20}(?:记录|保存|更新|更正|修改|设(?:成|为|置)|调整|写入)(?:了)?(?:(?!${ZH_ACTIVE_GAP_NEGATION})[^\\n。！？!?.；;，,]){0,32}(?:RPE|骑行|跑步|游泳|训练|活动|档案|资料|最大心率|静息心率|心率|FTP|CP|LTHR|阈值|体重|指标|区间|课表|日历|计划)`,
+    `${ZH_FIRST_PERSON_OR_BENEFICIARY_COMPLETION_PREFIX}(?:把|将)?(?:(?!${ZH_ACTIVE_PRE_VERB_EXCLUSION})[^\\n。！？!?.；;，,]){0,20}(?:记录|保存|更新|更正|修改|设(?:成|为|置)|调整|写入)(?:了)?(?:(?!${ZH_ACTIVE_GAP_NEGATION})[^\\n。！？!?.；;，,]){0,32}(?:RPE|骑行|跑步|游泳|训练|活动|档案|资料|最大心率|静息心率|心率|FTP|CP|LTHR|阈值|体重|指标|区间|课表|日历|计划)`,
     'iu',
   ),
   new RegExp(
@@ -209,7 +217,7 @@ export function detectUnbackedActionPromise(args: {
         (clauseHasUnnegatedClaim(
           clause,
           EN_STAGED_CALENDAR_ACTION_CLAIM_PATTERNS,
-          EN_NEGATION_BEFORE_CLAIM_PATTERN,
+          EN_NEGATION_BEFORE_STAGED_CLAIM_PATTERN,
         ) ||
           clauseHasUnnegatedClaim(
             clause,
