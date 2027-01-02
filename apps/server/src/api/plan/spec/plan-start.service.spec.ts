@@ -3,6 +3,7 @@ import {
   calendarWeekComparisonHash,
 } from '../application/plan-start.service';
 import { calendarWeekTotals } from '../application/plan-calendar-move-impact';
+import { readyActivityWhere } from '@/utils/activity-ready-where';
 
 describe('draft start preview boundary', () => {
   it('requires a server-owned conversation before accepting a start candidate', async () => {
@@ -170,6 +171,66 @@ describe('calendarWeekComparisonHash and calendarWeekTotals float stability', ()
           },
         },
       ]),
+    );
+  });
+
+  it('filters automationEvidence activity reads through readyActivityWhere', async () => {
+    const activityFindMany = jest.fn(async () => []);
+    const service = new PlanStartService(
+      {} as never,
+      {} as never,
+      {
+        getPreferredTimezone: jest.fn(async () => 'UTC'),
+        getComposedUserProfile: jest.fn(async () => null),
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { calendar: jest.fn(async () => []) } as never,
+      {
+        loadThresholdsForUser: jest.fn(async () => null),
+        loadConfigurationForUser: jest.fn(async () => null),
+      } as never,
+      {} as never,
+      {
+        activity: () => ({ findMany: activityFindMany }),
+      } as never,
+      {
+        dailyMetrics: () => ({ findMany: jest.fn(async () => []) }),
+      } as never,
+      {
+        profiles: () => ({ findUnique: jest.fn(async () => null) }),
+        zoneSettings: () => ({ findMany: jest.fn(async () => []) }),
+      } as never,
+      {
+        findPlanProposalFacts: jest.fn(async () => []),
+      } as never,
+      {
+        listVersions: jest.fn(async () => []),
+      } as never,
+    );
+
+    const tx = {
+      athleteMemoryDocument: {
+        findUnique: jest.fn(async () => null),
+      },
+    };
+
+    await service.automationEvidence(
+      'user-1',
+      'plan-1',
+      '2027-01-04',
+      4,
+      tx as never,
+    );
+
+    expect(activityFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: readyActivityWhere({
+          userId: 'user-1',
+          OR: [{ startTime: { gte: expect.any(Date) } }, { startTime: null }],
+        }),
+      }),
     );
   });
 });

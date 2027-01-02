@@ -30,7 +30,7 @@ export function readyOrScopedActivityWhere(
   return {
     AND: [
       where,
-      { state: 1 },
+      { state: 1, mergedIntoActivityId: null },
       {
         OR: [
           { processingStatus: ActivityProcessingStatus.READY },
@@ -76,4 +76,4 @@ export function linkableActivityWhere(
 
 /** PostgreSQL 原生查询使用的等价固定谓词。 */
 export const READY_ACTIVITY_SQL_PREDICATE =
-  '"state" = 1 AND ("processing_status" = \'READY\' OR "ready_at" IS NOT NULL)';
+  '"state" = 1 AND "merged_into_activity_id" IS NULL AND ("processing_status" = \'READY\' OR "ready_at" IS NOT NULL)';

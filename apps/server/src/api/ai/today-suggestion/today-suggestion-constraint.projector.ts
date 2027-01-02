@@ -11,6 +11,7 @@ import { PlanCalendarDraftService } from '@/api/plan/application/plan-calendar-d
 import { PlanWorkoutRepository } from '@/api/plan/persistence/plan-workout.repository';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { PrismaService } from '@/prisma/prisma.service';
+import { readyActivityWhere } from '@/utils/activity-ready-where';
 import type { TodaySuggestionAccessState } from '@shared/ai-today-suggestion-contract';
 import type { CalendarWorkingDraft } from '@shared/plan-calendar-draft';
 import { sha256Hex, stableJson } from '../core/ai-common.util';
@@ -789,7 +790,16 @@ export class TodaySuggestionConstraintProjector {
           plannedDurationSeconds: true,
           revision: true,
           updatedAt: true,
-          _count: { select: { links: { where: { unlinkedAt: null } } } },
+          _count: {
+            select: {
+              links: {
+                where: {
+                  unlinkedAt: null,
+                  activity: readyActivityWhere({ userId: args.userId }),
+                },
+              },
+            },
+          },
         },
       }),
       this.trainingDataCoverage.recentActivityFacts(

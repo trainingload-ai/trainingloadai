@@ -271,7 +271,11 @@ export class FitnessAssessmentFollowupService {
         const activities = workout.links
           .map((l) => l.activity)
           .filter(
-            (a) => a.userId === task.userId && a.processingStatus === 'READY',
+            (a) =>
+              a.userId === task.userId &&
+              a.state === 1 &&
+              a.mergedIntoActivityId === null &&
+              a.processingStatus === 'READY',
           );
         if (activities.length !== 1) continue;
         const activity = activities[0];

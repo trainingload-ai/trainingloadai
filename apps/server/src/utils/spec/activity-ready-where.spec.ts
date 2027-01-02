@@ -11,7 +11,7 @@ describe('readyActivityWhere', () => {
     expect(readyActivityWhere({ userId: 'user-1', sportType: 'RUN' })).toEqual({
       AND: [
         { userId: 'user-1', sportType: 'RUN' },
-        { state: 1 },
+        { state: 1, mergedIntoActivityId: null },
         {
           OR: [
             { processingStatus: ActivityProcessingStatus.READY },
@@ -25,6 +25,9 @@ describe('readyActivityWhere', () => {
   it('原生 SQL 谓词与 Prisma 语义一致', () => {
     expect(READY_ACTIVITY_SQL_PREDICATE).toContain('"state" = 1');
     expect(READY_ACTIVITY_SQL_PREDICATE).toContain(
+      '"merged_into_activity_id" IS NULL',
+    );
+    expect(READY_ACTIVITY_SQL_PREDICATE).toContain(
       '"processing_status" = \'READY\'',
     );
     expect(READY_ACTIVITY_SQL_PREDICATE).toContain('"ready_at" IS NOT NULL');
@@ -36,7 +39,7 @@ describe('readyActivityWhere', () => {
     ).toEqual({
       AND: [
         { userId: 'user-1' },
-        { state: 1 },
+        { state: 1, mergedIntoActivityId: null },
         {
           OR: [
             { processingStatus: ActivityProcessingStatus.READY },

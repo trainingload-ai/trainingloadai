@@ -350,4 +350,148 @@ describe('coach visible output policy', () => {
       'NEVER claim edits are staged/on the calendar/in the confirmation bar without a tool receipt in THIS turn',
     );
   });
+
+  describe('I-37 question and negation handling in unverified_mutation_claim', () => {
+    it.each([
+      [
+        "Did you change today's training to a harder one?",
+        'No — nothing has been changed. Today is still your scheduled endurance ride.',
+        'en',
+      ],
+      [
+        'Have you updated my FTP?',
+        'No changes have been applied to your FTP.',
+        'en',
+      ],
+      [
+        "Was tomorrow's workout moved?",
+        'None of your workouts have been updated.',
+        'en',
+      ],
+      [
+        'Did you change my sessions?',
+        'No, neither session has been changed.',
+        'en',
+      ],
+      [
+        '你把今天训练改难了吗？',
+        '没有，目前没有把今天训练修改为更难的课表，今天的安排保持不变。',
+        'zh',
+      ],
+      [
+        '有没有修改今天的训练？',
+        '没有，今天的训练目前并未修改为更难的课表。',
+        'zh',
+      ],
+      ['什么时候改的？', '你的课表已于昨天更新，目前没有做新的调整。', 'zh'],
+    ])(
+      'allows factual verification question "%s" with truthful answer',
+      (currentUserPrompt, text, lang) => {
+        expect(
+          resolveCoachVisibleStepText({
+            text,
+            hasToolCalls: false,
+            lang,
+            currentUserPrompt,
+            committedWrite: false,
+          }),
+        ).toEqual({
+          text,
+          violation: null,
+        });
+      },
+    );
+
+    it.each([
+      [
+        "Please update today's workout to intervals.",
+        'No — nothing has been changed yet. Please confirm if you want me to stage that.',
+        'en',
+      ],
+      ['Change my FTP to 260 W.', 'No changes have been applied yet.', 'en'],
+      [
+        "Can you move tomorrow's run to Sunday?",
+        'None of your workouts have been updated yet.',
+        'en',
+      ],
+      [
+        'Set my weight to 70kg.',
+        'No, neither session has been changed and nothing has been saved.',
+        'en',
+      ],
+      [
+        '请把今天的训练改成更难的课表。',
+        '目前没有把今天训练修改为更难的课表，先确认一下你的恢复状态再决定。',
+        'zh',
+      ],
+    ])(
+      'allows negated reply even when the user prompt "%s" is an actual mutation request',
+      (currentUserPrompt, text, lang) => {
+        expect(
+          resolveCoachVisibleStepText({
+            text,
+            hasToolCalls: false,
+            lang,
+            currentUserPrompt,
+            committedWrite: false,
+          }),
+        ).toEqual({
+          text,
+          violation: null,
+        });
+      },
+    );
+
+    it.each([
+      [
+        'Please update my FTP to 260.',
+        'Your cycling FTP has been updated to 260 W.',
+        'en',
+      ],
+      [
+        "Change today's workout to easy run.",
+        "Today's workout has been changed to an easy run.",
+        'en',
+      ],
+      [
+        "Can you move tomorrow's run to Sunday?",
+        "Tomorrow's run has been moved to Sunday.",
+        'en',
+      ],
+      [
+        'Set my weight to 70kg.',
+        'Your weight has been recorded as 70 kg.',
+        'en',
+      ],
+      [
+        'Please update my schedule.',
+        "Nothing has been changed on Monday, but Tuesday's workout has been updated.",
+        'en',
+      ],
+      [
+        '请帮我调整本周课表。',
+        '没有修改周一的训练，但已经把周二改成间歇跑。',
+        'zh',
+      ],
+    ])(
+      'still blocks unverified positive mutation claims for real mutation request "%s"',
+      (currentUserPrompt, text, lang) => {
+        expect(
+          resolveCoachVisibleStepText({
+            text,
+            hasToolCalls: false,
+            lang,
+            currentUserPrompt,
+            committedWrite: false,
+          }),
+        ).toEqual({
+          text: '',
+          violation: {
+            code: 'unsafe_ai_output_blocked',
+            ruleIds: ['unverified_mutation_claim'],
+          },
+        });
+      },
+    );
+  });
 });

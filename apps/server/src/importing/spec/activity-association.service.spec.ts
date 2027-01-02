@@ -624,5 +624,83 @@ describe('ActivityAssociationService', () => {
         matchingFields: { matchRule: 'truncated_gps_prefix_overlap' },
       });
     });
+
+    it('filters fuzzyMatch candidates to state=1 and mergedIntoActivityId=null and merges cross-source treadmill runs symmetrically', async () => {
+      const startIso = '2026-12-30T16:00:00.000Z';
+      const garminTreadmill = {
+        id: 801,
+        userId: 'user-1',
+        sportType: 'RUN',
+        sportDefinitionCode: 'TREADMILL_RUNNING',
+        subSport: 1,
+        activityName: 'Treadmill Run',
+        startTime: new Date(startIso),
+        elapsedTime: 1080,
+        timerTime: 1080,
+        distance: 3000,
+        startLat: null,
+        startLng: null,
+        endLat: null,
+        endLng: null,
+        avgHeartRate: 144,
+        avgPower: 328.6,
+        activitySources: [{ metadata: { deviceName: 'Garmin fenix 8 Pro' } }],
+      };
+      const stravaPayload = {
+        source: {
+          kind: 'STRAVA',
+          sourceUid: 'strava:treadmill-1',
+          sourceChecksum: '8'.repeat(64),
+        },
+        identity: {
+          sourceUid: 'strava:treadmill-1',
+          dedupeKey: 'dedupe-strava-treadmill',
+          datasetChecksum: '8'.repeat(64),
+        },
+        summary: {
+          sportType: 'RUN',
+          subSportType: 'TREADMILL_RUNNING',
+          name: 'Treadmill Run',
+          startTime: startIso,
+          elapsedTime: 1081,
+          timerTime: 1081,
+          distance: 2836.6,
+          avgHeartRate: 144,
+          avgPower: 328.6,
+        },
+        metadata: { deviceName: 'Garmin fēnix 8 Pro' },
+        laps: [],
+        records: [],
+        lengths: [],
+      } as unknown as CanonicalActivityPayload;
+
+      const { prisma, service } = setup();
+      prisma.activity.findMany.mockResolvedValueOnce([
+        garminTreadmill,
+      ] as never);
+
+      const decision = await service.resolve({
+        userId: 'user-1',
+        payload: stravaPayload,
+      });
+      expect(decision).toMatchObject({
+        activity: { id: 801 },
+        reason: 'fuzzy',
+        mappingType: 'FUZZY',
+        matchingFields: {
+          matchRule: 'indoor_telemetry_cross_source',
+        },
+      });
+      expect(decision.confidence).toBeGreaterThanOrEqual(0.85);
+      expect(prisma.activity.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            userId: 'user-1',
+            state: 1,
+            mergedIntoActivityId: null,
+          }),
+        }),
+      );
+    });
   });
 });

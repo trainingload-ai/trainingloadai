@@ -142,7 +142,13 @@ export class PlanQueryService {
           plannedSessionRpe: true,
           estimatedLoad: true,
           estimatedLoadSource: true,
-          links: { where: { unlinkedAt: null }, select: { activityId: true } },
+          links: {
+            where: {
+              unlinkedAt: null,
+              activity: readyActivityWhere({ userId }),
+            },
+            select: { activityId: true },
+          },
         },
       }),
     ]);
@@ -707,7 +713,11 @@ export class PlanQueryService {
       include: {
         plan: true,
         links: {
-          where: { unlinkedAt: null, role: 'PRIMARY' },
+          where: {
+            unlinkedAt: null,
+            role: 'PRIMARY',
+            activity: readyActivityWhere({ userId }),
+          },
           include: {
             activity: {
               include: {
@@ -1074,7 +1084,10 @@ export class PlanQueryService {
         plannedSessionRpe: true,
         estimatedLoad: true,
         links: {
-          where: { unlinkedAt: null },
+          where: {
+            unlinkedAt: null,
+            activity: readyActivityWhere({ userId: args.userId }),
+          },
           select: { activityId: true, role: true, source: true },
         },
       },
@@ -1167,8 +1180,12 @@ export class PlanQueryService {
         status: true,
         revision: true,
         links: {
-          where: { unlinkedAt: null, role: 'PRIMARY' },
-          orderBy: [{ linkedAt: 'desc' }, { id: 'asc' }],
+          where: {
+            unlinkedAt: null,
+            role: 'PRIMARY',
+            activity: readyActivityWhere({ userId }),
+          },
+          orderBy: [{ linkedAt: 'desc' as const }, { id: 'asc' as const }],
           select: {
             id: true,
             source: true,
@@ -1378,7 +1395,13 @@ export class PlanQueryService {
           plannedDurationSeconds: true,
           plannedSessionRpe: true,
           structureKind: true,
-          links: { where: { unlinkedAt: null }, select: { id: true } },
+          links: {
+            where: {
+              unlinkedAt: null,
+              activity: readyActivityWhere({ userId: args.userId }),
+            },
+            select: { id: true },
+          },
         },
       }),
     ]);
@@ -1454,7 +1477,10 @@ export class PlanQueryService {
       ],
       include: {
         links: {
-          where: { unlinkedAt: null },
+          where: {
+            unlinkedAt: null,
+            activity: readyActivityWhere({ userId: args.userId }),
+          },
           orderBy: { linkedAt: 'asc' as const },
         },
       },

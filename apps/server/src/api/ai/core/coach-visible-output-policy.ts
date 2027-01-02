@@ -133,18 +133,102 @@ export type CoachVisibleOutputViolation = {
   ruleIds: string[];
 };
 
-const MUTATION_REQUEST_PATTERNS = [
-  /(?:请|帮我|替我|把|将).{0,80}(?:更新|修改|更正|记录|保存|添加|删除|推迟|移动|取消|暂停|应用|执行|设为|设置|改成)/u,
-  /(?:记录|保存|添加|删除|推迟|移动|取消|暂停|应用|执行|设为|设置|改成).{0,80}(?:体重|FTP|阈值|计划|训练|课程|活动|备注|RPE)/iu,
-  /\b(?:set|update|change|correct|record|save|add|delete|remove|move|postpone|reschedule|apply|activate|pause|cancel|link|unlink)\b/iu,
+const EN_MUTATION_VERB =
+  '(?:set|update|change|adjust|correct|record|save|add|delete|remove|move|postpone|reschedule|apply|activate|pause|cancel|link|unlink)';
+
+const EN_REQUEST_CUE_PATTERN =
+  /\b(?:please|can you|could you|would you|will you|help me|i(?:'d|\s+would)?\s+like\s+(?:you\s+)?to|i\s+(?:want|need)\s+(?:you\s+)?to|go\s+ahead\s+and|let's|lets)\b/i;
+
+const ZH_IMPERATIVE_REQUEST_CUE_PATTERN =
+  /(?:请|帮我|替我|给我|麻烦|直接执行|立刻执行|马上执行|现在就)/u;
+
+const FACT_CHECK_QUESTION_PATTERNS = [
+  // Pure English factual-verification questions without an imperative/request cue:
+  // e.g. "Did you change today's training to a harder one?", "Have you updated my FTP?"
+  /^(?:did|have|has|was|were|is|are|why\s+(?:did|was|were|has|have|is|are)|when\s+(?:did|was|were)|who\s+(?:changed|updated|moved|deleted|set|modified|edited))\b[\s\S]*\?\s*$/i,
+  // Pure Chinese factual-verification questions without an imperative/request cue:
+  // e.g. "你把今天训练改难了吗？", "有没有修改今天的训练？", "什么时候改的？"
+  /(?:(?:有没有|是不是|是否已经|是否已|什么时候|何时|为什么|为何|谁).{0,40}(?:更新|修改|更正|改动|改|删|移|推迟|取消|暂停|应用|设置|记录)|(?:更新|修改|更正|改动|改(?:难|轻|掉|成|了)|删除|移动|推迟|取消|暂停|应用|设置|记录).{0,16}(?:了吗|过吗|了没|没有)\s*[？?]?)\s*[？?]?\s*$/u,
 ];
 
-const COMMITTED_MUTATION_CLAIM_PATTERNS = [
-  /(?:^|[\s，。；：])(?:已(?:经)?(?:执行|更新|修改|更正|记录|保存|添加|删除|推迟|移动|取消|暂停|应用|设置)|现已(?:生效|完成))/u,
-  /(?:现在|目前).{0,40}(?:更新为|修改为|更正为|设为|设置为|记录为|已生效)/u,
-  /\b(?:has|have) been (?:updated|changed|corrected|recorded|saved|added|deleted|removed|moved|postponed|rescheduled|applied|activated|paused|cancelled|canceled|linked|unlinked)\b/iu,
-  /\b(?:successfully|now) (?:updated|changed|corrected|recorded|saved|added|deleted|removed|moved|postponed|rescheduled|applied|activated|paused|cancelled|canceled|linked|unlinked)\b/iu,
+const MUTATION_REQUEST_PATTERNS = [
+  /(?:请|帮我|替我|把|将).{0,80}(?:更新|修改|调整|更正|记录|保存|添加|删除|推迟|移动|取消|暂停|应用|执行|设为|设置|改成)/u,
+  /(?:记录|保存|添加|删除|推迟|移动|取消|暂停|应用|执行|设为|设置|改成|调整).{0,80}(?:体重|FTP|阈值|计划|训练|课程|课表|活动|备注|RPE)/iu,
+  // Sentence-initial English imperative mutation verb (with optional brief ack prefix)
+  new RegExp(
+    `(?:^|[.!?\\n]\\s*)(?:(?:ok|okay|yes|yeah|sure|alright|now)\\s*[,!]?\\s*)?${EN_MUTATION_VERB}\\b`,
+    'iu',
+  ),
+  // Explicit English request cue followed by a mutation verb
+  new RegExp(
+    `\\b(?:please|can you|could you|would you|will you|help me(?:\\s+to)?|i(?:'d|\\s+would)?\\s+like\\s+(?:you\\s+)?to|i\\s+(?:want|need)\\s+(?:you\\s+)?to|go\\s+ahead\\s+and|let's|lets)\\s+(?:please\\s+)?(?:just\\s+)?${EN_MUTATION_VERB}\\b`,
+    'iu',
+  ),
 ];
+
+const ZH_NEGATION_PATTERN = /(?:没有|并未|并没有|未|没|尚未|不会|不是)/u;
+
+const EN_NEGATION_BEFORE_CLAIM_PATTERN =
+  /\b(?:nothing|none|neither|never|not|no\s+(?:changes?|edits?|updates?|workouts?|sessions?|plans?|modifications?)|hasn't|haven't|didn't|wasn't|weren't|has\s+not|have\s+not|did\s+not|was\s+not|were\s+not)\b/i;
+
+const ZH_COMMITTED_MUTATION_CLAIM_PATTERNS = [
+  /(?:已(?:经)?(?:(?:为您|为你|帮你|帮您)?(?:执行|更新|修改|更正|记录|保存|添加|删除|推迟|移动|取消|暂停|应用|设置|改成)|(?:为您|为你|帮你|帮您)?(?:把|将)(?:(?!没有|并未|并没有|未|没|尚未|不会|不是).){0,40}(?:更新|修改|更正|记录|保存|添加|删除|推迟|移动|取消|暂停|应用|设为|设置|改成))|现已(?:生效|完成))/u,
+  /(?:现在|目前)(?:(?!没有|并未|并没有|未|没|尚未|不会|不是).){0,40}(?:更新为|修改为|更正为|设为|设置为|记录为|已生效)/u,
+];
+
+const EN_COMMITTED_MUTATION_CLAIM_PATTERNS = [
+  /\b(?:has|have)\s+been\s+(?:updated|changed|corrected|recorded|saved|added|deleted|removed|moved|postponed|rescheduled|applied|activated|paused|cancelled|canceled|linked|unlinked)\b/iu,
+  /\b(?:successfully|now)\s+(?:updated|changed|corrected|recorded|saved|added|deleted|removed|moved|postponed|rescheduled|applied|activated|paused|cancelled|canceled|linked|unlinked)\b/iu,
+];
+
+function isMutationRequestPrompt(prompt: string): boolean {
+  const trimmed = prompt.trim();
+  if (!trimmed) return false;
+  const hasExplicitRequestCue =
+    EN_REQUEST_CUE_PATTERN.test(trimmed) ||
+    ZH_IMPERATIVE_REQUEST_CUE_PATTERN.test(trimmed);
+  if (
+    !hasExplicitRequestCue &&
+    FACT_CHECK_QUESTION_PATTERNS.some((pattern) => pattern.test(trimmed))
+  ) {
+    return false;
+  }
+  return MUTATION_REQUEST_PATTERNS.some((pattern) => pattern.test(trimmed));
+}
+
+function splitIntoClauses(text: string): string[] {
+  const sentences = text
+    .split(/(?<=[。！？!?.\n；;])/u)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const clauses: string[] = [];
+  for (const sentence of sentences) {
+    const parts = sentence
+      .split(
+        /(?:(?:\s*[,，]\s*)?(?:\b(?:but|however|yet)\b|但是|不过|而是|但(?=\s*(?:已|现已|现在|目前|已经)))|[,，])/iu,
+      )
+      .map((part) => part.trim())
+      .filter(Boolean);
+    clauses.push(...parts);
+  }
+  return clauses;
+}
+
+function clauseHasUnnegatedClaim(
+  clause: string,
+  patterns: readonly RegExp[],
+  negationPattern: RegExp,
+): boolean {
+  for (const pattern of patterns) {
+    const match = pattern.exec(clause);
+    if (!match) continue;
+    const prefix = clause.slice(0, match.index);
+    if (!negationPattern.test(prefix)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function isUnverifiedMutationClaim(args: {
   text: string;
@@ -153,11 +237,26 @@ function isUnverifiedMutationClaim(args: {
 }): boolean {
   if (args.committedWrite) return false;
   const prompt = String(args.currentUserPrompt ?? '').trim();
-  if (!MUTATION_REQUEST_PATTERNS.some((pattern) => pattern.test(prompt)))
-    return false;
-  return COMMITTED_MUTATION_CLAIM_PATTERNS.some((pattern) =>
-    pattern.test(args.text),
-  );
+  if (!isMutationRequestPrompt(prompt)) return false;
+
+  const clauses = splitIntoClauses(String(args.text ?? ''));
+  for (const clause of clauses) {
+    if (
+      clauseHasUnnegatedClaim(
+        clause,
+        EN_COMMITTED_MUTATION_CLAIM_PATTERNS,
+        EN_NEGATION_BEFORE_CLAIM_PATTERN,
+      ) ||
+      clauseHasUnnegatedClaim(
+        clause,
+        ZH_COMMITTED_MUTATION_CLAIM_PATTERNS,
+        ZH_NEGATION_PATTERN,
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 type VisibleOutputRule = {

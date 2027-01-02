@@ -2,6 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { ExternalProviderConnectionService } from '@/integrations/external-provider/external-provider-connection.service';
 import { PrismaService } from '@/prisma/prisma.service';
+import { unlinkActivePlanLinksForHiddenActivities } from '@/api/plan/persistence/plan-activity-link.repository';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { prismaModel, type PrismaClientSlice } from '@/prisma/prisma-db';
 import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
@@ -669,6 +670,14 @@ export class ImportingJobRepository {
           },
         });
         softDeletedActivityCount = softDeleted.count;
+        if (softDeletedActivityCount > 0) {
+          await unlinkActivePlanLinksForHiddenActivities(
+            tx,
+            candidateActivityIds,
+            now,
+            { onlyStateZero: true },
+          );
+        }
       }
 
       const refreshedBatch = await this.refreshBatchProgress(

@@ -16,6 +16,7 @@ import {
   type RollingStartSettings,
 } from '@shared/rolling-plan';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
+import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { HealthDataRepository } from '@/health-data/persistence/health-data.repository';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { CompetitionQueryService } from '@/api/competition/application/competition-query.service';
@@ -494,10 +495,10 @@ export class PlanStartService {
       loadConfigurations,
     ] = await Promise.all([
       this.activityRead.activity(tx).findMany({
-        where: {
+        where: readyActivityWhere({
           userId,
           OR: [{ startTime: { gte: since } }, { startTime: null }],
-        },
+        }),
         orderBy: { id: 'asc' },
         select: {
           id: true,

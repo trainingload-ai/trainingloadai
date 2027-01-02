@@ -539,6 +539,7 @@ describe('single primary plan and legacy saved draft START / PostgreSQL', () => 
             startTime: new Date(),
             sportType: 'RUN',
             timerTime: 1800,
+            processingStatus: 'READY',
           },
         });
       if (change === 'independent')
@@ -834,6 +835,7 @@ describe('single primary plan and legacy saved draft START / PostgreSQL', () => 
           startTime: new Date(),
           sportType: 'RUN',
           timerTime: 1800,
+          processingStatus: 'READY',
         },
       });
       const race = await prisma.competitionEvent.create({

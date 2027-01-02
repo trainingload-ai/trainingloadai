@@ -181,7 +181,13 @@ export async function previewCalendar(
           orderBy: [{ sessionIndex: 'asc' }, { id: 'asc' }],
           select: {
             ...courseFields,
-            links: { where: { unlinkedAt: null }, select: { id: true } },
+            links: {
+              where: {
+                unlinkedAt: null,
+                activity: readyActivityWhere({ userId }),
+              },
+              select: { id: true },
+            },
           },
         })
       : [];
@@ -313,7 +319,11 @@ export async function previewCalendar(
         ...(m.expectedType === m.nextType ? ['UNCHANGED'] : []),
       ],
     }));
-  if (!dates.length || (!plan && !markerEdits.length) || (edits.length && !start)) {
+  if (
+    !dates.length ||
+    (!plan && !markerEdits.length) ||
+    (edits.length && !start)
+  ) {
     return {
       timezone,
       today,
@@ -456,7 +466,11 @@ export async function previewCalendar(
     if (!item.after) {
       if (options.edits[item.index].type === 'delete' && item.before?.date) {
         item.blockers.push(
-          ...draftBlockers(working, options.edits[item.index], item.before.date),
+          ...draftBlockers(
+            working,
+            options.edits[item.index],
+            item.before.date,
+          ),
         );
         item.blockers = [...new Set(item.blockers)];
       }

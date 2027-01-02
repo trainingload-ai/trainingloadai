@@ -185,6 +185,8 @@ export class ActivityAssociationService {
     const candidates = await db.activity.findMany({
       where: {
         userId: args.userId,
+        state: 1,
+        mergedIntoActivityId: null,
         ...sportFilter,
         startTime: {
           gte: new Date(

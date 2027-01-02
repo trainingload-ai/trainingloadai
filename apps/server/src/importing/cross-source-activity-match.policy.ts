@@ -11,6 +11,13 @@ export const CROSS_SOURCE_ACTIVITY_MATCH_POLICY = {
   // Transition scoring band for short/medium dual-device runs whose GPS distance
   // diverges slightly (3%-5%) while still within the 150m hard tolerance.
   distanceTransitionRelativeTolerance: 0.05,
+  // Indoor/no-GPS calibration tolerance (e.g. treadmill "Calibrate & Save" vs
+  // raw stream) guarded by near-exact start, duration, and physiological telemetry.
+  indoorCalibrationDistanceAbsoluteToleranceMeters: 500,
+  indoorCalibrationDistanceRelativeTolerance: 0.15,
+  indoorCalibrationMaxHrDiffBpm: 6,
+  indoorCalibrationMaxPowerDiffWatts: 15,
+  indoorCalibrationMaxPowerDiffRatio: 0.05,
   minimumConfidence: 0.8,
   runnerUpConfidenceMargin: 0.05,
   matcherVersion: 'cross-source-v3',
@@ -162,6 +169,7 @@ export function getImportSourceKindPriority(
 export type CrossSourceActivityMatchRule =
   | 'standard_cross_source'
   | 'indoor_zero_distance_cross_source'
+  | 'indoor_telemetry_cross_source'
   | 'truncated_gps_prefix_overlap'
   | 'same_source_dual_device';
 
@@ -257,7 +265,12 @@ function asMetadataRecord(value: unknown): Record<string, unknown> | null {
 
 function normalizeDeviceToken(value: unknown): string | null {
   if (typeof value !== 'string') return null;
-  const normalized = value.trim().toLowerCase().replace(/\s+/g, ' ');
+  const normalized = value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
   if (!normalized || normalized === 'unknown' || normalized === 'null') {
     return null;
   }
@@ -370,8 +383,10 @@ export function evaluateCrossSourceActivityMatch(args: {
     durationDiff <=
       Math.max(
         CROSS_SOURCE_ACTIVITY_MATCH_POLICY.durationAbsoluteToleranceSeconds,
-        (args.rightElapsedTime ?? 0) *
-          CROSS_SOURCE_ACTIVITY_MATCH_POLICY.durationRelativeTolerance,
+        Math.max(
+          Math.abs(args.leftElapsedTime ?? 0),
+          Math.abs(args.rightElapsedTime ?? 0),
+        ) * CROSS_SOURCE_ACTIVITY_MATCH_POLICY.durationRelativeTolerance,
       );
 
   // Different platforms sometimes report moving/timer time vs wall-clock elapsed
@@ -406,14 +421,87 @@ export function evaluateCrossSourceActivityMatch(args: {
 
   const distanceDiff = difference(args.leftDistance, args.rightDistance);
   const distanceRatio = ratioDifference(args.leftDistance, args.rightDistance);
-  const distanceCompatible =
+  const maxDistance = Math.max(
+    Math.abs(args.leftDistance ?? 0),
+    Math.abs(args.rightDistance ?? 0),
+  );
+  const standardDistanceCompatible =
     distanceDiff == null ||
     distanceDiff <=
       Math.max(
         CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceAbsoluteToleranceMeters,
-        (args.rightDistance ?? 0) *
+        maxDistance *
           CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceRelativeTolerance,
       );
+
+  const leftPositiveDistance = positiveFinite(args.leftDistance);
+  const rightPositiveDistance = positiveFinite(args.rightDistance);
+  const bothZeroOrMissingDistance =
+    leftPositiveDistance == null && rightPositiveDistance == null;
+  const bothPositiveDistance =
+    leftPositiveDistance != null && rightPositiveDistance != null;
+  const leftHr = positiveFinite(args.leftAvgHeartRate);
+  const rightHr = positiveFinite(args.rightAvgHeartRate);
+  const hrDiffBpm =
+    leftHr != null && rightHr != null ? Math.abs(leftHr - rightHr) : null;
+  const hrMatches =
+    hrDiffBpm != null &&
+    hrDiffBpm <= Math.max(3, Math.max(leftHr!, rightHr!) * 0.02);
+  const hrNonConflicting =
+    hrDiffBpm == null ||
+    hrDiffBpm <=
+      CROSS_SOURCE_ACTIVITY_MATCH_POLICY.indoorCalibrationMaxHrDiffBpm;
+  const leftPower = positiveFinite(args.leftAvgPower);
+  const rightPower = positiveFinite(args.rightAvgPower);
+  const powerDiffWatts =
+    leftPower != null && rightPower != null
+      ? Math.abs(leftPower - rightPower)
+      : null;
+  const powerMatches =
+    powerDiffWatts != null &&
+    powerDiffWatts <= Math.max(5, Math.max(leftPower!, rightPower!) * 0.03);
+  const powerNonConflicting =
+    powerDiffWatts == null ||
+    powerDiffWatts <=
+      Math.max(
+        CROSS_SOURCE_ACTIVITY_MATCH_POLICY.indoorCalibrationMaxPowerDiffWatts,
+        Math.max(leftPower!, rightPower!) *
+          CROSS_SOURCE_ACTIVITY_MATCH_POLICY.indoorCalibrationMaxPowerDiffRatio,
+      );
+
+  // Indoor/no-GPS positive-distance telemetry calibration channel:
+  // Handles calibrated indoor workouts (e.g. treadmill "Calibrate & Save" vs
+  // raw stream) where start time, duration, and physiological telemetry (HR
+  // and/or power without cross-metric conflict) strongly corroborate the same
+  // session despite >3% distance drift.
+  const isIndoorOrVirtual =
+    args.leftIsIndoorOrVirtual === true || args.rightIsIndoorOrVirtual === true;
+  const indoorTelemetryDistanceCompatible =
+    bothPositiveDistance &&
+    distanceDiff != null &&
+    distanceDiff <=
+      Math.max(
+        CROSS_SOURCE_ACTIVITY_MATCH_POLICY.indoorCalibrationDistanceAbsoluteToleranceMeters,
+        maxDistance *
+          CROSS_SOURCE_ACTIVITY_MATCH_POLICY.indoorCalibrationDistanceRelativeTolerance,
+      );
+  const indoorTelemetryCalibrationEligible =
+    isIndoorOrVirtual &&
+    args.hasCoordinateEvidence !== true &&
+    args.endpointsNear !== true &&
+    args.startDiffSeconds <=
+      CROSS_SOURCE_ACTIVITY_MATCH_POLICY.nearExactStartDiffSeconds &&
+    durationCompatible &&
+    durationRatio != null &&
+    durationRatio <=
+      CROSS_SOURCE_ACTIVITY_MATCH_POLICY.durationRelativeTolerance &&
+    indoorTelemetryDistanceCompatible &&
+    (hrMatches || powerMatches) &&
+    hrNonConflicting &&
+    powerNonConflicting;
+
+  const distanceCompatible =
+    standardDistanceCompatible || indoorTelemetryCalibrationEligible;
 
   // Bounded auto-pause exception: when two GPS sources share near-identical
   // start time (<=5s), matching start+end coordinates, and virtually identical
@@ -488,26 +576,6 @@ export function evaluateCrossSourceActivityMatch(args: {
   // When both recordings lack positive outdoor distance (null or 0) and GPS
   // endpoints, exact start + duration can otherwise cap at 75 (< 80) whenever
   // providers map sub-sports differently (e.g. INDOOR_CYCLING vs ROAD_CYCLING).
-  const leftPositiveDistance = positiveFinite(args.leftDistance);
-  const rightPositiveDistance = positiveFinite(args.rightDistance);
-  const bothZeroOrMissingDistance =
-    leftPositiveDistance == null && rightPositiveDistance == null;
-  const leftHr = positiveFinite(args.leftAvgHeartRate);
-  const rightHr = positiveFinite(args.rightAvgHeartRate);
-  const hrDiffBpm =
-    leftHr != null && rightHr != null ? Math.abs(leftHr - rightHr) : null;
-  const hrMatches =
-    hrDiffBpm != null &&
-    hrDiffBpm <= Math.max(3, Math.max(leftHr!, rightHr!) * 0.02);
-  const leftPower = positiveFinite(args.leftAvgPower);
-  const rightPower = positiveFinite(args.rightAvgPower);
-  const powerDiffWatts =
-    leftPower != null && rightPower != null
-      ? Math.abs(leftPower - rightPower)
-      : null;
-  const powerMatches =
-    powerDiffWatts != null &&
-    powerDiffWatts <= Math.max(5, Math.max(leftPower!, rightPower!) * 0.03);
   let matchRule: CrossSourceActivityMatchRule = 'standard_cross_source';
 
   if (
@@ -519,11 +587,7 @@ export function evaluateCrossSourceActivityMatch(args: {
     durationRatio <= 0.03
   ) {
     let indoorBoost = 0;
-    if (
-      (args.leftIsIndoorOrVirtual === true ||
-        args.rightIsIndoorOrVirtual === true) &&
-      durationRatio <= 0.02
-    ) {
+    if (isIndoorOrVirtual && durationRatio <= 0.02) {
       indoorBoost += 10;
     }
     if (hrMatches) indoorBoost += 10;
@@ -532,6 +596,18 @@ export function evaluateCrossSourceActivityMatch(args: {
       score += indoorBoost;
       matchRule = 'indoor_zero_distance_cross_source';
     }
+  } else if (
+    indoorTelemetryCalibrationEligible &&
+    (!standardDistanceCompatible ||
+      (distanceRatio != null &&
+        distanceRatio >
+          CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceTransitionRelativeTolerance))
+  ) {
+    let indoorBoost = 10;
+    if (hrMatches) indoorBoost += 10;
+    if (powerMatches) indoorBoost += 10;
+    score += indoorBoost;
+    matchRule = 'indoor_telemetry_cross_source';
   }
 
   const confidence = Math.min(1, score / 100);
@@ -559,7 +635,10 @@ export function evaluateCrossSourceActivityMatch(args: {
       hardThresholds: {
         startSeconds: CROSS_SOURCE_ACTIVITY_MATCH_POLICY.maxStartDiffSeconds,
         duration: 'max(60s,3%)',
-        distance: 'max(150m,3%)',
+        distance:
+          matchRule === 'indoor_telemetry_cross_source'
+            ? 'max(500m,15%)'
+            : 'max(150m,3%)',
       },
     },
   };

@@ -4,6 +4,7 @@ import {
   evaluateCrossSourceActivityMatch,
   evaluateSameSourceDualDeviceMatch,
   evaluateTruncatedGpsPrefixActivityMatch,
+  extractDeviceFingerprint,
   getImportSourceKindPriority,
   haversineDistanceMeters,
   normalizeHealthKitWorkoutExternalId,
@@ -814,6 +815,171 @@ describe('cross-source activity match policy', () => {
           rightDevice: 'Garmin Forerunner 55',
         }),
       ).toBeNull();
+    });
+  });
+
+  describe('I-37: cross-source indoor treadmill telemetry calibration & diacritic-insensitive device tokens', () => {
+    it('merges calibrated Garmin treadmill vs raw Strava treadmill symmetrically with confidence >= 0.85', () => {
+      const garminFirst = evaluateCrossSourceActivityMatch({
+        startDiffSeconds: 0,
+        leftElapsedTime: 1080,
+        rightElapsedTime: 1081,
+        leftTimerTime: 1080,
+        rightTimerTime: 1081,
+        leftDistance: 3000,
+        rightDistance: 2836.6,
+        hasCoordinateEvidence: false,
+        endpointsNear: false,
+        subSportMatches: true,
+        leftAvgHeartRate: 144,
+        rightAvgHeartRate: 144,
+        leftAvgPower: 328.6,
+        rightAvgPower: 328.6,
+        leftIsIndoorOrVirtual: true,
+        rightIsIndoorOrVirtual: true,
+      });
+      const stravaFirst = evaluateCrossSourceActivityMatch({
+        startDiffSeconds: 0,
+        leftElapsedTime: 1081,
+        rightElapsedTime: 1080,
+        leftTimerTime: 1081,
+        rightTimerTime: 1080,
+        leftDistance: 2836.6,
+        rightDistance: 3000,
+        hasCoordinateEvidence: false,
+        endpointsNear: false,
+        subSportMatches: true,
+        leftAvgHeartRate: 144,
+        rightAvgHeartRate: 144,
+        leftAvgPower: 328.6,
+        rightAvgPower: 328.6,
+        leftIsIndoorOrVirtual: true,
+        rightIsIndoorOrVirtual: true,
+      });
+
+      expect(garminFirst).not.toBeNull();
+      expect(stravaFirst).not.toBeNull();
+      expect(garminFirst?.confidence).toBeGreaterThanOrEqual(0.85);
+      expect(stravaFirst?.confidence).toBe(garminFirst?.confidence);
+      expect(garminFirst?.evidence.matchRule).toBe(
+        'indoor_telemetry_cross_source',
+      );
+      expect(stravaFirst?.evidence.matchRule).toBe(
+        'indoor_telemetry_cross_source',
+      );
+      expect(garminFirst?.evidence.hardThresholds.distance).toBe(
+        'max(500m,15%)',
+      );
+    });
+
+    it('uses symmetric max(left, right) distance baseline for standard cross-source checks', () => {
+      // 10000m vs 9705m: diff = 295m. 3% of 10000 is 300m, 3% of 9705 is 291.15m.
+      // Both arrival orders must evaluate identically.
+      const leftLarger = evaluateCrossSourceActivityMatch({
+        startDiffSeconds: 2,
+        leftElapsedTime: 3600,
+        rightElapsedTime: 3600,
+        leftDistance: 10_000,
+        rightDistance: 9_705,
+      });
+      const rightLarger = evaluateCrossSourceActivityMatch({
+        startDiffSeconds: 2,
+        leftElapsedTime: 3600,
+        rightElapsedTime: 3600,
+        leftDistance: 9_705,
+        rightDistance: 10_000,
+      });
+      expect(leftLarger).not.toBeNull();
+      expect(rightLarger).not.toBeNull();
+      expect(leftLarger?.confidence).toBe(rightLarger?.confidence);
+    });
+
+    it('rejects adjacent indoor warmup + main sessions, conflicting HR/power, and outdoor GPS runs', () => {
+      // Adjacent indoor warmup (15m) + main set (45m)
+      expect(
+        evaluateCrossSourceActivityMatch({
+          startDiffSeconds: 900,
+          leftElapsedTime: 900,
+          rightElapsedTime: 2700,
+          leftDistance: 2500,
+          rightDistance: 7500,
+          hasCoordinateEvidence: false,
+          leftAvgHeartRate: 144,
+          rightAvgHeartRate: 144,
+          leftIsIndoorOrVirtual: true,
+          rightIsIndoorOrVirtual: true,
+        }),
+      ).toBeNull();
+
+      // Same start/duration indoor runs with conflicting HR (144 vs 156) even if power matches
+      expect(
+        evaluateCrossSourceActivityMatch({
+          startDiffSeconds: 0,
+          leftElapsedTime: 1080,
+          rightElapsedTime: 1081,
+          leftDistance: 3000,
+          rightDistance: 2836.6,
+          hasCoordinateEvidence: false,
+          leftAvgHeartRate: 144,
+          rightAvgHeartRate: 156,
+          leftAvgPower: 328.6,
+          rightAvgPower: 328.6,
+          leftIsIndoorOrVirtual: true,
+          rightIsIndoorOrVirtual: true,
+        }),
+      ).toBeNull();
+
+      // Same start/duration indoor runs with conflicting power (328.6W vs 270W) even if HR matches
+      expect(
+        evaluateCrossSourceActivityMatch({
+          startDiffSeconds: 0,
+          leftElapsedTime: 1080,
+          rightElapsedTime: 1081,
+          leftDistance: 3000,
+          rightDistance: 2836.6,
+          hasCoordinateEvidence: false,
+          leftAvgHeartRate: 144,
+          rightAvgHeartRate: 144,
+          leftAvgPower: 328.6,
+          rightAvgPower: 270,
+          leftIsIndoorOrVirtual: true,
+          rightIsIndoorOrVirtual: true,
+        }),
+      ).toBeNull();
+
+      // Outdoor GPS run must NOT trigger indoor calibration channel
+      expect(
+        evaluateCrossSourceActivityMatch({
+          startDiffSeconds: 0,
+          leftElapsedTime: 1080,
+          rightElapsedTime: 1081,
+          leftDistance: 3000,
+          rightDistance: 2836.6,
+          hasCoordinateEvidence: true,
+          endpointsNear: false,
+          leftAvgHeartRate: 144,
+          rightAvgHeartRate: 144,
+          leftAvgPower: 328.6,
+          rightAvgPower: 328.6,
+          leftIsIndoorOrVirtual: false,
+          rightIsIndoorOrVirtual: false,
+        }),
+      ).toBeNull();
+    });
+
+    it('normalizes diacritics in device names so fenix and fēnix match without breaking distinct dual-device recognition', () => {
+      const ascii = extractDeviceFingerprint({
+        metadata: { deviceName: 'Garmin fenix 8 Pro' },
+      });
+      const accented = extractDeviceFingerprint({
+        metadata: { deviceName: 'Garmin fēnix 8 Pro' },
+      });
+      const other = extractDeviceFingerprint({
+        metadata: { deviceName: 'Amazfit Cheetah (Round)' },
+      });
+      expect(ascii).toBe('garmin fenix 8 pro');
+      expect(accented).toBe('garmin fenix 8 pro');
+      expect(other).not.toBe(ascii);
     });
   });
 });

@@ -348,3 +348,84 @@ export async function restoreMigratedPlanLinksForActivityUnmerge(
     },
   });
 }
+
+/**
+ * Transaction-scoped safety fallback that unlinks active plan workout links
+ * for activities hidden (`state = 0`) or merged inside the same transaction,
+ * and restores any auto-completed workouts that no longer have an active
+ * PRIMARY link.
+ *
+ * Lives in `api/plan/persistence` so Sync and Importing write paths can invoke
+ * it directly without violating table-ownership boundaries or depending on
+ * whether `PlanModule` was bootstrapped in the current process.
+ */
+export async function unlinkActivePlanLinksForHiddenActivities(
+  tx: Prisma.TransactionClient,
+  activityIds: readonly number[],
+  unlinkedAt: Date = new Date(),
+  options?: { onlyStateZero?: boolean },
+): Promise<number> {
+  const sortedIds = Array.from(
+    new Set(
+      activityIds.filter(
+        (id) => Number.isInteger(id) && Number.isSafeInteger(id) && id > 0,
+      ),
+    ),
+  ).sort((a, b) => a - b);
+  if (sortedIds.length === 0 || !tx.planWorkoutActivityLink) return 0;
+
+  const baseWhere: Prisma.PlanWorkoutActivityLinkWhereInput = {
+    activityId: { in: sortedIds },
+    unlinkedAt: null,
+    ...(options?.onlyStateZero ? { activity: { state: 0 } } : {}),
+  };
+
+  let autoCompletedWorkoutIds: string[] = [];
+  if (typeof tx.planWorkoutActivityLink.findMany === 'function') {
+    const autoCompletedLinks = await tx.planWorkoutActivityLink.findMany({
+      where: {
+        ...baseWhere,
+        role: 'PRIMARY',
+        autoMarkedWorkoutDone: true,
+      },
+      select: { planWorkoutId: true },
+    });
+    autoCompletedWorkoutIds = Array.from(
+      new Set(autoCompletedLinks.map((link) => link.planWorkoutId)),
+    ).sort();
+  }
+
+  const updated = await tx.planWorkoutActivityLink.updateMany({
+    where: baseWhere,
+    data: { unlinkedAt },
+  });
+
+  if (
+    autoCompletedWorkoutIds.length > 0 &&
+    tx.planWorkout &&
+    typeof tx.planWorkoutActivityLink.findMany === 'function'
+  ) {
+    const stillLinked = await tx.planWorkoutActivityLink.findMany({
+      where: {
+        planWorkoutId: { in: autoCompletedWorkoutIds },
+        unlinkedAt: null,
+        role: 'PRIMARY',
+      },
+      select: { planWorkoutId: true },
+    });
+    const stillLinkedIds = new Set(
+      stillLinked.map((link) => link.planWorkoutId),
+    );
+    const orphanedIds = autoCompletedWorkoutIds.filter(
+      (workoutId) => !stillLinkedIds.has(workoutId),
+    );
+    if (orphanedIds.length > 0) {
+      await tx.planWorkout.updateMany({
+        where: { id: { in: orphanedIds }, status: 'DONE' },
+        data: { status: 'PLANNED', completedAt: null },
+      });
+    }
+  }
+
+  return updated.count;
+}

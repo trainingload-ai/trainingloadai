@@ -24,6 +24,7 @@ import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.w
 import {
   migrateActivePlanLinksForActivityFusion,
   restoreMigratedPlanLinksForActivityUnmerge,
+  unlinkActivePlanLinksForHiddenActivities,
 } from '@/api/plan/persistence/plan-activity-link.repository';
 import { strengthLoadToColumns } from '@/api/workout/strength/strength-load-columns';
 import { BusinessException } from '@/filters/business-exception/business.exception';
@@ -1683,6 +1684,13 @@ export class StrengthDualRecordFusionService {
         mergedIntoActivityId: watchActivity.id,
       },
     });
+    // Ensure no unmigrated active plan links remain pointing at the hidden activity
+    // (e.g. when the watch survivor was already linked to a plan workout).
+    await unlinkActivePlanLinksForHiddenActivities(
+      tx,
+      [gymActivity.id],
+      new Date(),
+    );
 
     const physiologyProvider = resolveSourceProviderLabel(physiologySource);
     const strengthProvider = resolveSourceProviderLabel(gymSource);
