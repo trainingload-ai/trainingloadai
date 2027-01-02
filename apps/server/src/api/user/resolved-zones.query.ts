@@ -62,7 +62,8 @@ export type ResolvedZoneBenchmarkSource =
   | 'ESTIMATED'
   | 'ESTIMATED_MAX_HR'
   | 'DERIVED_HR_RESERVE'
-  | 'CUSTOM';
+  | 'CUSTOM'
+  | 'WHAT_IF_OVERRIDE';
 
 export type ResolvedZoneUnit = 'bpm' | 'sec_per_meter' | 'W';
 export type ResolvedZoneBenchmarkUnit = 'bpm' | 'W' | 'm/s' | 'ml/kg/min';
@@ -2040,8 +2041,14 @@ function toAnchorEnvelopeItem(
   group: ResolvedZoneGroup | undefined,
   unitSystem: PaceUnitSystem,
   swimPoolLengthUnit?: 'METER' | 'YARD',
+  overriddenZoneTypes?: ReadonlySet<ZoneType>,
 ): ResolvedZoneAnchorEnvelopeItem | null {
   if (!group) return null;
+  const isOverriddenGroup = Boolean(
+    overriddenZoneTypes?.has(group.zoneType) &&
+    group.benchmark !== ZoneBase.CUSTOM &&
+    group.benchmark != null,
+  );
   return {
     zoneType: group.zoneType,
     sportType: group.sportType,
@@ -2050,7 +2057,9 @@ function toAnchorEnvelopeItem(
     benchmark: group.benchmark,
     benchmarkValue: group.benchmarkValue,
     benchmarkUnit: group.benchmarkUnit,
-    benchmarkSource: group.benchmarkSource,
+    benchmarkSource: isOverriddenGroup
+      ? 'WHAT_IF_OVERRIDE'
+      : group.benchmarkSource,
     benchmarkDisplay: formatBenchmarkDisplay(
       group,
       unitSystem,
@@ -2219,6 +2228,16 @@ export async function resolveZonesWithAnchorEnvelope(
     replaceMetric(UserFitnessMetricType.FTP, sport, override.ftpWatts);
   }
   if (override.cpWatts != null) {
+    if (override.ftpWatts == null) {
+      // generatePowerZonesFromProfile prefers FTP over CP; drop stale FTP so CP override takes effect.
+      nextMetrics = nextMetrics.filter(
+        (row) =>
+          !(
+            row.type === UserFitnessMetricType.FTP &&
+            (row.sport === sport || row.sport === SportType.UNKNOWN)
+          ),
+      );
+    }
     replaceMetric(UserFitnessMetricType.CP, sport, override.cpWatts);
   }
   if (override.maxHrBpm != null) {
@@ -2230,9 +2249,19 @@ export async function resolveZonesWithAnchorEnvelope(
       sport,
       override.restingHrBpm,
     );
+    if (!override.model && override.lthrBpm == null) {
+      nextBase.heartRateZoneModel = HeartRateZoneModel.KARVONEN;
+    }
   }
   if (override.lthrBpm != null) {
     replaceMetric(UserFitnessMetricType.LTHR, sport, override.lthrBpm);
+    if (
+      !override.model &&
+      override.maxHrBpm == null &&
+      override.restingHrBpm == null
+    ) {
+      nextBase.heartRateZoneModel = HeartRateZoneModel.FRIEL;
+    }
   }
   if (override.vo2maxMlKgMin != null) {
     replaceMetric(
@@ -2295,10 +2324,24 @@ export async function resolveZonesWithAnchorEnvelope(
     }
   }
 
+  const affectedZoneTypeSet = new Set<ZoneType>(override.affectedZoneTypes);
+  const filteredSavedSettings = (baseProfile.savedSettings ?? []).filter(
+    (row) => {
+      if (!affectedZoneTypeSet.has(row.zoneType)) {
+        return true;
+      }
+      // Keep explicit fixed CUSTOM rows protected (with hypotheticalPreviews below),
+      // while dropping non-CUSTOM model/benchmark-bound saved rows on overridden zone types
+      // so what-if threshold/model overrides are never silently ignored.
+      return row.benchmark === ZoneBase.CUSTOM || row.benchmark == null;
+    },
+  );
+
   const overriddenProfile: PreloadedZoneProfile = {
     ...baseProfile,
     base: nextBase,
     fitnessMetrics: nextMetrics,
+    savedSettings: filteredSavedSettings,
   };
 
   const groups = await resolveEffectiveZonesForSport(
@@ -2366,16 +2409,19 @@ export async function resolveZonesWithAnchorEnvelope(
       groups.find((g) => g.zoneType === ZoneType.PACE),
       unitSystem,
       swimPoolLengthUnit,
+      affectedZoneTypeSet,
     ),
     heartRate: toAnchorEnvelopeItem(
       groups.find((g) => g.zoneType === ZoneType.HEART_RATE),
       unitSystem,
       swimPoolLengthUnit,
+      affectedZoneTypeSet,
     ),
     power: toAnchorEnvelopeItem(
       groups.find((g) => g.zoneType === ZoneType.POWER),
       unitSystem,
       swimPoolLengthUnit,
+      affectedZoneTypeSet,
     ),
     ...(hypotheticalPreviews.length > 0 ? { hypotheticalPreviews } : {}),
   };

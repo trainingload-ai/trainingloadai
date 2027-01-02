@@ -1295,9 +1295,14 @@ export class CoachToolsService {
   private parseHistoryRange(
     ctx: AiToolContext,
     input: { from?: string; to?: string },
+    timezone?: string,
   ) {
-    const from = input?.from ? dayjs(input.from).startOf('day') : undefined;
-    const to = input?.to ? dayjs(input.to).endOf('day') : undefined;
+    const parseBound = (raw: string, bound: 'start' | 'end') => {
+      const parsed = timezone ? dayjs.tz(raw, timezone) : dayjs.utc(raw);
+      return bound === 'start' ? parsed.startOf('day') : parsed.endOf('day');
+    };
+    const from = input?.from ? parseBound(input.from, 'start') : undefined;
+    const to = input?.to ? parseBound(input.to, 'end') : undefined;
 
     if (
       (from && !from.isValid()) ||
@@ -2626,11 +2631,19 @@ export class CoachToolsService {
           }>,
         );
         if (!group) return baseBasis;
+        const isOverriddenGroup = Boolean(
+          validatedOverride?.ok &&
+          validatedOverride.override.affectedZoneTypes.includes(
+            group.zoneType,
+          ) &&
+          group.benchmark !== ZoneBase.CUSTOM &&
+          group.benchmark != null,
+        );
         return {
           ...baseBasis,
           benchmarkValue: group.benchmarkValue ?? baseBasis.benchmarkValue,
           benchmarkUnit: group.benchmarkUnit ?? baseBasis.benchmarkUnit,
-          benchmarkSource: validatedOverride?.ok
+          benchmarkSource: isOverriddenGroup
             ? 'WHAT_IF_OVERRIDE'
             : (group.benchmarkSource ?? baseBasis.benchmarkSource),
         };
@@ -5224,8 +5237,8 @@ export class CoachToolsService {
       });
     }
 
-    const from = dayjs(input?.from).startOf('day');
-    const to = dayjs(input?.to).startOf('day');
+    const from = dayjs.utc(input?.from).startOf('day');
+    const to = dayjs.utc(input?.to).startOf('day');
     if (!from.isValid() || !to.isValid() || to.isBefore(from)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,

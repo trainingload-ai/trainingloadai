@@ -704,7 +704,7 @@ describe('Zone envelope cross-tool parity (D-P0-3, D-P1-14, D-P1-15, D-P1-17)', 
     );
   });
 
-  it('D-P1-15: rejects ambiguous decimal-minutes raw value on TP/CS when prompt uses human pace, while allowing paceText or explicit m/s', async () => {
+  it('D-P1-15 (R1 P1-1): blocks decimal-minute / slashless / Chinese pace wording without false-blocking clock times, race durations, or explicit m/s', async () => {
     const cfg: MockDbConfig = {
       profile: {},
       fitnessMetrics: [],
@@ -714,37 +714,287 @@ describe('Zone envelope cross-tool parity (D-P0-3, D-P1-14, D-P1-15, D-P1-17)', 
       prompt: 'Set my running threshold pace to 4.5 min/km',
     });
 
-    await expect(
-      validateAiToolInput(metricProposeMutationTool, ctx, {
-        metricType: 'TP',
-        sportType: 'RUN',
-        value: 4.5,
-      }),
-    ).resolves.toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+    const blockedCases: Array<{
+      label: string;
+      prompt: string;
+      input: Record<string, unknown>;
+    }> = [
+      {
+        label: 'slash min/km',
+        prompt: 'Set my running threshold pace to 4.5 min/km',
+        input: { metricType: 'TP', sportType: 'RUN', value: 4.5 },
+      },
+      {
+        label: 'slashless minutes per km',
+        prompt: 'Set my running threshold pace to 4.5 minutes per km',
+        input: { metricType: 'TP', sportType: 'RUN', value: 4.5 },
+      },
+      {
+        label: 'Chinese threshold pace wording with bare decimal',
+        prompt: '把我的跑步阈值配速设为 4.5',
+        input: { metricType: 'TP', sportType: 'RUN', value: 4.5 },
+      },
+      {
+        label: 'slashless minutes per 100m on SWIM CS',
+        prompt: 'Set my swim critical swim speed to 1.5 minutes per 100m',
+        input: { metricType: 'CS', sportType: 'SWIM', value: 1.5 },
+      },
+      {
+        label: 'contextual MM:SS pace without unit suffix',
+        prompt: 'Set my running threshold pace to 4:30',
+        input: { metricType: 'TP', sportType: 'RUN', value: 4.5 },
+      },
+      {
+        label: 'invalid seconds in paceText 5:75/km',
+        prompt: 'Set my running threshold pace to 5:75/km',
+        input: { metricType: 'TP', sportType: 'RUN', paceText: '5:75/km' },
+      },
+    ];
 
-    await expect(
-      validateAiToolInput(metricProposeMutationTool, ctx, {
-        metricType: 'TP',
-        sportType: 'RUN',
-        paceText: '5:75/km',
-      }),
-    ).resolves.toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+    for (const tc of blockedCases) {
+      ctx.currentUserPrompt = tc.prompt;
+      await expect(
+        validateAiToolInput(metricProposeMutationTool, ctx, tc.input as never),
+      ).resolves.toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+    }
 
-    await expect(
-      validateAiToolInput(metricProposeMutationTool, ctx, {
-        metricType: 'TP',
-        sportType: 'RUN',
-        paceText: '4:30/km',
-      }),
-    ).resolves.toEqual({ ok: true });
+    const allowedCases: Array<{
+      label: string;
+      prompt: string;
+      input: Record<string, unknown>;
+    }> = [
+      {
+        label: 'clock time 08:30 with valid RUN TP in m/s',
+        prompt: 'At 08:30 today, update my running TP to 4.5',
+        input: { metricType: 'TP', sportType: 'RUN', value: 4.5 },
+      },
+      {
+        label: 'race duration 40:00 with valid RUN TP in m/s',
+        prompt: 'I ran 10K in 40:00, update my running TP to 4.17',
+        input: { metricType: 'TP', sportType: 'RUN', value: 4.17 },
+      },
+      {
+        label: 'swim duration 25:00 with valid SWIM CS in m/s',
+        prompt: 'After my 25:00 swim, set my SWIM CS to 1.8',
+        input: { metricType: 'CS', sportType: 'SWIM', value: 1.8 },
+      },
+      {
+        label: 'explicit m/s alongside pace wording',
+        prompt: 'Set my running threshold pace to 4.5 m/s',
+        input: { metricType: 'TP', sportType: 'RUN', value: 4.5 },
+      },
+      {
+        label: 'explicit m/s on TP',
+        prompt: 'Set my running TP to 3.7 m/s',
+        input: { metricType: 'TP', sportType: 'RUN', value: 3.7 },
+      },
+      {
+        label: 'canonical paceText',
+        prompt: 'Set my running threshold pace to 4:30/km',
+        input: { metricType: 'TP', sportType: 'RUN', paceText: '4:30/km' },
+      },
+    ];
 
-    ctx.currentUserPrompt = 'Set my running TP to 3.7 m/s';
-    await expect(
-      validateAiToolInput(metricProposeMutationTool, ctx, {
-        metricType: 'TP',
-        sportType: 'RUN',
-        value: 3.7,
-      }),
-    ).resolves.toEqual({ ok: true });
+    for (const tc of allowedCases) {
+      ctx.currentUserPrompt = tc.prompt;
+      await expect(
+        validateAiToolInput(metricProposeMutationTool, ctx, tc.input as never),
+      ).resolves.toEqual({ ok: true });
+    }
+  });
+
+  it('R1 P1-2: overrides take effect even when non-CUSTOM saved userZoneSetting rows exist for PACE (VO2MAX), POWER (FTP), and HEART_RATE (MHR)', async () => {
+    const savedAt = new Date('2026-12-10T00:00:00.000Z');
+    const cfg: MockDbConfig = {
+      profile: {
+        paceZoneModel: PaceZoneModel.DANIELS,
+        powerZoneModel: PowerZoneModel.FRIEL,
+        heartRateZoneModel: HeartRateZoneModel.MHR,
+      },
+      fitnessMetrics: [
+        {
+          sport: SportType.UNKNOWN,
+          type: UserFitnessMetricType.VO2_MAX,
+          source: MetricSource.MANUAL,
+          value: 50,
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+        {
+          sport: SportType.RUN,
+          type: UserFitnessMetricType.FTP,
+          source: MetricSource.MANUAL,
+          value: 200,
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+        {
+          sport: SportType.UNKNOWN,
+          type: UserFitnessMetricType.MAX_HR,
+          source: MetricSource.MANUAL,
+          value: 190,
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+      ],
+      savedSettings: [
+        {
+          sportType: SportType.RUN,
+          zoneType: ZoneType.PACE,
+          benchmark: ZoneBase.VO2MAX,
+          updatedAt: savedAt,
+          changeSource: 'USER_MANUAL',
+          originProvider: null,
+          zones: [
+            { order: 1, name: 'Saved VO2 Z1', min: 59, max: 74 },
+            { order: 2, name: 'Saved VO2 Z2', min: 75, max: 84 },
+          ],
+        },
+        {
+          sportType: SportType.RUN,
+          zoneType: ZoneType.POWER,
+          benchmark: ZoneBase.FTP,
+          updatedAt: savedAt,
+          changeSource: 'USER_MANUAL',
+          originProvider: null,
+          zones: [
+            { order: 1, name: 'Saved FTP Z1', min: 0, max: 55 },
+            { order: 2, name: 'Saved FTP Z2', min: 55, max: 75 },
+          ],
+        },
+        {
+          sportType: SportType.RUN,
+          zoneType: ZoneType.HEART_RATE,
+          benchmark: ZoneBase.MHR,
+          updatedAt: savedAt,
+          changeSource: 'USER_MANUAL',
+          originProvider: null,
+          zones: [
+            { order: 1, name: 'Saved MHR Z1', min: 50, max: 60 },
+            { order: 2, name: 'Saved MHR Z2', min: 60, max: 70 },
+          ],
+        },
+      ],
+      unitSystem: 'METRIC',
+    };
+
+    const { prisma, writeSpy } = createReadOnlyPrismaMock(cfg);
+
+    // 1) PACE override over saved VO2MAX row
+    const paceOverride = validateZoneOverrideInput(SportType.RUN, {
+      thresholdPaceSecPerKm: 280,
+    });
+    expect(paceOverride.ok).toBe(true);
+    if (!paceOverride.ok) return;
+    const paceEnv = await resolveZonesWithAnchorEnvelope(
+      prisma as never,
+      'athlete-saved-1',
+      SportType.RUN,
+      { override: paceOverride.override },
+    );
+    expect(paceEnv.pace).toMatchObject({
+      benchmark: ZoneBase.TP,
+      model: PaceZoneModel.FRIEL,
+      benchmarkDisplay: '4:40/km',
+      benchmarkSource: 'WHAT_IF_OVERRIDE',
+    });
+    expect(paceEnv.pace?.levels).toHaveLength(5);
+    expect(paceEnv.pace?.levels[0].displayRange).toBe('7:17–7:39/km');
+    // Untouched POWER and HEART_RATE retain their saved non-CUSTOM settings
+    expect(paceEnv.power?.source).toBe('explicit');
+    expect(paceEnv.heartRate?.source).toBe('explicit');
+
+    // 2) POWER override over saved FTP row (new CP + VANCE model)
+    const powerOverride = validateZoneOverrideInput(SportType.RUN, {
+      cpWatts: 280,
+      model: 'VANCE',
+    });
+    expect(powerOverride.ok).toBe(true);
+    if (!powerOverride.ok) return;
+    const powerEnv = await resolveZonesWithAnchorEnvelope(
+      prisma as never,
+      'athlete-saved-1',
+      SportType.RUN,
+      { override: powerOverride.override },
+    );
+    expect(powerEnv.power).toMatchObject({
+      benchmark: ZoneBase.CP,
+      model: PowerZoneModel.VANCE,
+      benchmarkValue: 280,
+      benchmarkDisplay: '280 W',
+      benchmarkSource: 'WHAT_IF_OVERRIDE',
+    });
+    expect(powerEnv.power?.levels).toHaveLength(7);
+
+    // 3) HEART_RATE override over saved MHR row (new LTHR)
+    const hrOverride = validateZoneOverrideInput(SportType.RUN, {
+      lthrBpm: 172,
+    });
+    expect(hrOverride.ok).toBe(true);
+    if (!hrOverride.ok) return;
+    const hrEnv = await resolveZonesWithAnchorEnvelope(
+      prisma as never,
+      'athlete-saved-1',
+      SportType.RUN,
+      { override: hrOverride.override },
+    );
+    expect(hrEnv.heartRate).toMatchObject({
+      benchmark: ZoneBase.LTHR,
+      model: HeartRateZoneModel.FRIEL,
+      benchmarkValue: 172,
+      benchmarkDisplay: '172 bpm',
+      benchmarkSource: 'WHAT_IF_OVERRIDE',
+    });
+    expect(hrEnv.heartRate?.levels).toHaveLength(7);
+    expect(writeSpy).not.toHaveBeenCalled();
+  });
+
+  it('R1 P2-1: marks only overridden zone group as WHAT_IF_OVERRIDE and keeps basis.benchmarkSource consistent with anchors', async () => {
+    const cfg: MockDbConfig = {
+      profile: {
+        paceZoneModel: PaceZoneModel.FRIEL,
+        powerZoneModel: PowerZoneModel.FRIEL,
+        heartRateZoneModel: HeartRateZoneModel.MHR,
+      },
+      fitnessMetrics: [
+        {
+          sport: SportType.RUN,
+          type: UserFitnessMetricType.TP,
+          source: MetricSource.MANUAL,
+          value: Number((1000 / 290).toFixed(6)),
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+        {
+          sport: SportType.RUN,
+          type: UserFitnessMetricType.FTP,
+          source: MetricSource.MANUAL,
+          value: 210,
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+        {
+          sport: SportType.UNKNOWN,
+          type: UserFitnessMetricType.MAX_HR,
+          source: MetricSource.AUTO,
+          value: 192,
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+        },
+      ],
+      unitSystem: 'METRIC',
+    };
+
+    const { ctx } = createSharedContext(cfg, {
+      prompt: 'Preview my running power zones at FTP 260 W',
+    });
+    const out = await zoneRangesProfileTool.execute(ctx, {
+      sportType: 'RUN',
+      override: { ftpWatts: 260 },
+    });
+
+    // Only POWER was overridden -> WHAT_IF_OVERRIDE on both basis and anchor
+    expect(out.power.basis?.benchmarkSource).toBe('WHAT_IF_OVERRIDE');
+    expect(out.anchors?.power?.benchmarkSource).toBe('WHAT_IF_OVERRIDE');
+
+    // PACE and HEART_RATE were NOT overridden -> preserve original sources identically across basis & anchors
+    expect(out.pace.basis?.benchmarkSource).toBe('MANUAL');
+    expect(out.anchors?.pace?.benchmarkSource).toBe('MANUAL');
+    expect(out.heartRate.basis?.benchmarkSource).toBe('AUTO');
+    expect(out.anchors?.heartRate?.benchmarkSource).toBe('AUTO');
   });
 });

@@ -330,6 +330,65 @@ describe('Wave B determinism & formatting fixes (D-P1-8, 10, 16, 17 & D-P2-1)', 
       expect(mismatchCaution).toContain('/mi');
       expect(mismatchCaution).not.toContain('/km');
     });
+
+    it('R1 P2-2: parses metricHistory (parseHistoryRange) and pmcRange date boundaries in UTC without host-timezone drift', async () => {
+      const findManyMetrics = jest.fn(async () => []);
+      const listRangePmc = jest.fn(async () => []);
+      const service = new CoachToolsService(
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+      const ctx = {
+        session: { user: { id: 'tz-boundary-1' } },
+        i18n: { t: (k: string) => k },
+        currentTurnCalendar: {
+          date: '2026-12-15',
+          timezone: 'America/Los_Angeles',
+        },
+        users: {
+          fitnessMetrics: () => ({ findMany: findManyMetrics }),
+        },
+        pmc: { listRange: listRangePmc },
+        userService: {
+          getUnitSystem: jest.fn(async () => 'METRIC'),
+          getPreferredTimezone: jest.fn(async () => 'America/Los_Angeles'),
+        },
+      } as unknown as AiToolContext;
+
+      await service.metricHistory(ctx, {
+        metric: 'ftp',
+        source: 'manual',
+        sportType: 'CYCLING',
+        from: '2026-12-01',
+        to: '2026-12-15',
+      });
+      expect(findManyMetrics).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            recordedAt: {
+              gte: new Date('2026-12-01T00:00:00.000Z'),
+              lte: new Date('2026-12-15T23:59:59.999Z'),
+            },
+          }),
+        }),
+      );
+
+      await service.pmcRange(ctx, {
+        from: '2026-12-01',
+        to: '2026-12-15',
+      });
+      expect(listRangePmc).toHaveBeenCalledWith(
+        'tz-boundary-1',
+        new Date('2026-12-01T00:00:00.000Z'),
+        new Date('2026-12-15T23:59:59.999Z'),
+        { orderBy: 'asc' },
+      );
+    });
   });
 
   describe('D-P1-16: training.aggregate preserves STRENGTH / STRETCHING / WALKING sport filters', () => {

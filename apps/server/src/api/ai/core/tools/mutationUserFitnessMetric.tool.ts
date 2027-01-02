@@ -145,15 +145,21 @@ function parsePaceTextToCanonicalValue(
   return null;
 }
 
-const PROMPT_PACE_EXPRESSION_RE =
-  /(?:\d{1,2}\s*:\s*\d{2}|\d+(?:\.\d+)?\s*(?:min|分|分钟)\s*\/\s*(?:km|mi|mile|100m|100yd|公里|英里|100米)|\/\s*(?:km|mi|mile|100m|100yd|公里|英里|100米))/i;
+const PROMPT_EXPLICIT_PACE_UNIT_RE =
+  /(?:\/\s*(?:km|mi|mile|100m|100yd|公里|千米|英里|100米|100码)|\b(?:min(?:ute)?s?)\s+per\s+(?:km|kilometer|kilometre|mi|mile|100\s*m|100\s*yd|100\s*meters?|100\s*yards?)\b|\bper\s+(?:km|kilometer|kilometre|mi|mile|100\s*m|100\s*yd)\b|(?:分(?:钟)?)\s*(?:\/|每)\s*(?:公里|千米|英里|100\s*米|100\s*码)|每\s*(?:公里|千米|英里|100\s*米|100\s*码)\s*\d)/i;
+const PROMPT_CONTEXTUAL_PACE_MMSS_RE =
+  /(?:(?:\b(?:threshold\s+pace|pace)\b|配速|阈值配速|閾值配速|临界游速)\s*(?:to|is|of|=|:|为|设为|是|改为|更新为)?\s*\d{1,2}\s*:\s*\d{2}|\d{1,2}\s*:\s*\d{2}\s*(?:pace|配速))/i;
+const PROMPT_PACE_WORDING_RE =
+  /(?:\b(?:threshold\s+pace|pace)\b|配速|阈值配速|閾值配速)/i;
 const PROMPT_EXPLICIT_MPS_RE =
-  /(?:\bm\s*\/\s*s\b|meters?\s*per\s*second|米\s*\/\s*秒|每秒\s*\d+(?:\.\d+)?\s*米)/i;
+  /(?:\bm\s*\/\s*s\b|meters?\s*per\s*second|metres?\s*per\s*second|米\s*\/\s*秒|米每秒|每秒\s*\d+(?:\.\d+)?\s*米)/i;
 
 /**
  * D-P1-15: Guard against silent min/km or min/100m -> m/s coercion when a model
- * passes raw numeric `value` for TP/CS instead of `paceText` (e.g. `4.5` for `4.5 min/km`
- * or `1.5` for `1.5 min/100m`, which would otherwise silently pass intrinsic m/s bounds).
+ * passes raw numeric `value` for TP/CS instead of `paceText` (e.g. `4.5` for
+ * `4.5 min/km` / `4.5 minutes per km` / `"把我的跑步阈值配速设为 4.5"`, or `1.5` for
+ * `1.5 minutes per 100m`), while never false-blocking clock times (`08:30`) or
+ * race durations (`40:00` / `25:00`) when raw speed values are valid m/s.
  */
 function hasAmbiguousPaceNumericValue(
   ctx: AiToolContext,
@@ -177,7 +183,11 @@ function hasAmbiguousPaceNumericValue(
   if (evidenceTexts.length === 0) return false;
   const combined = evidenceTexts.join(' ');
   if (PROMPT_EXPLICIT_MPS_RE.test(combined)) return false;
-  return PROMPT_PACE_EXPRESSION_RE.test(combined);
+  return (
+    PROMPT_EXPLICIT_PACE_UNIT_RE.test(combined) ||
+    PROMPT_CONTEXTUAL_PACE_MMSS_RE.test(combined) ||
+    PROMPT_PACE_WORDING_RE.test(combined)
+  );
 }
 
 function resolveProposedPrimaryValue(
