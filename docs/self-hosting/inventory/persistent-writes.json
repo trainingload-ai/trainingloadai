@@ -95,14 +95,14 @@
     },
     {
       "file": "apps/server/src/config/config.ts",
-      "line": 123,
+      "line": 129,
       "owner": "apps",
       "classification": "cache",
       "expression": "process.env.LOCAL_STORAGE_CACHE_PATH || '/data/cache/storage',"
     },
     {
       "file": "apps/server/src/config/config.ts",
-      "line": 127,
+      "line": 133,
       "owner": "apps",
       "classification": "runtime-write",
       "expression": "dataPath: process.env.ELEVATION_DATA_PATH || '/data/elevation',"

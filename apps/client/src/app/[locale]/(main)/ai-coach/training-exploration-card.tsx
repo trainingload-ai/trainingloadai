@@ -511,7 +511,11 @@ export function TrainingExplorationCard({
             {value.provenance.missingCount}
           </p>
           {[
-            ...value.notes.filter((n) => n !== "MULTI_AXES"),
+            ...value.notes.filter(
+              (n) =>
+                n !== "MULTI_AXES" &&
+                n !== "ZONE_CONFIG_CHANGED_AFTER_ACTIVITIES",
+            ),
             ...(overlay && panels.some((p) => p.extraY?.length)
               ? ["MULTI_AXES" as const]
               : []),

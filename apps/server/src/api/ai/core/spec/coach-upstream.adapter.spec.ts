@@ -88,6 +88,83 @@ describe('AI Coach upstream request options', () => {
       deepseek: { thinking: { type: 'disabled' } },
     });
   });
+
+  it('serializes reasoning_effort into the actual DeepSeek upstream request body and omits it when thinking is disabled', async () => {
+    const capturedBodies: Array<Record<string, unknown>> = [];
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (_url, init) => {
+        capturedBodies.push(JSON.parse(String(init?.body ?? '{}')));
+        const sse =
+          'data: ' +
+          JSON.stringify({
+            id: 'chatcmpl-test',
+            choices: [
+              {
+                index: 0,
+                delta: { content: 'ok' },
+                finish_reason: 'stop',
+              },
+            ],
+          }) +
+          '\n\ndata: [DONE]\n\n';
+        return new Response(sse, {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+        });
+      });
+
+    try {
+      process.env = {
+        ...originalEnv,
+        AI_PROVIDER: 'deepseek',
+        DEEPSEEK_API_KEY: 'ds-test',
+        DEEPSEEK_DEFAULT_MODEL: 'deepseek-chat',
+        DEEPSEEK_REASONING_MODEL: 'deepseek-v4-pro',
+      };
+      delete process.env.AI_COACH_REASONING_EFFORT;
+      delete process.env.AI_COACH_STEP_TIMEOUT_MS;
+      delete process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+      delete process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
+
+      const model = createCoachLanguageModel({ thinking: true }) as unknown as {
+        doStream: (options: Record<string, unknown>) => Promise<unknown>;
+      };
+
+      await model.doStream({
+        prompt: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
+        providerOptions: buildCoachStreamProviderOptions({
+          thinking: true,
+          provider: 'deepseek',
+        }),
+      });
+      await model.doStream({
+        prompt: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
+        providerOptions: buildCoachStreamProviderOptions({
+          thinking: false,
+          provider: 'deepseek',
+        }),
+      });
+
+      expect(capturedBodies).toHaveLength(2);
+      expect(capturedBodies[0]).toMatchObject({
+        model: 'deepseek-v4-pro',
+        thinking: { type: 'enabled' },
+        reasoning_effort: 'low',
+      });
+      expect(capturedBodies[0]).not.toHaveProperty('reasoningEffort');
+
+      expect(capturedBodies[1]).toMatchObject({
+        model: 'deepseek-v4-pro',
+        thinking: { type: 'disabled' },
+      });
+      expect(capturedBodies[1].reasoning_effort).toBeUndefined();
+      expect(capturedBodies[1]).not.toHaveProperty('reasoningEffort');
+    } finally {
+      fetchSpy.mockRestore();
+      await closeCachedCoachUpstreamDispatchers();
+    }
+  });
 });
 
 describe('AI Coach self-host provider selection', () => {

@@ -23,34 +23,75 @@ import { skillActivateTool } from '../tools/skillActivate.tool';
 // These checks exercise the production definitions, not simplified substitute tools.
 describe('coach skill capability composition', () => {
   it('keeps removed workflows out of every generated conversational prompt', () => {
-    for (const skill of [null, ...listCoachSkillsForPrompt().map(({ name }) => getCoachSkillByName(name))]) {
-      const prompt = buildCoachSystemPrompt('zh', skill && { ...skill, suggestedTools: skill.suggestedTools ?? [], activatedBy: 'user' });
-      for (const removed of ['plan-day-review', 'plan-cycle-review', 'plan-start', 'SUPERSEDE', 'Saving and starting are separate']) {
+    for (const skill of [
+      null,
+      ...listCoachSkillsForPrompt().map(({ name }) =>
+        getCoachSkillByName(name),
+      ),
+    ]) {
+      const prompt = buildCoachSystemPrompt(
+        'zh',
+        skill && {
+          ...skill,
+          suggestedTools: skill.suggestedTools ?? [],
+          activatedBy: 'user',
+        },
+      );
+      for (const removed of [
+        'plan-day-review',
+        'plan-cycle-review',
+        'plan-start',
+        'SUPERSEDE',
+        'Saving and starting are separate',
+      ]) {
         expect(prompt).not.toContain(removed);
       }
-      expect(prompt).toContain('Tool records and confirmation cards do not replace this explanation');
+      expect(prompt).toContain(
+        'Tool records and confirmation cards do not replace this explanation',
+      );
     }
   });
 
   it('retains task-bound capabilities when resuming an existing historical schedule', async () => {
     const tools = await getCoachTools({
       ctx: {
-        session: { user: { id: 'athlete' } }, calendarDrafts: {},
+        session: { user: { id: 'athlete' } },
+        calendarDrafts: {},
         planScheduling: { originalStartDate: '2026-12-14' },
       } as never,
       activeSkill: getCoachSkillByName('plan-builder'),
-      candidateToolNames: ['plan.build_schedule', 'plan.suitability_assess', 'present_coach_plan_draft'],
+      candidateToolNames: [
+        'plan.build_schedule',
+        'plan.suitability_assess',
+        'present_coach_plan_draft',
+      ],
     });
-    expect(tools.map(({ name }) => name)).toEqual(expect.arrayContaining([
-      'plan.build_schedule', 'plan.suitability_assess', 'present_coach_plan_draft',
-    ]));
+    expect(tools.map(({ name }) => name)).toEqual(
+      expect.arrayContaining([
+        'plan.build_schedule',
+        'plan.suitability_assess',
+        'present_coach_plan_draft',
+      ]),
+    );
   });
 
   it('offers shared calendar writes instead of the historical planner in current-plan chat', async () => {
     const tools = await getCoachTools({
-      ctx: { session: { user: { id: 'athlete' } }, calendarDrafts: {}, coachBranching: {} } as never,
+      ctx: {
+        session: { user: { id: 'athlete' } },
+        calendarDrafts: {},
+        coachBranching: {},
+      } as never,
       activeSkill: getCoachSkillByName('plan-builder'),
-      candidateToolNames: ['plan.calendar_edit', 'plan.proposal_preview', 'plan.suitability_assess', 'plan.stage_phase', 'plan.build_schedule', 'present_coach_plan_draft', 'coach_decision_draft'],
+      candidateToolNames: [
+        'plan.calendar_edit',
+        'plan.proposal_preview',
+        'plan.suitability_assess',
+        'plan.stage_phase',
+        'plan.build_schedule',
+        'present_coach_plan_draft',
+        'coach_decision_draft',
+      ],
     });
     expect(tools.map(({ name }) => name)).toEqual(['plan.calendar_edit']);
   });
@@ -103,10 +144,16 @@ describe('coach skill capability composition', () => {
     expect(getCoachSkillByName('workout-review')?.name).toBe('activity-review');
     expect(
       await skillActivateTool.execute({} as never, { name: 'workout-editor' }),
-    ).toMatchObject({ activated: true, skill: { name: 'schedule-management' } });
+    ).toMatchObject({
+      activated: true,
+      skill: { name: 'schedule-management' },
+    });
     expect(
       await skillActivateTool.execute({} as never, { name: 'plan-followup' }),
-    ).toMatchObject({ activated: true, skill: { name: 'schedule-management' } });
+    ).toMatchObject({
+      activated: true,
+      skill: { name: 'schedule-management' },
+    });
   });
 
   it('keeps switching discoverable in chat but omits it from fixed server tasks', () => {
@@ -138,7 +185,8 @@ describe('coach skill capability composition', () => {
     expect(generic).toContain(
       'activate that skill first, then continue the same request in this turn',
     );
-    const rule = 'Generating upcoming courses always starts with skill.activate plan-builder';
+    const rule =
+      'Generating upcoming courses always starts with skill.activate plan-builder';
     expect(generic).toContain(rule);
     expect(
       buildCoachSystemPrompt('en', getCoachSkillByName('week-review')),
@@ -192,7 +240,10 @@ describe('coach skill capability composition', () => {
   });
 
   it('activates plan-builder without invoking legacy plan-schedule evidence preloading', async () => {
-    const readEvidence = jest.fn(async () => ({ revision: 'rev-1', facts: {} }));
+    const readEvidence = jest.fn(async () => ({
+      revision: 'rev-1',
+      facts: {},
+    }));
     const activated = await skillActivateTool.execute(
       {
         planScheduling: { readEvidence },
@@ -242,9 +293,9 @@ describe('coach skill capability composition', () => {
     expect(getCoachSkillByName('athlete-state')?.suggestedTools).toContain(
       'calendar.day_markers.list',
     );
-    expect(getCoachSkillByName('readiness-check')?.suggestedTools).not.toContain(
-      'plan.recent',
-    );
+    expect(
+      getCoachSkillByName('readiness-check')?.suggestedTools,
+    ).not.toContain('plan.recent');
     const fitnessPrompt = getCoachSkillByName('fitness-assessment')!.prompt;
     expect(fitnessPrompt).not.toContain('workout-management');
     expect(fitnessPrompt).toContain('schedule-management');
@@ -255,7 +306,9 @@ describe('coach skill capability composition', () => {
     expect(getCoachSkillByName('performance-review')?.suggestedTools).toContain(
       'pmc.range',
     );
-    expect(getCoachSkillByName('performance-review')?.prompt).toContain('>365d');
+    expect(getCoachSkillByName('performance-review')?.prompt).toContain(
+      '>365d',
+    );
   });
 
   it('enforces level-adaptive PMC plain language, #4 B conservative beginner pacing, 6-step journey, KEEP vs ADJUST, and long-term periodization anchors', () => {
@@ -266,7 +319,9 @@ describe('coach skill capability composition', () => {
     expect(basePrompt).toContain('sessionRpe');
     // Step 1: Zero-data dual-track onboarding
     expect(basePrompt).toContain('FIT/TCX/GPX');
-    expect(basePrompt).toContain('Never pressure users to connect a device first');
+    expect(basePrompt).toContain(
+      'Never pressure users to connect a device first',
+    );
     // Step 5: Activity auto-matching / manual linking completion semantics
     expect(basePrompt).toContain('mutation_activity_plan_link');
     expect(basePrompt).toContain('mutation_activity_plan_unlink');
@@ -289,7 +344,8 @@ describe('coach skill capability composition', () => {
     expect(dslText).toContain('pace z1');
     expect(dslText).toContain('expression="zone"');
 
-    const anchorContractText = WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES.join('\n');
+    const anchorContractText =
+      WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES.join('\n');
     expect(anchorContractText).toContain('recommendation.primaryMetric');
     expect(anchorContractText).toContain('recommendation.expression');
 
@@ -355,7 +411,14 @@ describe('coach skill capability composition', () => {
 
   it('never leaks hardcoded English "Confirm changes" or internal FitnessAssessmentCard component names in prompts, skills, or delivery rules', () => {
     for (const skill of [null, ...getCoachSkills()]) {
-      const prompt = buildCoachSystemPrompt('zh', skill && { ...skill, suggestedTools: skill.suggestedTools ?? [], activatedBy: 'user' });
+      const prompt = buildCoachSystemPrompt(
+        'zh',
+        skill && {
+          ...skill,
+          suggestedTools: skill.suggestedTools ?? [],
+          activatedBy: 'user',
+        },
+      );
       expect(prompt).not.toContain('Confirm changes');
       expect(prompt).not.toContain('FitnessAssessmentCard');
     }
@@ -420,11 +483,13 @@ describe('coach skill capability composition', () => {
       athleteLocalToday: '2026-11-18',
       generatedAt: '2026-11-18T14:00:00Z',
     };
-    expect(
-      buildCoachSystemPrompt('zh', null, clock, {
-        publicReasoningSummary: true,
-      }).length,
-    ).toBeLessThan(15_000);
+    const genericPrompt = buildCoachSystemPrompt('zh', null, clock, {
+      publicReasoningSummary: true,
+    });
+    expect(genericPrompt.length).toBeLessThan(15_000);
+    expect(genericPrompt).toContain('effectiveSince');
+    expect(genericPrompt).toContain('Garmin/Intervals.icu/Strava');
+    expect(genericPrompt).toContain('old=snapshot, new=current');
     for (const definition of getCoachSkills()) {
       const skill = getCoachSkillByName(definition.name);
       const prompt = buildCoachSystemPrompt('zh', skill, clock, {

@@ -1,8 +1,13 @@
+import type { SportType } from '@prisma/client';
 import type {
   ExplorationPanel,
   ExplorationQuery,
 } from '@shared/training-exploration';
 import dayjs = require('dayjs');
+import {
+  getEffectiveFromForActivitySport,
+  type ZoneEffectiveFromBySport,
+} from '@/utils/zone-effective-window';
 import {
   METERS_PER_100YD,
   METERS_PER_MILE,
@@ -31,6 +36,7 @@ export function buildZoneDistribution(
   q: ExplorationQuery,
   timezone: string,
   unitSystem: PaceUnitSystem = 'METRIC',
+  effectiveBySport?: ZoneEffectiveFromBySport | null,
 ) {
   const isImperial = String(unitSystem).toUpperCase() === 'IMPERIAL';
   const periods = [
@@ -42,6 +48,8 @@ export function buildZoneDistribution(
     { sport: string; zones: Zone[]; totals: number[][]; counts: number[] }
   >();
   let missing = 0;
+  let activitiesBeforeEffectiveSince = 0;
+  let activitiesSinceEffectiveSince = 0;
   for (const row of rows) {
     if (!row.startTime) {
       missing++;
@@ -64,6 +72,17 @@ export function buildZoneDistribution(
     ) {
       missing++;
       continue;
+    }
+    const effectiveFrom = effectiveBySport
+      ? getEffectiveFromForActivitySport(
+          effectiveBySport,
+          (row.sportType as SportType | null | undefined) ?? null,
+        )
+      : null;
+    if (effectiveFrom && row.startTime.getTime() < effectiveFrom.getTime()) {
+      activitiesBeforeEffectiveSince++;
+    } else {
+      activitiesSinceEffectiveSince++;
     }
     const key = JSON.stringify([
       row.sportType,
@@ -174,5 +193,7 @@ export function buildZoneDistribution(
     missing,
     split: groups.size > 1,
     truncated: groups.size > 24,
+    activitiesBeforeEffectiveSince,
+    activitiesSinceEffectiveSince,
   };
 }

@@ -4,15 +4,27 @@ import dayjs = require('dayjs');
 import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
 import utc = require('dayjs/plugin/utc');
 import timezone = require('dayjs/plugin/timezone');
-import type { SportType } from '@prisma/client';
+import { SportType, ZoneType } from '@prisma/client';
 import {
   EXPLORATION_UNITS,
+  type ExplorationActiveZoneSetting,
   type ExplorationNote,
   type ExplorationPanel,
   type ExplorationQuery,
   type TrainingVisualizationV2,
 } from '@shared/training-exploration';
+import {
+  canReadEffectiveZoneInputs,
+  resolveEffectiveZonesForSport,
+} from '@/api/user/resolved-zones.query';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  getEffectiveFromForActivitySport,
+  resolveZoneEffectiveFrom,
+  resolveZoneEffectiveFromBySport,
+  type ZoneEffectiveFromBySport,
+  type ZoneEffectiveWindowPrisma,
+} from '@/utils/zone-effective-window';
 import { buildPlanExecutionPanels } from '@/api/plan/application/plan-execution-chart';
 import type { AiToolContext } from './tool.types';
 import { assertExplorationQuery } from './training-exploration-validation';
@@ -25,6 +37,26 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 const finite = (v: unknown): number | null =>
   v != null && Number.isFinite(Number(v)) ? Number(v) : null;
+
+function collectZoneTargetSports(
+  requestedSports: readonly string[] | undefined,
+  rows: ReadonlyArray<{ sportType: string | null }>,
+): SportType[] {
+  const ordered: SportType[] = [];
+  const seen = new Set<string>();
+  const add = (value: string | null | undefined) => {
+    if (!value || seen.has(value)) return;
+    seen.add(value);
+    ordered.push(value as SportType);
+  };
+  for (const sport of requestedSports ?? []) {
+    add(sport);
+  }
+  for (const row of rows) {
+    add(row.sportType);
+  }
+  return ordered;
+}
 
 export async function queryTrainingExploration(
   ctx: AiToolContext,
@@ -73,6 +105,10 @@ export async function queryTrainingExploration(
     matchedCount = 0,
     missingCount = 0;
   let coverage: Record<string, number> | undefined;
+  let activeZoneSetting: ExplorationActiveZoneSetting | undefined;
+  let activeZoneSettings: ExplorationActiveZoneSetting[] | undefined;
+  let activitiesBeforeEffectiveSince: number | undefined;
+  let activitiesSinceEffectiveSince: number | undefined;
   if (query.source === 'POWER_DURATION') {
     const axes = {
       view: 'LINE' as const,
@@ -313,12 +349,106 @@ export async function queryTrainingExploration(
         typeof ctx.userService?.getUnitSystem === 'function'
           ? await ctx.userService.getUnitSystem(userId)
           : 'METRIC';
-      const result = buildZoneDistribution(selected, query, tz, unitSystem);
+      const zoneType = query.zoneType as ZoneType;
+      const targetSports = collectZoneTargetSports(query.sportTypes, selected);
+      const effectivePrisma = ctx.prisma as unknown as
+        | ZoneEffectiveWindowPrisma
+        | undefined;
+      let effectiveBySport: ZoneEffectiveFromBySport | null = null;
+      if (effectivePrisma && zoneType) {
+        if (targetSports.length === 1) {
+          const singleSport = targetSports[0];
+          const singleEffectiveFrom = await resolveZoneEffectiveFrom(
+            effectivePrisma,
+            {
+              userId,
+              zoneType,
+              sportType: singleSport,
+              fallbackToUnknown:
+                zoneType === ZoneType.HEART_RATE &&
+                singleSport !== SportType.UNKNOWN,
+            },
+          );
+          effectiveBySport = {
+            fallback: null,
+            bySport: new Map([[singleSport, singleEffectiveFrom]]),
+          };
+        } else {
+          effectiveBySport = await resolveZoneEffectiveFromBySport(
+            effectivePrisma,
+            {
+              userId,
+              zoneType,
+              fallbackToUnknown: zoneType === ZoneType.HEART_RATE,
+            },
+          );
+        }
+      }
+      const result = buildZoneDistribution(
+        selected,
+        query,
+        tz,
+        unitSystem,
+        effectiveBySport,
+      );
       panels = result.panels;
       missingCount = result.missing;
       truncated ||= result.truncated;
+      activitiesBeforeEffectiveSince = result.activitiesBeforeEffectiveSince;
+      activitiesSinceEffectiveSince = result.activitiesSinceEffectiveSince;
       notes.push('ZONE_SNAPSHOTS', 'ZONE_COVERAGE');
       if (result.split) notes.push('ZONE_SPLIT');
+      if (result.activitiesBeforeEffectiveSince > 0) {
+        notes.push('ZONE_CONFIG_CHANGED_AFTER_ACTIVITIES');
+      }
+      if (canReadEffectiveZoneInputs(ctx.prisma) && targetSports.length > 0) {
+        const asOf = ctx.currentTurnStartedAt ?? new Date();
+        const resolvedGroups = await Promise.all(
+          targetSports.map(async (sport) => {
+            const groups = await resolveEffectiveZonesForSport(
+              ctx.prisma,
+              userId,
+              sport,
+              asOf,
+              { unitSystem },
+            );
+            const matched = groups.find((group) => group.zoneType === zoneType);
+            if (!matched) return null;
+            const effectiveFrom = effectiveBySport
+              ? getEffectiveFromForActivitySport(effectiveBySport, sport)
+              : null;
+            const summary: ExplorationActiveZoneSetting = {
+              sportType: matched.sportType,
+              zoneType: matched.zoneType,
+              source: matched.source,
+              benchmark: matched.benchmark ?? null,
+              model: matched.model ?? null,
+              effectiveSince: effectiveFrom
+                ? effectiveFrom.toISOString()
+                : null,
+              unit: matched.unit,
+              zones: matched.zones.map((zone) => ({
+                order: zone.order,
+                name: zone.name,
+                min: zone.min,
+                max: zone.max,
+                ...(zone.displayRange
+                  ? { displayRange: zone.displayRange }
+                  : {}),
+              })),
+            };
+            return summary;
+          }),
+        );
+        const settings = resolvedGroups.filter(
+          (entry): entry is ExplorationActiveZoneSetting => entry !== null,
+        );
+        if (settings.length === 1) {
+          activeZoneSetting = settings[0];
+        } else if (settings.length > 1) {
+          activeZoneSettings = settings;
+        }
+      }
     } else {
       const [mx, my] = query.measures!;
       const groups = new Map<string, ExplorationPanel['series'][number]>();
@@ -408,6 +538,14 @@ export async function queryTrainingExploration(
       String(input.subtitle ?? '')
         .trim()
         .slice(0, 120) || undefined,
+    ...(activeZoneSetting ? { activeZoneSetting } : {}),
+    ...(activeZoneSettings ? { activeZoneSettings } : {}),
+    ...(activitiesBeforeEffectiveSince !== undefined
+      ? { activitiesBeforeEffectiveSince }
+      : {}),
+    ...(activitiesSinceEffectiveSince !== undefined
+      ? { activitiesSinceEffectiveSince }
+      : {}),
     panels,
     notes: [...new Set(notes)],
     provenance: {
@@ -432,6 +570,22 @@ export function summarizeExploration(output: TrainingVisualizationV2) {
   return {
     title: output.title,
     notes: output.notes,
+    ...(output.activeZoneSetting
+      ? { activeZoneSetting: output.activeZoneSetting }
+      : {}),
+    ...(output.activeZoneSettings
+      ? { activeZoneSettings: output.activeZoneSettings }
+      : {}),
+    ...(output.activitiesBeforeEffectiveSince !== undefined
+      ? {
+          activitiesBeforeEffectiveSince: output.activitiesBeforeEffectiveSince,
+        }
+      : {}),
+    ...(output.activitiesSinceEffectiveSince !== undefined
+      ? {
+          activitiesSinceEffectiveSince: output.activitiesSinceEffectiveSince,
+        }
+      : {}),
     provenance: output.provenance,
     panels: output.panels.map((p) => ({
       measure: p.measure,
