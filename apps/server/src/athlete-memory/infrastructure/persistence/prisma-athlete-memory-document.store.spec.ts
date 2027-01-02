@@ -1,4 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import {
+  ONBOARDING_BLOCK_END,
+  ONBOARDING_BLOCK_START,
+} from '@/onboarding/onboarding-memory-seeder';
 import { PrismaAthleteMemoryDocumentStore } from './prisma-athlete-memory-document.store';
 
 describe('PrismaAthleteMemoryDocumentStore legacy CRLF provenance handling', () => {
@@ -335,5 +339,163 @@ describe('PrismaAthleteMemoryDocumentStore heading provenance invariants', () =>
         sourceMessageIds: [],
       });
     }
+  });
+
+  it('persists empty provenance for managed onboarding markers and never deletes headings or splits onboarding marker pairs on retractSources', async () => {
+    const { store, getRow } = createEmptyDocApplyHarness('msg-init-3');
+    const markdown = [
+      '# Athlete memory',
+      '',
+      '## Training background',
+      ONBOARDING_BLOCK_START,
+      '- Training experience level: Intermediate.',
+      ONBOARDING_BLOCK_END,
+      '',
+      '## Preferences and regular constraints',
+      '- Prefers trail runs',
+      '',
+      '## Current goals',
+      '',
+      '## Recent context',
+    ].join('\n');
+
+    const applied = await store.apply({
+      userId: 'athlete-1',
+      expectedVersion: 1,
+      jobId: 'job-msg-init-3',
+      leaseOwner: 'owner-1',
+      sourceMessageId: 'msg-init-3',
+      markdown,
+      timing: [],
+      lineage: [
+        {
+          text: ONBOARDING_BLOCK_START,
+          previousLines: [],
+          usesSourceMessage: true,
+        },
+        {
+          text: '- Training experience level: Intermediate.',
+          previousLines: [],
+          usesSourceMessage: true,
+        },
+        {
+          text: ONBOARDING_BLOCK_END,
+          previousLines: [],
+          usesSourceMessage: true,
+        },
+        {
+          text: '- Prefers trail runs',
+          previousLines: [],
+          usesSourceMessage: true,
+        },
+      ],
+      model: 'fixture-model',
+    } as never);
+
+    expect(applied.applied).toBe(true);
+    const afterApply = getRow();
+    expect(afterApply.provenance).toContainEqual({
+      text: ONBOARDING_BLOCK_START,
+      sourceMessageIds: [],
+    });
+    expect(afterApply.provenance).toContainEqual({
+      text: ONBOARDING_BLOCK_END,
+      sourceMessageIds: [],
+    });
+    expect(afterApply.provenance).toContainEqual({
+      text: '- Prefers trail runs',
+      sourceMessageIds: ['msg-init-3'],
+    });
+
+    const retractedCount = await store.retractSources('athlete-1', [
+      'msg-init-3',
+    ]);
+    expect(retractedCount).toBe(2);
+    const afterRetract = getRow();
+    expect(afterRetract.markdown).not.toContain('- Prefers trail runs');
+    expect(afterRetract.markdown).not.toContain(
+      '- Training experience level: Intermediate.',
+    );
+    for (const heading of TEMPLATE_HEADINGS) {
+      expect(afterRetract.markdown).toContain(heading);
+    }
+    expect(afterRetract.markdown).toContain(ONBOARDING_BLOCK_START);
+    expect(afterRetract.markdown).toContain(ONBOARDING_BLOCK_END);
+    expect(afterRetract.provenance).toContainEqual({
+      text: ONBOARDING_BLOCK_START,
+      sourceMessageIds: [],
+    });
+    expect(afterRetract.provenance).toContainEqual({
+      text: ONBOARDING_BLOCK_END,
+      sourceMessageIds: [],
+    });
+  });
+
+  it('defensively preserves structural lines in retractSources even if legacy provenance rows tagged them with a sourceMessageId', async () => {
+    let persistedMarkdown = '';
+    const tx = {
+      $executeRaw: jest.fn(async () => 1),
+      aiCoachMemoryExtractionJob: {
+        deleteMany: jest.fn(async () => ({ count: 1 })),
+      },
+      athleteMemoryDocument: {
+        findUnique: jest.fn(async () => ({
+          userId: 'athlete-1',
+          markdown: [
+            '# Athlete memory',
+            '## Training background',
+            ONBOARDING_BLOCK_START,
+            '- Legacy sourced line',
+            ONBOARDING_BLOCK_END,
+          ].join('\n'),
+          timing: [],
+          provenance: [
+            { text: '# Athlete memory', sourceMessageIds: ['msg-legacy-1'] },
+            {
+              text: '## Training background',
+              sourceMessageIds: ['msg-legacy-1'],
+            },
+            {
+              text: ONBOARDING_BLOCK_START,
+              sourceMessageIds: ['msg-legacy-1'],
+            },
+            {
+              text: '- Legacy sourced line',
+              sourceMessageIds: ['msg-legacy-1'],
+            },
+            {
+              text: ONBOARDING_BLOCK_END,
+              sourceMessageIds: ['msg-legacy-1'],
+            },
+          ],
+          version: 3,
+          updatedAt: new Date(),
+          userEditedAt: null,
+        })),
+        update: jest.fn(async ({ data }: { data: { markdown: string } }) => {
+          persistedMarkdown = data.markdown;
+          return data;
+        }),
+      },
+    };
+    const store = new PrismaAthleteMemoryDocumentStore(
+      {
+        $transaction: jest.fn(async (cb: (client: typeof tx) => unknown) =>
+          cb(tx),
+        ),
+      } as never,
+      { isEnabled: jest.fn(async () => true) } as never,
+      { requestUpdate: jest.fn(async () => undefined) } as never,
+    );
+
+    const retractedCount = await store.retractSources('athlete-1', [
+      'msg-legacy-1',
+    ]);
+    expect(retractedCount).toBe(1);
+    expect(persistedMarkdown).not.toContain('- Legacy sourced line');
+    expect(persistedMarkdown).toContain('# Athlete memory');
+    expect(persistedMarkdown).toContain('## Training background');
+    expect(persistedMarkdown).toContain(ONBOARDING_BLOCK_START);
+    expect(persistedMarkdown).toContain(ONBOARDING_BLOCK_END);
   });
 });

@@ -23,7 +23,7 @@ import type {
 import {
   applyMemoryLinePatch,
   computeMemoryLineDiff,
-  isMarkdownHeadingLine,
+  isStructuralMemoryLine,
   MemoryDocumentConflictError,
   refreshMemoryDocument,
   validateMemoryDocument,
@@ -249,8 +249,10 @@ export async function retractMemoryDocumentSources(
   const current = record(row);
   const removed = new Set(
     current.provenance
-      .filter((line) =>
-        line.sourceMessageIds.some((id) => sourceMessageIds.includes(id)),
+      .filter(
+        (line) =>
+          !isStructuralMemoryLine(line.text) &&
+          line.sourceMessageIds.some((id) => sourceMessageIds.includes(id)),
       )
       .map((line) => line.text.trim()),
   );
@@ -760,6 +762,9 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
                 .split('\n')
                 .filter((line) => line.trim())
                 .map((text) => {
+                  if (isStructuralMemoryLine(text)) {
+                    return { text, sourceMessageIds: [] };
+                  }
                   const normalizedText = normalizeStoredLineText(text);
                   const existingSources =
                     currentProvenanceByLine.get(normalizedText) ?? [];
@@ -1011,7 +1016,9 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
         }
         const currentRow = await this.ensureRow(tx, input.userId);
         if (currentRow.version !== input.expectedVersion)
-          throw new MemoryValidationError('Memory document version conflict');
+          throw new MemoryDocumentConflictError(
+            'Memory document version conflict',
+          );
         const current = applyReadRefresh(record(currentRow));
         const content = validateMemoryDocumentUpdate(input, current, {
           sourceCreatedAt: source.createdAt,
@@ -1092,7 +1099,7 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
                   );
                   return {
                     text,
-                    sourceMessageIds: isMarkdownHeadingLine(text)
+                    sourceMessageIds: isStructuralMemoryLine(text)
                       ? []
                       : currentNormalizedLines.has(text)
                         ? (currentProvenanceByLine.get(text) ?? [])
