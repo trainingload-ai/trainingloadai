@@ -19,6 +19,7 @@ import {
   type ProjectedZoneLevelSummary,
   type ProjectedZonePreview,
 } from '@/api/user/resolved-zones.query';
+import { parseStrictPaceText } from '../pace-zone-formatting';
 import { collectCoachQuestionResponseEvidenceTexts } from '../coach-message.util';
 import {
   aiToolError,
@@ -59,6 +60,8 @@ export type MetricProposeProjectedZoneLevel = {
   max?: number | null;
   paceRangePerKm?: string;
   paceRangePerMi?: string;
+  percentRange?: string;
+  formulaNote?: string;
 };
 
 export type MetricProposeProjectedZones = Omit<
@@ -124,44 +127,57 @@ function requiresSport(metricType: UserFitnessMetricType): boolean {
   return metricType !== UserFitnessMetricType.VO2_MAX;
 }
 
-const PACE_TEXT_RE =
-  /^\s*(\d{1,2})\s*:\s*([0-5]\d(?:\.\d+)?)\s*(?:min)?\s*\/\s*(km|mi|mile|100m|100yd)\s*$/i;
-
-const PACE_METERS_PER_UNIT: Record<string, number> = {
-  km: 1000,
-  mi: 1609.344,
-  mile: 1609.344,
-  '100m': 100,
-  '100yd': 91.44,
-};
-
 function parsePaceTextToCanonicalValue(
   metricType: UserFitnessMetricType,
   paceText: string | undefined,
 ): number | null {
-  const raw = String(paceText ?? '').trim();
-  if (!raw) return null;
-  const match = raw.match(PACE_TEXT_RE);
-  if (!match) return null;
-  const mins = Number(match[1]);
-  const secs = Number(match[2]);
-  const unitKey = match[3].toLowerCase();
-  const meters = PACE_METERS_PER_UNIT[unitKey];
-  const totalSeconds = mins * 60 + secs;
-  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0 || !meters) {
-    return null;
-  }
-  const speedMps = meters / totalSeconds;
+  const parsed = parseStrictPaceText(paceText);
+  if (!parsed) return null;
   if (
     metricType === UserFitnessMetricType.TP ||
     metricType === UserFitnessMetricType.CS
   ) {
-    return Number(speedMps.toFixed(6));
+    return parsed.speedMps;
   }
   if (metricType === UserFitnessMetricType.AET_PACE) {
-    return Number((1000 / speedMps).toFixed(2));
+    return Number((1000 / parsed.speedMps).toFixed(2));
   }
   return null;
+}
+
+const PROMPT_PACE_EXPRESSION_RE =
+  /(?:\d{1,2}\s*:\s*\d{2}|\d+(?:\.\d+)?\s*(?:min|分|分钟)\s*\/\s*(?:km|mi|mile|100m|100yd|公里|英里|100米)|\/\s*(?:km|mi|mile|100m|100yd|公里|英里|100米))/i;
+const PROMPT_EXPLICIT_MPS_RE =
+  /(?:\bm\s*\/\s*s\b|meters?\s*per\s*second|米\s*\/\s*秒|每秒\s*\d+(?:\.\d+)?\s*米)/i;
+
+/**
+ * D-P1-15: Guard against silent min/km or min/100m -> m/s coercion when a model
+ * passes raw numeric `value` for TP/CS instead of `paceText` (e.g. `4.5` for `4.5 min/km`
+ * or `1.5` for `1.5 min/100m`, which would otherwise silently pass intrinsic m/s bounds).
+ */
+function hasAmbiguousPaceNumericValue(
+  ctx: AiToolContext,
+  metricType: UserFitnessMetricType,
+  input: Pick<Input, 'value' | 'paceText'>,
+): boolean {
+  if (
+    metricType !== UserFitnessMetricType.TP &&
+    metricType !== UserFitnessMetricType.CS
+  ) {
+    return false;
+  }
+  if (String(input.paceText ?? '').trim()) return false;
+  if (typeof input.value !== 'number' || !Number.isFinite(input.value)) {
+    return false;
+  }
+  const evidenceTexts = [
+    ctx.currentUserPrompt,
+    ...collectCoachQuestionResponseEvidenceTexts(ctx.questionResponse),
+  ].filter((text): text is string => Boolean(text && text.trim()));
+  if (evidenceTexts.length === 0) return false;
+  const combined = evidenceTexts.join(' ');
+  if (PROMPT_EXPLICIT_MPS_RE.test(combined)) return false;
+  return PROMPT_PACE_EXPRESSION_RE.test(combined);
 }
 
 function resolveProposedPrimaryValue(
@@ -245,6 +261,10 @@ function toModelProjectedZoneLevels(
   levels: readonly ProjectedZoneLevelSummary[],
 ): MetricProposeProjectedZoneLevel[] {
   return levels.map((item) => {
+    const formulaFields = {
+      ...(item.percentRange ? { percentRange: item.percentRange } : {}),
+      ...(item.formulaNote ? { formulaNote: item.formulaNote } : {}),
+    };
     if (zoneType === ZoneType.PACE) {
       return {
         level: item.level,
@@ -252,6 +272,7 @@ function toModelProjectedZoneLevels(
         displayRange: item.displayRange,
         ...(item.paceRangePerKm ? { paceRangePerKm: item.paceRangePerKm } : {}),
         ...(item.paceRangePerMi ? { paceRangePerMi: item.paceRangePerMi } : {}),
+        ...formulaFields,
       };
     }
     return {
@@ -260,6 +281,7 @@ function toModelProjectedZoneLevels(
       displayRange: item.displayRange,
       min: item.min,
       max: item.max,
+      ...formulaFields,
     };
   });
 }
@@ -619,7 +641,7 @@ export const metricProposeMutationTool: AiToolDef<
     if (action !== 'DELETE') {
       if (resolvedVal.paceTextInvalid) {
         return aiToolError(
-          'paceText must be formatted like "4:40/km", "7:30/mi", "1:40/100m", or "1:35/100yd" for TP/CS/AET_PACE',
+          'paceText must be formatted like "4:40/km", "7:30/mi", "1:40/100m", or "1:35/100yd" with valid seconds 00-59 for TP/CS/AET_PACE',
           'INVALID_INPUT',
         );
       }
@@ -679,6 +701,18 @@ export const metricProposeMutationTool: AiToolDef<
       );
     }
     if (action !== 'DELETE' && typeof resolvedVal.value === 'number') {
+      if (
+        hasAmbiguousPaceNumericValue(
+          ctx,
+          metricType as UserFitnessMetricType,
+          input,
+        )
+      ) {
+        return aiToolError(
+          'For TP/CS pace metrics expressed in human pace (e.g. min/km, mm:ss/km, min/100m), pass `paceText` (such as "4:40/km", "7:30/mi", "1:40/100m") instead of raw numeric `value` so the server converts to m/s deterministically without unit confusion.',
+          'INVALID_INPUT',
+        );
+      }
       const effectiveSport =
         (metricType as UserFitnessMetricType) === UserFitnessMetricType.VO2_MAX
           ? SportType.UNKNOWN
@@ -895,23 +929,33 @@ export const metricProposeMutationTool: AiToolDef<
       if (!projectedZones) {
         return 'Do NOT mentally calculate or estimate training zone ranges when projectedZones is unavailable.';
       }
+      const customSportsNote = projectedZones.hasProtectedCustomSportZones
+        ? ` Note: sport-specific CUSTOM heart-rate zones (${(
+            projectedZones.affectedSports ?? []
+          )
+            .filter((item) => item.reason === 'EXPLICIT_FIXED_ZONES')
+            .map((item) => item.sportType)
+            .join(
+              ', ',
+            )}) are fixed and will NOT auto-recalculate from this account-wide metric change.`
+        : '';
       if (projectedZones.willRecalculate) {
-        return 'NEVER mentally calculate, estimate, or invert pace/HR/power zones. Quote zone names and displayRange values verbatim from projectedZones.projectedZones.';
+        return `NEVER mentally calculate, estimate, or invert pace/HR/power zones. Quote zone names and displayRange values verbatim from projectedZones.projectedZones.${customSportsNote}`;
       }
       if (projectedZones.reason === 'EXPLICIT_FIXED_ZONES') {
-        return 'Active training zones use explicit fixed custom bounds (willRecalculate=false) and will NOT auto-recalculate from this metric change. State this truthfully and advise manual zone editing if desired; never claim zones will auto-recalculate or invent new ranges.';
+        return `Active training zones use explicit fixed custom bounds (willRecalculate=false) and will NOT auto-recalculate from this metric change. State this truthfully and advise manual zone editing if desired; never claim zones will auto-recalculate or invent new ranges.${customSportsNote}`;
       }
       if (projectedZones.unchangedReason === 'SHADOWED_BY_NEWER_METRIC') {
         const shadowing = projectedZones.shadowingMetric;
         const shadowDesc = shadowing
           ? `${shadowing.source} ${shadowing.value} recorded ${shadowing.recordedAt}`
           : 'a newer metric record';
-        return `This historical ${metricType} entry on ${effectiveDate} is shadowed by ${shadowDesc}, so active training zones will NOT recalculate (willRecalculate=false, unchangedReason=SHADOWED_BY_NEWER_METRIC). State this truthfully without presenting current zones as newly recalculated ranges, and if referencing current zones quote verbatim from projectedZones.currentZones.`;
+        return `This historical ${metricType} entry on ${effectiveDate} is shadowed by ${shadowDesc}, so active training zones will NOT recalculate (willRecalculate=false, unchangedReason=SHADOWED_BY_NEWER_METRIC). State this truthfully without presenting current zones as newly recalculated ranges, and if referencing current zones quote verbatim from projectedZones.currentZones.${customSportsNote}`;
       }
       if (projectedZones.unchangedReason === 'SAME_EFFECTIVE_ANCHOR') {
-        return `Active training zones will NOT change (willRecalculate=false, unchangedReason=SAME_EFFECTIVE_ANCHOR) because the effective benchmark anchor is unchanged. State this truthfully without claiming zones will recalculate, and if referencing current zones quote verbatim from projectedZones.currentZones.`;
+        return `Active training zones will NOT change (willRecalculate=false, unchangedReason=SAME_EFFECTIVE_ANCHOR) because the effective benchmark anchor is unchanged. State this truthfully without claiming zones will recalculate, and if referencing current zones quote verbatim from projectedZones.currentZones.${customSportsNote}`;
       }
-      return `Active training zones are not driven by ${metricType} (willRecalculate=false, benchmark=${projectedZones.benchmark ?? 'none'}, model=${projectedZones.model ?? 'none'}). State this truthfully without claiming auto-recalculation, and if referencing current zones quote verbatim from projectedZones.currentZones.`;
+      return `Active training zones are not driven by ${metricType} (willRecalculate=false, benchmark=${projectedZones.benchmark ?? 'none'}, model=${projectedZones.model ?? 'none'}). State this truthfully without claiming auto-recalculation, and if referencing current zones quote verbatim from projectedZones.currentZones.${customSportsNote}`;
     })();
 
     return {

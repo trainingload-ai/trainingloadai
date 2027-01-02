@@ -1,9 +1,21 @@
+import { SportType, UserFitnessMetricType } from '@prisma/client';
 import { FITNESS_METRICS, FITNESS_SPORTS } from '@shared/fitness-assessment';
+import {
+  formatFitnessMetricDisplay,
+  type FitnessMetricSwimPoolUnit,
+  type FitnessMetricUnitSystem,
+} from '@shared/fitness-metric-display';
+import {
+  canReadEffectiveZoneInputs,
+  previewZonesWithProposedMetric,
+  type ProjectedZonePreview,
+} from '@/api/user/resolved-zones.query';
 import {
   buildAiTool,
   requireSignedInUser,
   type AiToolContext,
 } from '../tool.types';
+import { resolveAthleteClock } from '../athlete-relative-day';
 import {
   fitnessMethods,
   normalizeFitnessMetric,
@@ -131,12 +143,19 @@ export const fitnessCalculateTool = buildAiTool({
   ...common,
   name: 'fitness.calculate',
   description:
-    'Calculate from READY frozen evidence. When the calculation produces an adoptable estimate, automatically stages it as a pending proposal in the "Fitness metrics" group of the bottom confirmation bar (preserving proposalDigest for strong verification). A previously displayed calculation returns fitness_assessment_reference with its assessment for explanation, without another result card. For follow-up questions about accuracy or method, explain that result using its evidence and limitations; a new assessment requires fresh fitness.evidence. Never writes fitness settings directly.',
+    'Calculate from READY frozen evidence. When the calculation produces an adoptable estimate, automatically stages it as a pending proposal in the "Fitness metrics" group of the bottom confirmation bar (preserving proposalDigest for strong verification) and includes deterministic projectedZones when zone inputs are readable so you never compute training zones mentally. A previously displayed calculation returns fitness_assessment_reference with its assessment for explanation, without another result card. For follow-up questions about accuracy or method, explain that result using its evidence and limitations; a new assessment requires fresh fitness.evidence. Never writes fitness settings directly.',
   parameters: {
     type: 'object',
     additionalProperties: false,
     required: ['calculationId'],
     properties: { calculationId: { type: 'string' } },
+  },
+  summarizeForModel: ({ output }) => {
+    const record = output as Record<string, unknown>;
+    if (record.kind === 'fitness_assessment_reference') {
+      return output;
+    }
+    return output;
   },
   execute: async (ctx, input: { calculationId: string }) => {
     const context = fitnessContext(ctx);
@@ -148,6 +167,132 @@ export const fitnessCalculateTool = buildAiTool({
       context,
       input.calculationId,
     );
+
+    const canPreviewZones = canReadEffectiveZoneInputs(ctx.prisma);
+    let unitSystem: FitnessMetricUnitSystem = 'METRIC';
+    let swimPoolLengthUnit: FitnessMetricSwimPoolUnit | undefined;
+    let clock: { athleteLocalToday: string; timezone: string } | null = null;
+    if (
+      canPreviewZones ||
+      (Array.isArray(assessment.applyOptions) &&
+        assessment.applyOptions.length > 0 &&
+        assessment.applyOptions.some((opt) =>
+          opt.changes?.some((c) => c.metric === 'TP' || c.metric === 'CS'),
+        ))
+    ) {
+      const [resolvedUnit, resolvedPool, resolvedClock] = await Promise.all([
+        typeof ctx.userService?.getUnitSystem === 'function'
+          ? ctx.userService
+              .getUnitSystem(context.userId)
+              .catch((): FitnessMetricUnitSystem => 'METRIC')
+          : Promise.resolve<FitnessMetricUnitSystem>('METRIC'),
+        assessment.sport === 'SWIM' &&
+        typeof ctx.userService?.getDefaultSwimPool === 'function'
+          ? ctx.userService.getDefaultSwimPool(context.userId).catch(() => null)
+          : Promise.resolve(null),
+        canPreviewZones
+          ? resolveAthleteClock({
+              userService: ctx.userService,
+              userId: context.userId,
+              now: context.now,
+            }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      unitSystem = resolvedUnit;
+      if (
+        resolvedPool?.poolLengthUnit === 'YARD' ||
+        resolvedPool?.poolLengthUnit === 'METER'
+      ) {
+        swimPoolLengthUnit = resolvedPool.poolLengthUnit;
+      }
+      if (resolvedClock) {
+        clock = {
+          athleteLocalToday: resolvedClock.athleteLocalToday,
+          timezone: resolvedClock.timezone,
+        };
+      }
+    }
+
+    // Compute deterministic projectedZones for adoptable options via the shared SSOT resolver.
+    const optionPreviews = new Map<string, ProjectedZonePreview>();
+    if (
+      canPreviewZones &&
+      (assessment.status === 'ESTIMATED' ||
+        assessment.status === 'OBSERVATION_ONLY') &&
+      Array.isArray(assessment.applyOptions) &&
+      assessment.applyOptions.length > 0
+    ) {
+      for (const option of assessment.applyOptions) {
+        const primary = option.changes?.[0];
+        if (!primary || primary.metric === 'VDOT') continue;
+        try {
+          const preview = await previewZonesWithProposedMetric(
+            ctx.prisma,
+            context.userId,
+            {
+              metricType: primary.metric as UserFitnessMetricType,
+              sportType: option.sport as SportType,
+              action: 'UPSERT',
+              value: primary.value,
+              effectiveDate: option.effectiveDate,
+              athleteToday: clock?.athleteLocalToday,
+              timezone: clock?.timezone,
+              now: context.now,
+            },
+          );
+          if (preview) {
+            optionPreviews.set(option.id, preview);
+          }
+        } catch {
+          // Non-fatal preview lookup
+        }
+      }
+    }
+
+    const formatCandidateChange = (
+      change: {
+        metric: string;
+        value: number;
+        unit: string;
+        currentValue?: number | null;
+      },
+      sport: string,
+    ) => {
+      if (
+        change.metric === 'TP' ||
+        change.metric === 'CS' ||
+        change.metric === 'AET_PACE'
+      ) {
+        const displayOpts = {
+          sportType: sport,
+          unitSystem,
+          swimPoolLengthUnit,
+          unit: change.unit,
+        };
+        const formattedNext = formatFitnessMetricDisplay(
+          change.metric,
+          change.value,
+          null,
+          displayOpts,
+        );
+        const formattedPrev =
+          change.currentValue != null
+            ? formatFitnessMetricDisplay(
+                change.metric,
+                change.currentValue,
+                null,
+                displayOpts,
+              )
+            : null;
+        return `${change.metric}: ${formattedPrev ? `${formattedPrev} → ` : ''}${formattedNext}`;
+      }
+      return `${change.metric}: ${
+        change.currentValue != null
+          ? `${change.currentValue} ${change.unit} → `
+          : ''
+      }${change.value} ${change.unit}`;
+    };
+
     if (
       !calculation.presentedAt &&
       ctx.pendingProposals &&
@@ -169,15 +314,9 @@ export const fitnessCalculateTool = buildAiTool({
           .sort()
           .join(',');
         const changeSummary = option.changes
-          .map(
-            (change) =>
-              `${change.metric}: ${
-                change.currentValue != null
-                  ? `${change.currentValue} ${change.unit} → `
-                  : ''
-              }${change.value} ${change.unit}`,
-          )
+          .map((change) => formatCandidateChange(change, option.sport))
           .join(', ');
+        const optionProjectedZones = optionPreviews.get(option.id) ?? null;
         await ctx.pendingProposals.createProposal({
           userId: context.userId,
           category: 'metrics',
@@ -192,8 +331,16 @@ export const fitnessCalculateTool = buildAiTool({
             value: primary.value,
             previousValue: primary.currentValue ?? null,
             unit: primary.unit,
-            zoneImpact:
-              'Configured zones using the adopted metric may change; custom zones are unchanged.',
+            unitSystem,
+            ...(swimPoolLengthUnit ? { swimPoolLengthUnit } : {}),
+            zoneImpact: optionProjectedZones
+              ? optionProjectedZones.willRecalculate
+                ? `Configured ${optionProjectedZones.zoneType.toLowerCase()} zones will recalculate using ${optionProjectedZones.benchmarkDisplay ?? primary.metric}.`
+                : `Active ${optionProjectedZones.zoneType.toLowerCase()} zones will not auto-recalculate (${optionProjectedZones.reason ?? 'unchanged'}).`
+              : 'Configured zones using the adopted metric may change; custom zones are unchanged.',
+            ...(optionProjectedZones
+              ? { projectedZones: optionProjectedZones }
+              : {}),
             assessment: {
               calculationId: assessment.calculationId,
               applyOptionId: option.id,
@@ -216,12 +363,74 @@ export const fitnessCalculateTool = buildAiTool({
         });
       }
     }
+
+    const primaryProjectedZones =
+      optionPreviews.size > 0
+        ? (optionPreviews.values().next().value ?? null)
+        : null;
+    const hasPaceCandidates = Boolean(
+      assessment.candidates?.some(
+        (c) =>
+          c.metric === 'TP' || c.metric === 'CS' || c.metric === 'AET_PACE',
+      ),
+    );
+    const formattedCandidates =
+      primaryProjectedZones || hasPaceCandidates
+        ? (assessment.candidates ?? [])
+            .filter((c) => c.metric !== 'VDOT')
+            .map((c) => {
+              const displayOpts = {
+                sportType: assessment.sport,
+                unitSystem,
+                swimPoolLengthUnit,
+                unit: c.unit,
+              };
+              return {
+                metric: c.metric,
+                value: c.value,
+                unit: c.unit,
+                formattedValue: formatFitnessMetricDisplay(
+                  c.metric,
+                  c.value,
+                  null,
+                  displayOpts,
+                ),
+                ...(c.currentValue != null
+                  ? {
+                      formattedCurrentValue: formatFitnessMetricDisplay(
+                        c.metric,
+                        c.currentValue,
+                        null,
+                        displayOpts,
+                      ),
+                    }
+                  : {}),
+              };
+            })
+        : undefined;
+    const enrichedAssessment =
+      primaryProjectedZones || hasPaceCandidates
+        ? {
+            ...assessment,
+            ...(formattedCandidates?.length ? { formattedCandidates } : {}),
+            ...(primaryProjectedZones
+              ? {
+                  projectedZones: primaryProjectedZones,
+                  projectedZonesAnchor: 'ASSESSED_PROPOSAL' as const,
+                }
+              : {}),
+          }
+        : assessment;
+
     // Reading an already delivered artifact is reasoning context, not a new
     // UI delivery. Returning a result again would render its card and stop the
     // model loop before it can answer the athlete's follow-up question.
     return calculation.presentedAt
-      ? { kind: 'fitness_assessment_reference' as const, assessment }
-      : assessment;
+      ? {
+          kind: 'fitness_assessment_reference' as const,
+          assessment: enrichedAssessment,
+        }
+      : enrichedAssessment;
   },
 });
 export const fitnessApplyTool = buildAiTool({

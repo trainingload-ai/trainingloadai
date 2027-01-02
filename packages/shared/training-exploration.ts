@@ -51,12 +51,17 @@ export type ExplorationUnit =
   | "bpm"
   | "W"
   | "km/h"
+  | "mph"
   | "s/km"
+  | "s/mi"
+  | "s/100m"
+  | "s/100yd"
   | "rpm"
   | "m"
   | "%"
   | "min"
   | "km"
+  | "mi"
   | "load"
   | "s"
   | "count"
@@ -231,7 +236,7 @@ export function isTrainingVisualizationV2(
     ].includes(a.kind) &&
     (a.unit === undefined ||
       Object.values(EXPLORATION_UNITS)
-        .concat(["%", "s", "count"])
+        .concat(["%", "s", "count", "mph", "mi", "s/mi", "s/100m", "s/100yd"])
         .includes(a.unit)) &&
     (a.domain === undefined ||
       (Array.isArray(a.domain) &&

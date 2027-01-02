@@ -175,10 +175,25 @@ export class TrainingInsightQueryService {
     const latest = records.at(-1);
     const currentWeek = calendarWeekRange(asOf, calendarWeekStart);
     const previousWeek = calendarWeekRange(asOf, calendarWeekStart, -1);
+    const elapsedDays = Math.max(
+      1,
+      Math.min(7, dayjs.utc(asOf).diff(dayjs.utc(currentWeek.from), 'day') + 1),
+    );
+    const previousWeekSameElapsedTo = addCalendarDays(
+      previousWeek.from,
+      elapsedDays - 1,
+    );
     const currentWeekLoad = this.sum(
       records.filter((row) => row.date >= currentWeek.from && row.date <= asOf),
     );
     const previousWeekLoad = this.sum(
+      records.filter(
+        (row) =>
+          row.date >= previousWeek.from &&
+          row.date <= previousWeekSameElapsedTo,
+      ),
+    );
+    const previousFullWeekLoad = this.sum(
       records.filter(
         (row) => row.date >= previousWeek.from && row.date <= previousWeek.to,
       ),
@@ -245,6 +260,12 @@ export class TrainingInsightQueryService {
         calendarWeekStart,
         currentLoad: this.round(currentWeekLoad, 1),
         previousLoad: this.round(previousWeekLoad, 1),
+        previousFullWeekLoad: this.round(previousFullWeekLoad, 1),
+        elapsedDays,
+        comparisonWindow:
+          elapsedDays < 7
+            ? ('SAME_ELAPSED_DAYS' as const)
+            : ('FULL_WEEK' as const),
         delta: this.round(currentWeekLoad - previousWeekLoad, 1),
         deltaPct:
           previousWeekLoad > 0

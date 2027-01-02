@@ -159,11 +159,24 @@ export function assertExplorationQuery(q: ExplorationQuery) {
     )
       throw new Error('Use a date range for this source');
   }
+  const allowedExplorationSports =
+    q.source === 'ZONE_DISTRIBUTION' ||
+    (q.source === 'RELATIONSHIP' && q.relationshipBasis !== 'METRIC_HISTORY')
+      ? [
+          'RUN',
+          'CYCLING',
+          'SWIM',
+          'STRENGTH',
+          'STRETCHING',
+          'WALKING',
+          'HIKING',
+        ]
+      : ['RUN', 'CYCLING', 'SWIM'];
   if (
     q.sportTypes &&
     (!Array.isArray(q.sportTypes) ||
       !q.sportTypes.length ||
-      q.sportTypes.some((s) => !['RUN', 'CYCLING', 'SWIM'].includes(s)))
+      q.sportTypes.some((s) => !allowedExplorationSports.includes(s)))
   )
     throw new Error('Unsupported sport filter');
   if (q.axisLayout && !['SEPARATE', 'OVERLAY'].includes(q.axisLayout))

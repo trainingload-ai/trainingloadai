@@ -7,10 +7,16 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import { SportType } from '@prisma/client';
+import {
+  formatPaceFromSpeedMps,
+  type PaceUnitSystem,
+} from '../pace-zone-formatting';
 
 type Output = {
   kind: 'profile_zones';
+  sportType?: string;
   timezone?: string | null;
+  unitSystem?: PaceUnitSystem;
   heartRateZoneModel?: string | null;
   paceZoneModel?: string | null;
   powerZoneModel?: string | null;
@@ -21,7 +27,9 @@ type Output = {
   cp?: number | null;
   vo2max?: number | null;
   tp?: number | null;
+  tpDisplayPace?: string | null;
   cs?: number | null;
+  csDisplayPace?: string | null;
   weight?: number | null;
   zoneAvailability?: {
     hasHeartRateZones: boolean;
@@ -76,11 +84,25 @@ export const zonesProfileTool: AiToolDef<
       ? aiToolError('Invalid sportType', 'INVALID_INPUT')
       : { ok: true },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => {
+  summarizeForModel: ({ input, output }) => {
     const { metricCard: _retiredMetricCard, ...rest } = output;
     void _retiredMetricCard;
+    const sport = output.sportType ?? input.sportType ?? SportType.RUN;
+    const unitSystem = output.unitSystem ?? 'METRIC';
+    const tpDisplayPace =
+      output.tpDisplayPace ??
+      (typeof output.tp === 'number' && output.tp > 0
+        ? (formatPaceFromSpeedMps(output.tp, sport, unitSystem) ?? null)
+        : null);
+    const csDisplayPace =
+      output.csDisplayPace ??
+      (typeof output.cs === 'number' && output.cs > 0
+        ? (formatPaceFromSpeedMps(output.cs, sport, unitSystem) ?? null)
+        : null);
     return {
       ...rest,
+      ...(tpDisplayPace ? { tpDisplayPace } : {}),
+      ...(csDisplayPace ? { csDisplayPace } : {}),
       cardPresented: false,
     };
   },

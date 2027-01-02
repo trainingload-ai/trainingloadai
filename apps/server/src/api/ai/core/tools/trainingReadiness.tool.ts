@@ -82,6 +82,9 @@ type Output = {
   week: {
     currentLoad: number;
     previousLoad: number;
+    previousFullWeekLoad?: number;
+    elapsedDays?: number;
+    comparisonWindow?: 'SAME_ELAPSED_DAYS' | 'FULL_WEEK';
     delta: number;
     deltaPct?: number;
   };

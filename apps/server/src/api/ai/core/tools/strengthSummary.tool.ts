@@ -18,6 +18,12 @@ import {
   MAX_SERVER_QUERY_DAYS,
   resolveMetricHorizon,
 } from '../metric-card-policy';
+import {
+  formatDurationHms,
+  type PaceUnitSystem,
+} from '../pace-zone-formatting';
+
+const KG_TO_LB = 2.2046226218;
 
 type Input = {
   from?: string;
@@ -30,6 +36,7 @@ type Input = {
 type Output = StrengthSummaryData &
   Partial<MetricCardProjectionMeta> & {
     kind: 'strength_summary';
+    unitSystem?: PaceUnitSystem;
     metricCard?: CoachMetricCardPayload;
     cardSuppressedReason?: CoachMetricCardSuppressionReason;
   };
@@ -75,18 +82,45 @@ export const strengthSummaryTool: AiToolDef<Input, Output> = buildAiTool({
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   summarizeForModel: ({ input, output }) => {
-    const { metricCard, daily, ...rest } = output;
+    const { metricCard, daily, current, previous, ...rest } = output;
     const cardPresented = Boolean(
       input.presentCard === true && metricCard && !output.cardSuppressedReason,
     );
+    const unitSystem: PaceUnitSystem = output.unitSystem ?? 'METRIC';
+    const formatBucket = (bucket: StrengthSummaryData['current']) => {
+      const displayVolume =
+        unitSystem === 'IMPERIAL'
+          ? `${Math.round(bucket.totalVolumeKg * KG_TO_LB)} lb`
+          : `${Math.round(bucket.totalVolumeKg)} kg`;
+      const durationMin = Number((bucket.durationSeconds / 60).toFixed(1));
+      const displayTime = formatDurationHms(bucket.durationSeconds);
+      return {
+        ...bucket,
+        ...(unitSystem === 'IMPERIAL'
+          ? { totalVolumeLb: Math.round(bucket.totalVolumeKg * KG_TO_LB) }
+          : {}),
+        displayVolume,
+        durationMin,
+        ...(displayTime ? { displayTime } : {}),
+      };
+    };
     return {
       ...rest,
+      unitSystem,
+      current: formatBucket(current),
+      previous: formatBucket(previous),
       dailyCount: daily.length,
       cardPresented,
     };
   },
   execute: async (ctx, input) => {
-    const data = await ctx.coachTools.strengthSummary(ctx, input);
+    const [data, unitSystem] = await Promise.all([
+      ctx.coachTools.strengthSummary(ctx, input),
+      ctx.session?.user?.id &&
+      typeof ctx.userService?.getUnitSystem === 'function'
+        ? ctx.userService.getUnitSystem(ctx.session.user.id)
+        : Promise.resolve<PaceUnitSystem>('METRIC'),
+    ]);
     const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
     const horizon = resolveMetricHorizon({
       archetype: 'time_series_metric',
@@ -100,6 +134,7 @@ export const strengthSummaryTool: AiToolDef<Input, Output> = buildAiTool({
       horizon,
       lang: ctx.lang,
       observedAt,
+      unitSystem: unitSystem === 'IMPERIAL' ? 'imperial' : 'metric',
     });
     const meta = buildModelSummaryMeta({
       card: metricCard,
@@ -108,6 +143,7 @@ export const strengthSummaryTool: AiToolDef<Input, Output> = buildAiTool({
     return {
       kind: 'strength_summary' as const,
       ...data,
+      unitSystem,
       ...meta,
       ...(metricCard ? { metricCard } : {}),
     };

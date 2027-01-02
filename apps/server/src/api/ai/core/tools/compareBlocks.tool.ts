@@ -5,13 +5,20 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import { formatDurationHms } from '../pace-zone-formatting';
 
 type Period = { from: string; to: string };
 type Input = { periodA: Period; periodB: Period; presentCard?: boolean };
 
 type ZoneSummary = {
   zoneType: 'HEART_RATE' | 'POWER';
-  totals: Array<{ name: string; duration_s: number; percent: number }>;
+  totals: Array<{
+    name: string;
+    duration_s: number;
+    durationMin?: number;
+    displayTime?: string;
+    percent: number;
+  }>;
 };
 
 type Output = {
@@ -31,6 +38,7 @@ type Output = {
   };
   delta: {
     totalLoad: number;
+    totalLoadPct?: number | null;
     activeDays: number;
     avgDailyLoad: number;
   };
@@ -80,10 +88,49 @@ export const compareBlocksTool: AiToolDef<Input, Output> = buildAiTool({
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   summarizeForModel: ({ output }) => {
-    const { metricCard: _retiredMetricCard, ...rest } = output;
+    const { metricCard: _retiredMetricCard, zones, delta, ...rest } = output;
     void _retiredMetricCard;
+    const enrichZoneSummaries = (items?: ZoneSummary[]) =>
+      items?.map((group) => ({
+        ...group,
+        totals: group.totals.map((item) => {
+          const durationMin =
+            item.durationMin ?? Number((item.duration_s / 60).toFixed(1));
+          const displayTime =
+            item.displayTime ?? formatDurationHms(item.duration_s);
+          return {
+            ...item,
+            durationMin,
+            ...(displayTime ? { displayTime } : {}),
+          };
+        }),
+      }));
+    const totalLoadPct =
+      delta.totalLoadPct !== undefined
+        ? delta.totalLoadPct
+        : output.periodB.totalLoad > 0
+          ? Number(
+              (
+                ((output.periodA.totalLoad - output.periodB.totalLoad) /
+                  output.periodB.totalLoad) *
+                100
+              ).toFixed(1),
+            )
+          : null;
     return {
       ...rest,
+      delta: {
+        ...delta,
+        totalLoadPct,
+      },
+      ...(zones
+        ? {
+            zones: {
+              periodA: enrichZoneSummaries(zones.periodA) ?? [],
+              periodB: enrichZoneSummaries(zones.periodB) ?? [],
+            },
+          }
+        : {}),
       cardPresented: false,
       evidenceScope: {
         kind: 'observational_load_comparison',
