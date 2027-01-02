@@ -81,6 +81,12 @@ const config = () => ({
       { min: 0, max: 100, outOfRange: 'clamp' },
     ),
   },
+  aiCoach: {
+    turnInputTokenSoftLimit: parsePositiveIntEnv(
+      process.env.AI_COACH_TURN_INPUT_TOKEN_SOFT_LIMIT,
+      250_000,
+    ),
+  },
   activityWeather: {
     enabled: process.env.ACTIVITY_WEATHER_ENABLED === 'true',
     pollMs: parsePositiveIntEnv(

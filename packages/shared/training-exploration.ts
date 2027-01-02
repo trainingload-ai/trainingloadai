@@ -152,6 +152,7 @@ export const EXPLORATION_NOTES = [
   "ZONE_SNAPSHOTS",
   "ZONE_SPLIT",
   "ZONE_COVERAGE",
+  "ZONE_CONFIG_CHANGED_AFTER_ACTIVITIES",
   "LINKED_ONLY",
   "MISSING_ACTUAL",
   "PLAN_DATE",
@@ -162,6 +163,23 @@ export const EXPLORATION_NOTES = [
   "MULTI_AXES",
 ] as const;
 export type ExplorationNote = (typeof EXPLORATION_NOTES)[number];
+export type ExplorationActiveZoneLevel = {
+  order: number;
+  name: string | null;
+  min: number | null;
+  max: number | null;
+  displayRange?: string;
+};
+export type ExplorationActiveZoneSetting = {
+  sportType: string;
+  zoneType: "HEART_RATE" | "POWER" | "PACE";
+  source: "explicit" | "default" | "auto_estimated";
+  benchmark: string | null;
+  model: string | null;
+  effectiveSince: string | null;
+  unit?: string;
+  zones: ExplorationActiveZoneLevel[];
+};
 export type TrainingVisualizationV2 = {
   kind: "training_visualization";
   schemaVersion: 2;
@@ -170,6 +188,10 @@ export type TrainingVisualizationV2 = {
   detail?: true;
   observedAt?: string;
   highlights?: Array<{ label: string; value: number; unit?: ExplorationUnit }>;
+  activeZoneSetting?: ExplorationActiveZoneSetting;
+  activeZoneSettings?: ExplorationActiveZoneSetting[];
+  activitiesBeforeEffectiveSince?: number;
+  activitiesSinceEffectiveSince?: number;
   panels: ExplorationPanel[];
   notes: ExplorationNote[];
   provenance: {

@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 295 |
+| Environment variables | 296 |
 | External URL literals | 244 |
 | Filesystem write sites | 232 |
-| Runtime variables missing from configuration docs | 229 |
+| Runtime variables missing from configuration docs | 230 |
 
 ## Undocumented runtime variables
 
@@ -75,6 +75,7 @@
 - `AI_COACH_STEP_TIMEOUT_MS` — apps
 - `AI_COACH_STREAM_IDLE_TIMEOUT_MS` — apps
 - `AI_COACH_TOTAL_TIMEOUT_MS` — apps
+- `AI_COACH_TURN_INPUT_TOKEN_SOFT_LIMIT` — apps
 - `AI_COMPETITION_IMPACT_MODEL` — apps
 - `AI_COMPETITION_IMPACT_TIMEOUT_MS` — apps
 - `AI_DEFAULT_MODEL_CONTEXT_TOKENS` — apps

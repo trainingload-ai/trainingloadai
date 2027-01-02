@@ -14,6 +14,23 @@ export type ZoneSettingPreferenceRow = {
 };
 
 /**
+ * Checks whether a Prisma client exposes the user identity and zone tables
+ * required by `resolveEffectiveZonesForSport`. Kept inside `api/user/persistence`
+ * so callers outside the user module never inspect identity tables directly.
+ */
+export function canReadEffectiveZoneInputs(
+  tx: unknown,
+): tx is Prisma.TransactionClient {
+  if (!tx || typeof tx !== 'object') return false;
+  const candidate = tx as Partial<Prisma.TransactionClient>;
+  return Boolean(
+    typeof candidate.userProfile?.findUnique === 'function' &&
+    typeof candidate.userFitnessMetric?.findMany === 'function' &&
+    typeof candidate.userZoneSetting?.findMany === 'function',
+  );
+}
+
+/**
  * Loads missing transaction-scoped inputs for effective zone resolution from
  * the user identity tables, keeping raw table access inside `api/user/persistence`.
  */

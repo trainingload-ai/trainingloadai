@@ -922,9 +922,11 @@ export function TrainingVisualizationCard({
           <CoachCard.StatGrid items={payload.highlights.map(({ label, value, unit }) => ({
             label, value: formatValue(value, unit ?? ""),
           }))} />
-          {payload.notes.map((note) => (
-            <p key={note} className="text-xs text-muted-foreground">{t(`exploration.notes.${note}`)}</p>
-          ))}
+          {payload.notes
+            .filter((note) => note !== "ZONE_CONFIG_CHANGED_AFTER_ACTIVITIES")
+            .map((note) => (
+              <p key={note} className="text-xs text-muted-foreground">{t(`exploration.notes.${note}`)}</p>
+            ))}
           {payload.detail && chartRef?.messageId && openChart ? (
             <Button size="sm" variant="secondary" onClick={() => openChart({
               ...chartRef, fingerprint: payload.provenance.fingerprint,

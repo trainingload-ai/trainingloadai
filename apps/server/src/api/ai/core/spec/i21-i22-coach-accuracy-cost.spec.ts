@@ -603,7 +603,7 @@ describe('I-22A: Docs/search/bests tool contracts, read loop guard, forced final
     mockModel = new MockLanguageModelV3({
       doStream: async () => {
         const idx = callIndex++;
-        if (idx < 4) {
+        if (idx < 3) {
           return {
             stream: convertArrayToReadableStream<StreamChunk>([
               { type: 'stream-start', warnings: [] },
@@ -659,9 +659,9 @@ describe('I-22A: Docs/search/bests tool contracts, read loop guard, forced final
 
     // Only the FIRST docs.get executes; subsequent calls with enlarged maxChars hit the dedup cache!
     expect(docsGetExecute).toHaveBeenCalledTimes(1);
-    // Breaker stops the read loop at 4 calls and forces a 5th tool-free delivery step
-    expect(mockModel.doStreamCalls).toHaveLength(5);
-    expect(mockModel.doStreamCalls[4].tools ?? []).toHaveLength(0);
+    // Breaker stops the read loop at 3 calls and forces a 4th tool-free delivery step
+    expect(mockModel.doStreamCalls).toHaveLength(4);
+    expect(mockModel.doStreamCalls[3].tools ?? []).toHaveLength(0);
     expect(events.at(-1)).toMatchObject({
       type: 'result',
       is_error: false,

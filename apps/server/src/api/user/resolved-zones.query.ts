@@ -36,7 +36,12 @@ import {
   selectEffectiveFitnessMetric,
   type EffectiveFitnessMetricCandidate,
 } from './fitness-metric-selection';
-import { readEffectiveZoneInputs } from './persistence/user-zone-inputs.query';
+import {
+  canReadEffectiveZoneInputs,
+  readEffectiveZoneInputs,
+} from './persistence/user-zone-inputs.query';
+
+export { canReadEffectiveZoneInputs };
 
 export type ResolvedZoneSource = 'explicit' | 'default' | 'auto_estimated';
 
