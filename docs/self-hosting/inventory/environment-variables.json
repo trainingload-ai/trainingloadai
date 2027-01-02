@@ -896,7 +896,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2284
+          "line": 2282
         }
       ]
     },
@@ -955,11 +955,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2661
+          "line": 2659
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2870
+          "line": 2868
         }
       ]
     },
@@ -1220,7 +1220,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 515
+          "line": 513
         }
       ]
     },
@@ -1237,7 +1237,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 544
+          "line": 542
         }
       ]
     },
@@ -1275,7 +1275,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1943
+          "line": 1941
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -1743,7 +1743,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 526
+          "line": 524
         }
       ]
     },
@@ -1760,7 +1760,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 567
+          "line": 565
         }
       ]
     },
@@ -2556,7 +2556,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 520
+          "line": 518
         }
       ]
     },
@@ -2573,7 +2573,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 560
+          "line": 558
         }
       ]
     },
@@ -5166,7 +5166,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 553
+          "line": 551
         }
       ]
     },
@@ -5483,7 +5483,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 532
+          "line": 530
         }
       ]
     },
@@ -5500,7 +5500,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 574
+          "line": 572
         }
       ]
     },

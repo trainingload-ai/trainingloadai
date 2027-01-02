@@ -3,6 +3,7 @@ import {
   currentCourseChangesPrompt,
 } from '../coach-course-change-context';
 import type { AiToolContext } from '../tool.types';
+import { PlanCalendarDraftService } from '@/api/plan/application/plan-calendar-draft.service';
 
 function fixture() {
   const read = jest.fn(async () => ({
@@ -116,5 +117,220 @@ describe('current course-change evidence', () => {
     expect(read).not.toHaveBeenCalled();
     expect(additions).not.toHaveBeenCalled();
     expect(decisions).not.toHaveBeenCalled();
+  });
+
+  describe('recentlyAppliedDraft receipt (D-P1-7 / I-33)', () => {
+    const turnNow = new Date('2026-12-30T10:30:00.000Z');
+
+    it('injects recentlyAppliedDraft when the same session applied a draft within 60 minutes and no active draft exists', async () => {
+      const latestRecentlyApplied = jest.fn(async () => ({
+        id: 'draft-applied-1',
+        appliedAt: '2026-12-30T10:15:00.000Z',
+        appliedCount: 2,
+        summary: 'Applied 2 calendar changes (1 added, 1 updated)',
+      }));
+      const ctx = {
+        session: { user: { id: 'athlete-1' } },
+        sid: 'session-1',
+        currentTurnStartedAt: turnNow,
+        planService: { getPrimaryPlanId: async () => 'plan-1' },
+        calendarDrafts: {
+          current: jest.fn(async () => null),
+          latestRecentlyApplied,
+        },
+      } as unknown as AiToolContext;
+
+      const snapshot = await readCurrentCourseChanges(ctx);
+      expect(latestRecentlyApplied).toHaveBeenCalledWith(
+        'athlete-1',
+        'plan-1',
+        'session-1',
+        { windowMinutes: 60, nowMs: turnNow.getTime() },
+      );
+      expect(snapshot?.sharedDraft).toBeNull();
+      expect(snapshot?.recentlyAppliedDraft).toEqual({
+        id: 'draft-applied-1',
+        appliedAt: '2026-12-30T10:15:00.000Z',
+        appliedCount: 2,
+        summary: 'Applied 2 calendar changes (1 added, 1 updated)',
+      });
+      const prompt = currentCourseChangesPrompt(snapshot);
+      expect(prompt).toContain('already confirmed and applied at 2026-12-30T10:15:00.000Z');
+      expect(prompt).toContain('do NOT say those changes are still waiting for confirmation');
+    });
+
+    it('does not inject recentlyAppliedDraft when expired (>60m) or timestamp is not strictly earlier than now', async () => {
+      for (const appliedAt of [
+        '2026-12-30T09:29:59.000Z', // 60m01s ago
+        '2026-12-30T10:30:00.000Z', // equal to now
+        '2026-12-30T10:35:00.000Z', // future
+      ]) {
+        const ctx = {
+          session: { user: { id: 'athlete-1' } },
+          sid: 'session-1',
+          currentTurnStartedAt: turnNow,
+          planService: { getPrimaryPlanId: async () => 'plan-1' },
+          calendarDrafts: {
+            current: jest.fn(async () => null),
+            latestRecentlyApplied: jest.fn(async () => ({
+              id: 'draft-edge',
+              appliedAt,
+              appliedCount: 1,
+              summary: 'Applied 1 calendar change',
+            })),
+          },
+        } as unknown as AiToolContext;
+
+        const snapshot = await readCurrentCourseChanges(ctx);
+        expect(snapshot).not.toHaveProperty('recentlyAppliedDraft');
+      }
+    });
+
+    it('does not inject recentlyAppliedDraft when a new active PENDING/READY draft exists', async () => {
+      const latestRecentlyApplied = jest.fn(async () => ({
+        id: 'draft-old-applied',
+        appliedAt: '2026-12-30T10:15:00.000Z',
+        appliedCount: 1,
+        summary: 'Applied 1 calendar change',
+      }));
+      const ctx = {
+        session: { user: { id: 'athlete-1' } },
+        sid: 'session-1',
+        currentTurnStartedAt: turnNow,
+        planService: { getPrimaryPlanId: async () => 'plan-1' },
+        calendarDrafts: {
+          current: jest.fn(async () => ({
+            id: 'draft-new-pending',
+            revision: 2,
+            stage: 'READY',
+            edits: [{ kind: 'DELETE', workoutId: 'w-1', expectedRevision: 1 }],
+          })),
+          latestRecentlyApplied,
+        },
+      } as unknown as AiToolContext;
+
+      const snapshot = await readCurrentCourseChanges(ctx);
+      expect(snapshot?.sharedDraft?.id).toBe('draft-new-pending');
+      expect(snapshot).not.toHaveProperty('recentlyAppliedDraft');
+      expect(latestRecentlyApplied).not.toHaveBeenCalled();
+    });
+
+    it('does not query or inject recentlyAppliedDraft when sid is missing or empty', async () => {
+      const latestRecentlyApplied = jest.fn();
+      const ctx = {
+        session: { user: { id: 'athlete-1' } },
+        sid: '   ',
+        currentTurnStartedAt: turnNow,
+        planService: { getPrimaryPlanId: async () => 'plan-1' },
+        calendarDrafts: {
+          current: jest.fn(async () => null),
+          latestRecentlyApplied,
+        },
+      } as unknown as AiToolContext;
+
+      const snapshot = await readCurrentCourseChanges(ctx);
+      expect(snapshot).not.toHaveProperty('recentlyAppliedDraft');
+      expect(latestRecentlyApplied).not.toHaveBeenCalled();
+    });
+
+    it('PlanCalendarDraftService.latestRecentlyApplied enforces userId isolation, same sessionId, APPLIED-only (excluding DISCARDED), and 60-minute window', async () => {
+      const findMany = jest.fn(async () => [
+        // Discarded draft in same session must be ignored
+        {
+          id: 'draft-discarded',
+          planId: 'plan-1',
+          revision: 3,
+          updatedAt: new Date('2026-12-30T10:25:00.000Z'),
+          data: {
+            title: 'Plan',
+            stage: 'DISCARDED',
+            sourceSessionId: 'session-A',
+            edits: [{ kind: 'DELETE', workoutId: 'w-1', expectedRevision: 1 }],
+            workouts: {},
+            progress: { completed: 1, total: 1 },
+          },
+        },
+        // Applied draft from a different session must not leak
+        {
+          id: 'draft-other-session',
+          planId: 'plan-1',
+          revision: 4,
+          updatedAt: new Date('2026-12-30T10:20:00.000Z'),
+          data: {
+            title: 'Plan',
+            stage: 'APPLIED',
+            sourceSessionId: 'session-B',
+            appliedAt: '2026-12-30T10:20:00.000Z',
+            edits: [{ kind: 'DELETE', workoutId: 'w-2', expectedRevision: 1 }],
+            workouts: {},
+            progress: { completed: 1, total: 1 },
+          },
+        },
+        // Matching APPLIED draft in same session within 60 minutes
+        {
+          id: 'draft-same-session',
+          planId: 'plan-1',
+          revision: 5,
+          updatedAt: new Date('2026-12-30T10:10:00.000Z'),
+          data: {
+            title: 'Plan',
+            stage: 'APPLIED',
+            sourceSessionId: 'session-A',
+            appliedAt: '2026-12-30T10:10:00.000Z',
+            edits: [],
+            workouts: {},
+            progress: { completed: 0, total: 0 },
+            receipt: {
+              planId: 'plan-1',
+              versionId: 'v-1',
+              readbackVerified: true,
+              addedWorkoutCount: 1,
+              changedWorkoutCount: 2,
+              deletedWorkoutCount: 0,
+            },
+          },
+        },
+      ]);
+
+      const service = new PlanCalendarDraftService(
+        { planCalendarDraft: { findMany } } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+
+      const receipt = await service.latestRecentlyApplied(
+        'user-tenant-1',
+        'plan-1',
+        'session-A',
+        { windowMinutes: 60, nowMs: turnNow.getTime() },
+      );
+
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            userId: 'user-tenant-1',
+            planId: 'plan-1',
+            current: null,
+          }),
+        }),
+      );
+      expect(receipt).toEqual({
+        id: 'draft-same-session',
+        appliedAt: '2026-12-30T10:10:00.000Z',
+        appliedCount: 3,
+        summary: 'Applied 3 calendar changes (1 added, 2 updated)',
+      });
+
+      // Cross-session query returns null when no draft matches session-C
+      await expect(
+        service.latestRecentlyApplied('user-tenant-1', 'plan-1', 'session-C', {
+          windowMinutes: 60,
+          nowMs: turnNow.getTime(),
+        }),
+      ).resolves.toBeNull();
+    });
   });
 });

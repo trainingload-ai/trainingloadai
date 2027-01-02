@@ -1192,9 +1192,9 @@ describe('real AI SDK delivery loop', () => {
     expect(JSON.stringify(events)).toContain('PLAN_QUALITY_INVALID');
   });
   it('does not deduplicate equal read results from different calls in the real loop when presentCard is true', async () => {
-    setupModel('text', 2, 'activity_recent', undefined, undefined, { presentCard: true });
+    setupModel('text', 2, 'activity_day_view', undefined, undefined, { presentCard: true });
     const execute = jest.fn<AiToolDef['execute']>(async () => ({
-      kind: 'activity_recent',
+      kind: 'activity_day_view',
       items: [],
     }));
     const cards: string[] = [];
@@ -1203,7 +1203,7 @@ describe('real AI SDK delivery loop', () => {
       tools: [
         {
           ...tool(execute),
-          name: 'activity.recent',
+          name: 'activity.day_view',
           isConcurrencySafe: true,
           parameters: {
             type: 'object',
@@ -1216,7 +1216,7 @@ describe('real AI SDK delivery loop', () => {
     })) {
       if (event.type === 'assistant')
         for (const block of event.message.content)
-          if (block.type === 'tool_use' && block.name === 'ActivityRecent')
+          if (block.type === 'tool_use' && block.name === 'ActivityDayView')
             cards.push(block.id);
     }
     expect(execute).toHaveBeenCalledTimes(2);

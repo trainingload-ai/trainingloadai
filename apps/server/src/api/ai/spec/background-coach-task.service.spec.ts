@@ -1,6 +1,7 @@
 import { AiService } from '../ai.service';
 import { TrainingCoachAgent } from '../agents/training-coach-agent.service';
 import type { CoachRunStore } from '../coach-run-store.service';
+import { COACH_TOOL_DEFINITIONS } from '../core/tool.registry';
 import { AiUsageKind } from '@prisma/client';
 
 function installBackgroundPersistence(service: AiService) {
@@ -946,13 +947,20 @@ describe('AiService background coach tasks', () => {
     expect(task.requiredToolNames).toBeUndefined();
     expect(task.allowedToolNames).toEqual(
       expect.arrayContaining([
-        'activity.recent',
+        'activity.search',
         'training.readiness',
         'training.data_coverage',
         'plan.schedule_view',
         'coach_task_submit_result',
       ]),
     );
+    expect(task.allowedToolNames).not.toContain('activity.recent');
+    const registeredToolNames = new Set(
+      COACH_TOOL_DEFINITIONS.map((tool) => tool.name),
+    );
+    for (const toolName of task.allowedToolNames) {
+      expect(registeredToolNames.has(toolName)).toBe(true);
+    }
     expect(task.instructions).toContain(
       'never treat training.data_coverage or any other tool as a mandatory checklist',
     );
@@ -963,11 +971,11 @@ describe('AiService background coach tasks', () => {
   });
 
   it.each([
-    ['daily', 'plan-day-review', AiUsageKind.REVIEW_DAILY],
+    ['daily', 'plan-week-review', AiUsageKind.REVIEW_DAILY],
     ['weekly', 'plan-week-review', AiUsageKind.REVIEW_WEEKLY],
-    ['monthly', 'plan-cycle-review', AiUsageKind.REVIEW_MONTHLY],
+    ['monthly', 'plan-week-review', AiUsageKind.REVIEW_MONTHLY],
   ] as const)(
-    'routes %s plan judgment through %s',
+    'routes %s plan judgment through registered skill %s',
     async (scale, activeSkillName, usageKind) => {
       const service = Object.create(AiService.prototype) as AiService;
       const runBackgroundCoachTask = jest.fn(
@@ -1014,6 +1022,92 @@ describe('AiService background coach tasks', () => {
           usageKind,
         }),
       );
+    },
+  );
+
+  it.each(['daily', 'weekly', 'monthly'] as const)(
+    'executes %s plan judgment through real runBackgroundCoachTask without throwing Unknown background coach skill (D-P0-1)',
+    async (scale) => {
+      const envOverrides: Record<string, string | undefined> = {
+        SELF_HOST_MODE: 'connected',
+        AI_PROVIDER: 'custom-openai-compatible',
+        AI_DEFAULT_MODEL: 'test-model',
+        AI_REASONING_MODEL: 'test-model',
+        OPENAI_DEFAULT_MODEL: undefined,
+        OPENAI_REASONING_MODEL: undefined,
+        AI_MODEL_CATALOG_JSON: undefined,
+      };
+      const previous = new Map(
+        Object.keys(envOverrides).map((key) => [key, process.env[key]]),
+      );
+      for (const [key, value] of Object.entries(envOverrides)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+
+      try {
+        const service = Object.create(AiService.prototype) as AiService;
+        installBackgroundPersistence(service);
+        Object.defineProperty(service, 'logger', {
+          value: { log: jest.fn(), warn: jest.fn(), error: jest.fn() },
+        });
+        Object.defineProperty(service, 'getCoachModel', {
+          value: () => 'test-model',
+        });
+        const coachStream = jest.fn(
+          async (turnInput: {
+            activeSkillName?: string | null;
+            backgroundTask?: {
+              submitResult: (value: unknown) => Promise<void> | void;
+            };
+          }) => {
+            expect(turnInput.activeSkillName).toBe('plan-week-review');
+            return (async function* () {
+              await turnInput.backgroundTask?.submitResult({
+                decision: 'KEEP',
+                presentation: 'GUIDANCE',
+                action: null,
+                targetWorkoutId: null,
+                sourceWorkoutId: null,
+                targetDate: null,
+                rationale: 'Schedule stays unchanged.',
+                confidence: 0.8,
+                evidenceCodes: ['PLAN_ON_TRACK'],
+                adjustmentIntent: null,
+              });
+              yield {
+                type: 'model_usage' as const,
+                usage: { inputTokens: 20, outputTokens: 10 },
+                provider: 'test',
+                model: 'test-model',
+                status: 'SUCCESS' as const,
+              };
+            })();
+          },
+        );
+        Object.defineProperty(service, 'runCoachTurn', { value: coachStream });
+
+        const result = await new TrainingCoachAgent(
+          service,
+        ).generatePlanReviewJudgment({
+          userId: 'user-1',
+          lang: 'en',
+          scale,
+          context: { meta: { athleteToday: '2026-10-26' } },
+        });
+
+        expect(result.decision).toBe('KEEP');
+        expect(result.presentation).toBe('GUIDANCE');
+        expect(coachStream).toHaveBeenCalledTimes(1);
+        expect(coachStream.mock.calls[0][0].activeSkillName).toBe(
+          'plan-week-review',
+        );
+      } finally {
+        for (const [key, value] of previous.entries()) {
+          if (value === undefined) delete process.env[key];
+          else process.env[key] = value;
+        }
+      }
     },
   );
 

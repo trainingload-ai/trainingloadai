@@ -97,6 +97,15 @@ describe('athlete.md merge contract', () => {
     expect(request.messages[0].content).toContain('base/build/peak/taper');
     expect(request.messages[0].content).toContain('high-risk load redlines');
     expect(request.messages[0].content).toContain(
+      'MUST bind explicit absolute start and end dates',
+    );
+    expect(request.messages[0].content).toContain(
+      'MUST NEVER use bare relative time words',
+    );
+    expect(request.messages[0].content).toContain(
+      'set reviewAfter within 14 days (<= 14 days)',
+    );
+    expect(request.messages[0].content).toContain(
       'Lineage must list ONLY new or rewritten nonempty lines; never include unchanged existing lines or deleted lines.',
     );
     expect(request.messages[0].content).toContain(

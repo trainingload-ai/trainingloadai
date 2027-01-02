@@ -814,6 +814,9 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
       });
       let draft: CalendarWorkingDraft | undefined;
       const currentRevision = handle.revision;
+      const sessionOption = ctx.sid?.trim()
+        ? { sessionId: ctx.sid.trim() }
+        : {};
       if (cancelDraftItemIds.length && patchEdits.length) {
         // Atomically apply undo + patch inside a single draft transaction so a
         // conflicting patch never leaves the undo partially committed (Spec:S11).
@@ -828,6 +831,7 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
               ? { skipLoadPreview: true }
               : {}),
             cancelWorkoutIds: cancelDraftItemIds,
+            ...sessionOption,
           },
         );
       } else if (cancelDraftItemIds.length) {
@@ -842,15 +846,21 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
         // When autoReviewIfReady() will immediately follow with review(),
         // skip the intermediate loadPreview inside patch() so review()
         // computes a single fresh preview against the latest published plan.
+        const patchOptions = {
+          ...(typeof drafts.review === 'function'
+            ? { skipLoadPreview: true }
+            : {}),
+          ...sessionOption,
+        };
         draft =
-          typeof drafts.review === 'function'
+          Object.keys(patchOptions).length > 0
             ? await drafts.patch(
                 userId,
                 planId,
                 handle.draftId,
                 currentRevision,
                 patchEdits,
-                { skipLoadPreview: true },
+                patchOptions,
               )
             : await drafts.patch(
                 userId,
@@ -897,16 +907,28 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
         ]),
       )
       .digest('hex');
-    const operated = await drafts.operate(
-      userId,
-      planId,
-      handle.draftId,
-      handle.revision,
-      key,
-      normalizedOperation,
-      (d) => event(d),
-      ctx.signal,
-    );
+    const operated = ctx.sid?.trim()
+      ? await drafts.operate(
+          userId,
+          planId,
+          handle.draftId,
+          handle.revision,
+          key,
+          normalizedOperation,
+          (d) => event(d),
+          ctx.signal,
+          { sessionId: ctx.sid.trim() },
+        )
+      : await drafts.operate(
+          userId,
+          planId,
+          handle.draftId,
+          handle.revision,
+          key,
+          normalizedOperation,
+          (d) => event(d),
+          ctx.signal,
+        );
     const finalDraft = await autoReviewIfReady(operated);
     await event(finalDraft, 'completed');
     const projectedScheduleSummary =

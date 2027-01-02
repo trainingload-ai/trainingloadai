@@ -3,6 +3,8 @@ import {
   TODAY_SUGGESTION_ALLOWED_TOOLS,
   TodaySuggestionAgentService,
 } from './today-suggestion-agent.service';
+import { COACH_TOOL_DEFINITIONS } from '../core/tool.registry';
+import { ATHLETE_STATE_FACT_TOOLS } from '../athlete-state/athlete-state-result.contract';
 import type { TodaySuggestionConstraintProjection } from './today-suggestion.types';
 
 import { makeBaseProjection } from './today-suggestion-projection.test-util';
@@ -73,7 +75,7 @@ describe('TodaySuggestionAgentService', () => {
     const { instructions, allowedToolNames } =
       runBackgroundCoachTask.mock.calls[0][0];
     expect(allowedToolNames).toEqual([
-      'activity.recent',
+      'activity.search',
       'activity.day_view',
       'activity.byHashId',
       'training.readiness',
@@ -84,9 +86,12 @@ describe('TodaySuggestionAgentService', () => {
       'competition.events.list',
       'coach_task_submit_result',
     ]);
+    expect(allowedToolNames).not.toContain('activity.recent');
     expect(allowedToolNames).not.toContain('activity.series');
     expect(allowedToolNames).not.toContain('plan.execution_context');
     expect(allowedToolNames).not.toContain('integration.status');
+    expect(instructions).toContain('activity.search');
+    expect(instructions).not.toContain('activity.recent');
     expect(instructions).toContain('TODAY_SUGGESTION_SEED_CONTEXT_BEGIN');
     expect(instructions).not.toContain('SERVER_PROJECTION_BEGIN');
     const [, rawSeed] = instructions.split(
@@ -837,5 +842,74 @@ describe('TodaySuggestionAgentService', () => {
     expect(dedupeKey).toBe(
       'today-suggestion:user-1:zh:2026-12-31:whitelist-stable-1',
     );
+  });
+
+  it('registers every allowlisted tool in COACH_TOOL_DEFINITIONS and enforces athleteMemory negative constraints (D-P1-1, D-P1-5 / I-33)', async () => {
+    const registeredNames = new Set(COACH_TOOL_DEFINITIONS.map((t) => t.name));
+    for (const toolName of TODAY_SUGGESTION_ALLOWED_TOOLS) {
+      expect(registeredNames.has(toolName)).toBe(true);
+    }
+    for (const toolName of ATHLETE_STATE_FACT_TOOLS) {
+      expect(registeredNames.has(toolName)).toBe(true);
+    }
+    expect(ATHLETE_STATE_FACT_TOOLS.has('activity.recent')).toBe(false);
+
+    const runBackgroundCoachTask = jest.fn(async (input) => ({
+      result: input.validateResult({
+        headline: 'Keep it flat and easy today',
+        summary:
+          'Skipping Uetliberg so heart rate stays controlled, and keeping your legs fresh before tomorrow’s heavy strength session.',
+        proactiveSignal: { kind: 'DAILY_BRIEF' },
+        recommendation: {
+          kind: 'TRAIN',
+          durationMinutes: 35,
+          intensity: 'EASY',
+        },
+        confidence: 'HIGH',
+        evidenceCodes: ['MEMORY_CONSTRAINT_HONORED'],
+        preferredIntent: 'ASK_COACH',
+      }),
+      provider: 'test',
+      model: 'test-model',
+      runId: 'run-uetliberg',
+      operationId: 'op-uetliberg',
+      replayed: false,
+    }));
+    const service = new TodaySuggestionAgentService({
+      runBackgroundCoachTask,
+    } as never);
+    const memoryMarkdown = [
+      '# Athlete memory',
+      '',
+      '## Preferences and regular constraints',
+      '- Avoid running up Uetliberg for easy HR-capped sessions because the steep climb makes heart rate impossible to control.',
+      '- Do not schedule hard lower-body running workouts the day before heavy leg strength sessions.',
+    ].join('\n');
+
+    await service.run({
+      projection: makeBaseProjection({
+        locale: 'en',
+        lightContext: {
+          sharedFacts: {
+            memory: { markdown: memoryMarkdown },
+          },
+        },
+      }),
+      triggerReason: 'DAY_ROLLOVER',
+    });
+
+    const { instructions } = runBackgroundCoachTask.mock.calls[0][0];
+    const [rules, rawSeed] = instructions.split(
+      'TODAY_SUGGESTION_SEED_CONTEXT_BEGIN\n',
+    );
+    expect(rules).toContain(
+      'Strictly obey every injury redline, route/intensity restriction, and standing schedule negative constraint in `baseContext.athleteMemory`',
+    );
+    expect(rules).toContain(
+      'Never recommend a concrete workout, route, or action that violates a documented athlete memory constraint.',
+    );
+    expect(rules).toContain('activity.search');
+    expect(rules).not.toContain('activity.recent');
+    expect(rawSeed).toContain('Uetliberg');
   });
 });

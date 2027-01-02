@@ -150,7 +150,6 @@ export const ATHLETE_STATE_FACT_TOOLS = new Set([
   'training.readiness',
   'training.baseline',
   'pmc.range',
-  'activity.recent',
   'activity.search',
   'activity.series',
   'health.summary',

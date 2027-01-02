@@ -147,4 +147,162 @@ describe('TodaySuggestionWorkoutGeneratorService', () => {
       }),
     ).rejects.toThrow('TODAY_WORKOUT_DURATION_MISMATCH');
   });
+
+  it('allows STRETCHING with structureKind ENDURANCE and still blocks non-endurance sports (D-P1-2)', async () => {
+    const resolve = jest.fn(() => ({
+      kind: 'ENDURANCE',
+      version: 1,
+      text: 'warmup 3m\nwork 10m\ncooldown 2m',
+      structure: { kind: 'ENDURANCE', version: 1, blocks: [] },
+      summary: {
+        kind: 'ENDURANCE',
+        durationSeconds: 900,
+        stepCount: 3,
+        hardSession: false,
+      },
+      warnings: [],
+    }));
+    const makeRun = (payload: Record<string, unknown>) =>
+      jest.fn(async (input) => ({
+        result: input.validateResult(payload),
+        provider: 'test',
+        model: 'test-model',
+        runId: 'stretch-run-1',
+        operationId: 'op-1',
+        replayed: false,
+      }));
+    const baseProjection = makeBaseProjection({
+      userId: 'user-1',
+      locale: 'en',
+      date: '2026-10-29',
+      factHash: 'fact',
+      constraintHash: 'constraint',
+      lightContext: {},
+    });
+    const baseDraft = {
+      recommendation: { kind: 'RECOVER', durationMinutes: 15 },
+      preferredIntent: 'CREATE_TODAY_WORKOUT',
+      secondaryIntents: [],
+      summary: 'Light mobility and stretching.',
+      evidenceCodes: [],
+    } as unknown as TodaySuggestionDraft;
+
+    const stretchService = new TodaySuggestionWorkoutGeneratorService(
+      {
+        runBackgroundCoachTask: makeRun({
+          name: 'Mobility and calf stretching',
+          sportType: 'STRETCHING',
+          sportDefinitionCode: 'STRETCHING',
+          structureKind: 'ENDURANCE',
+          dslVersion: 1,
+          text: 'warmup 3m\nwork 10m\ncooldown 2m',
+          notes:
+            '3 min gentle hip circles, 10 min calf/hamstring/hip flexor mobility, 2 min easy breathing.',
+        }),
+      } as never,
+      { resolve } as never,
+    );
+
+    const stretchResult = await stretchService.generate({
+      projection: baseProjection,
+      draft: baseDraft,
+    });
+    expect(stretchResult.workout).toMatchObject({
+      sportType: 'STRETCHING',
+      structureKind: 'ENDURANCE',
+      name: 'Mobility and calf stretching',
+    });
+
+    for (const invalidSport of ['STRENGTH', 'UNKNOWN']) {
+      const invalidService = new TodaySuggestionWorkoutGeneratorService(
+        {
+          runBackgroundCoachTask: makeRun({
+            name: 'Invalid endurance sport',
+            sportType: invalidSport,
+            structureKind: 'ENDURANCE',
+            dslVersion: 1,
+            text: 'work 15m',
+            notes: 'Should fail endurance sport validation.',
+          }),
+        } as never,
+        { resolve } as never,
+      );
+      await expect(
+        invalidService.generate({
+          projection: baseProjection,
+          draft: baseDraft,
+        }),
+      ).rejects.toThrow('TODAY_WORKOUT_ENDURANCE_SPORT_MISMATCH');
+    }
+  });
+
+  it('aligns name (<=160) and notes (<=800) limits with WORKOUT_DSL_CONTRACT (D-P1-2)', async () => {
+    const resolve = () => ({
+      kind: 'ENDURANCE',
+      version: 1,
+      text: 'work 20m',
+      structure: { kind: 'ENDURANCE', version: 1, blocks: [] },
+      summary: {
+        kind: 'ENDURANCE',
+        durationSeconds: 1_200,
+        stepCount: 1,
+        hardSession: false,
+      },
+      warnings: [],
+    });
+    const projection = makeBaseProjection({
+      userId: 'user-1',
+      locale: 'en',
+      date: '2026-10-29',
+      factHash: 'fact',
+      constraintHash: 'constraint',
+      lightContext: {},
+    });
+    const draft = {
+      recommendation: { kind: 'TRAIN', durationMinutes: 20 },
+      preferredIntent: 'CREATE_TODAY_WORKOUT',
+      secondaryIntents: [],
+      summary: 'Easy 20 min run.',
+      evidenceCodes: [],
+    } as unknown as TodaySuggestionDraft;
+
+    const runWith = (name: string, notes: string) =>
+      new TodaySuggestionWorkoutGeneratorService(
+        {
+          runBackgroundCoachTask: jest.fn(async (input) => ({
+            result: input.validateResult({
+              name,
+              sportType: 'RUN',
+              structureKind: 'ENDURANCE',
+              dslVersion: 1,
+              text: 'work 20m',
+              notes,
+            }),
+            provider: 'test',
+            model: 'test-model',
+            runId: 'run-len',
+            operationId: 'op-len',
+            replayed: false,
+          })),
+        } as never,
+        { resolve } as never,
+      ).generate({ projection, draft });
+
+    // Exact boundaries (160 name, 800 notes) pass
+    await expect(
+      runWith('A'.repeat(160), 'B'.repeat(800)),
+    ).resolves.toMatchObject({
+      workout: { name: 'A'.repeat(160), notes: 'B'.repeat(800) },
+    });
+
+    // Over-limit name (161) rejected
+    await expect(runWith('A'.repeat(161), 'Easy run notes.')).rejects.toThrow(
+      'TODAY_WORKOUT_NAME_TOO_LONG',
+    );
+
+    // Over-limit notes (801) rejected
+    await expect(runWith('Easy run', 'B'.repeat(801))).rejects.toThrow(
+      'TODAY_WORKOUT_NOTES_TOO_LONG',
+    );
+  });
 });

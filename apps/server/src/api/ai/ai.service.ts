@@ -3315,7 +3315,7 @@ export class AiService {
       funding: 'PLATFORM',
       activeSkillName: null,
       allowedToolNames: [
-        'activity.recent',
+        'activity.search',
         'activity.day_view',
         'activity.byHashId',
         'training.readiness',

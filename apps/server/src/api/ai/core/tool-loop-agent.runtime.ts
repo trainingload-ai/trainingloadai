@@ -172,7 +172,6 @@ export function appendAmbientMemory(
 
 const COACH_UI_CARD_TOOL_DISPLAY_NAMES: Record<string, string> = {
   'plan.day_view': 'PlanDayView',
-  'activity.recent': 'ActivityRecent',
   'activity.day_view': 'ActivityDayView',
   'pmc.range': 'PmcRange',
   'pmc.projection': 'CoachMetricCard',
@@ -196,7 +195,6 @@ const COACH_UI_CARD_TOOL_DISPLAY_NAMES: Record<string, string> = {
  */
 const OPT_IN_READ_CARD_TOOLS = new Set([
   'plan.day_view',
-  'activity.recent',
   'activity.day_view',
   'pmc.range',
   'pmc.projection',

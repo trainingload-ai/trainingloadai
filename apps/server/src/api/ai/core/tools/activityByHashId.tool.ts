@@ -84,7 +84,7 @@ export const activityByHashIdTool: AiToolDef<
         matchedComparisonEstablished: false,
         limits: [
           'Whole-activity aggregates do not establish segment technique or a causal explanation.',
-          'Use pace.average_sec_per_km for average pace; zone boundaries are not average pace. Missing heart rate means unmeasured, never low heart rate or Z1. Explain load using activity_fatigue.source; PACE is pace-based (GOVSS for running), not TRIMP. Never attribute load differences to heart rate without measured heart rate.',
+          'Quote pace.average_formatted verbatim for average pace; never hand-convert pace.average_sec_per_km. Zone boundaries are not average pace. Missing heart rate means unmeasured, never low heart rate or Z1. Explain load using activity_fatigue.source; PACE is pace-based (GOVSS for running), not TRIMP. Never attribute load differences to heart rate without measured heart rate.',
           'power.pw_hr (and hr.pwHr) is power-to-HR aerobic decoupling in percent (%), while power.coggan.ef is efficiency factor (W/bpm). When user_baseline.current_account_baseline is present, use it directly without redundant metric.current or profile.zone_ranges calls.',
           'Fitness change requires comparable repeated evidence, not just a faster outdoor session.',
         ],
